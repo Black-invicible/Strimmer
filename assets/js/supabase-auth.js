@@ -43,9 +43,13 @@ async function syncSession(session) {
   loginButton.textContent = session?.user ? "Sign out" : "Log in";
   window.dispatchEvent(new CustomEvent("strimmer:session", { detail: { user: session?.user || null } }));
   if (!session?.user) return;
+  const { data: currentProfile } = await supabase.from("profiles").select("username").eq("id", session.user.id).maybeSingle();
+  const emailBase = (session.user.email || "member").split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 20) || "member";
+  const username = currentProfile?.username || session.user.user_metadata?.username || (emailBase + "_" + session.user.id.slice(0, 5));
   const { error } = await supabase.from("profiles").upsert({
     id: session.user.id,
-    display_name: session.user.user_metadata?.display_name || "",
+    username,
+    display_name: session.user.user_metadata?.display_name || emailBase,
     updated_at: new Date().toISOString()
   }, { onConflict: "id" });
   if (error) console.error("Profile sync failed:", error.message);
