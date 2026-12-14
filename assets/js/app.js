@@ -166,7 +166,7 @@ window.StrimmerOpenView = (view) => {
    if (selected && (view === "creator-studio" || view === "profile")) section.classList.remove("hidden");
  });
  document.querySelectorAll("[data-view]").forEach(link => link.classList.toggle("active", link.dataset.view === view));
- if (view === "creator-studio") document.getElementById("studio-nav")?.click();
+ if (view === "creator-studio") window.dispatchEvent(new Event("strimmer:creations-changed"));
  if (view === "profile") window.StrimmerLoadProfile?.();
  if (view === "discover") window.StrimmerRefreshMarketplace?.();
  window.scrollTo({top:0,behavior:"smooth"});
