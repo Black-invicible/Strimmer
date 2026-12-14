@@ -1,0 +1,31 @@
+// Strimmer publishing controls: publish from the creation form and toggle status in Creator Studio.
+(() => {
+ const publishButton=document.getElementById("publish-creation");
+ publishButton.addEventListener("click",async()=>{
+  if(!window.StrimmerUser){showToast("Sign in before publishing to the marketplace.");document.getElementById("login-btn").click();return;}
+  const title=document.getElementById("creation-title").value.trim();if(!title){showToast("Add a title before publishing.");return;}
+  publishButton.disabled=true;publishButton.textContent="Publishing…";
+  try{
+   const payload={id:window.StrimmerEditingCreation?.id||null,title,category:document.getElementById("creation-category").value,description:document.getElementById("creation-description").value.trim(),price:Number(document.getElementById("creation-price").value)||0,file:window.StrimmerSelectedBlob||null};
+   const saved=await window.StrimmerSaveToCloud(payload);await window.StrimmerPublishCreation(saved,true);
+   document.getElementById("publish-modal").close();window.StrimmerEditingCreation=null;window.StrimmerClearSelectedFile?.();
+   window.dispatchEvent(new Event("strimmer:creations-changed"));window.dispatchEvent(new Event("strimmer:marketplace-refresh"));showToast("Published! Your creation is now in the Strimmer marketplace.");
+  }catch(error){showToast(error.message||"Publishing failed. Your draft has not been published.");}
+  finally{publishButton.disabled=false;publishButton.textContent="Publish creation";}
+ });
+ const list=document.getElementById("studio-drafts");
+ function addStatusControls(){
+  if(!window.StrimmerUser||!window.StrimmerLoadCreations)return;
+  const items=window.StrimmerStudioItems||[];
+  for(const row of list.querySelectorAll(".studio-draft")){
+   const edit=row.querySelector("[data-edit]");if(!edit)continue;const id=edit.dataset.edit;const item=items.find(x=>String(x.id)===id);if(!item)continue;
+   const actions=row.querySelector(".studio-draft-actions");if(actions.querySelector("[data-toggle-publish]"))continue;
+   const button=document.createElement("button");button.type="button";button.dataset.togglePublish=id;button.textContent=item.status==="published"?"Unpublish":"Publish";actions.insertBefore(button,actions.querySelector("[data-delete]"));
+  }
+  const published=items.filter(x=>x.status==="published").length;const count=document.getElementById("studio-published-count");if(count)count.textContent=published;
+ }
+ const observer=new MutationObserver(addStatusControls);observer.observe(list,{childList:true,subtree:true});
+ list.addEventListener("click",async event=>{const button=event.target.closest("[data-toggle-publish]");if(!button)return;const item=(window.StrimmerStudioItems||[]).find(x=>String(x.id)===button.dataset.togglePublish);if(!item)return;button.disabled=true;try{await window.StrimmerPublishCreation(item,item.status!=="published");const rows=await window.StrimmerLoadCreations();window.StrimmerStudioItems=rows;window.dispatchEvent(new CustomEvent("strimmer:session",{detail:{user:window.StrimmerUser}}));window.dispatchEvent(new Event("strimmer:marketplace-refresh"));showToast(item.status==="published"?"Creation unpublished.":"Creation published.");}catch(error){showToast(error.message||"Could not change publishing status.");}finally{button.disabled=false;}});
+ window.addEventListener("strimmer:session",async event=>{if(!event.detail?.user)return;try{window.StrimmerStudioItems=await window.StrimmerLoadCreations();addStatusControls();}catch(error){console.error(error);}});
+ window.addEventListener("strimmer:creations-changed",async()=>{if(!window.StrimmerUser)return;try{window.StrimmerStudioItems=await window.StrimmerLoadCreations();addStatusControls();}catch(error){console.error(error);}});
+})();
