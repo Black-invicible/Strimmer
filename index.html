@@ -16,18 +16,18 @@
     <header class="topbar">
       <a class="brand" href="#" aria-label="Strimmer home">STRIMMER<span>.</span><small>THE CREATOR MARKETPLACE</small></a>
       <nav class="main-nav" aria-label="Main navigation">
-        <a class="active" href="#home-feed">Home Feed</a>
-        <a href="#discover">Discover</a>
-        <a href="#messages">Messages</a>
-        <a href="#categories">Categories</a>
-        <a href="#creators">Creators</a>
-        <a href="#creator-studio" id="studio-nav">Creator Studio</a>
+        <a class="active" href="#home-feed" data-view="home-feed">Home</a>
+        <a href="#discover" data-view="discover">Explore</a>
+        <a href="#messages" data-view="messages">Messages</a>
+        <a href="#categories" data-view="discover">Categories</a>
+        <a href="#creators" data-view="discover">Creators</a>
+        <a href="#creator-studio" id="studio-nav" data-view="creator-studio">Creator Studio</a><a href="#profile-view" data-view="profile">Profile</a>
       </nav>
       <div class="top-actions">
         <button class="icon-btn" id="search-focus" aria-label="Focus search">⌕</button>
         <button class="btn btn-outline" id="login-btn">Log in</button>
         <button class="btn btn-gold" id="join-btn">Join Strimmer</button>
-        <button class="avatar" id="profile-btn" aria-label="Profile">S</button>
+        <button class="avatar" id="profile-btn" aria-label="Open profile">S</button>
       </div>
     </header>
 
@@ -58,7 +58,7 @@
       </section>
 
       
-      <section id="home-feed" class="social-section">
+      <section id="home-feed" class="social-section" data-view-section="home-feed">
         <div class="section-heading"><div><span class="eyebrow">The community</span><h2>Your creative feed</h2><p>Discover new work, share your thoughts and support creators.</p></div></div>
         <form id="social-compose" class="social-compose">
           <textarea id="social-post-text" maxlength="5000" placeholder="Share something with the Strimmer community..." required></textarea>
@@ -67,7 +67,7 @@
         <div class="feed-toolbar"><strong>Community posts</strong><button type="button" id="feed-refresh">Refresh feed ↻</button></div>
         <div id="social-feed" class="social-feed"><div class="social-empty">Loading the community feed…</div></div>
       </section>
-      <section id="messages" class="social-section messages-section">
+      <section id="messages" class="social-section messages-section" data-view-section="messages">
         <div class="section-heading"><div><span class="eyebrow">Private conversations</span><h2>Messages</h2><p>Connect directly with other Strimmer creators and readers.</p><p class="my-username" id="my-username"></p></div></div>
         <div class="messages-layout">
           <aside class="conversation-sidebar">
@@ -77,7 +77,7 @@
           <section class="chat-panel"><div id="chat-heading" class="chat-heading">Choose a conversation</div><div id="chat-messages" class="chat-messages"><p class="social-empty">Your private messages will appear here.</p></div><form id="chat-send-form" class="chat-send-form"><input id="chat-message-input" placeholder="Write a message…" maxlength="5000" disabled required><button class="btn btn-gold" type="submit" disabled>Send</button></form></section>
         </div>
       </section>
-      <section id="discover" class="market-section">
+      <section id="discover" class="market-section" data-view-section="discover">
         <div class="section-heading">
           <div><span class="eyebrow">The marketplace</span><h2>Explore the universe</h2><p>Find something worth reading, seeing or hearing.</p></div>
           <label class="search-box"><span>⌕</span><input id="search-input" type="search" placeholder="Search titles, creators..." autocomplete="off"></label>
@@ -94,7 +94,7 @@
         <div class="empty-state hidden" id="empty-state">No creations match your search. Try another title or category.</div>
       </section>
 
-      <section class="studio-section hidden" id="creator-studio">
+      <section class="studio-section hidden" id="creator-studio" data-view-section="creator-studio">
         <div class="section-heading studio-heading">
           <div><span class="eyebrow">Your workspace</span><h2>Creator Studio</h2><p>Manage your creations and drafts from your Strimmer account.</p></div>
           <button class="btn btn-gold" id="studio-new">＋ New creation</button>
@@ -134,13 +134,23 @@
         <p class="studio-disclaimer">Sign in to manage your cloud drafts. Your private uploads are accessible only to your account.</p>
       </section>
 
-      <section class="creator-banner" id="creators">
+      <section class="profile-section hidden" id="profile-view" data-view-section="profile">
+  <div class="profile-page-heading"><span class="eyebrow">Your identity on Strimmer</span><h2>Your profile</h2><p>Make your creator profile yours. Your public details help people discover and connect with you.</p></div>
+  <form id="profile-form" class="profile-editor">
+    <div class="profile-avatar-editor"><div id="profile-avatar-preview" class="profile-avatar-preview">S</div><div><strong>Profile photo</strong><p>JPG, PNG, WEBP or GIF · Max 3 MB</p><label class="btn btn-outline" for="profile-avatar-file">Upload photo</label><input id="profile-avatar-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="visually-hidden"></div></div>
+    <label class="field-label">Display name<input id="profile-display-name" maxlength="60" required placeholder="Your name"></label>
+    <label class="field-label">Username<input id="profile-username" maxlength="24" pattern="[A-Za-z0-9_]+" required placeholder="your_username"><small>Letters, numbers and underscores only.</small></label>
+    <label class="field-label">Bio<textarea id="profile-bio" rows="4" maxlength="240" placeholder="Tell the Strimmer community about yourself..."></textarea><small><span id="profile-bio-count">0</span>/240 characters</small></label>
+    <button class="btn btn-gold" type="submit" id="profile-save">Save profile</button>
+  </form>
+</section>
+\n      <section class="creator-banner" id="creators">
         <div><span class="eyebrow">Your creativity deserves a stage</span><h2>Make it. Publish it. Let the world discover it.</h2><p>Build your creator presence and bring your work to an audience that values originality.</p></div>
         <button class="btn btn-gold" id="publish-btn">Become a creator <span>↗</span></button>
       </section>
     </main>
 
-    <footer class="footer">
+    <nav class="mobile-app-nav" id="mobile-app-nav" aria-label="App navigation"><button class="active" data-view="home-feed">⌂<span>Home</span></button><button data-view="discover">⌕<span>Explore</span></button><button data-view="messages">▤<span>Messages</span></button><button data-view="creator-studio">＋<span>Create</span></button><button data-view="profile">◉<span>Profile</span></button></nav>\n  <footer class="footer">
       <a class="brand" href="#">STRIMMER<span>.</span><small>THE CREATOR MARKETPLACE</small></a>
       <p>Stories. Art. Audio. Music. One creative world.</p>
       <span class="footer-credit">Strimmer is developed by Black Organization and its companies.</span>
@@ -215,6 +225,6 @@
   <script src="assets/js/upload.js"></script>
   <script src="assets/js/player.js"></script>
   <script type="module" src="assets/js/supabase-auth.js"></script>
-  <script type="module" src="assets/js/social.js"></script>\n  <script type="module" src="assets/js/payout-dashboard.js"></script>
+  <script type="module" src="assets/js/social.js"></script>\n  <script type="module" src="assets/js/payout-dashboard.js"></script>\n  <script type="module" src="assets/js/profile.js"></script>
 </body>
 </html>
