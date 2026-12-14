@@ -23,6 +23,7 @@ function showToast(message){
  clearTimeout(toastTimer);
  toastTimer = setTimeout(()=>toast.classList.remove("show"),2600);
 }
+window.showToast=showToast;
 function formatPrice(price){return price===0?"Free":"₦"+Number(price).toLocaleString("en-NG");}
 function renderCreations(){
  const visible = creations.filter(item=>{
@@ -76,20 +77,34 @@ grid.addEventListener("click",event=>{
 const authModal=document.getElementById("auth-modal");
 const publishModal=document.getElementById("publish-modal");
 function openAuth(mode){
+ window.StrimmerAuthMode=mode;
  document.getElementById("modal-title").textContent=mode==="login"?"Welcome back":"Join Strimmer";
  document.getElementById("modal-description").textContent=mode==="login"?"Log in to continue exploring your creative world.":"Create an account to follow creators and publish your work.";
  authModal.showModal();
 }
-document.getElementById("login-btn").addEventListener("click",()=>openAuth("login"));
+document.getElementById("login-btn").addEventListener("click",()=>{ if(window.StrimmerHandleAccountClick) window.StrimmerHandleAccountClick(); else openAuth("login"); });
 document.getElementById("join-btn").addEventListener("click",()=>openAuth("join"));
 document.getElementById("profile-btn").addEventListener("click",()=>openAuth("login"));
 document.getElementById("search-focus").addEventListener("click",()=>document.getElementById("search-input").focus());
 function openPublish(){publishModal.showModal();}
 document.getElementById("hero-publish").addEventListener("click",openPublish);
 document.getElementById("publish-btn").addEventListener("click",openPublish);
-document.getElementById("save-draft").addEventListener("click",()=>{
+document.getElementById("save-draft").addEventListener("click",async()=>{
  const title=document.getElementById("creation-title").value.trim();
  if(!title){showToast("Add a title before saving your draft.");return;}
+ if(window.StrimmerUser && window.StrimmerSaveToCloud){
+  const button=document.getElementById("save-draft");
+  button.disabled=true; button.textContent="Saving to cloud…";
+  try{
+   await window.StrimmerSaveToCloud({title,category:document.getElementById("creation-category").value,description:document.getElementById("creation-description").value.trim(),price:Number(document.getElementById("creation-price").value)||0,file:window.StrimmerSelectedBlob||null});
+   publishModal.close();
+   document.getElementById("creation-title").value=""; document.getElementById("creation-description").value=""; document.getElementById("creation-price").value="";
+   if(window.StrimmerClearSelectedFile) window.StrimmerClearSelectedFile();
+   showToast("Creation draft saved securely to your Strimmer account.");
+   return;
+  }catch(error){showToast(error.message||"Could not save to cloud.");return;}
+  finally{button.disabled=false;button.textContent="Save local draft";}
+ }
  const draft={
   title,
   category:document.getElementById("creation-category").value,
