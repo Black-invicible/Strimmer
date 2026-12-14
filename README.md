@@ -1,0 +1,2 @@
+# Strimmer
+Create,  Publish, earn
