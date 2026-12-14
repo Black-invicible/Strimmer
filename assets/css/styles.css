@@ -126,3 +126,5 @@ pptx-viewer{display:block;width:100%;min-height:65vh;background:#fff;border:1px 
  .signed-in-mode .footer{padding-bottom:95px}
  .profile-btn img,.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 }
+
+.social-author-bio{display:block;color:#aaa7b5;font-size:10px;line-height:1.45;margin-top:4px;max-width:520px}.social-avatar img,.conversation-item .social-avatar img,.chat-heading .social-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}.chat-heading{display:flex;align-items:center;gap:10px}
