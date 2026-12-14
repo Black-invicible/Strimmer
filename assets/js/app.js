@@ -84,7 +84,7 @@ function openAuth(mode){
 }
 document.getElementById("login-btn").addEventListener("click",()=>{ if(window.StrimmerHandleAccountClick) window.StrimmerHandleAccountClick(); else openAuth("login"); });
 document.getElementById("join-btn").addEventListener("click",()=>openAuth("join"));
-document.getElementById("profile-btn").addEventListener("click",()=>openAuth("login"));
+document.getElementById("profile-btn").addEventListener("click",()=>{ if(window.StrimmerHandleAccountClick) window.StrimmerHandleAccountClick(); else openAuth("login"); });
 document.getElementById("search-focus").addEventListener("click",()=>document.getElementById("search-input").focus());
 function openPublish(){publishModal.showModal();}
 document.getElementById("hero-publish").addEventListener("click",openPublish);
