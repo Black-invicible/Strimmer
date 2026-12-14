@@ -54,7 +54,7 @@ values ('strimmer-creations','strimmer-creations',false,52428800,array[
 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 'application/vnd.ms-powerpoint',
 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-'text/plain','text/rtf','image/jpeg','image/png','image/webp','image/gif',
+'text/plain','text/rtf','text/html','image/jpeg','image/png','image/webp','image/gif',
 'image/svg+xml','audio/mpeg','audio/wav','audio/x-wav','audio/mp4',
 'audio/aac','audio/ogg','audio/flac'
 ])
