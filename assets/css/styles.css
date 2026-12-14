@@ -17,3 +17,5 @@
 .upload-file-info button{border:1px solid var(--line);background:transparent;color:#ff9aa8;border-radius:8px;padding:7px 9px;font-size:9px;flex-shrink:0}
 
 .publish-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}.publish-actions .full-width{margin-top:0}.reader-modal{width:min(1000px,calc(100% - 24px))}.reader-modal .modal-card{padding:24px}.reader-note{font-size:11px;color:var(--muted);line-height:1.6}.reader-modal iframe{width:100%;height:min(72vh,760px);border:1px solid var(--line);border-radius:12px;background:#fff}.reader-modal #presentation-open{padding:24px;background:#ffffff08;border:1px solid var(--line);border-radius:12px;color:#d4d1dd;font-size:12px;line-height:1.7}.reader-modal #presentation-open a{margin-top:12px}@media(max-width:600px){.publish-actions{grid-template-columns:1fr}.reader-modal iframe{height:70vh}}
+
+pptx-viewer{display:block;width:100%;min-height:65vh;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:auto}pptx-viewer.hidden{display:none!important}
