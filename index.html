@@ -79,7 +79,7 @@
         </div>
         <div class="studio-stats">
           <article><span>Saved drafts</span><strong id="studio-draft-count">0</strong></article>
-          <article><span>Published creations</span><strong>0</strong><small>Publishing is not connected yet</small></article>
+          <article><span>Published creations</span><strong id="studio-published-count">0</strong><small>Visible in the marketplace</small></article>
           <article><span>Creator earnings</span><strong>₦0</strong><small>Wallet setup comes later</small></article>
         </div>
         <div class="studio-list-heading"><h3>Your drafts</h3><span>Cloud account workspace</span></div>
@@ -119,23 +119,24 @@
       <button type="button" class="modal-close" aria-label="Close">×</button>
       <span class="eyebrow">Creator studio · Preview</span>
       <h2>Publish your creation</h2>
-      <p>Prepare a creation draft and attach its file. Publishing to the public marketplace will be enabled in a later phase.</p>
+      <p>Add your ebook, interactive HTML story, PowerPoint story, artwork or audio. Save it as a draft or publish it to the marketplace.</p>
       <label class="field-label">Creation title<input id="creation-title" placeholder="Give your work a title" required></label>
       <label class="field-label">Category<select id="creation-category"><option>Ebooks</option><option>Stories</option><option>Art</option><option>Audio</option><option>Music</option></select></label>
       <label class="field-label">Short description<textarea id="creation-description" rows="3" placeholder="Tell people what makes it special"></textarea></label>
       <label class="field-label">Price (₦)<input id="creation-price" type="number" min="0" placeholder="0 for free"></label>
       <div class="upload-panel">
         <div class="upload-panel-heading"><strong>Attach your creation</strong><span>Maximum file size: 50 MB</span></div>
-        <label class="upload-dropzone" for="creation-file"><span class="upload-symbol">＋</span><strong>Select a file</strong><small>PDF, EPUB, DOCX, PPTX, images, MP3, WAV and more</small></label>
-        <input id="creation-file" class="visually-hidden" type="file" accept=".pdf,.epub,.doc,.docx,.ppt,.pptx,.txt,.rtf,.jpg,.jpeg,.png,.webp,.gif,.svg,.mp3,.wav,.m4a,.aac,.ogg,.flac,.mp4,.webm">
+        <label class="upload-dropzone" for="creation-file"><span class="upload-symbol">＋</span><strong>Select a file</strong><small>HTML stories, PDF, EPUB, PowerPoint, images, MP3, WAV and more</small></label>
+        <input id="creation-file" class="visually-hidden" type="file" accept=".html,.htm,.pdf,.epub,.doc,.docx,.ppt,.pptx,.txt,.rtf,.jpg,.jpeg,.png,.webp,.gif,.svg,.mp3,.wav,.m4a,.aac,.ogg,.flac,.mp4,.webm">
         <div id="upload-file-info" class="upload-file-info hidden" aria-live="polite"></div>
         <small class="modal-note">Signed-in creators can upload private draft files to their account.</small>
       </div>
-      <button class="btn btn-gold full-width" id="save-draft" type="button">Save local draft</button>
+      <div class="publish-actions"><button class="btn btn-outline full-width" id="save-draft" type="button">Save draft</button><button class="btn btn-gold full-width" id="publish-creation" type="button">Publish creation</button></div>
       <small class="modal-note">Sign in to save your draft and upload its file to your private creator storage.</small>
     </form>
   </dialog>
 
+  <dialog class="modal reader-modal" id="reader-modal"><div class="modal-card"><button type="button" class="modal-close" id="reader-close" aria-label="Close">×</button><span class="eyebrow">Strimmer reader</span><h2 id="reader-title">Your story</h2><p id="reader-note" class="reader-note"></p><iframe id="html-story-frame" title="HTML story" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe><div id="presentation-open" class="hidden"><p>PowerPoint files are supported as presentations. Open the file in PowerPoint or another compatible presentation app to view its slides and animations.</p><a id="presentation-download" class="btn btn-gold" target="_blank" rel="noopener">Open / download presentation</a></div></div></dialog>
   <dialog class="modal detail-modal" id="detail-modal"><div class="modal-card"><button type="button" class="modal-close" id="detail-close" aria-label="Close">×</button><div class="detail-cover" id="detail-cover"><span id="detail-word"></span></div><span class="eyebrow" id="detail-category"></span><h2 id="detail-title"></h2><p class="detail-creator" id="detail-creator"></p><p class="detail-description" id="detail-description"></p><div class="detail-bottom"><strong class="price" id="detail-price"></strong><span class="card-meta" id="detail-likes"></span></div><div class="detail-actions"><button class="btn btn-gold" id="detail-gift">Send a gift ✦</button><button class="btn btn-outline" id="detail-like">♡ Like</button></div><small class="modal-note">Preview interaction only. Secure purchases, gifts and payouts will be activated with the backend.</small></div></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="assets/js/app.js"></script>
