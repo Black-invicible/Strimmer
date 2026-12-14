@@ -74,7 +74,7 @@
 
       <section class="studio-section hidden" id="creator-studio">
         <div class="section-heading studio-heading">
-          <div><span class="eyebrow">Your workspace</span><h2>Creator Studio</h2><p>Organise your ideas and manage your saved creation drafts.</p></div>
+          <div><span class="eyebrow">Your workspace</span><h2>Creator Studio</h2><p>Manage your creations and drafts from your Strimmer account.</p></div>
           <button class="btn btn-gold" id="studio-new">＋ New creation</button>
         </div>
         <div class="studio-stats">
@@ -82,10 +82,10 @@
           <article><span>Published creations</span><strong>0</strong><small>Publishing is not connected yet</small></article>
           <article><span>Creator earnings</span><strong>₦0</strong><small>Wallet setup comes later</small></article>
         </div>
-        <div class="studio-list-heading"><h3>Your drafts</h3><span>Saved on this device</span></div>
+        <div class="studio-list-heading"><h3>Your drafts</h3><span>Cloud account workspace</span></div>
         <div id="studio-drafts" class="studio-drafts"></div>
         <div id="studio-empty" class="studio-empty">No drafts yet. Start with your first creation.</div>
-        <p class="studio-disclaimer">Cloud account drafts are being connected. Older drafts saved on this device remain local.</p>
+        <p class="studio-disclaimer">Sign in to manage your cloud drafts. Your private uploads are accessible only to your account.</p>
       </section>
 
       <section class="creator-banner" id="creators">
@@ -119,7 +119,7 @@
       <button class="modal-close" aria-label="Close">×</button>
       <span class="eyebrow">Creator studio · Preview</span>
       <h2>Publish your creation</h2>
-      <p>Prepare your first listing. Publishing and file storage will be activated when the creator backend is connected.</p>
+      <p>Prepare a creation draft and attach its file. Publishing to the public marketplace will be enabled in a later phase.</p>
       <label class="field-label">Creation title<input id="creation-title" placeholder="Give your work a title" required></label>
       <label class="field-label">Category<select id="creation-category"><option>Ebooks</option><option>Stories</option><option>Art</option><option>Audio</option><option>Music</option></select></label>
       <label class="field-label">Short description<textarea id="creation-description" rows="3" placeholder="Tell people what makes it special"></textarea></label>
@@ -129,10 +129,10 @@
         <label class="upload-dropzone" for="creation-file"><span class="upload-symbol">＋</span><strong>Select a file</strong><small>PDF, EPUB, DOCX, PPTX, images, MP3, WAV and more</small></label>
         <input id="creation-file" class="visually-hidden" type="file" accept=".pdf,.epub,.doc,.docx,.ppt,.pptx,.txt,.rtf,.jpg,.jpeg,.png,.webp,.gif,.svg,.mp3,.wav,.m4a,.aac,.ogg,.flac,.mp4,.webm">
         <div id="upload-file-info" class="upload-file-info hidden" aria-live="polite"></div>
-        <small class="modal-note">File selection and validation preview only. The file itself is not uploaded or saved yet.</small>
+        <small class="modal-note">Signed-in creators can upload private draft files to their account.</small>
       </div>
       <button class="btn btn-gold full-width" id="save-draft" type="button">Save local draft</button>
-      <small class="modal-note">This first version saves a draft in this browser only. It does not upload or sell files yet.</small>
+      <small class="modal-note">Sign in to save your draft and upload its file to your private creator storage.</small>
     </form>
   </dialog>
 
