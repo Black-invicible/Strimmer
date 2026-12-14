@@ -40,19 +40,29 @@ function notify(message) {
 
 async function syncSession(session) {
   window.StrimmerUser = session?.user || null;
+  document.body.classList.toggle("signed-in-mode", Boolean(session?.user));
   loginButton.textContent = session?.user ? "Sign out" : "Log in";
-  window.dispatchEvent(new CustomEvent("strimmer:session", { detail: { user: session?.user || null } }));
-  if (!session?.user) return;
-  const { data: currentProfile } = await supabase.from("profiles").select("username").eq("id", session.user.id).maybeSingle();
+  document.getElementById("join-btn")?.classList.toggle("hidden", Boolean(session?.user));
+  if (!session?.user) {
+    window.StrimmerProfile = null;
+    window.dispatchEvent(new CustomEvent("strimmer:session", { detail: { user: null } }));
+    return;
+  }
+  const { data: currentProfile } = await supabase.from("profiles").select("username,display_name,avatar_url,bio").eq("id", session.user.id).maybeSingle();
   const emailBase = (session.user.email || "member").split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 20) || "member";
   const username = currentProfile?.username || session.user.user_metadata?.username || (emailBase + "_" + session.user.id.slice(0, 5));
   const { error } = await supabase.from("profiles").upsert({
     id: session.user.id,
     username,
-    display_name: session.user.user_metadata?.display_name || emailBase,
+    display_name: currentProfile?.display_name || session.user.user_metadata?.display_name || emailBase,
+    bio: currentProfile?.bio || "",
     updated_at: new Date().toISOString()
   }, { onConflict: "id" });
   if (error) console.error("Profile sync failed:", error.message);
+  const { data: profile } = await supabase.from("profiles").select("id,username,display_name,avatar_url,bio").eq("id",session.user.id).maybeSingle();
+  window.StrimmerProfile = profile || null;
+  window.StrimmerRefreshProfileHeader?.(profile || null);
+  window.dispatchEvent(new CustomEvent("strimmer:session", { detail: { user: session.user, profile: profile || null } }));
 }
 
 window.StrimmerHandleAccountClick = async () => {
@@ -79,7 +89,7 @@ authForm.addEventListener("submit", async event => {
     if (mode === "login") await sendAuthAlert("sign_in_attempt", email, "email and password");
     const result = mode === "login"
       ? await supabase.auth.signInWithPassword({ email, password })
-      : await supabase.auth.signUp({ email, password });
+      : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + "/?auth=confirmed" } });
     if (result.error) throw result.error;
     if (result.data.session) {
       await syncSession(result.data.session);
@@ -89,7 +99,7 @@ authForm.addEventListener("submit", async event => {
       notify(mode === "login" ? "Welcome back to Strimmer." : "Your Strimmer account is ready.");
     } else {
       authModal.close();
-      notify("Check your email to confirm your Strimmer account, then log in.");
+      notify("Check your email and confirm your address. The link will bring you back to Strimmer.");
     }
   } catch (error) {
     notify(error.message || "Authentication failed. Please try again.");
