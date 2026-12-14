@@ -1,52 +1,15 @@
-// Strimmer creation detail interactions (front-end preview).
+// Strimmer detail panel and secure HTML story reader.
 (() => {
-  const descriptions = {
-    1:"A moving story about choices, courage and the future we build with every decision.",
-    2:"A late-night sonic journey made for quiet thoughts and open skies.",
-    3:"A visual study of texture, memory and the beauty found in imperfect things.",
-    4:"An encouraging guide to personal growth, self-awareness and becoming more intentional.",
-    5:"A collection of intimate letters about love, distance and the words we keep inside.",
-    6:"A calm spoken-word experience exploring stillness, reflection and inner clarity.",
-    7:"A city, a thousand dreams and one unforgettable journey through ambition and belonging.",
-    8:"An uplifting instrumental release about hope, renewal and fresh beginnings."
-  };
-  const dialog = document.getElementById("detail-modal");
-  let currentId = null;
-  const price = value => value === 0 ? "Free" : "₦" + Number(value).toLocaleString("en-NG");
-
-  document.getElementById("product-grid").addEventListener("click", event => {
-    const button = event.target.closest('[data-action="details"]');
-    if (!button) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    currentId = Number(button.dataset.id);
-    const item = creations.find(entry => entry.id === currentId);
-    if (!item) return;
-    document.getElementById("detail-cover").style.background = item.style;
-    document.getElementById("detail-word").textContent = item.word;
-    document.getElementById("detail-category").textContent = item.category;
-    document.getElementById("detail-title").textContent = item.title;
-    document.getElementById("detail-creator").textContent = "Created by " + item.creator;
-    document.getElementById("detail-description").textContent = descriptions[item.id];
-    document.getElementById("detail-price").textContent = price(item.price);
-    document.getElementById("detail-likes").textContent = "♥ " + (item.likes + (liked.has(item.id) ? 1 : 0)) + " appreciations";
-    document.getElementById("detail-like").textContent = liked.has(item.id) ? "♥ Liked" : "♡ Like";
-    dialog.showModal();
-  }, true);
-
-  document.getElementById("detail-like").addEventListener("click", () => {
-    if (currentId === null) return;
-    liked.has(currentId) ? liked.delete(currentId) : liked.add(currentId);
-    const item = creations.find(entry => entry.id === currentId);
-    document.getElementById("detail-like").textContent = liked.has(currentId) ? "♥ Liked" : "♡ Like";
-    document.getElementById("detail-likes").textContent = "♥ " + (item.likes + (liked.has(currentId) ? 1 : 0)) + " appreciations";
-    renderCreations();
-  });
-  document.getElementById("detail-gift").addEventListener("click", () => {
-    showToast("Gift checkout is coming with Strimmer Wallet.");
-  });
-  document.getElementById("detail-close").addEventListener("click", () => dialog.close());
-  dialog.addEventListener("click", event => {
-    if (event.target === dialog) dialog.close();
-  });
+ const dialog=document.getElementById("detail-modal"),reader=document.getElementById("reader-modal");let current=null;
+ const price=v=>Number(v)===0?"Free":"₦"+Number(v).toLocaleString("en-NG");
+ document.getElementById("product-grid").addEventListener("click",e=>{const button=e.target.closest('[data-action="details"]');if(!button)return;e.preventDefault();e.stopImmediatePropagation();current=[...liveCreations,...creations].find(x=>String(x.id)===button.dataset.id);if(!current)return;
+ document.getElementById("detail-cover").style.background=current.style;document.getElementById("detail-word").textContent=current.word;document.getElementById("detail-category").textContent=current.category;document.getElementById("detail-title").textContent=current.title;document.getElementById("detail-creator").textContent="Created by "+current.creator;document.getElementById("detail-description").textContent=current.description||"Explore this creation from its independent creator.";document.getElementById("detail-price").textContent=price(current.price);document.getElementById("detail-likes").textContent="♥ "+(current.likes||0)+" appreciations";document.getElementById("detail-like").textContent=liked.has(current.id)?"♥ Liked":"♡ Like";
+ let read=document.getElementById("detail-read");if(!read){read=document.createElement("button");read.id="detail-read";read.className="btn btn-outline";read.textContent="Read / open file";document.querySelector("#detail-modal .detail-actions").prepend(read);read.addEventListener("click",()=>openFile(current));}read.hidden=!current.file_path;dialog.showModal();},true);
+ document.getElementById("detail-like").addEventListener("click",()=>{if(!current)return;liked.has(current.id)?liked.delete(current.id):liked.add(current.id);document.getElementById("detail-like").textContent=liked.has(current.id)?"♥ Liked":"♡ Like";});
+ document.getElementById("detail-gift").addEventListener("click",()=>showToast("Gift checkout is coming with Strimmer Wallet."));document.getElementById("detail-close").addEventListener("click",()=>dialog.close());
+ async function openFile(item){try{const url=await window.StrimmerGetPublishedFile(item);const ext=(item.file_name||"").split(".").pop().toLowerCase();document.getElementById("reader-title").textContent=item.title;const frame=document.getElementById("html-story-frame"),box=document.getElementById("presentation-open"),link=document.getElementById("presentation-download");
+ if(ext==="html"||ext==="htm"){box.classList.add("hidden");frame.classList.remove("hidden");const response=await fetch(url);if(!response.ok)throw new Error("Could not load this HTML story.");frame.srcdoc=await response.text();document.getElementById("reader-note").textContent="Interactive HTML story, displayed inside an isolated reader. Self-contained files work best; linked local assets may need to be embedded in the HTML.";}
+ else{frame.classList.add("hidden");box.classList.remove("hidden");link.href=url;document.getElementById("reader-note").textContent=(ext==="ppt"||ext==="pptx")?"PowerPoint story presentation":"Ebook or creator attachment";box.querySelector("p").textContent=(ext==="ppt"||ext==="pptx")?"Open or download this PowerPoint presentation in PowerPoint or another compatible slide app. The original slides and animations are preserved.":"Open or download this creator file using a compatible reader.";}
+ dialog.close();reader.showModal();}catch(err){showToast(err.message||"Could not open this creation.");}}
+ document.getElementById("reader-close").addEventListener("click",()=>{reader.close();document.getElementById("html-story-frame").srcdoc="";});reader.addEventListener("click",e=>{if(e.target===reader){reader.close();document.getElementById("html-story-frame").srcdoc="";}});
 })();
