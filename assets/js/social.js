@@ -1,0 +1,115 @@
+// Strimmer Home Feed, creator reactions, Stream gifts and direct messaging.
+const supabase = window.StrimmerSupabase;
+const $ = (id) => document.getElementById(id);
+let activeGift = null;
+let activeConversation = null;
+let activeOtherUser = null;
+let feedChannel = null;
+let messageChannel = null;
+const esc = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toast = (message) => window.showToast ? window.showToast(message) : alert(message);
+const signedIn = () => Boolean(window.StrimmerUser?.id);
+const initials = (name) => (String(name||"S").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("")||"S").toUpperCase();
+const timeAgo = (value) => { const d=Math.max(0,Date.now()-new Date(value).getTime()); const m=Math.floor(d/60000); if(m<1)return "Just now"; if(m<60)return m+"m ago"; const h=Math.floor(m/60); if(h<24)return h+"h ago"; return Math.floor(h/24)+"d ago"; };
+
+async function loadFeed(){
+ const host=$("social-feed");
+ try{
+  const {data,error}=await supabase.from("social_posts").select("id,author_id,creation_id,body,media_path,media_type,created_at,profiles!social_posts_author_id_fkey(display_name,username,avatar_url),creations(title,category,description,price,file_path,file_name,mime_type)").eq("visibility","public").order("created_at",{ascending:false}).limit(60);
+  if(error)throw error;
+  if(!data?.length){host.innerHTML='<div class="social-empty">No community posts yet. Publish a creation or share the first post.</div>';return;}
+  const ids=data.map(p=>p.id);
+  const [{data:reactions},{data:comments},{data:follows}] = await Promise.all([
+    supabase.from("post_reactions").select("post_id,user_id,reaction").in("post_id",ids),
+    supabase.from("post_comments").select("id,post_id,author_id,body,created_at,profiles(display_name,username)").in("post_id",ids).order("created_at",{ascending:true}),
+    signedIn()?supabase.from("creator_follows").select("creator_id").eq("follower_id",window.StrimmerUser.id):Promise.resolve({data:[]})
+  ]);
+  const myReactions=new Map((reactions||[]).filter(x=>x.user_id===window.StrimmerUser?.id).map(x=>[x.post_id,x.reaction]));
+  const following=new Set((follows||[]).map(x=>x.creator_id));
+  host.innerHTML=data.map(p=>{
+   const profile=p.profiles||{}, creation=p.creations;
+   const name=profile.display_name||profile.username||"Strimmer creator";
+   const postComments=(comments||[]).filter(c=>c.post_id===p.id);
+   const likeCount=(reactions||[]).filter(x=>x.post_id===p.id&&x.reaction==="like").length;
+   const loveCount=(reactions||[]).filter(x=>x.post_id===p.id&&x.reaction==="love").length;
+   const mine=myReactions.get(p.id);
+   return '<article class="social-card" data-post="'+p.id+'"><div class="social-card-head"><div class="social-avatar">'+(profile.avatar_url?'<img src="'+esc(profile.avatar_url)+'" alt="">':esc(initials(name)))+'</div><div class="social-author"><strong>'+esc(name)+'</strong><span>@'+esc(profile.username||"creator")+' · '+timeAgo(p.created_at)+'</span></div>'+(signedIn()&&p.author_id!==window.StrimmerUser.id?'<button class="social-follow" data-follow="'+p.author_id+'">'+(following.has(p.author_id)?"Following":"Follow")+'</button>':"")+'</div>'+(p.body?'<div class="social-body">'+esc(p.body)+'</div>':"")+(creation?'<div class="social-creation"><small>'+esc(creation.category||"Creation")+'</small><h3>'+esc(creation.title)+'</h3><p>'+esc(creation.description||"A new creation on Strimmer.")+'</p><button class="social-follow" data-open-creation="'+p.creation_id+'">Explore creation ↗</button></div>':"")+'<div class="social-card-actions"><button data-react="like" class="'+(mine==="like"?"active":"")+'">♥ Like · '+likeCount+'</button><button data-react="love" class="'+(mine==="love"?"active":"")+'">♡ Love · '+loveCount+'</button><button data-comments="'+p.id+'">Comments · '+postComments.length+'</button>'+(p.author_id!==window.StrimmerUser?.id?'<button data-stream="'+p.author_id+'" data-name="'+esc(name)+'" data-post="'+p.id+'">✦ Stream</button>':"")+'</div><div class="social-comments">'+postComments.slice(-5).map(c=>'<div class="social-comment"><strong>'+esc(c.profiles?.display_name||c.profiles?.username||"Member")+'</strong>'+esc(c.body)+'</div>').join("")+'</div><form class="social-comment-form" data-comment-form="'+p.id+'"><input name="body" maxlength="2000" placeholder="Write a comment…" required><button type="submit">Send</button></form></article>';
+  }).join("");
+ }catch(error){console.error(error);host.innerHTML='<div class="social-empty">Could not load the feed. '+esc(error.message)+'</div>';}
+}
+$("social-compose").addEventListener("submit",async e=>{
+ e.preventDefault();if(!signedIn()){toast("Log in before posting.");return;}
+ const body=$("social-post-text").value.trim();if(!body)return;
+ const button=e.submitter;button.disabled=true;button.textContent="Publishing…";
+ try{const {error}=await supabase.from("social_posts").insert({author_id:window.StrimmerUser.id,body,visibility:"public"});if(error)throw error;$("social-post-text").value="";await loadFeed();toast("Your post is live on the Home Feed.");}
+ catch(error){toast(error.message||"Could not publish your post.");}finally{button.disabled=false;button.textContent="Publish post";}
+});
+$("social-feed").addEventListener("click",async e=>{
+ const card=e.target.closest("[data-post]");if(!card)return;const postId=card.dataset.post;
+ const react=e.target.closest("[data-react]"), follow=e.target.closest("[data-follow]"), stream=e.target.closest("[data-stream]"), open=e.target.closest("[data-open-creation]");
+ try{
+  if(react){if(!signedIn())throw Error("Log in to react to posts.");const {data:existing}=await supabase.from("post_reactions").select("reaction").eq("post_id",postId).eq("user_id",window.StrimmerUser.id).maybeSingle();if(existing?.reaction===react.dataset.react){const r=await supabase.from("post_reactions").delete().eq("post_id",postId).eq("user_id",window.StrimmerUser.id);if(r.error)throw r.error;}else{const r=await supabase.from("post_reactions").upsert({post_id:postId,user_id:window.StrimmerUser.id,reaction:react.dataset.react});if(r.error)throw r.error;}await loadFeed();}
+  if(follow){if(!signedIn())throw Error("Log in to follow creators.");const creator=follow.dataset.follow;const isFollowing=follow.textContent==="Following";const r=isFollowing?await supabase.from("creator_follows").delete().eq("follower_id",window.StrimmerUser.id).eq("creator_id",creator):await supabase.from("creator_follows").insert({follower_id:window.StrimmerUser.id,creator_id:creator});if(r.error)throw r.error;await loadFeed();}
+  if(stream){if(!signedIn())throw Error("Log in before sending a Stream gift.");activeGift={creatorId:stream.dataset.stream,postId:stream.dataset.post,name:stream.dataset.name};$("stream-recipient-label").textContent="You are supporting "+activeGift.name+". Your gift is voluntary and does not unlock content.";$("stream-modal").showModal();}
+  if(open){const item=window.StrimmerFindCreation?.(open.dataset.openCreation);if(item&&window.StrimmerOpenCreation)window.StrimmerOpenCreation(item);else toast("Open this creation from the Discover marketplace.");}
+ }catch(error){toast(error.message||"That action could not be completed.");}
+});
+$("social-feed").addEventListener("submit",async e=>{
+ const form=e.target.closest("[data-comment-form]");if(!form)return;e.preventDefault();if(!signedIn()){toast("Log in to comment.");return;}
+ const body=new FormData(form).get("body").trim();if(!body)return;
+ try{const {error}=await supabase.from("post_comments").insert({post_id:form.dataset.commentForm,author_id:window.StrimmerUser.id,body});if(error)throw error;await loadFeed();}catch(error){toast(error.message||"Could not add comment.");}
+});
+$("feed-refresh").addEventListener("click",loadFeed);
+$("stream-modal").querySelectorAll(".modal-close").forEach(b=>b.addEventListener("click",()=>$("stream-modal").close()));
+document.querySelectorAll("[data-stream-amount]").forEach(b=>b.addEventListener("click",()=>$("stream-amount").value=b.dataset.streamAmount));
+$("stream-currency").addEventListener("change",()=>{const usd=$("stream-currency").value==="USD";$("stream-currency-symbol").textContent=usd?"$":"₦";$("stream-amount").min=usd?"2":"100";$("stream-amount").value=usd?"2":"100";document.querySelectorAll("[data-stream-amount]").forEach(b=>b.hidden=usd);});
+$("stream-gift-form").addEventListener("submit",async e=>{
+ e.preventDefault();if(!activeGift||!signedIn())return;
+ const amount=Number($("stream-amount").value),currency=$("stream-currency").value;
+ if(!Number.isFinite(amount)||amount<(currency==="NGN"?100:2)){toast("Enter an amount above the minimum.");return;}
+ const button=$("stream-pay-button");button.disabled=true;button.textContent="Connecting to Paystack…";
+ try{
+  const {data,error}=await supabase.functions.invoke("strimmer-stream-checkout",{body:{creator_id:activeGift.creatorId,post_id:activeGift.postId,amount,currency}});
+  if(error)throw error;if(!data?.authorization_url)throw Error(data?.error||"Stream payments are not configured yet.");
+  window.location.assign(data.authorization_url);
+ }catch(error){toast(error.message||"Could not start your Stream payment.");}
+ finally{button.disabled=false;button.textContent="Continue to secure payment";}
+});
+async function startConversation(username){
+ if(!signedIn())throw Error("Log in to send private messages.");
+ const {data:other,error}=await supabase.from("profiles").select("id,username,display_name,avatar_url").eq("username",username.replace(/^@/,"")).maybeSingle();
+ if(error)throw error;if(!other)throw Error("No Strimmer account found with that username.");if(other.id===window.StrimmerUser.id)throw Error("You cannot message yourself.");
+ const [a,b]=[window.StrimmerUser.id,other.id].sort();
+ let {data:conv,error:convError}=await supabase.from("direct_conversations").select("*").eq("user_a",a).eq("user_b",b).maybeSingle();
+ if(!conv&&convError)throw convError;
+ if(!conv){const made=await supabase.from("direct_conversations").insert({user_a:a,user_b:b}).select().single();if(made.error&&made.error.code!=="23505")throw made.error;if(made.data)conv=made.data;else{const again=await supabase.from("direct_conversations").select("*").eq("user_a",a).eq("user_b",b).single();if(again.error)throw again.error;conv=again.data;}}
+ await openConversation(conv,other);await loadConversations();
+}
+async function loadConversations(){
+ const host=$("conversation-list");if(!signedIn()){host.innerHTML='<p class="social-empty">Log in to see your conversations.</p>';return;}
+ try{const uid=window.StrimmerUser.id;const {data,error}=await supabase.from("direct_conversations").select("*").or("user_a.eq."+uid+",user_b.eq."+uid).order("last_message_at",{ascending:false});if(error)throw error;
+  if(!data?.length){host.innerHTML='<p class="social-empty">No messages yet. Start one using a creator username.</p>';return;}
+  const ids=[...new Set(data.map(c=>c.user_a===uid?c.user_b:c.user_a))];const profiles=await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id",ids);const map=new Map((profiles.data||[]).map(p=>[p.id,p]));
+  host.innerHTML=data.map(c=>{const other=map.get(c.user_a===uid?c.user_b:c.user_a)||{};return '<button class="conversation-item '+(activeConversation===c.id?"active":"")+'" data-conversation="'+c.id+'" data-other="'+other.id+'"><span class="social-avatar">'+esc(initials(other.display_name||other.username))+'</span><span>'+esc(other.display_name||other.username||"Member")+'</span></button>';}).join("");
+ }catch(error){host.innerHTML='<p class="social-empty">'+esc(error.message)+'</p>';}
+}
+async function openConversation(conv,other){
+ activeConversation=conv.id;activeOtherUser=other;$("chat-heading").textContent=other.display_name||other.username||"Private conversation";
+ $("chat-message-input").disabled=false;$("chat-send-form").querySelector("button").disabled=false;
+ await loadMessages();await loadConversations();
+ if(messageChannel)await supabase.removeChannel(messageChannel);
+ messageChannel=supabase.channel("dm-"+conv.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"direct_messages",filter:"conversation_id=eq."+conv.id},()=>loadMessages()).subscribe();
+}
+async function loadMessages(){
+ const host=$("chat-messages");if(!activeConversation)return;
+ const {data,error}=await supabase.from("direct_messages").select("*").eq("conversation_id",activeConversation).order("created_at",{ascending:true}).limit(150);
+ if(error){host.innerHTML='<p class="social-empty">'+esc(error.message)+'</p>';return;}
+ host.innerHTML=(data||[]).map(m=>'<div class="chat-bubble '+(m.sender_id===window.StrimmerUser.id?"mine":"")+'">'+esc(m.body)+'<time>'+new Date(m.created_at).toLocaleString()+'</time></div>').join("")||'<p class="social-empty">This is the beginning of your conversation.</p>';
+ host.scrollTop=host.scrollHeight;
+}
+$("new-conversation-form").addEventListener("submit",async e=>{e.preventDefault();try{await startConversation($("message-username").value.trim());$("message-username").value="";}catch(error){toast(error.message||"Could not open conversation.");}});
+$("conversation-list").addEventListener("click",async e=>{const b=e.target.closest("[data-conversation]");if(!b)return;try{const {data:conv,error}=await supabase.from("direct_conversations").select("*").eq("id",b.dataset.conversation).single();if(error)throw error;const {data:other,error:profileError}=await supabase.from("profiles").select("id,username,display_name,avatar_url").eq("id",b.dataset.other).single();if(profileError)throw profileError;await openConversation(conv,other);}catch(error){toast(error.message||"Could not open chat.");}});
+$("chat-send-form").addEventListener("submit",async e=>{e.preventDefault();if(!activeConversation||!signedIn())return;const body=$("chat-message-input").value.trim();if(!body)return;const button=e.submitter;button.disabled=true;try{const {error}=await supabase.from("direct_messages").insert({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body});if(error)throw error;$("chat-message-input").value="";await loadMessages();}catch(error){toast(error.message||"Message could not be sent.");}finally{button.disabled=false;}});
+window.addEventListener("strimmer:session",()=>{loadFeed();loadConversations();});
+window.addEventListener("strimmer:marketplace-refresh",loadFeed);
+loadFeed();
