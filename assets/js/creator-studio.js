@@ -1,8 +1,6 @@
 // Strimmer Creator Studio: browser-local draft management preview.
 (() => {
   const section = document.getElementById("creator-studio");
-  const marketplace = document.getElementById("discover");
-  const banner = document.getElementById("creators");
   const list = document.getElementById("studio-drafts");
   const empty = document.getElementById("studio-empty");
   const count = document.getElementById("studio-draft-count");
@@ -21,23 +19,12 @@
     try { localStorage.setItem("strimmer-drafts", JSON.stringify(drafts)); return true; }
     catch { showToast("Could not update drafts in this browser."); return false; }
   };
+  const safe = value => String(value).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
   const openStudio = () => {
     section.classList.remove("hidden");
     section.scrollIntoView({behavior:"smooth",block:"start"});
     render();
   };
-  document.getElementById("studio-nav").addEventListener("click", event => {
-    event.preventDefault();
-    openStudio();
-  });
-  document.getElementById("studio-new").addEventListener("click", () => {
-    editingId = null;
-    document.querySelector("#publish-modal .eyebrow").textContent = "Creator studio · New draft";
-    document.querySelector("#publish-modal h2").textContent = "Create a draft";
-    modal.showModal();
-  });
-  document.getElementById("studio-new").addEventListener("click", () => { editingId = null; });
-
   function render() {
     const drafts = readDrafts().sort((a,b) => new Date(b.savedAt || 0) - new Date(a.savedAt || 0));
     count.textContent = drafts.length;
@@ -54,9 +41,21 @@
         </div>
       </article>`).join("");
   }
-  function safe(value) {
-    return String(value).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
-  }
+
+  document.getElementById("studio-nav").addEventListener("click", event => {
+    event.preventDefault();
+    openStudio();
+  });
+  document.getElementById("studio-new").addEventListener("click", () => {
+    editingId = null;
+    title.value = "";
+    description.value = "";
+    price.value = "";
+    category.value = "Ebooks";
+    document.querySelector("#publish-modal .eyebrow").textContent = "Creator studio · New draft";
+    document.querySelector("#publish-modal h2").textContent = "Create a draft";
+    modal.showModal();
+  });
 
   list.addEventListener("click", event => {
     const edit = event.target.closest("[data-edit]");
@@ -81,32 +80,35 @@
     }
   });
 
-  document.getElementById("save-draft").addEventListener("click", () => {
+  // Capture phase lets draft edits replace the normal "create new draft" handler.
+  document.getElementById("save-draft").addEventListener("click", event => {
     if (editingId === null) {
-      setTimeout(render, 0);
+      setTimeout(render, 30);
       return;
     }
-    event.preventDefault();\n    event.stopImmediatePropagation();\n    const draftList = readDrafts();
-    const index = draftList.findIndex(item => String(item.id) === String(editingId));
-    if (index < 0) { editingId = null; return; }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const drafts = readDrafts();
+    const index = drafts.findIndex(item => String(item.id) === String(editingId));
+    if (index < 0) { editingId = null; showToast("That draft could not be found."); return; }
     const nextTitle = title.value.trim();
     if (!nextTitle) { showToast("Add a title before saving your draft."); return; }
-    draftList[index] = {
-      ...draftList[index],
+    drafts[index] = {
+      ...drafts[index],
       title: nextTitle,
       category: category.value,
       description: description.value.trim(),
       price: Number(price.value) || 0,
       savedAt: new Date().toISOString()
     };
-    if (writeDrafts(draftList)) {
+    if (writeDrafts(drafts)) {
       modal.close();
       editingId = null;
       render();
       showToast("Draft updated on this device.");
     }
-  });
-  document.getElementById("save-draft").addEventListener("click", () => setTimeout(render, 20));
+  }, true);
+
   document.getElementById("hero-publish").addEventListener("click", () => { editingId = null; });
   document.getElementById("publish-btn").addEventListener("click", () => { editingId = null; });
   window.addEventListener("storage", render);
