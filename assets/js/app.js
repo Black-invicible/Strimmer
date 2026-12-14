@@ -86,7 +86,7 @@ document.getElementById("login-btn").addEventListener("click",()=>{ if(window.St
 document.getElementById("join-btn").addEventListener("click",()=>openAuth("join"));
 document.getElementById("profile-btn").addEventListener("click",()=>{ if(window.StrimmerHandleAccountClick) window.StrimmerHandleAccountClick(); else openAuth("login"); });
 document.getElementById("search-focus").addEventListener("click",()=>document.getElementById("search-input").focus());
-function openPublish(){publishModal.showModal();}
+function openPublish(){window.StrimmerEditingCreation=null;window.StrimmerEditingLocalDraftId=null;publishModal.showModal();}
 document.getElementById("hero-publish").addEventListener("click",openPublish);
 document.getElementById("publish-btn").addEventListener("click",openPublish);
 document.getElementById("save-draft").addEventListener("click",async()=>{
