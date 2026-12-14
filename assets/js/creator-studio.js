@@ -11,6 +11,8 @@
   const price = document.getElementById("creation-price");
   const statusLabel = document.querySelector(".studio-list-heading span");
   const disclaimer = document.querySelector(".studio-disclaimer");
+  const bookmarkList = document.getElementById("studio-bookmarks");
+  const bookmarkEmpty = document.getElementById("studio-bookmarks-empty");
   let cloudDrafts = [];
   let loading = false;
 
@@ -28,11 +30,23 @@
     if (window.StrimmerUser) loadCloud();
   }
 
+  function renderBookmarks() {
+    let bookmarks = [];
+    try { bookmarks = JSON.parse(localStorage.getItem("strimmer-reader-bookmarks") || "[]"); } catch { bookmarks = []; }
+    bookmarkEmpty.classList.toggle("hidden", bookmarks.length > 0);
+    bookmarkList.innerHTML = bookmarks.sort((a,b) => new Date(b.savedAt) - new Date(a.savedAt)).map(item => `
+      <article class="studio-draft">
+        <div class="studio-draft-main"><strong>${safe(item.title || "Saved story")}</strong><span>Bookmarked at ${Math.max(0,Math.min(100,Number(item.progress)||0))}% · ${item.savedAt ? new Date(item.savedAt).toLocaleDateString() : "recently"}</span></div>
+        <div class="studio-draft-actions"><button type="button" data-open-bookmark="${safe(item.id)}">Resume</button><button type="button" class="delete-draft" data-remove-bookmark="${safe(item.id)}">Remove</button></div>
+      </article>`).join("");
+  }
+
   function render() {
     const signedIn = Boolean(window.StrimmerUser);
     const drafts = signedIn ? cloudDrafts : readLocal();
     count.textContent = loading ? "…" : (signedIn ? drafts.filter(item => item.status !== "published").length : drafts.length);
     empty.classList.toggle("hidden", loading || drafts.length > 0);
+    renderBookmarks();
     if (loading) {
       list.innerHTML = '<div class="studio-empty">Loading your cloud drafts…</div>';
       return;
@@ -85,6 +99,25 @@
     document.querySelector("#publish-modal h2").textContent = "Create a draft";
     modal.showModal();
   });
+
+  bookmarkList.addEventListener("click", event => {
+    const open = event.target.closest("[data-open-bookmark]");
+    const remove = event.target.closest("[data-remove-bookmark]");
+    if (remove) {
+      const id = remove.dataset.removeBookmark;
+      const bookmarks = JSON.parse(localStorage.getItem("strimmer-reader-bookmarks") || "[]").filter(item => String(item.id) !== id);
+      localStorage.setItem("strimmer-reader-bookmarks", JSON.stringify(bookmarks));
+      renderBookmarks();
+      showToast("Reading bookmark removed.");
+    }
+    if (open) {
+      const item = liveCreations.find(creation => String(creation.id) === open.dataset.openBookmark);
+      if (item && window.StrimmerOpenCreationFile) window.StrimmerOpenCreationFile(item);
+      else showToast("This story is not currently available in the marketplace.");
+    }
+  });
+
+  window.addEventListener("strimmer:bookmarks-changed", renderBookmarks);
 
   list.addEventListener("click", async event => {
     const edit = event.target.closest("[data-edit]");
