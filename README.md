@@ -43,7 +43,7 @@ Strimmer/
 
 ## Important
 
-This is currently a front-end prototype. Authentication and creator file uploads are being wired into the Supabase project. Payments, streaming delivery, gifting transactions and creator payouts are **not yet connected**. Demo interactions must not be treated as real purchases or creator payouts.
+Strimmer now has Supabase email/password authentication, creator file uploads, publishing, a public marketplace feed, HTML/PPTX story viewing, local reading bookmarks, and browser-based playback for published audio and music. Paid checkout, DRM, creator payouts, wallet gifts, persistent likes, and cross-device bookmark sync are **not yet connected**. Demo interactions must not be treated as real purchases or creator payouts.
 
 
 ## Story formats and publishing
