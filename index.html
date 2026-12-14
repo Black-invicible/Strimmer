@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#09090d">
+  <link rel="icon" href="/assets/icons/strimmer.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/icons/strimmer.svg">
+  <link rel="manifest" href="/manifest.webmanifest">
   <meta name="description" content="Discover, stream and support independent creators on Strimmer. Explore ebooks, stories, art, audio and music.">
   <title>Strimmer — Stories. Art. Sound.</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,6 +28,7 @@
       </nav>
       <div class="top-actions">
         <button class="icon-btn" id="search-focus" aria-label="Focus search">⌕</button>
+        <button class="btn btn-outline" id="install-app-btn" type="button" hidden>Install app</button>
         <button class="btn btn-outline" id="login-btn">Log in</button>
         <button class="btn btn-gold" id="join-btn">Join Strimmer</button>
         <button class="avatar" id="profile-btn" aria-label="Open profile">S</button>
@@ -238,5 +242,6 @@
   <script type="module" src="assets/js/payout-dashboard.js"></script>
   <script type="module" src="assets/js/profile.js"></script>
   <script type="module" src="assets/js/admin-analytics.js"></script>
+  <script src="assets/js/pwa.js"></script>
 </body>
 </html>
