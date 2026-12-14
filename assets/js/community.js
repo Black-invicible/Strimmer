@@ -63,6 +63,27 @@ async function showProfile(id){
    if(r.error){window.showToast?.(r.error.message);return;}
    e.currentTarget.dataset.following=String(!followingNow);e.currentTarget.textContent=followingNow?"＋ Follow":"Following · Unfollow";
    window.showToast?.(followingNow?"You unfollowed this member.":"You are now following this member.");loadPeople(true);
+
+async function showBlockedMembers(){
+ if(loginRequired())return;
+ const modal=byId("blocked-members-modal"),host=byId("blocked-members-list");
+ modal.showModal();host.innerHTML='<p class="social-empty">Loading blocked members…</p>';
+ const {data:rows,error}=await db.from("strimmer_user_blocks").select("blocked_id").eq("blocker_id",memberId());
+ if(error){host.innerHTML='<p class="social-empty">'+safe(error.message)+'</p>';return;}
+ const ids=(rows||[]).map(x=>x.blocked_id);
+ if(!ids.length){host.innerHTML='<p class="social-empty">You have not blocked anyone.</p>';return;}
+ const {data:profiles,error:pe}=await db.from("profiles").select("id,display_name,username").in("id",ids);
+ if(pe){host.innerHTML='<p class="social-empty">'+safe(pe.message)+'</p>';return;}
+ host.innerHTML=(profiles||[]).map(p=>'<article class="group-card"><div class="group-card-copy"><strong>'+safe(p.display_name||p.username||"Member")+'</strong><small>@'+safe(p.username||"member")+'</small></div><button class="btn btn-outline" data-unblock="'+p.id+'">Unblock</button></article>').join("");
+}
+byId("blocked-members-btn")?.addEventListener("click",showBlockedMembers);
+byId("blocked-members-close")?.addEventListener("click",()=>byId("blocked-members-modal").close());
+byId("blocked-members-list")?.addEventListener("click",async e=>{
+ const b=e.target.closest("[data-unblock]");if(!b)return;
+ const {error}=await db.from("strimmer_user_blocks").delete().eq("blocker_id",memberId()).eq("blocked_id",b.dataset.unblock);
+ if(error){window.showToast?.(error.message);return;}
+ window.showToast?.("Member unblocked.");showBlockedMembers();loadPeople(true);
+});
   });
   byId("profile-message-action")?.addEventListener("click",async()=>{try{await window.StrimmerStartConversationWithProfile(p);byId("people-profile-modal").close();}catch(e){window.showToast?.(e.message||"Could not open chat.");}});
   byId("profile-block-action")?.addEventListener("click",async()=>{
