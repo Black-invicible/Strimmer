@@ -42,7 +42,7 @@ function renderCreations(){
     <span class="cover-word">${escapeHTML(item.word)}</span>
     <div class="cover-actions">
      <button class="round-action ${liked.has(String(item.id))?"liked":""}" data-action="like" data-id="${item.id}" aria-label="Like ${escapeHTML(item.title)}">♥</button>
-     <button class="round-action ${loved.has(String(item.id))?"loved":""}" data-action="love" data-id="${item.id}" aria-label="Love ${item.title}">♡</button>
+     <button class="round-action ${loved.has(String(item.id))?"loved":""}" data-action="love" data-id="${item.id}" aria-label="Love ${escapeHTML(item.title)}">♡</button>
      ${item.file_path && ["Audio","Music"].includes(item.category) ? '<button class="round-action" data-action="play" data-id="${item.id}" aria-label="Play ${escapeHTML(item.title)}" title="Play track">▶</button>' : ""}
     </div>
    </div>
@@ -80,6 +80,9 @@ grid.addEventListener("click",event=>{
  renderCreations();
  showToast(button.dataset.action==="like"?"Your like has been updated.":"You sent some love. Creator support features are coming soon.");
 });
+
+window.StrimmerGetPlayableCreations = () => liveCreations.filter(item => item.file_path && ["Audio","Music"].includes(item.category));
+window.StrimmerFindCreation = id => liveCreations.find(item => String(item.id) === String(id));
 
 window.StrimmerRefreshMarketplace = async () => {
  if (!window.StrimmerLoadPublishedCreations) return;
