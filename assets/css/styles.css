@@ -46,3 +46,39 @@ pptx-viewer{display:block;width:100%;min-height:65vh;background:#fff;border:1px 
 @media(max-width:720px){.social-section{padding:42px 5vw}.social-compose-bottom{align-items:flex-start;flex-direction:column}.messages-layout{grid-template-columns:1fr}.conversation-sidebar{border-right:0;border-bottom:1px solid var(--line)}.conversation-list{grid-template-columns:repeat(2,minmax(0,1fr))}.chat-panel{min-height:380px}}
 
 .social-media-preview{display:block;width:100%;max-height:520px;object-fit:contain;border-radius:10px;margin:12px 0;background:#08080c}.social-creation audio,.social-creation video{display:block;width:100%;max-height:420px;margin:12px 0;border-radius:10px}
+
+/* Creator earnings and restricted payout administration */
+.payout-panel{margin:24px 0;padding:22px;border:1px solid var(--line);border-radius:16px;background:#ffffff05}
+.payout-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px}
+.payout-panel-heading h3{font:600 20px 'Space Grotesk';margin:5px 0}
+.payout-panel-heading p{font-size:11px;line-height:1.6;color:var(--muted);margin:0}
+.payout-balances{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 20px}
+.payout-balance{min-width:150px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#11111a}
+.payout-balance span,.payout-balance small{display:block;color:var(--muted);font-size:10px}
+.payout-balance strong{display:block;color:var(--gold);font:600 21px 'Space Grotesk';margin:6px 0}
+.payout-request-layout{display:grid;grid-template-columns:minmax(230px,.9fr) minmax(0,1.1fr);gap:18px}
+.payout-form,.payout-history{padding:16px;border:1px solid var(--line);border-radius:12px;background:#ffffff04}
+.payout-form h4,.payout-history h4{font:600 14px 'Space Grotesk';margin:0 0 14px}
+.payout-form label,.admin-payout-toolbar label{display:grid;gap:6px;margin:10px 0;color:#d4d1dd;font-size:10px}
+.payout-form input,.payout-form select,.admin-payout-toolbar select,.admin-payout-card textarea,.admin-payout-card select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#11111a;color:var(--text);font:inherit}
+.payout-form button{width:100%;margin-top:8px}
+.payout-form small{display:block;color:var(--muted);font-size:9px;line-height:1.6;margin-top:12px}
+.payout-optional{color:var(--muted)}
+.payout-history-list,.admin-payout-list{display:grid;gap:9px}
+.payout-history-item,.admin-payout-card{padding:13px;border:1px solid var(--line);border-radius:10px;background:#11111a}
+.payout-history-item-top,.admin-payout-card-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.payout-history-item strong,.admin-payout-card strong{font-size:12px}
+.payout-history-item small,.admin-payout-card small{display:block;color:var(--muted);font-size:9px;margin-top:5px}
+.payout-status{display:inline-flex;padding:5px 8px;border-radius:20px;background:#ffffff10;color:var(--gold);font-size:9px;text-transform:capitalize}
+.payout-empty{padding:18px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:11px;text-align:center}
+.admin-payout-toolbar{display:flex;justify-content:flex-end;margin:8px 0 12px}
+.admin-payout-toolbar label{min-width:170px}
+.admin-payout-card{margin:10px 0}
+.admin-payout-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.admin-payout-card-grid div{padding:9px;border-radius:8px;background:#ffffff08;min-width:0}
+.admin-payout-card-grid span{display:block;color:var(--muted);font-size:9px;margin-bottom:4px}
+.admin-payout-card-grid strong{font-size:10px;overflow-wrap:anywhere}
+.admin-payout-controls{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+.admin-payout-controls label{display:grid;gap:5px;color:var(--muted);font-size:9px}
+.admin-payout-controls button{padding:10px 12px}
+@media(max-width:720px){.payout-panel{padding:15px}.payout-request-layout{grid-template-columns:1fr}.admin-payout-controls{grid-template-columns:1fr}.admin-payout-card-grid{grid-template-columns:1fr 1fr}.payout-panel-heading{align-items:flex-start;flex-direction:column}}
