@@ -124,5 +124,6 @@ async function loadCreatorEarnings(){
  }catch(error){console.warn("Could not load creator earnings",error);}
 }
 window.addEventListener("strimmer:session",()=>{loadFeed();loadConversations();loadCreatorEarnings();});
-window.addEventListener("strimmer:marketplace-refresh",loadFeed);\nwindow.addEventListener("strimmer:profile-updated",loadFeed);
+window.addEventListener("strimmer:marketplace-refresh",loadFeed);
+window.addEventListener("strimmer:profile-updated",loadFeed);
 loadFeed();
