@@ -97,7 +97,8 @@
     <footer class="footer">
       <a class="brand" href="#">STRIMMER<span>.</span><small>THE CREATOR MARKETPLACE</small></a>
       <p>Stories. Art. Audio. Music. One creative world.</p>
-      <span>© <span id="year"></span> Strimmer. Built for creators.</span>
+      <span class="footer-credit">Strimmer is developed by Black Organization and its companies.</span>
+      <span>© <span id="year"></span> Strimmer. All rights reserved.</span>
     </footer>
   </div>
 
@@ -138,6 +139,14 @@
 
   <dialog class="modal reader-modal" id="reader-modal"><div class="modal-card"><button type="button" class="modal-close" id="reader-close" aria-label="Close">×</button><span class="eyebrow">Strimmer reader</span><h2 id="reader-title">Your story</h2><p id="reader-note" class="reader-note"></p><div id="reader-progress-panel" class="reader-progress hidden"><div><span>Reading progress</span><strong id="reader-progress-label">0%</strong></div><progress id="reader-progress" max="100" value="0"></progress><button type="button" class="btn btn-outline" id="reader-bookmark">Save bookmark</button></div><iframe id="html-story-frame" title="HTML story" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe><pptx-viewer class="hidden" id="pptx-story-viewer" mode="slideshow" transition="slide"></pptx-viewer><div id="presentation-open" class="hidden"><p>PowerPoint files are supported as presentations. Open the file in PowerPoint or another compatible presentation app to view its slides and animations.</p><a id="presentation-download" class="btn btn-gold" target="_blank" rel="noopener">Open / download presentation</a></div></div></dialog>
   <dialog class="modal detail-modal" id="detail-modal"><div class="modal-card"><button type="button" class="modal-close" id="detail-close" aria-label="Close">×</button><div class="detail-cover" id="detail-cover"><span id="detail-word"></span></div><span class="eyebrow" id="detail-category"></span><h2 id="detail-title"></h2><p class="detail-creator" id="detail-creator"></p><p class="detail-description" id="detail-description"></p><div class="detail-bottom"><strong class="price" id="detail-price"></strong><span class="card-meta" id="detail-likes"></span></div><div class="detail-actions"><button class="btn btn-gold" id="detail-gift">Send a gift ✦</button><button class="btn btn-outline" id="detail-like">♡ Like</button></div><small class="modal-note">Preview interaction only. Secure purchases, gifts and payouts will be activated with the backend.</small></div></dialog>
+  <section class="audio-player hidden" id="audio-player" aria-label="Strimmer audio player">
+    <audio id="strimmer-audio" preload="metadata"></audio>
+    <div class="player-track"><div class="player-art" id="player-art">♫</div><div class="player-track-copy"><strong id="player-title">Nothing playing</strong><span id="player-creator">Choose a track from the marketplace</span></div></div>
+    <div class="player-main"><div class="player-controls"><button type="button" id="player-shuffle" aria-label="Shuffle" title="Shuffle">⤨</button><button type="button" id="player-previous" aria-label="Previous track" title="Previous">|◀</button><button type="button" class="player-toggle" id="player-toggle" aria-label="Play" title="Play">▶</button><button type="button" id="player-next" aria-label="Next track" title="Next">▶|</button><button type="button" id="player-repeat" aria-label="Repeat" title="Repeat">↻</button></div>
+      <div class="player-timeline"><span id="player-current-time">0:00</span><input id="player-seek" type="range" min="0" max="1000" value="0" aria-label="Seek track"><span id="player-duration">0:00</span></div></div>
+    <div class="player-extra"><label aria-label="Volume">◖<input id="player-volume" type="range" min="0" max="1" step="0.01" value="0.8"></label><button type="button" id="player-queue-toggle" aria-expanded="false">Queue</button><button type="button" id="player-close" aria-label="Close player">×</button></div>
+    <div class="player-queue hidden" id="player-queue" aria-label="Up next"></div>
+  </section>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="https://unpkg.com/@meshesha/pptxjs/dist/pptxjs.umd.js"></script>
   <script src="assets/js/app.js"></script>
@@ -145,6 +154,7 @@
   <script src="assets/js/creator-studio.js"></script>
   <script src="assets/js/publishing.js"></script>
   <script src="assets/js/upload.js"></script>
+  <script src="assets/js/player.js"></script>
   <script type="module" src="assets/js/supabase-auth.js"></script>
 </body>
 </html>
