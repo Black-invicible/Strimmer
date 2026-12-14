@@ -12,6 +12,7 @@ let activeFilter = "All";
 let searchTerm = "";
 const liked = new Set();
 const loved = new Set();
+let liveCreations = [];
 const grid = document.getElementById("product-grid");
 const empty = document.getElementById("empty-state");
 const toast = document.getElementById("toast");
@@ -26,7 +27,8 @@ function showToast(message){
 window.showToast=showToast;
 function formatPrice(price){return price===0?"Free":"₦"+Number(price).toLocaleString("en-NG");}
 function renderCreations(){
- const visible = creations.filter(item=>{
+ const source = liveCreations.length ? liveCreations : creations;
+ const visible = source.filter(item=>{
   const matchesCategory = activeFilter==="All" || item.category===activeFilter;
   const haystack = (item.title+" "+item.creator+" "+item.category).toLowerCase();
   return matchesCategory && haystack.includes(searchTerm);
@@ -67,13 +69,18 @@ document.getElementById("search-input").addEventListener("input",event=>{
 grid.addEventListener("click",event=>{
  const button=event.target.closest("button[data-action]");
  if(!button)return;
- const id=Number(button.dataset.id);
+ const id=button.dataset.id;
  const collection=button.dataset.action==="like"?liked:loved;
  collection.has(id)?collection.delete(id):collection.add(id);
  renderCreations();
  showToast(button.dataset.action==="like"?"Your like has been updated.":"You sent some love. Creator support features are coming soon.");
 });
 
+window.StrimmerRefreshMarketplace = async () => {
+ if (!window.StrimmerLoadPublishedCreations) return;
+ try { const rows=await window.StrimmerLoadPublishedCreations(); liveCreations=rows.map(row=>({id:row.id,title:row.title,creator:row.profiles?.display_name||row.profiles?.username||"Strimmer creator",category:row.category,price:Number(row.price)||0,likes:0,word:(row.title||"STRIMMER").slice(0,18).toUpperCase(),style:"linear-gradient(140deg,#5b4778,#171323)",label:"CREATOR RELEASE",description:row.description||"",file_path:row.file_path,file_name:row.file_name,mime_type:row.mime_type})); renderCreations(); }
+ catch(error){console.error("Marketplace feed failed:",error);}
+};
 const authModal=document.getElementById("auth-modal");
 const publishModal=document.getElementById("publish-modal");
 function openAuth(mode){
@@ -133,3 +140,5 @@ document.querySelectorAll(".modal-close").forEach(button=>button.addEventListene
 }));
 document.getElementById("year").textContent=new Date().getFullYear();
 renderCreations();
+window.addEventListener("strimmer:session",()=>window.StrimmerRefreshMarketplace?.());
+window.addEventListener("strimmer:marketplace-refresh",()=>window.StrimmerRefreshMarketplace?.());
