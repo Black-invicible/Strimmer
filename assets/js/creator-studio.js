@@ -75,6 +75,7 @@
 
   document.getElementById("studio-new").addEventListener("click", () => {
     window.StrimmerEditingCreation = null;
+    window.StrimmerEditingLocalDraftId = null;
     title.value = ""; description.value = ""; price.value = ""; category.value = "Ebooks";
     if (window.StrimmerClearSelectedFile) window.StrimmerClearSelectedFile();
     document.querySelector("#publish-modal .eyebrow").textContent = "Creator studio · New draft";
@@ -92,6 +93,7 @@
         : readLocal().find(item => String(item.id) === edit.dataset.edit);
       if (!draft) return;
       if (window.StrimmerUser) {
+        window.StrimmerEditingLocalDraftId = null;
         window.StrimmerEditingCreation = draft;
         title.value = draft.title || "";
         category.value = draft.category || "Ebooks";
@@ -99,6 +101,7 @@
         price.value = draft.price ?? "";
       } else {
         window.StrimmerEditingCreation = null;
+        window.StrimmerEditingLocalDraftId = draft.id;
         title.value = draft.title || "";
         category.value = draft.category || "Ebooks";
         description.value = draft.description || "";
@@ -136,6 +139,16 @@
   });
 
   document.getElementById("save-draft").addEventListener("click", event => {
+    if (!window.StrimmerUser && window.StrimmerEditingLocalDraftId !== undefined && window.StrimmerEditingLocalDraftId !== null) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      const drafts = readLocal();
+      const index = drafts.findIndex(item => String(item.id) === String(window.StrimmerEditingLocalDraftId));
+      if (index < 0) { window.StrimmerEditingLocalDraftId = null; showToast("That local draft could not be found."); return; }
+      if (!title.value.trim()) { showToast("Add a title before saving your draft."); return; }
+      drafts[index] = { ...drafts[index], title:title.value.trim(), category:category.value, description:description.value.trim(), price:Number(price.value)||0, attachment:window.StrimmerSelectedFile||drafts[index].attachment||null, savedAt:new Date().toISOString() };
+      localStorage.setItem("strimmer-drafts", JSON.stringify(drafts));
+      window.StrimmerEditingLocalDraftId = null; modal.close(); render(); showToast("Local draft updated."); return;
+    }
     if (!window.StrimmerUser || !window.StrimmerEditingCreation) return;
     event.preventDefault();
     event.stopImmediatePropagation();
