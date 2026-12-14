@@ -156,7 +156,7 @@ window.addEventListener("strimmer:marketplace-refresh",()=>window.StrimmerRefres
 
 /* In-app navigation for the signed-in Strimmer experience. */
 window.StrimmerOpenView = (view) => {
- const allowed = ["home-feed","discover","messages","creator-studio","profile"];
+ const allowed = ["home-feed","discover","people","groups","messages","creator-studio","profile"];
  if (!allowed.includes(view)) return;
  if (!window.StrimmerUser && view !== "discover") { openAuth("login"); return; }
  document.body.classList.toggle("signed-in-mode", Boolean(window.StrimmerUser));
