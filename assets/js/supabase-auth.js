@@ -14,7 +14,8 @@ const authForm = document.getElementById("auth-form");
 const emailInput = document.getElementById("auth-email");
 const passwordInput = document.getElementById("auth-password");
 const submitButton = document.getElementById("auth-submit");
-const loginButton = document.getElementById("login-btn");\nconst resendButton = document.getElementById("auth-resend");
+const loginButton = document.getElementById("login-btn");
+const resendButton = document.getElementById("auth-resend");
 
 const ALERT_FUNCTION_URL = SUPABASE_URL + "/functions/v1/strimmer-auth-alerts";
 async function sendAuthAlert(event, email, mode, accessToken = null) {
