@@ -47,7 +47,7 @@ function renderCreations(){
    <div class="card-body">
     <h3>${escapeHTML(item.title)}</h3>
     <div class="creator-name">by ${escapeHTML(item.creator)} · ${item.category}</div>
-    <div class="card-bottom"><span class="price">${formatPrice(item.price)}</span><span class="card-meta"><span>♥ ${item.likes+(liked.has(item.id)?1:0)}</span><span>↗ Gift</span></span></div>
+    <div class="card-bottom"><span class="price">${formatPrice(item.price)}</span><span class="card-meta"><span>♥ ${item.likes+(liked.has(String(item.id))?1:0)}</span><span>↗ Gift</span></span></div>
    </div>
   </article>`).join("");
  empty.classList.toggle("hidden",visible.length>0);
