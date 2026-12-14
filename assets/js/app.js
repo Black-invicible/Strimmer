@@ -39,8 +39,8 @@ function renderCreations(){
     <span class="cover-tag">${item.label}</span>
     <span class="cover-word">${item.word}</span>
     <div class="cover-actions">
-     <button class="round-action ${liked.has(item.id)?"liked":""}" data-action="like" data-id="${item.id}" aria-label="Like ${item.title}">♥</button>
-     <button class="round-action ${loved.has(item.id)?"loved":""}" data-action="love" data-id="${item.id}" aria-label="Love ${item.title}">♡</button>
+     <button class="round-action ${liked.has(String(item.id))?"liked":""}" data-action="like" data-id="${item.id}" aria-label="Like ${item.title}">♥</button>
+     <button class="round-action ${loved.has(String(item.id))?"loved":""}" data-action="love" data-id="${item.id}" aria-label="Love ${item.title}">♡</button>
     </div>
    </div>
    <button class="view-creation" data-action="details" data-id="${item.id}">Explore creation ↗</button>
