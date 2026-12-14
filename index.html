@@ -85,7 +85,7 @@
         <div class="studio-list-heading"><h3>Your drafts</h3><span>Saved on this device</span></div>
         <div id="studio-drafts" class="studio-drafts"></div>
         <div id="studio-empty" class="studio-empty">No drafts yet. Start with your first creation.</div>
-        <p class="studio-disclaimer">This is a local creator workspace preview. Drafts are stored in this browser only; they are not visible to other users and are not published.</p>
+        <p class="studio-disclaimer">Cloud account drafts are being connected. Older drafts saved on this device remain local.</p>
       </section>
 
       <section class="creator-banner" id="creators">
@@ -102,15 +102,15 @@
   </div>
 
   <dialog class="modal" id="auth-modal">
-    <form method="dialog" class="modal-card">
+    <form id="auth-form" method="post" class="modal-card">
       <button class="modal-close" aria-label="Close">×</button>
       <span class="eyebrow">Your creative world starts here</span>
       <h2 id="modal-title">Join Strimmer</h2>
       <p id="modal-description">Create an account to follow creators and publish your work.</p>
-      <label class="field-label">Email address<input type="email" placeholder="you@example.com" required></label>
-      <label class="field-label">Password<input type="password" placeholder="At least 8 characters" minlength="8" required></label>
-      <button class="btn btn-gold full-width" type="submit">Continue</button>
-      <small class="modal-note">Account creation will be connected to the secure authentication service in a later development phase.</small>
+      <label class="field-label">Email address<input id="auth-email" type="email" placeholder="you@example.com" autocomplete="email" required></label>
+      <label class="field-label">Password<input id="auth-password" type="password" placeholder="At least 8 characters" minlength="8" autocomplete="current-password" required></label>
+      <button class="btn btn-gold full-width" id="auth-submit" type="submit">Continue</button>
+      <small class="modal-note">Secure account access powered by Strimmer’s Supabase backend.</small>
     </form>
   </dialog>
 
@@ -142,5 +142,6 @@
   <script src="assets/js/details.js"></script>
   <script src="assets/js/creator-studio.js"></script>
   <script src="assets/js/upload.js"></script>
+  <script type="module" src="assets/js/supabase-auth.js"></script>
 </body>
 </html>
