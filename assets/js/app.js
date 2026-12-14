@@ -95,6 +95,7 @@ document.getElementById("save-draft").addEventListener("click",()=>{
   category:document.getElementById("creation-category").value,
   description:document.getElementById("creation-description").value.trim(),
   price:Number(document.getElementById("creation-price").value)||0,
+  id:Date.now(),
   savedAt:new Date().toISOString()
  };
  try{
