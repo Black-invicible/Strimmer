@@ -20,7 +20,7 @@ $("feedback-form")?.addEventListener("submit",async e=>{
 });
 function scheduleNudge(){
  if(!uid()||Date.now()<Number(localStorage.getItem(KEY)||0))return;
- setTimeout(()=>{if(uid()&&!$("feedback-modal")?.open)$("feedback-nudge")?.classList.remove("hidden");},90000);
+ setTimeout(()=>{if(uid()&&!$("feedback-modal")?.open){$("feedback-nudge")?.classList.remove("hidden");localStorage.setItem(KEY,String(Date.now()+7*864e5));}},90000);
 }
 window.addEventListener("strimmer:session",scheduleNudge);
 scheduleNudge();
