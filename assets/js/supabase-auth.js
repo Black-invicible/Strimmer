@@ -14,7 +14,7 @@ const authForm = document.getElementById("auth-form");
 const emailInput = document.getElementById("auth-email");
 const passwordInput = document.getElementById("auth-password");
 const submitButton = document.getElementById("auth-submit");
-const loginButton = document.getElementById("login-btn");
+const loginButton = document.getElementById("login-btn");\nconst resendButton = document.getElementById("auth-resend");
 
 const ALERT_FUNCTION_URL = SUPABASE_URL + "/functions/v1/strimmer-auth-alerts";
 async function sendAuthAlert(event, email, mode, accessToken = null) {
@@ -211,3 +211,24 @@ supabase.auth.onAuthStateChange((_event, session) => {
 });
 const { data: { session } } = await supabase.auth.getSession();
 await syncSession(session);
+
+resendButton.addEventListener("click", async () => {
+  const email = emailInput.value.trim();
+  if (!email) { notify("Enter your email address first."); emailInput.focus(); return; }
+  resendButton.disabled = true;
+  resendButton.textContent = "Sending verification…";
+  try {
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email,
+      options: { emailRedirectTo: window.location.origin + "/?auth=confirmed" }
+    });
+    if (error) throw error;
+    notify("A fresh verification email has been sent. Use the newest link.");
+  } catch (error) {
+    notify(error.message || "Could not resend the verification email.");
+  } finally {
+    resendButton.disabled = false;
+    resendButton.textContent = "Resend verification email";
+  }
+});
