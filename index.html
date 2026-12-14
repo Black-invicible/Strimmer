@@ -22,6 +22,7 @@
         <a class="active" href="#home-feed" data-view="home-feed">Home</a>
         <a href="#discover" data-view="discover">Explore</a>
         <a href="#people" data-view="people">People</a>
+        <a href="#groups" data-view="groups">Groups</a>
         <a href="#messages" data-view="messages">Messages</a>
         <a href="#categories" data-view="discover">Categories</a>
         <a href="#creators" data-view="discover">Creators</a>
@@ -74,6 +75,8 @@
       </section>
       <section id="people" class="social-section people-section" data-view-section="people"><div class="section-heading"><div><span class="eyebrow">The Strimmer community</span><h2>Discover people</h2><p>Find creators and members, explore their work, follow them and start conversations.</p></div></div><div class="people-toolbar"><input id="people-search" type="search" placeholder="Search names, usernames or bios…" autocomplete="off"><select id="people-sort" aria-label="Sort members"><option value="newest">Newest members</option><option value="name">Name A–Z</option><option value="followers">Most followed</option></select></div><div id="people-directory" class="people-grid"><p class="social-empty">Loading Strimmer members…</p></div><button class="btn btn-outline people-more hidden" id="people-load-more" type="button">Load more members</button></section>
       <dialog class="modal people-profile-modal" id="people-profile-modal"><div class="modal-card"><button type="button" class="modal-close" id="people-profile-close" aria-label="Close">×</button><div id="people-profile-content"></div></div></dialog>
+      <section id="groups" class="social-section groups-section" data-view-section="groups"><div class="section-heading"><div><span class="eyebrow">Build your circle</span><h2>Strimmer Groups</h2><p>Create a community around a genre, interest, project or creative movement.</p></div><button class="btn btn-gold" id="group-create-open" type="button">＋ Create group</button></div><div class="groups-layout"><aside class="groups-directory"><div class="feed-toolbar"><strong>Discover groups</strong><button id="groups-refresh" type="button">Refresh ↻</button></div><div id="groups-list"><p class="social-empty">Log in to discover groups.</p></div></aside><section class="group-chat"><div id="group-chat-heading" class="chat-heading">Choose a group</div><div id="group-chat-messages" class="chat-messages"><p class="social-empty">Join a group to take part in its conversations.</p></div><form id="group-message-form" class="chat-send-form"><input id="group-message-input" placeholder="Write to this group…" maxlength="3000" disabled required><button class="btn btn-gold" type="submit" disabled>Send</button></form></section></div></section>
+      <dialog class="modal" id="group-create-modal"><form class="modal-card" id="group-create-form"><button type="button" class="modal-close" data-close-dialog="group-create-modal">×</button><span class="eyebrow">Start a community</span><h2>Create a group</h2><label class="field-label">Group name<input id="group-name" maxlength="60" minlength="3" required placeholder="e.g. African Storytellers"></label><label class="field-label">Description<textarea id="group-description" maxlength="500" rows="4" placeholder="What is this group about?"></textarea></label><button class="btn btn-gold full-width" type="submit">Create group</button></form></dialog>
       <section id="messages" class="social-section messages-section" data-view-section="messages">
         <div class="section-heading"><div><span class="eyebrow">Private conversations</span><h2>Messages</h2><p>Connect directly with other Strimmer creators and readers.</p><p class="my-username" id="my-username"></p></div></div>
         <div class="messages-layout">
@@ -164,7 +167,7 @@
       </section>
     </main>
 
-    <nav class="mobile-app-nav" id="mobile-app-nav" aria-label="App navigation"><button class="active" data-view="home-feed">⌂<span>Home</span></button><button data-view="discover">⌕<span>Explore</span></button><button data-view="people">♙<span>People</span></button><button data-view="messages">▤<span>Messages</span></button><button data-view="creator-studio">＋<span>Create</span></button><button data-view="profile">◉<span>Profile</span></button></nav>
+    <nav class="mobile-app-nav" id="mobile-app-nav" aria-label="App navigation"><button class="active" data-view="home-feed">⌂<span>Home</span></button><button data-view="discover">⌕<span>Explore</span></button><button data-view="people">♙<span>People</span></button><button data-view="groups">♧<span>Groups</span></button><button data-view="messages">▤<span>Messages</span></button><button data-view="creator-studio">＋<span>Create</span></button><button data-view="profile">◉<span>Profile</span></button></nav>
   <footer class="footer">
       <a class="brand" href="#"><img src="/assets/icons/strimmer.svg" alt="" class="brand-icon">STRIMMER<span>.</span><small>THE CREATOR MARKETPLACE</small></a>
       <p>Stories. Art. Audio. Music. One creative world.</p>
@@ -233,6 +236,9 @@
     </form>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <button class="feedback-fab" id="feedback-open" type="button" aria-label="Send feedback">✦ <span>Feedback</span></button>
+  <aside class="feedback-nudge hidden" id="feedback-nudge" aria-live="polite"><button type="button" id="feedback-nudge-close" aria-label="Dismiss">×</button><strong>Help shape Strimmer</strong><p>Have an idea or spotted a problem? Tell us.</p><button class="btn btn-gold" id="feedback-nudge-open" type="button">Share feedback</button></aside>
+  <dialog class="modal" id="feedback-modal"><form class="modal-card" id="feedback-form"><button type="button" class="modal-close" data-close-dialog="feedback-modal">×</button><span class="eyebrow">Your voice matters</span><h2>Help us improve Strimmer</h2><p>Suggest a feature, report a bug or tell us about an issue you are facing.</p><label class="field-label">What is this about?<select id="feedback-category"><option value="suggestion">Feature suggestion</option><option value="bug">Bug / something is broken</option><option value="problem">Problem I am facing</option><option value="other">Other feedback</option></select></label><label class="field-label">Your feedback<textarea id="feedback-message" maxlength="3000" minlength="8" rows="5" required placeholder="Tell us what happened or what you would like us to add…"></textarea></label><button class="btn btn-gold full-width" type="submit">Send feedback</button><small class="modal-note">Please do not include passwords, bank details or other sensitive information.</small></form></dialog>
   <script src="https://unpkg.com/@meshesha/pptxjs/dist/pptxjs.umd.js"></script>
   <script src="assets/js/app.js"></script>
   <script src="assets/js/details.js"></script>
@@ -243,6 +249,9 @@
   <script type="module" src="assets/js/supabase-auth.js"></script>
   <script type="module" src="assets/js/social.js"></script>
   <script type="module" src="assets/js/community.js"></script>
+  <script type="module" src="assets/js/groups.js"></script>
+  <script type="module" src="assets/js/feedback.js"></script>
+  <script type="module" src="assets/js/feedback-admin.js"></script>
   <script type="module" src="assets/js/payout-dashboard.js"></script>
   <script type="module" src="assets/js/profile.js"></script>
   <script type="module" src="assets/js/admin-analytics.js"></script>
