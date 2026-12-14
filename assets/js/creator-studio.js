@@ -31,7 +31,7 @@
   function render() {
     const signedIn = Boolean(window.StrimmerUser);
     const drafts = signedIn ? cloudDrafts : readLocal();
-    count.textContent = loading ? "…" : drafts.length;
+    count.textContent = loading ? "…" : (signedIn ? drafts.filter(item => item.status !== "published").length : drafts.length);
     empty.classList.toggle("hidden", loading || drafts.length > 0);
     if (loading) {
       list.innerHTML = '<div class="studio-empty">Loading your cloud drafts…</div>';
