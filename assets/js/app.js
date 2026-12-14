@@ -13,6 +13,8 @@ let searchTerm = "";
 const liked = new Set();
 const loved = new Set();
 let liveCreations = [];
+let marketplaceLoaded = false;
+let marketplaceError = "";
 const grid = document.getElementById("product-grid");
 const empty = document.getElementById("empty-state");
 const toast = document.getElementById("toast");
@@ -27,7 +29,7 @@ function showToast(message){
 window.showToast=showToast;
 function formatPrice(price){return price===0?"Free":"₦"+Number(price).toLocaleString("en-NG");}
 function renderCreations(){
- const source = liveCreations.length ? liveCreations : creations;
+ const source = marketplaceLoaded ? liveCreations : creations;
  const visible = source.filter(item=>{
   const matchesCategory = activeFilter==="All" || item.category===activeFilter;
   const haystack = (item.title+" "+item.creator+" "+item.category).toLowerCase();
@@ -36,20 +38,21 @@ function renderCreations(){
  grid.innerHTML = visible.map(item=>`
   <article class="product-card" data-creation-id="${item.id}">
    <div class="cover" style="background:${item.style}">
-    <span class="cover-tag">${item.label}</span>
-    <span class="cover-word">${item.word}</span>
+    <span class="cover-tag">${escapeHTML(item.label)}</span>
+    <span class="cover-word">${escapeHTML(item.word)}</span>
     <div class="cover-actions">
-     <button class="round-action ${liked.has(String(item.id))?"liked":""}" data-action="like" data-id="${item.id}" aria-label="Like ${item.title}">♥</button>
+     <button class="round-action ${liked.has(String(item.id))?"liked":""}" data-action="like" data-id="${item.id}" aria-label="Like ${escapeHTML(item.title)}">♥</button>
      <button class="round-action ${loved.has(String(item.id))?"loved":""}" data-action="love" data-id="${item.id}" aria-label="Love ${item.title}">♡</button>
     </div>
    </div>
    <button class="view-creation" data-action="details" data-id="${item.id}">Explore creation ↗</button>
    <div class="card-body">
     <h3>${escapeHTML(item.title)}</h3>
-    <div class="creator-name">by ${escapeHTML(item.creator)} · ${item.category}</div>
+    <div class="creator-name">by ${escapeHTML(item.creator)} · ${escapeHTML(item.category)}</div>
     <div class="card-bottom"><span class="price">${formatPrice(item.price)}</span><span class="card-meta"><span>♥ ${item.likes+(liked.has(String(item.id))?1:0)}</span><span>↗ Gift</span></span></div>
    </div>
   </article>`).join("");
+ empty.textContent = marketplaceError || (marketplaceLoaded && liveCreations.length === 0 ? "No creations have been published yet. Check back soon and discover the first releases." : "No creations match your search. Try another title or category.");
  empty.classList.toggle("hidden",visible.length>0);
 }
 function escapeHTML(value){return String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));}
@@ -78,8 +81,8 @@ grid.addEventListener("click",event=>{
 
 window.StrimmerRefreshMarketplace = async () => {
  if (!window.StrimmerLoadPublishedCreations) return;
- try { const rows=await window.StrimmerLoadPublishedCreations(); liveCreations=rows.map(row=>({id:row.id,title:row.title,creator:row.profiles?.display_name||row.profiles?.username||"Strimmer creator",category:row.category,price:Number(row.price)||0,likes:0,word:(row.title||"STRIMMER").slice(0,18).toUpperCase(),style:"linear-gradient(140deg,#5b4778,#171323)",label:"CREATOR RELEASE",description:row.description||"",file_path:row.file_path,file_name:row.file_name,mime_type:row.mime_type})); renderCreations(); }
- catch(error){console.error("Marketplace feed failed:",error);}
+ try { const rows=await window.StrimmerLoadPublishedCreations(); liveCreations=rows.map(row=>({id:row.id,title:row.title,creator:row.profiles?.display_name||row.profiles?.username||"Strimmer creator",category:row.category,price:Number(row.price)||0,likes:0,word:(row.title||"STRIMMER").slice(0,18).toUpperCase(),style:"linear-gradient(140deg,#5b4778,#171323)",label:"CREATOR RELEASE",description:row.description||"",file_path:row.file_path,file_name:row.file_name,mime_type:row.mime_type})); marketplaceLoaded=true; marketplaceError=""; renderCreations(); }
+ catch(error){console.error("Marketplace feed failed:",error);marketplaceLoaded=true;marketplaceError="The live marketplace could not be loaded. Please refresh and try again.";renderCreations();}
 };
 const authModal=document.getElementById("auth-modal");
 const publishModal=document.getElementById("publish-modal");
