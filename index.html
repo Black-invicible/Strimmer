@@ -19,6 +19,7 @@
         <a class="active" href="#discover">Discover</a>
         <a href="#categories">Categories</a>
         <a href="#creators">Creators</a>
+        <a href="#creator-studio" id="studio-nav">Creator Studio</a>
       </nav>
       <div class="top-actions">
         <button class="icon-btn" id="search-focus" aria-label="Focus search">⌕</button>
@@ -69,6 +70,22 @@
         </div>
         <div class="product-grid" id="product-grid" aria-live="polite"></div>
         <div class="empty-state hidden" id="empty-state">No creations match your search. Try another title or category.</div>
+      </section>
+
+      <section class="studio-section hidden" id="creator-studio">
+        <div class="section-heading studio-heading">
+          <div><span class="eyebrow">Your workspace</span><h2>Creator Studio</h2><p>Organise your ideas and manage your saved creation drafts.</p></div>
+          <button class="btn btn-gold" id="studio-new">＋ New creation</button>
+        </div>
+        <div class="studio-stats">
+          <article><span>Saved drafts</span><strong id="studio-draft-count">0</strong></article>
+          <article><span>Published creations</span><strong>0</strong><small>Publishing is not connected yet</small></article>
+          <article><span>Creator earnings</span><strong>₦0</strong><small>Wallet setup comes later</small></article>
+        </div>
+        <div class="studio-list-heading"><h3>Your drafts</h3><span>Saved on this device</span></div>
+        <div id="studio-drafts" class="studio-drafts"></div>
+        <div id="studio-empty" class="studio-empty">No drafts yet. Start with your first creation.</div>
+        <p class="studio-disclaimer">This is a local creator workspace preview. Drafts are stored in this browser only; they are not visible to other users and are not published.</p>
       </section>
 
       <section class="creator-banner" id="creators">
