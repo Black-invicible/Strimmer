@@ -127,3 +127,21 @@ window.addEventListener("strimmer:session",()=>{loadFeed();loadConversations();l
 window.addEventListener("strimmer:marketplace-refresh",loadFeed);
 window.addEventListener("strimmer:profile-updated",loadFeed);
 loadFeed();
+
+
+window.StrimmerStartConversationWithProfile = async function(other){
+ if(!signedIn())throw Error("Log in to start a conversation.");
+ if(!other?.id || other.id===window.StrimmerUser.id)throw Error("Choose another Strimmer member.");
+ const [a,b]=[window.StrimmerUser.id,other.id].sort();
+ let {data:conv,error}=await supabase.from("direct_conversations").select("*").eq("user_a",a).eq("user_b",b).maybeSingle();
+ if(error)throw error;
+ if(!conv){
+  const made=await supabase.from("direct_conversations").insert({user_a:a,user_b:b}).select().single();
+  if(made.error&&made.error.code!=="23505")throw made.error;
+  if(made.data)conv=made.data;
+  else {const again=await supabase.from("direct_conversations").select("*").eq("user_a",a).eq("user_b",b).single();if(again.error)throw again.error;conv=again.data;}
+ }
+ await openConversation(conv,other);await loadConversations();
+ window.StrimmerOpenView?.("messages");
+ document.getElementById("messages")?.scrollIntoView({behavior:"smooth"});
+};
