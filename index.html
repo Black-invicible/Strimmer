@@ -16,7 +16,9 @@
     <header class="topbar">
       <a class="brand" href="#" aria-label="Strimmer home">STRIMMER<span>.</span><small>THE CREATOR MARKETPLACE</small></a>
       <nav class="main-nav" aria-label="Main navigation">
-        <a class="active" href="#discover">Discover</a>
+        <a class="active" href="#home-feed">Home Feed</a>
+        <a href="#discover">Discover</a>
+        <a href="#messages">Messages</a>
         <a href="#categories">Categories</a>
         <a href="#creators">Creators</a>
         <a href="#creator-studio" id="studio-nav">Creator Studio</a>
@@ -55,6 +57,26 @@
         <div><strong>Discover more</strong><span>Find your next favourite</span></div>
       </section>
 
+      
+      <section id="home-feed" class="social-section">
+        <div class="section-heading"><div><span class="eyebrow">The community</span><h2>Your creative feed</h2><p>Discover new work, share your thoughts and support creators.</p></div></div>
+        <form id="social-compose" class="social-compose">
+          <textarea id="social-post-text" maxlength="5000" placeholder="Share something with the Strimmer community..." required></textarea>
+          <div class="social-compose-bottom"><span>Published creations also appear here automatically.</span><button class="btn btn-gold" type="submit">Publish post</button></div>
+        </form>
+        <div class="feed-toolbar"><strong>Community posts</strong><button type="button" id="feed-refresh">Refresh feed ↻</button></div>
+        <div id="social-feed" class="social-feed"><div class="social-empty">Loading the community feed…</div></div>
+      </section>
+      <section id="messages" class="social-section messages-section">
+        <div class="section-heading"><div><span class="eyebrow">Private conversations</span><h2>Messages</h2><p>Connect directly with other Strimmer creators and readers.</p></div></div>
+        <div class="messages-layout">
+          <aside class="conversation-sidebar">
+            <form id="new-conversation-form" class="new-conversation"><label for="message-username">Start a conversation</label><div><input id="message-username" placeholder="Enter creator username" autocomplete="off" required><button class="btn btn-gold" type="submit">Open</button></div></form>
+            <div id="conversation-list" class="conversation-list"><p class="social-empty">Log in to see your conversations.</p></div>
+          </aside>
+          <section class="chat-panel"><div id="chat-heading" class="chat-heading">Choose a conversation</div><div id="chat-messages" class="chat-messages"><p class="social-empty">Your private messages will appear here.</p></div><form id="chat-send-form" class="chat-send-form"><input id="chat-message-input" placeholder="Write a message…" maxlength="5000" disabled required><button class="btn btn-gold" type="submit" disabled>Send</button></form></section>
+        </div>
+      </section>
       <section id="discover" class="market-section">
         <div class="section-heading">
           <div><span class="eyebrow">The marketplace</span><h2>Explore the universe</h2><p>Find something worth reading, seeing or hearing.</p></div>
@@ -147,6 +169,19 @@
     <div class="player-extra"><label aria-label="Volume">◖<input id="player-volume" type="range" min="0" max="1" step="0.01" value="0.8"></label><button type="button" id="player-queue-toggle" aria-expanded="false">Queue</button><button type="button" id="player-close" aria-label="Close player">×</button></div>
     <div class="player-queue hidden" id="player-queue" aria-label="Up next"></div>
   </section>
+
+  <dialog class="modal stream-modal" id="stream-modal">
+    <button class="modal-close" type="button" aria-label="Close">×</button>
+    <span class="eyebrow">Support a creator</span><h2>Send a Stream gift</h2>
+    <p id="stream-recipient-label">Your gift helps this creator keep creating.</p>
+    <form id="stream-gift-form">
+      <label for="stream-amount">Gift amount</label><div class="stream-amount-wrap"><span id="stream-currency-symbol">₦</span><input id="stream-amount" type="number" min="100" step="1" value="100" required></div>
+      <div class="stream-presets"><button type="button" data-stream-amount="100">₦100</button><button type="button" data-stream-amount="200">₦200</button><button type="button" data-stream-amount="500">₦500</button><button type="button" data-stream-amount="1000">₦1,000</button><button type="button" data-stream-amount="2000">₦2,000</button></div>
+      <label for="stream-currency">Currency</label><select id="stream-currency"><option value="NGN">Nigerian Naira (NGN)</option><option value="USD">US Dollar (USD)</option></select>
+      <p class="stream-note">Stream is a voluntary gift, not a purchase. Payment is processed securely by Paystack.</p>
+      <button class="btn btn-gold" id="stream-pay-button" type="submit">Continue to secure payment</button>
+    </form>
+  </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="https://unpkg.com/@meshesha/pptxjs/dist/pptxjs.umd.js"></script>
   <script src="assets/js/app.js"></script>
@@ -156,5 +191,6 @@
   <script src="assets/js/upload.js"></script>
   <script src="assets/js/player.js"></script>
   <script type="module" src="assets/js/supabase-auth.js"></script>
+  <script type="module" src="assets/js/social.js"></script>
 </body>
 </html>
