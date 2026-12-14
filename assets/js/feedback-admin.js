@@ -18,7 +18,7 @@ async function init(){
   reportTab.addEventListener("click",()=>{panel.querySelectorAll("[data-admin-tab]").forEach(x=>x.classList.toggle("active",x===reportTab));["admin-overview-view","admin-users-view","admin-feedback-view","admin-reports-view"].forEach(id=>$(id)?.classList.toggle("hidden",id!=="admin-reports-view"));loadReports();});
 
   tab.addEventListener("click",()=>{panel.querySelectorAll("[data-admin-tab]").forEach(x=>x.classList.toggle("active",x===tab));["admin-overview-view","admin-users-view","admin-feedback-view","admin-reports-view"].forEach(id=>$(id)?.classList.toggle("hidden",id!=="admin-feedback-view"));loadFeedback();});
-  panel.querySelectorAll('[data-admin-tab="overview"],[data-admin-tab="users"]').forEach(b=>b.addEventListener("click",()=>{view.classList.add("hidden");}));
+  panel.querySelectorAll('[data-admin-tab="overview"],[data-admin-tab="users"]').forEach(b=>b.addEventListener("click",()=>{view.classList.add("hidden");$("admin-reports-view")?.classList.add("hidden");}));
  }catch(e){console.warn("Feedback admin unavailable",e);}
 }
 async function loadFeedback(){
