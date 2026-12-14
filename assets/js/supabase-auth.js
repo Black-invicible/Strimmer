@@ -233,3 +233,10 @@ resendButton.addEventListener("click", async () => {
     resendButton.textContent = "Resend verification email";
   }
 });
+
+if (new URLSearchParams(window.location.search).get("auth") === "confirmed") {
+  const cleanUrl = new URL(window.location.href);
+  cleanUrl.searchParams.delete("auth");
+  history.replaceState({}, "", cleanUrl.pathname + cleanUrl.hash);
+  setTimeout(() => notify("Email verified. Welcome to Strimmer!"), 500);
+}
