@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#09090d">
+  <meta name="description" content="Discover, stream and support independent creators on Strimmer. Explore ebooks, stories, art, audio and music.">
+  <title>Strimmer — Stories. Art. Sound.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Strimmer home">STRIMMER<span>.</span><small>THE CREATOR MARKETPLACE</small></a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a class="active" href="#discover">Discover</a>
+        <a href="#categories">Categories</a>
+        <a href="#creators">Creators</a>
+      </nav>
+      <div class="top-actions">
+        <button class="icon-btn" id="search-focus" aria-label="Focus search">⌕</button>
+        <button class="btn btn-outline" id="login-btn">Log in</button>
+        <button class="btn btn-gold" id="join-btn">Join Strimmer</button>
+        <button class="avatar" id="profile-btn" aria-label="Profile">S</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <span class="eyebrow">A home for independent creativity</span>
+          <h1>Discover what moves you. <em>Support what matters.</em></h1>
+          <p>Read stories, explore art, stream sounds and find your next favourite creator. Everything creative, together in one place.</p>
+          <div class="hero-actions">
+            <a class="btn btn-gold" href="#discover">Explore marketplace <span>↗</span></a>
+            <button class="btn btn-glass" id="hero-publish">Start creating</button>
+          </div>
+          <div class="hero-proof"><span class="proof-dot"></span> A new world for stories, art and sound.</div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+          <div class="hero-tile tile-back"><span>✦</span><small>ART / 001</small></div>
+          <div class="hero-tile tile-front"><span>STRM</span><small>CREATE WITHOUT LIMITS</small></div>
+          <div class="hero-tile tile-side"><span>♫</span><small>SOUND</small></div>
+        </div>
+      </section>
+
+      <section class="quick-stats" aria-label="Marketplace highlights">
+        <div><strong>One space</strong><span>Many creative worlds</span></div>
+        <div><strong>Creator-first</strong><span>Made to support talent</span></div>
+        <div><strong>Discover more</strong><span>Find your next favourite</span></div>
+      </section>
+
+      <section id="discover" class="market-section">
+        <div class="section-heading">
+          <div><span class="eyebrow">The marketplace</span><h2>Explore the universe</h2><p>Find something worth reading, seeing or hearing.</p></div>
+          <label class="search-box"><span>⌕</span><input id="search-input" type="search" placeholder="Search titles, creators..." autocomplete="off"></label>
+        </div>
+        <div class="filters" id="categories" role="group" aria-label="Filter by category">
+          <button class="filter-chip active" data-filter="All">For you</button>
+          <button class="filter-chip" data-filter="Ebooks">Ebooks</button>
+          <button class="filter-chip" data-filter="Stories">Stories</button>
+          <button class="filter-chip" data-filter="Art">Art</button>
+          <button class="filter-chip" data-filter="Audio">Audio</button>
+          <button class="filter-chip" data-filter="Music">Music</button>
+        </div>
+        <div class="product-grid" id="product-grid" aria-live="polite"></div>
+        <div class="empty-state hidden" id="empty-state">No creations match your search. Try another title or category.</div>
+      </section>
+
+      <section class="creator-banner" id="creators">
+        <div><span class="eyebrow">Your creativity deserves a stage</span><h2>Make it. Publish it. Let the world discover it.</h2><p>Build your creator presence and bring your work to an audience that values originality.</p></div>
+        <button class="btn btn-gold" id="publish-btn">Become a creator <span>↗</span></button>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <a class="brand" href="#">STRIMMER<span>.</span><small>THE CREATOR MARKETPLACE</small></a>
+      <p>Stories. Art. Audio. Music. One creative world.</p>
+      <span>© <span id="year"></span> Strimmer. Built for creators.</span>
+    </footer>
+  </div>
+
+  <dialog class="modal" id="auth-modal">
+    <form method="dialog" class="modal-card">
+      <button class="modal-close" aria-label="Close">×</button>
+      <span class="eyebrow">Your creative world starts here</span>
+      <h2 id="modal-title">Join Strimmer</h2>
+      <p id="modal-description">Create an account to follow creators and publish your work.</p>
+      <label class="field-label">Email address<input type="email" placeholder="you@example.com" required></label>
+      <label class="field-label">Password<input type="password" placeholder="At least 8 characters" minlength="8" required></label>
+      <button class="btn btn-gold full-width" type="submit">Continue</button>
+      <small class="modal-note">Account creation will be connected to the secure authentication service in a later development phase.</small>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="publish-modal">
+    <form method="dialog" class="modal-card publish-card">
+      <button class="modal-close" aria-label="Close">×</button>
+      <span class="eyebrow">Creator studio · Preview</span>
+      <h2>Publish your creation</h2>
+      <p>Prepare your first listing. Publishing and file storage will be activated when the creator backend is connected.</p>
+      <label class="field-label">Creation title<input id="creation-title" placeholder="Give your work a title" required></label>
+      <label class="field-label">Category<select id="creation-category"><option>Ebooks</option><option>Stories</option><option>Art</option><option>Audio</option><option>Music</option></select></label>
+      <label class="field-label">Short description<textarea id="creation-description" rows="3" placeholder="Tell people what makes it special"></textarea></label>
+      <label class="field-label">Price (₦)<input id="creation-price" type="number" min="0" placeholder="0 for free"></label>
+      <button class="btn btn-gold full-width" id="save-draft" type="button">Save local draft</button>
+      <small class="modal-note">This first version saves a draft in this browser only. It does not upload or sell files yet.</small>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
