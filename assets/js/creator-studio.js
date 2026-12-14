@@ -33,7 +33,7 @@
       <article class="studio-draft">
         <div class="studio-draft-main">
           <strong>${safe(draft.title || "Untitled draft")}</strong>
-          <span>${safe(draft.category || "Uncategorised")} · ${draft.price ? "₦" + Number(draft.price).toLocaleString("en-NG") : "Free"} · Updated ${draft.savedAt ? new Date(draft.savedAt).toLocaleDateString() : "recently"}</span>
+          <span>${safe(draft.category || "Uncategorised")} · ${draft.price ? "₦" + Number(draft.price).toLocaleString("en-NG") : "Free"} · ${draft.attachment ? "File selected: " + safe(draft.attachment.name) + " · " : ""}Updated ${draft.savedAt ? new Date(draft.savedAt).toLocaleDateString() : "recently"}</span>
         </div>
         <div class="studio-draft-actions">
           <button type="button" data-edit="${draft.id}">Edit</button>
@@ -68,6 +68,7 @@
       category.value = draft.category || "Ebooks";
       description.value = draft.description || "";
       price.value = draft.price || "";
+      if (window.StrimmerClearSelectedFile) window.StrimmerClearSelectedFile();
       document.querySelector("#publish-modal .eyebrow").textContent = "Creator studio · Editing draft";
       document.querySelector("#publish-modal h2").textContent = "Edit your draft";
       modal.showModal();
@@ -99,6 +100,7 @@
       category: category.value,
       description: description.value.trim(),
       price: Number(price.value) || 0,
+      attachment: window.StrimmerSelectedFile || drafts[index].attachment || null,
       savedAt: new Date().toISOString()
     };
     if (writeDrafts(drafts)) {
