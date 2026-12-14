@@ -31,7 +31,7 @@ function renderCreations(){
   return matchesCategory && haystack.includes(searchTerm);
  });
  grid.innerHTML = visible.map(item=>`
-  <article class="product-card">
+  <article class="product-card" data-creation-id="${item.id}">
    <div class="cover" style="background:${item.style}">
     <span class="cover-tag">${item.label}</span>
     <span class="cover-word">${item.word}</span>
@@ -40,6 +40,7 @@ function renderCreations(){
      <button class="round-action ${loved.has(item.id)?"loved":""}" data-action="love" data-id="${item.id}" aria-label="Love ${item.title}">♡</button>
     </div>
    </div>
+   <button class="view-creation" data-action="details" data-id="${item.id}">Explore creation ↗</button>
    <div class="card-body">
     <h3>${escapeHTML(item.title)}</h3>
     <div class="creator-name">by ${escapeHTML(item.creator)} · ${item.category}</div>
