@@ -63,6 +63,8 @@ drop policy if exists "Creators upload into their own folder" on storage.objects
 create policy "Creators upload into their own folder" on storage.objects for insert to authenticated with check (bucket_id='strimmer-creations' and (storage.foldername(name))[1]=(select auth.uid())::text);
 drop policy if exists "Creators read files in their own folder" on storage.objects;
 create policy "Creators read files in their own folder" on storage.objects for select to authenticated using (bucket_id='strimmer-creations' and (storage.foldername(name))[1]=(select auth.uid())::text);
+drop policy if exists "Public can read published creation files" on storage.objects;
+create policy "Public can read published creation files" on storage.objects for select to anon, authenticated using (bucket_id='strimmer-creations' and exists (select 1 from public.creations where creations.file_path = name and creations.status = 'published'));
 drop policy if exists "Creators update files in their own folder" on storage.objects;
 create policy "Creators update files in their own folder" on storage.objects for update to authenticated using (bucket_id='strimmer-creations' and (storage.foldername(name))[1]=(select auth.uid())::text) with check (bucket_id='strimmer-creations' and (storage.foldername(name))[1]=(select auth.uid())::text);
 drop policy if exists "Creators delete files in their own folder" on storage.objects;
