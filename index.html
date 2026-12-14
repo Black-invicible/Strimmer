@@ -99,6 +99,30 @@
           <div><span class="eyebrow">Your workspace</span><h2>Creator Studio</h2><p>Manage your creations and drafts from your Strimmer account.</p></div>
           <button class="btn btn-gold" id="studio-new">＋ New creation</button>
         </div>
+        <section class="payout-panel" id="creator-payouts">
+          <div class="payout-panel-heading"><div><span class="eyebrow">Creator earnings</span><h3>Your Stream balance</h3><p>Request a manual payout of confirmed gifts. Requests are reviewed by Black Organization.</p></div></div>
+          <div id="payout-balances" class="payout-balances"><div class="payout-empty">Sign in to view your confirmed earnings.</div></div>
+          <div class="payout-request-layout">
+            <form id="creator-payout-form" class="payout-form">
+              <h4>Request a payout</h4>
+              <label>Currency<select id="payout-currency"><option value="NGN">Nigerian Naira (NGN)</option><option value="USD">US Dollar (USD)</option></select></label>
+              <label>Amount<input id="payout-amount" type="number" min="1" step="0.01" placeholder="Enter amount" required></label>
+              <label>Bank name<input id="payout-bank" maxlength="100" placeholder="Bank name" required></label>
+              <label>Account name<input id="payout-account-name" maxlength="120" placeholder="Name on account" required></label>
+              <label>Account number<input id="payout-account-number" inputmode="numeric" maxlength="20" placeholder="Bank account number" required></label>
+              <label>Bank code <span class="payout-optional">(optional)</span><input id="payout-bank-code" maxlength="20" placeholder="If known"></label>
+              <button class="btn btn-gold" id="payout-submit" type="submit">Submit payout request</button>
+              <small>Submitting a request does not transfer money. Black Organization reviews and processes payouts manually. Your bank details are only available to authorized payout administrators.</small>
+            </form>
+            <div class="payout-history"><h4>Your payout history</h4><div id="creator-payout-history"><div class="payout-empty">Your payout requests will appear here.</div></div></div>
+          </div>
+        </section>
+        <section class="payout-panel admin-payout-panel hidden" id="admin-payout-panel">
+          <div class="payout-panel-heading"><div><span class="eyebrow">Black Organization · Restricted</span><h3>Administrator payout desk</h3><p>Review requests and update payout progress. Only authorized administrator accounts can access this desk.</p></div><button class="btn btn-outline" id="admin-payout-refresh" type="button">Refresh</button></div>
+          <div id="admin-payout-summary" class="payout-balances"></div>
+          <div class="admin-payout-toolbar"><label>Filter<select id="admin-payout-filter"><option value="all">All requests</option><option value="requested">Requested</option><option value="approved">Approved</option><option value="processing">Processing</option><option value="paid">Paid</option><option value="rejected">Rejected</option></select></label></div>
+          <div id="admin-payout-list"><div class="payout-empty">Loading administrator queue…</div></div>
+        </section>
         <div class="studio-stats">
           <article><span>Saved drafts</span><strong id="studio-draft-count">0</strong></article>
           <article><span>Published creations</span><strong id="studio-published-count">0</strong><small>Visible in the marketplace</small></article>
@@ -191,6 +215,6 @@
   <script src="assets/js/upload.js"></script>
   <script src="assets/js/player.js"></script>
   <script type="module" src="assets/js/supabase-auth.js"></script>
-  <script type="module" src="assets/js/social.js"></script>
+  <script type="module" src="assets/js/social.js"></script>\n  <script type="module" src="assets/js/payout-dashboard.js"></script>
 </body>
 </html>
