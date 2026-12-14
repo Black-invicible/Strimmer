@@ -7,14 +7,15 @@
   const dropzone = document.querySelector(".upload-dropzone");
   const MAX_BYTES = 50 * 1024 * 1024;
   const rules = {
-    Ebooks: [".pdf", ".epub", ".doc", ".docx", ".ppt", ".pptx", ".txt", ".rtf"],
-    Stories: [".pdf", ".epub", ".doc", ".docx", ".ppt", ".pptx", ".txt", ".rtf"],
+    Ebooks: [".html", ".htm", ".pdf", ".epub", ".doc", ".docx", ".ppt", ".pptx", ".txt", ".rtf"],
+    Stories: [".html", ".htm", ".pdf", ".epub", ".doc", ".docx", ".ppt", ".pptx", ".txt", ".rtf"],
     Art: [".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg", ".pdf"],
     Audio: [".mp3", ".wav", ".m4a", ".aac", ".ogg", ".flac"],
     Music: [".mp3", ".wav", ".m4a", ".aac", ".ogg", ".flac"]
   };
   window.StrimmerSelectedFile = null;
   window.StrimmerSelectedBlob = null;
+  window.StrimmerSelectedFileKind = null;
 
   const sizeLabel = bytes => bytes < 1024 * 1024
     ? (bytes / 1024).toFixed(1) + " KB"
@@ -53,6 +54,7 @@
       return;
     }
     window.StrimmerSelectedBlob = file;
+    window.StrimmerSelectedFileKind = [".html", ".htm"].includes(extension) ? "html-story" : [".ppt", ".pptx"].includes(extension) ? "presentation" : "file";
     window.StrimmerSelectedFile = {
       name: file.name,
       type: file.type || "Unknown file type",
