@@ -96,10 +96,12 @@ document.getElementById("save-draft").addEventListener("click",async()=>{
   const button=document.getElementById("save-draft");
   button.disabled=true; button.textContent="Saving to cloud…";
   try{
-   await window.StrimmerSaveToCloud({title,category:document.getElementById("creation-category").value,description:document.getElementById("creation-description").value.trim(),price:Number(document.getElementById("creation-price").value)||0,file:window.StrimmerSelectedBlob||null});
+   await window.StrimmerSaveToCloud({id:window.StrimmerEditingCreation?.id||null,title,category:document.getElementById("creation-category").value,description:document.getElementById("creation-description").value.trim(),price:Number(document.getElementById("creation-price").value)||0,file:window.StrimmerSelectedBlob||null});
    publishModal.close();
    document.getElementById("creation-title").value=""; document.getElementById("creation-description").value=""; document.getElementById("creation-price").value="";
    if(window.StrimmerClearSelectedFile) window.StrimmerClearSelectedFile();
+   window.StrimmerEditingCreation=null;
+   window.dispatchEvent(new Event("strimmer:creations-changed"));
    showToast("Creation draft saved securely to your Strimmer account.");
    return;
   }catch(error){showToast(error.message||"Could not save to cloud.");return;}
