@@ -179,6 +179,8 @@ window.addEventListener("strimmer:session", event => {
  if (event.detail?.user) window.StrimmerOpenView?.("home-feed");
  else {
    document.querySelectorAll("[data-view-section]").forEach(section => section.classList.remove("view-hidden"));
+   document.getElementById("creator-studio")?.classList.add("hidden");
+   document.getElementById("profile-view")?.classList.add("hidden");
    document.body.classList.remove("signed-in-mode");
  }
 });
