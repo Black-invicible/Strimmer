@@ -124,6 +124,13 @@
       <label class="field-label">Category<select id="creation-category"><option>Ebooks</option><option>Stories</option><option>Art</option><option>Audio</option><option>Music</option></select></label>
       <label class="field-label">Short description<textarea id="creation-description" rows="3" placeholder="Tell people what makes it special"></textarea></label>
       <label class="field-label">Price (₦)<input id="creation-price" type="number" min="0" placeholder="0 for free"></label>
+      <div class="upload-panel">
+        <div class="upload-panel-heading"><strong>Attach your creation</strong><span>Maximum file size: 50 MB</span></div>
+        <label class="upload-dropzone" for="creation-file"><span class="upload-symbol">＋</span><strong>Select a file</strong><small>PDF, EPUB, DOCX, PPTX, images, MP3, WAV and more</small></label>
+        <input id="creation-file" class="visually-hidden" type="file" accept=".pdf,.epub,.doc,.docx,.ppt,.pptx,.txt,.rtf,.jpg,.jpeg,.png,.webp,.gif,.svg,.mp3,.wav,.m4a,.aac,.ogg,.flac,.mp4,.webm">
+        <div id="upload-file-info" class="upload-file-info hidden" aria-live="polite"></div>
+        <small class="modal-note">File selection and validation preview only. The file itself is not uploaded or saved yet.</small>
+      </div>
       <button class="btn btn-gold full-width" id="save-draft" type="button">Save local draft</button>
       <small class="modal-note">This first version saves a draft in this browser only. It does not upload or sell files yet.</small>
     </form>
@@ -134,5 +141,6 @@
   <script src="assets/js/app.js"></script>
   <script src="assets/js/details.js"></script>
   <script src="assets/js/creator-studio.js"></script>
+  <script src="assets/js/upload.js"></script>
 </body>
 </html>
