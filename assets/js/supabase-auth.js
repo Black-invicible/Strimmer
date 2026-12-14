@@ -31,6 +31,7 @@ async function syncSession(session) {
     updated_at: new Date().toISOString()
   }, { onConflict: "id" });
   if (error) console.error("Profile sync failed:", error.message);
+  window.dispatchEvent(new CustomEvent("strimmer:session", { detail: { user: session?.user || null } }));
 }
 
 window.StrimmerHandleAccountClick = async () => {
@@ -45,17 +46,6 @@ window.StrimmerHandleAccountClick = async () => {
   document.getElementById("modal-description").textContent = "Log in to continue exploring your creative world.";
   authModal.showModal();
 };
-
-profileButton.addEventListener("click", () => {
-  if (window.StrimmerUser) {
-    notify("Signed in as " + window.StrimmerUser.email);
-  } else {
-    window.StrimmerAuthMode = "login";
-    document.getElementById("modal-title").textContent = "Welcome back";
-    document.getElementById("modal-description").textContent = "Log in to continue exploring your creative world.";
-    authModal.showModal();
-  }
-});
 
 authForm.addEventListener("submit", async event => {
   event.preventDefault();
@@ -86,29 +76,63 @@ authForm.addEventListener("submit", async event => {
   }
 });
 
-window.StrimmerSaveToCloud = async ({ title, category, description, price, file }) => {
+window.StrimmerLoadCreations = async (status = null) => {
+  let query = supabase.from("creations").select("*").order("updated_at", { ascending: false });
+  if (status) query = query.eq("status", status);
+  const { data, error } = await query;
+  if (error) throw error;
+  return data || [];
+};
+
+window.StrimmerDeleteCreation = async creation => {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Sign in to manage your creations.");
+  if (creation.file_path) {
+    const { error: storageError } = await supabase.storage.from("strimmer-creations").remove([creation.file_path]);
+    if (storageError) throw storageError;
+  }
+  const { error } = await supabase.from("creations").delete().eq("id", creation.id).eq("creator_id", user.id);
+  if (error) throw error;
+};
+
+window.StrimmerGetCreationFile = async creation => {
+  if (!creation.file_path) return null;
+  const { data, error } = await supabase.storage.from("strimmer-creations").createSignedUrl(creation.file_path, 60);
+  if (error) throw error;
+  return data.signedUrl;
+};
+
+window.StrimmerSaveToCloud = async ({ id = null, title, category, description, price, file }) => {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Sign in before saving a cloud creation.");
-  const creationId = crypto.randomUUID();
-  let filePath = null;
-  let fileName = null;
-  let fileSize = null;
-  let mimeType = null;
+  const creationId = id || crypto.randomUUID();
+  let existing = null;
+  if (id) {
+    const { data, error } = await supabase.from("creations").select("*").eq("id", id).eq("creator_id", user.id).single();
+    if (error) throw error;
+    existing = data;
+  }
+  let filePath = existing?.file_path || null;
+  let fileName = existing?.file_name || null;
+  let fileSize = existing?.file_size || null;
+  let mimeType = existing?.mime_type || null;
+  let newFilePath = null;
 
   if (file) {
-    filePath = user.id + "/" + creationId + "/" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    filePath = user.id + "/" + creationId + "/" + crypto.randomUUID() + "-" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
     const upload = await supabase.storage.from("strimmer-creations").upload(filePath, file, {
       contentType: file.type || "application/octet-stream",
       upsert: false
     });
     if (upload.error) throw upload.error;
+    newFilePath = filePath;
     fileName = file.name;
     fileSize = file.size;
     mimeType = file.type || null;
   }
 
-  const { data, error } = await supabase.from("creations").insert({
-    id: creationId,
+  const payload = {
+    creator_id: user.id,
     creator_id: user.id,
     title,
     category,
@@ -118,12 +142,19 @@ window.StrimmerSaveToCloud = async ({ title, category, description, price, file 
     file_path: filePath,
     file_name: fileName,
     file_size: fileSize,
-    mime_type: mimeType
-  }).select().single();
-
+    mime_type: mimeType,
+    updated_at: new Date().toISOString()
+  };
+  const request = id
+    ? supabase.from("creations").update(payload).eq("id", id).eq("creator_id", user.id)
+    : supabase.from("creations").insert({ id: creationId, ...payload });
+  const { data, error } = await request.select().single();
   if (error) {
-    if (filePath) await supabase.storage.from("strimmer-creations").remove([filePath]);
+    if (newFilePath) await supabase.storage.from("strimmer-creations").remove([newFilePath]);
     throw error;
+  }
+  if (newFilePath && existing?.file_path) {
+    await supabase.storage.from("strimmer-creations").remove([existing.file_path]);
   }
   return data;
 };
