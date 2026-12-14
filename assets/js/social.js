@@ -116,11 +116,11 @@ $("conversation-list").addEventListener("click",async e=>{const b=e.target.close
 $("chat-send-form").addEventListener("submit",async e=>{e.preventDefault();if(!activeConversation||!signedIn())return;const body=$("chat-message-input").value.trim();if(!body)return;const button=e.submitter;button.disabled=true;try{const {error}=await supabase.from("direct_messages").insert({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body});if(error)throw error;$("chat-message-input").value="";await loadMessages();}catch(error){toast(error.message||"Message could not be sent.");}finally{button.disabled=false;}});
 async function loadCreatorEarnings(){
  const amountNode=$("studio-earnings"),noteNode=$("studio-earnings-note");if(!amountNode||!signedIn())return;
- try{const {data,error}=await supabase.from("creator_ledger").select("amount,currency").eq("creator_id",window.StrimmerUser.id);if(error)throw error;
-  const totals={};for(const row of data||[])totals[row.currency]=(totals[row.currency]||0)+Number(row.amount||0);
-  amountNode.textContent="₦"+(totals.NGN||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
-  const others=Object.entries(totals).filter(([c])=>c!=="NGN").map(([c,v])=>c+" "+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}));
-  noteNode.textContent=others.length?"Other currencies: "+others.join(" · "):"Confirmed Stream gifts after Paystack fees. Payouts are processed by Strimmer.";
+ try{const {data,error}=await supabase.functions.invoke("strimmer-creator-payouts",{body:{action:"mine"}});if(error)throw error;if(data?.error)throw new Error(data.error);
+  const totals=data?.balances||{};
+  amountNode.textContent="₦"+Number(totals.NGN||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const others=Object.entries(totals).filter(([c])=>c!=="NGN").map(([c,v])=>c+" "+Number(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}));
+  noteNode.textContent=others.length?"Available to request · Other currencies: "+others.join(" · "):"Available after pending, approved and completed payouts.";
  }catch(error){console.warn("Could not load creator earnings",error);}
 }
 window.addEventListener("strimmer:session",()=>{loadFeed();loadConversations();loadCreatorEarnings();});
