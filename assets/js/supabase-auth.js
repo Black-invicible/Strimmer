@@ -15,7 +15,6 @@ const emailInput = document.getElementById("auth-email");
 const passwordInput = document.getElementById("auth-password");
 const submitButton = document.getElementById("auth-submit");
 const loginButton = document.getElementById("login-btn");
-const profileButton = document.getElementById("profile-btn");
 
 function notify(message) {
   if (typeof window.showToast === "function") window.showToast(message);
@@ -25,7 +24,6 @@ function notify(message) {
 async function syncSession(session) {
   window.StrimmerUser = session?.user || null;
   loginButton.textContent = session?.user ? "Sign out" : "Log in";
-  profileButton.textContent = session?.user?.email?.slice(0,1)?.toUpperCase() || "S";
   if (!session?.user) return;
   const { error } = await supabase.from("profiles").upsert({
     id: session.user.id,
