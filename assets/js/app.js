@@ -1,0 +1,115 @@
+const creations = [
+ {id:1,title:"The Weight of Tomorrow",creator:"CT BLACK",category:"Stories",price:2500,likes:128,word:"TOMORROW",style:"linear-gradient(140deg,#6c3850,#171323)",label:"EDITOR'S PICK"},
+ {id:2,title:"Midnight Frequencies",creator:"Nora Sounds",category:"Music",price:1800,likes:96,word:"MIDNIGHT",style:"linear-gradient(140deg,#1d4660,#17152d)",label:"NEW RELEASE"},
+ {id:3,title:"Fragments of Gold",creator:"Ari Studio",category:"Art",price:5000,likes:74,word:"GOLD",style:"linear-gradient(140deg,#b17b38,#38251f)",label:"FEATURED ART"},
+ {id:4,title:"A Mind Still Becoming",creator:"Olive Pages",category:"Ebooks",price:3200,likes:211,word:"BECOMING",style:"linear-gradient(140deg,#52634b,#17251e)",label:"POPULAR"},
+ {id:5,title:"Letters I Never Sent",creator:"Mira Writes",category:"Stories",price:0,likes:53,word:"LETTERS",style:"linear-gradient(140deg,#69547d,#242036)",label:"FREE TO READ"},
+ {id:6,title:"The Quiet Between",creator:"Echo Room",category:"Audio",price:1200,likes:42,word:"QUIET",style:"linear-gradient(140deg,#315b58,#142625)",label:"AUDIO"},
+ {id:7,title:"City of a Thousand Lights",creator:"K. Ade",category:"Ebooks",price:4200,likes:187,word:"CITYLIGHTS",style:"linear-gradient(140deg,#78523d,#271b2c)",label:"TRENDING"},
+ {id:8,title:"After the Rain",creator:"Sol Collective",category:"Music",price:2200,likes:89,word:"AFTER RAIN",style:"linear-gradient(140deg,#385b80,#191c35)",label:"JUST DROPPED"}
+];
+let activeFilter = "All";
+let searchTerm = "";
+const liked = new Set();
+const loved = new Set();
+const grid = document.getElementById("product-grid");
+const empty = document.getElementById("empty-state");
+const toast = document.getElementById("toast");
+let toastTimer;
+
+function showToast(message){
+ toast.textContent = message;
+ toast.classList.add("show");
+ clearTimeout(toastTimer);
+ toastTimer = setTimeout(()=>toast.classList.remove("show"),2600);
+}
+function formatPrice(price){return price===0?"Free":"₦"+Number(price).toLocaleString("en-NG");}
+function renderCreations(){
+ const visible = creations.filter(item=>{
+  const matchesCategory = activeFilter==="All" || item.category===activeFilter;
+  const haystack = (item.title+" "+item.creator+" "+item.category).toLowerCase();
+  return matchesCategory && haystack.includes(searchTerm);
+ });
+ grid.innerHTML = visible.map(item=>`
+  <article class="product-card">
+   <div class="cover" style="background:${item.style}">
+    <span class="cover-tag">${item.label}</span>
+    <span class="cover-word">${item.word}</span>
+    <div class="cover-actions">
+     <button class="round-action ${liked.has(item.id)?"liked":""}" data-action="like" data-id="${item.id}" aria-label="Like ${item.title}">♥</button>
+     <button class="round-action ${loved.has(item.id)?"loved":""}" data-action="love" data-id="${item.id}" aria-label="Love ${item.title}">♡</button>
+    </div>
+   </div>
+   <div class="card-body">
+    <h3>${escapeHTML(item.title)}</h3>
+    <div class="creator-name">by ${escapeHTML(item.creator)} · ${item.category}</div>
+    <div class="card-bottom"><span class="price">${formatPrice(item.price)}</span><span class="card-meta"><span>♥ ${item.likes+(liked.has(item.id)?1:0)}</span><span>↗ Gift</span></span></div>
+   </div>
+  </article>`).join("");
+ empty.classList.toggle("hidden",visible.length>0);
+}
+function escapeHTML(value){return String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));}
+
+document.querySelectorAll(".filter-chip").forEach(button=>{
+ button.addEventListener("click",()=>{
+  document.querySelectorAll(".filter-chip").forEach(chip=>chip.classList.remove("active"));
+  button.classList.add("active");
+  activeFilter=button.dataset.filter;
+  renderCreations();
+ });
+});
+document.getElementById("search-input").addEventListener("input",event=>{
+ searchTerm=event.target.value.trim().toLowerCase();
+ renderCreations();
+});
+grid.addEventListener("click",event=>{
+ const button=event.target.closest("button[data-action]");
+ if(!button)return;
+ const id=Number(button.dataset.id);
+ const collection=button.dataset.action==="like"?liked:loved;
+ collection.has(id)?collection.delete(id):collection.add(id);
+ renderCreations();
+ showToast(button.dataset.action==="like"?"Your like has been updated.":"You sent some love. Creator support features are coming soon.");
+});
+
+const authModal=document.getElementById("auth-modal");
+const publishModal=document.getElementById("publish-modal");
+function openAuth(mode){
+ document.getElementById("modal-title").textContent=mode==="login"?"Welcome back":"Join Strimmer";
+ document.getElementById("modal-description").textContent=mode==="login"?"Log in to continue exploring your creative world.":"Create an account to follow creators and publish your work.";
+ authModal.showModal();
+}
+document.getElementById("login-btn").addEventListener("click",()=>openAuth("login"));
+document.getElementById("join-btn").addEventListener("click",()=>openAuth("join"));
+document.getElementById("profile-btn").addEventListener("click",()=>openAuth("login"));
+document.getElementById("search-focus").addEventListener("click",()=>document.getElementById("search-input").focus());
+function openPublish(){publishModal.showModal();}
+document.getElementById("hero-publish").addEventListener("click",openPublish);
+document.getElementById("publish-btn").addEventListener("click",openPublish);
+document.getElementById("save-draft").addEventListener("click",()=>{
+ const title=document.getElementById("creation-title").value.trim();
+ if(!title){showToast("Add a title before saving your draft.");return;}
+ const draft={
+  title,
+  category:document.getElementById("creation-category").value,
+  description:document.getElementById("creation-description").value.trim(),
+  price:Number(document.getElementById("creation-price").value)||0,
+  savedAt:new Date().toISOString()
+ };
+ try{
+  const drafts=JSON.parse(localStorage.getItem("strimmer-drafts")||"[]");
+  drafts.push(draft);
+  localStorage.setItem("strimmer-drafts",JSON.stringify(drafts));
+  publishModal.close();
+  document.getElementById("creation-title").value="";
+  document.getElementById("creation-description").value="";
+  document.getElementById("creation-price").value="";
+  showToast("Draft saved on this device.");
+ }catch(error){showToast("Could not save draft in this browser.");}
+});
+document.querySelectorAll(".modal-close").forEach(button=>button.addEventListener("click",()=>button.closest("dialog").close()));
+[authModal,publishModal].forEach(dialog=>dialog.addEventListener("click",event=>{
+ if(event.target===dialog)dialog.close();
+}));
+document.getElementById("year").textContent=new Date().getFullYear();
+renderCreations();
