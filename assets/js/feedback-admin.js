@@ -13,7 +13,11 @@ async function init(){
   if(!tabs||$("admin-feedback-tab"))return;
   const tab=document.createElement("button");tab.id="admin-feedback-tab";tab.dataset.adminTab="feedback";tab.textContent="Feedback";tabs.append(tab);
   const view=document.createElement("div");view.id="admin-feedback-view";view.className="hidden";view.innerHTML='<div class="admin-feedback-list" id="admin-feedback-list"><div class="payout-empty">Loading feedback…</div></div>';panel.append(view);
-  tab.addEventListener("click",()=>{panel.querySelectorAll("[data-admin-tab]").forEach(x=>x.classList.toggle("active",x===tab));["admin-overview-view","admin-users-view","admin-feedback-view"].forEach(id=>$(id)?.classList.toggle("hidden",id!=="admin-feedback-view"));loadFeedback();});
+  const reportTab=document.createElement("button");reportTab.id="admin-reports-tab";reportTab.dataset.adminTab="reports";reportTab.textContent="Reports";tabs.append(reportTab);
+  const reportView=document.createElement("div");reportView.id="admin-reports-view";reportView.className="hidden";reportView.innerHTML=\`<div class="admin-feedback-list" id="admin-reports-list"><div class="payout-empty">Loading reports…</div></div>\`;panel.append(reportView);
+  reportTab.addEventListener("click",()=>{panel.querySelectorAll("[data-admin-tab]").forEach(x=>x.classList.toggle("active",x===reportTab));["admin-overview-view","admin-users-view","admin-feedback-view","admin-reports-view"].forEach(id=>$(id)?.classList.toggle("hidden",id!=="admin-reports-view"));loadReports();});
+
+  tab.addEventListener("click",()=>{panel.querySelectorAll("[data-admin-tab]").forEach(x=>x.classList.toggle("active",x===tab));["admin-overview-view","admin-users-view","admin-feedback-view","admin-reports-view"].forEach(id=>$(id)?.classList.toggle("hidden",id!=="admin-feedback-view"));loadFeedback();});
   panel.querySelectorAll('[data-admin-tab="overview"],[data-admin-tab="users"]').forEach(b=>b.addEventListener("click",()=>{view.classList.add("hidden");}));
  }catch(e){console.warn("Feedback admin unavailable",e);}
 }
@@ -31,3 +35,11 @@ async function loadFeedback(){
 window.addEventListener("strimmer:session",init);
 document.addEventListener("DOMContentLoaded",init);
 setTimeout(init,1200);
+
+async function loadReports(){
+ if(!admin)return;const host=$("admin-reports-list");if(!host)return;
+ host.innerHTML='<div class="payout-empty">Loading reports…</div>';
+ const {data,error}=await db.from("strimmer_user_reports").select("id,reporter_id,target_user_id,reason,details,created_at").order("created_at",{ascending:false}).limit(100);
+ if(error){host.innerHTML='<div class="payout-empty">'+esc(error.message)+'</div>';return;}
+ host.innerHTML=(data||[]).length?(data||[]).map(r=>'<article class="admin-feedback-item"><header><strong>Member report · '+esc(r.reason)+'</strong><small>'+new Date(r.created_at).toLocaleString()+'</small></header><p>'+esc(r.details||"No additional details provided.")+'</p><small>Reporter: '+esc(r.reporter_id)+' · Reported member: '+esc(r.target_user_id)+'</small></article>').join(""):'<div class="payout-empty">No member reports received.</div>';
+}
