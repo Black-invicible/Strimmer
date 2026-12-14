@@ -99,7 +99,10 @@ function openAuth(mode){
 }
 document.getElementById("login-btn").addEventListener("click",()=>{ if(window.StrimmerHandleAccountClick) window.StrimmerHandleAccountClick(); else openAuth("login"); });
 document.getElementById("join-btn").addEventListener("click",()=>openAuth("join"));
-document.getElementById("profile-btn").addEventListener("click",()=>{ if(window.StrimmerHandleAccountClick) window.StrimmerHandleAccountClick(); else openAuth("login"); });
+document.getElementById("profile-btn").addEventListener("click",()=>{
+ if(window.StrimmerUser) window.StrimmerOpenView?.("profile");
+ else openAuth("login");
+});
 document.getElementById("search-focus").addEventListener("click",()=>document.getElementById("search-input").focus());
 function openPublish(){window.StrimmerEditingCreation=null;window.StrimmerEditingLocalDraftId=null;publishModal.showModal();}
 document.getElementById("hero-publish").addEventListener("click",openPublish);
@@ -150,3 +153,32 @@ document.getElementById("year").textContent=new Date().getFullYear();
 renderCreations();
 window.addEventListener("strimmer:session",()=>window.StrimmerRefreshMarketplace?.());
 window.addEventListener("strimmer:marketplace-refresh",()=>window.StrimmerRefreshMarketplace?.());
+
+/* In-app navigation for the signed-in Strimmer experience. */
+window.StrimmerOpenView = (view) => {
+ const allowed = ["home-feed","discover","messages","creator-studio","profile"];
+ if (!allowed.includes(view)) return;
+ if (!window.StrimmerUser && view !== "discover") { openAuth("login"); return; }
+ document.body.classList.toggle("signed-in-mode", Boolean(window.StrimmerUser));
+ document.querySelectorAll("[data-view-section]").forEach(section => {
+   const selected = section.dataset.viewSection === view;
+   section.classList.toggle("view-hidden", !selected);
+   if (selected && (view === "creator-studio" || view === "profile")) section.classList.remove("hidden");
+ });
+ document.querySelectorAll("[data-view]").forEach(link => link.classList.toggle("active", link.dataset.view === view));
+ if (view === "creator-studio") document.getElementById("studio-nav")?.click();
+ if (view === "profile") window.StrimmerLoadProfile?.();
+ if (view === "discover") window.StrimmerRefreshMarketplace?.();
+ window.scrollTo({top:0,behavior:"smooth"});
+};
+document.querySelectorAll("[data-view]").forEach(link => link.addEventListener("click", event => {
+ event.preventDefault();
+ window.StrimmerOpenView?.(link.dataset.view);
+}));
+window.addEventListener("strimmer:session", event => {
+ if (event.detail?.user) window.StrimmerOpenView?.("home-feed");
+ else {
+   document.querySelectorAll("[data-view-section]").forEach(section => section.classList.remove("view-hidden"));
+   document.body.classList.remove("signed-in-mode");
+ }
+});
