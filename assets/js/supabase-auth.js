@@ -24,6 +24,7 @@ function notify(message) {
 async function syncSession(session) {
   window.StrimmerUser = session?.user || null;
   loginButton.textContent = session?.user ? "Sign out" : "Log in";
+  window.dispatchEvent(new CustomEvent("strimmer:session", { detail: { user: session?.user || null } }));
   if (!session?.user) return;
   const { error } = await supabase.from("profiles").upsert({
     id: session.user.id,
@@ -31,7 +32,6 @@ async function syncSession(session) {
     updated_at: new Date().toISOString()
   }, { onConflict: "id" });
   if (error) console.error("Profile sync failed:", error.message);
-  window.dispatchEvent(new CustomEvent("strimmer:session", { detail: { user: session?.user || null } }));
 }
 
 window.StrimmerHandleAccountClick = async () => {
@@ -132,7 +132,6 @@ window.StrimmerSaveToCloud = async ({ id = null, title, category, description, p
   }
 
   const payload = {
-    creator_id: user.id,
     creator_id: user.id,
     title,
     category,
