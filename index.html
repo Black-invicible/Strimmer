@@ -21,6 +21,7 @@
       <nav class="main-nav" aria-label="Main navigation">
         <a class="active" href="#home-feed" data-view="home-feed">Home</a>
         <a href="#discover" data-view="discover">Explore</a>
+        <a href="#people" data-view="people">People</a>
         <a href="#messages" data-view="messages">Messages</a>
         <a href="#categories" data-view="discover">Categories</a>
         <a href="#creators" data-view="discover">Creators</a>
@@ -71,6 +72,8 @@
         <div class="feed-toolbar"><strong>Community posts</strong><button type="button" id="feed-refresh">Refresh feed ↻</button></div>
         <div id="social-feed" class="social-feed"><div class="social-empty">Loading the community feed…</div></div>
       </section>
+      <section id="people" class="social-section people-section" data-view-section="people"><div class="section-heading"><div><span class="eyebrow">The Strimmer community</span><h2>Discover people</h2><p>Find creators and members, explore their work, follow them and start conversations.</p></div></div><div class="people-toolbar"><input id="people-search" type="search" placeholder="Search names, usernames or bios…" autocomplete="off"><select id="people-sort" aria-label="Sort members"><option value="newest">Newest members</option><option value="name">Name A–Z</option><option value="followers">Most followed</option></select></div><div id="people-directory" class="people-grid"><p class="social-empty">Loading Strimmer members…</p></div><button class="btn btn-outline people-more hidden" id="people-load-more" type="button">Load more members</button></section>
+      <dialog class="modal people-profile-modal" id="people-profile-modal"><div class="modal-card"><button type="button" class="modal-close" id="people-profile-close" aria-label="Close">×</button><div id="people-profile-content"></div></div></dialog>
       <section id="messages" class="social-section messages-section" data-view-section="messages">
         <div class="section-heading"><div><span class="eyebrow">Private conversations</span><h2>Messages</h2><p>Connect directly with other Strimmer creators and readers.</p><p class="my-username" id="my-username"></p></div></div>
         <div class="messages-layout">
@@ -161,7 +164,7 @@
       </section>
     </main>
 
-    <nav class="mobile-app-nav" id="mobile-app-nav" aria-label="App navigation"><button class="active" data-view="home-feed">⌂<span>Home</span></button><button data-view="discover">⌕<span>Explore</span></button><button data-view="messages">▤<span>Messages</span></button><button data-view="creator-studio">＋<span>Create</span></button><button data-view="profile">◉<span>Profile</span></button></nav>
+    <nav class="mobile-app-nav" id="mobile-app-nav" aria-label="App navigation"><button class="active" data-view="home-feed">⌂<span>Home</span></button><button data-view="discover">⌕<span>Explore</span></button><button data-view="people">♙<span>People</span></button><button data-view="messages">▤<span>Messages</span></button><button data-view="creator-studio">＋<span>Create</span></button><button data-view="profile">◉<span>Profile</span></button></nav>
   <footer class="footer">
       <a class="brand" href="#"><img src="/assets/icons/strimmer.svg" alt="" class="brand-icon">STRIMMER<span>.</span><small>THE CREATOR MARKETPLACE</small></a>
       <p>Stories. Art. Audio. Music. One creative world.</p>
@@ -239,6 +242,7 @@
   <script src="assets/js/player.js"></script>
   <script type="module" src="assets/js/supabase-auth.js"></script>
   <script type="module" src="assets/js/social.js"></script>
+  <script type="module" src="assets/js/community.js"></script>
   <script type="module" src="assets/js/payout-dashboard.js"></script>
   <script type="module" src="assets/js/profile.js"></script>
   <script type="module" src="assets/js/admin-analytics.js"></script>
