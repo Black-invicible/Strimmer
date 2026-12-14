@@ -96,6 +96,7 @@ document.getElementById("save-draft").addEventListener("click",()=>{
   description:document.getElementById("creation-description").value.trim(),
   price:Number(document.getElementById("creation-price").value)||0,
   id:Date.now(),
+  attachment:window.StrimmerSelectedFile||null,
   savedAt:new Date().toISOString()
  };
  try{
