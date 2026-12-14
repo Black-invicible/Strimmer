@@ -1,4 +1,4 @@
-// Strimmer Creator Studio: browser-local draft management preview.
+// Strimmer Creator Studio: cloud-first draft management with local fallback.
 (() => {
   const section = document.getElementById("creator-studio");
   const list = document.getElementById("studio-drafts");
@@ -9,110 +9,160 @@
   const category = document.getElementById("creation-category");
   const description = document.getElementById("creation-description");
   const price = document.getElementById("creation-price");
-  let editingId = null;
+  const statusLabel = document.querySelector(".studio-list-heading span");
+  const disclaimer = document.querySelector(".studio-disclaimer");
+  let cloudDrafts = [];
+  let loading = false;
 
-  const readDrafts = () => {
+  const readLocal = () => {
     try { return JSON.parse(localStorage.getItem("strimmer-drafts") || "[]"); }
     catch { return []; }
   };
-  const writeDrafts = drafts => {
-    try { localStorage.setItem("strimmer-drafts", JSON.stringify(drafts)); return true; }
-    catch { showToast("Could not update drafts in this browser."); return false; }
-  };
-  const safe = value => String(value).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
-  const openStudio = () => {
+  const safe = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+  const money = value => Number(value) ? "₦" + Number(value).toLocaleString("en-NG") : "Free";
+
+  function openStudio() {
     section.classList.remove("hidden");
     section.scrollIntoView({behavior:"smooth",block:"start"});
     render();
-  };
+    if (window.StrimmerUser) loadCloud();
+  }
+
   function render() {
-    const drafts = readDrafts().sort((a,b) => new Date(b.savedAt || 0) - new Date(a.savedAt || 0));
-    count.textContent = drafts.length;
-    empty.classList.toggle("hidden", drafts.length > 0);
-    list.innerHTML = drafts.map(draft => `
-      <article class="studio-draft">
-        <div class="studio-draft-main">
-          <strong>${safe(draft.title || "Untitled draft")}</strong>
-          <span>${safe(draft.category || "Uncategorised")} · ${draft.price ? "₦" + Number(draft.price).toLocaleString("en-NG") : "Free"} · ${draft.attachment ? "File selected: " + safe(draft.attachment.name) + " · " : ""}Updated ${draft.savedAt ? new Date(draft.savedAt).toLocaleDateString() : "recently"}</span>
-        </div>
-        <div class="studio-draft-actions">
-          <button type="button" data-edit="${draft.id}">Edit</button>
-          <button type="button" class="delete-draft" data-delete="${draft.id}">Delete</button>
-        </div>
-      </article>`).join("");
+    const signedIn = Boolean(window.StrimmerUser);
+    const drafts = signedIn ? cloudDrafts : readLocal();
+    count.textContent = loading ? "…" : drafts.length;
+    empty.classList.toggle("hidden", loading || drafts.length > 0);
+    if (loading) {
+      list.innerHTML = '<div class="studio-empty">Loading your cloud drafts…</div>';
+      return;
+    }
+    list.innerHTML = drafts.map(draft => {
+      const id = signedIn ? draft.id : draft.id;
+      const attachment = signedIn ? draft.file_name : draft.attachment?.name;
+      const updated = draft.updated_at || draft.savedAt;
+      return `
+        <article class="studio-draft">
+          <div class="studio-draft-main">
+            <strong>${safe(draft.title || "Untitled draft")}</strong>
+            <span>${safe(draft.category || "Uncategorised")} · ${money(draft.price)} · ${attachment ? "File: " + safe(attachment) + " · " : ""}Updated ${updated ? new Date(updated).toLocaleDateString() : "recently"}</span>
+          </div>
+          <div class="studio-draft-actions">
+            ${signedIn && draft.file_path ? '<button type="button" data-file="' + safe(id) + '">Open file</button>' : ''}
+            <button type="button" data-edit="${safe(id)}">Edit</button>
+            <button type="button" class="delete-draft" data-delete="${safe(id)}">Delete</button>
+          </div>
+        </article>`;
+    }).join("");
+  }
+
+  async function loadCloud() {
+    if (!window.StrimmerUser || !window.StrimmerLoadCreations) return;
+    loading = true; render();
+    try {
+      cloudDrafts = await window.StrimmerLoadCreations("draft");
+      statusLabel.textContent = "Saved to your Strimmer account";
+      disclaimer.textContent = "Your drafts are stored in your Strimmer cloud account. Only you can manage your private drafts.";
+    } catch (error) {
+      statusLabel.textContent = "Cloud connection issue";
+      disclaimer.textContent = error.message || "Could not load your cloud drafts.";
+    } finally { loading = false; render(); }
   }
 
   document.getElementById("studio-nav").addEventListener("click", event => {
-    event.preventDefault();
-    openStudio();
+    event.preventDefault(); openStudio();
   });
+
   document.getElementById("studio-new").addEventListener("click", () => {
-    editingId = null;
-    title.value = "";
-    description.value = "";
-    price.value = "";
-    category.value = "Ebooks";
+    window.StrimmerEditingCreation = null;
+    title.value = ""; description.value = ""; price.value = ""; category.value = "Ebooks";
+    if (window.StrimmerClearSelectedFile) window.StrimmerClearSelectedFile();
     document.querySelector("#publish-modal .eyebrow").textContent = "Creator studio · New draft";
     document.querySelector("#publish-modal h2").textContent = "Create a draft";
     modal.showModal();
   });
 
-  list.addEventListener("click", event => {
+  list.addEventListener("click", async event => {
     const edit = event.target.closest("[data-edit]");
     const remove = event.target.closest("[data-delete]");
+    const file = event.target.closest("[data-file]");
     if (edit) {
-      const draft = readDrafts().find(item => String(item.id) === edit.dataset.edit);
+      const draft = window.StrimmerUser
+        ? cloudDrafts.find(item => String(item.id) === edit.dataset.edit)
+        : readLocal().find(item => String(item.id) === edit.dataset.edit);
       if (!draft) return;
-      editingId = draft.id;
-      title.value = draft.title || "";
-      category.value = draft.category || "Ebooks";
-      description.value = draft.description || "";
-      price.value = draft.price || "";
+      if (window.StrimmerUser) {
+        window.StrimmerEditingCreation = draft;
+        title.value = draft.title || "";
+        category.value = draft.category || "Ebooks";
+        description.value = draft.description || "";
+        price.value = draft.price ?? "";
+      } else {
+        window.StrimmerEditingCreation = null;
+        title.value = draft.title || "";
+        category.value = draft.category || "Ebooks";
+        description.value = draft.description || "";
+        price.value = draft.price || "";
+      }
       if (window.StrimmerClearSelectedFile) window.StrimmerClearSelectedFile();
       document.querySelector("#publish-modal .eyebrow").textContent = "Creator studio · Editing draft";
       document.querySelector("#publish-modal h2").textContent = "Edit your draft";
       modal.showModal();
     }
     if (remove) {
-      if (!confirm("Delete this saved draft from this device?")) return;
-      writeDrafts(readDrafts().filter(item => String(item.id) !== remove.dataset.delete));
-      render();
-      showToast("Draft deleted from this device.");
+      if (!confirm("Delete this draft permanently?")) return;
+      try {
+        if (window.StrimmerUser) {
+          const draft = cloudDrafts.find(item => String(item.id) === remove.dataset.delete);
+          if (!draft) return;
+          await window.StrimmerDeleteCreation(draft);
+          await loadCloud();
+          showToast("Cloud draft deleted.");
+        } else {
+          localStorage.setItem("strimmer-drafts", JSON.stringify(readLocal().filter(item => String(item.id) !== remove.dataset.delete)));
+          render();
+          showToast("Draft deleted from this device.");
+        }
+      } catch (error) { showToast(error.message || "Could not delete this draft."); }
+    }
+    if (file) {
+      const draft = cloudDrafts.find(item => String(item.id) === file.dataset.file);
+      if (!draft) return;
+      try {
+        const url = await window.StrimmerGetCreationFile(draft);
+        if (url) window.open(url, "_blank", "noopener");
+      } catch (error) { showToast(error.message || "Could not open this file."); }
     }
   });
 
-  // Capture phase lets draft edits replace the normal "create new draft" handler.
   document.getElementById("save-draft").addEventListener("click", event => {
-    if (editingId === null) {
-      setTimeout(render, 30);
-      return;
-    }
+    if (!window.StrimmerUser || !window.StrimmerEditingCreation) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    const drafts = readDrafts();
-    const index = drafts.findIndex(item => String(item.id) === String(editingId));
-    if (index < 0) { editingId = null; showToast("That draft could not be found."); return; }
-    const nextTitle = title.value.trim();
-    if (!nextTitle) { showToast("Add a title before saving your draft."); return; }
-    drafts[index] = {
-      ...drafts[index],
-      title: nextTitle,
+    if (!title.value.trim()) { showToast("Add a title before saving your draft."); return; }
+    const button = document.getElementById("save-draft");
+    button.disabled = true; button.textContent = "Updating cloud draft…";
+    window.StrimmerSaveToCloud({
+      id: window.StrimmerEditingCreation.id,
+      title: title.value.trim(),
       category: category.value,
       description: description.value.trim(),
       price: Number(price.value) || 0,
-      attachment: window.StrimmerSelectedFile || drafts[index].attachment || null,
-      savedAt: new Date().toISOString()
-    };
-    if (writeDrafts(drafts)) {
-      modal.close();
-      editingId = null;
-      render();
-      showToast("Draft updated on this device.");
-    }
+      file: window.StrimmerSelectedBlob || null
+    }).then(() => {
+      modal.close(); window.StrimmerEditingCreation = null;
+      if (window.StrimmerClearSelectedFile) window.StrimmerClearSelectedFile();
+      showToast("Cloud draft updated.");
+      return loadCloud();
+    }).catch(error => showToast(error.message || "Could not update draft."))
+      .finally(() => { button.disabled = false; button.textContent = "Save local draft"; });
   }, true);
 
-  document.getElementById("hero-publish").addEventListener("click", () => { editingId = null; });
-  document.getElementById("publish-btn").addEventListener("click", () => { editingId = null; });
+  window.addEventListener("strimmer:session", event => {
+    if (event.detail?.user) loadCloud();
+    else { cloudDrafts = []; statusLabel.textContent = "Saved on this device"; disclaimer.textContent = "Sign in to save drafts and files to your Strimmer cloud account."; render(); }
+  });
+  window.addEventListener("strimmer:creations-changed", loadCloud);
   window.addEventListener("storage", render);
   render();
 })();
