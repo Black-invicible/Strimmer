@@ -49,3 +49,12 @@ This is currently a front-end prototype. Authentication and creator file uploads
 ## Story formats and publishing
 
 Creators can upload HTML/HTM story files and PPT/PPTX presentations in addition to supported ebook, art, audio and music formats. HTML stories open inside an isolated Strimmer reader frame. PPTX files use the browser-based PPTXjs slideshow viewer; legacy PPT files are offered as downloadable/openable files. Signed-in creators can publish creations to the public marketplace or unpublish them from Creator Studio. Creator uploads remain in private storage, and storage access for public visitors is limited to files attached to published creations. The current publishing flow does not yet include paid checkout, DRM, creator payouts, or persistent likes/gifts. HTML story reading now tracks progress and supports saved bookmarks in the current browser; these reader bookmarks and progress are device-local and do not yet sync between devices. Published Audio and Music creations can be played through the persistent Strimmer player with seek, volume, shuffle, repeat and queue controls.
+
+
+## Audio playback
+
+Published Audio and Music creations with uploaded audio files can be played in the persistent Strimmer player. It includes play/pause, previous/next, seek, volume, shuffle, repeat and a queue. Streaming uses short-lived signed links from private creator storage.
+
+## Account security email alerts
+
+The Supabase Edge Function `strimmer-auth-alerts` sends Strimmer-branded notifications for sign-in attempts and successful sign-ins through Resend. It never sends passwords. To activate delivery, configure the Edge Function secrets `RESEND_API_KEY`, `STRIMMER_ALERT_EMAIL`, and `STRIMMER_FROM_EMAIL` (a sender address on a verified Resend domain). Supabase project URL, publishable key and server secret key are also required; the function accepts the platform-provided `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` as fallbacks. The secret key must remain server-side and must never be placed in frontend files.
