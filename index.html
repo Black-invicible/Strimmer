@@ -82,7 +82,7 @@
           <article><span>Published creations</span><strong id="studio-published-count">0</strong><small>Visible in the marketplace</small></article>
           <article><span>Creator earnings</span><strong>₦0</strong><small>Wallet setup comes later</small></article>
         </div>
-        <div class="studio-list-heading"><h3>Your drafts</h3><span>Cloud account workspace</span></div>
+        <div class="studio-list-heading"><h3>Your creations</h3><span>Cloud account workspace</span></div>
         <div id="studio-drafts" class="studio-drafts"></div>
         <div id="studio-empty" class="studio-empty">No drafts yet. Start with your first creation.</div>
         <p class="studio-disclaimer">Sign in to manage your cloud drafts. Your private uploads are accessible only to your account.</p>
@@ -136,9 +136,10 @@
     </form>
   </dialog>
 
-  <dialog class="modal reader-modal" id="reader-modal"><div class="modal-card"><button type="button" class="modal-close" id="reader-close" aria-label="Close">×</button><span class="eyebrow">Strimmer reader</span><h2 id="reader-title">Your story</h2><p id="reader-note" class="reader-note"></p><iframe id="html-story-frame" title="HTML story" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe><div id="presentation-open" class="hidden"><p>PowerPoint files are supported as presentations. Open the file in PowerPoint or another compatible presentation app to view its slides and animations.</p><a id="presentation-download" class="btn btn-gold" target="_blank" rel="noopener">Open / download presentation</a></div></div></dialog>
+  <dialog class="modal reader-modal" id="reader-modal"><div class="modal-card"><button type="button" class="modal-close" id="reader-close" aria-label="Close">×</button><span class="eyebrow">Strimmer reader</span><h2 id="reader-title">Your story</h2><p id="reader-note" class="reader-note"></p><iframe id="html-story-frame" title="HTML story" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe><pptx-viewer id="pptx-story-viewer" mode="slideshow" transition="slide"></pptx-viewer><div id="presentation-open" class="hidden"><p>PowerPoint files are supported as presentations. Open the file in PowerPoint or another compatible presentation app to view its slides and animations.</p><a id="presentation-download" class="btn btn-gold" target="_blank" rel="noopener">Open / download presentation</a></div></div></dialog>
   <dialog class="modal detail-modal" id="detail-modal"><div class="modal-card"><button type="button" class="modal-close" id="detail-close" aria-label="Close">×</button><div class="detail-cover" id="detail-cover"><span id="detail-word"></span></div><span class="eyebrow" id="detail-category"></span><h2 id="detail-title"></h2><p class="detail-creator" id="detail-creator"></p><p class="detail-description" id="detail-description"></p><div class="detail-bottom"><strong class="price" id="detail-price"></strong><span class="card-meta" id="detail-likes"></span></div><div class="detail-actions"><button class="btn btn-gold" id="detail-gift">Send a gift ✦</button><button class="btn btn-outline" id="detail-like">♡ Like</button></div><small class="modal-note">Preview interaction only. Secure purchases, gifts and payouts will be activated with the backend.</small></div></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="https://unpkg.com/@meshesha/pptxjs/dist/pptxjs.umd.js"></script>
   <script src="assets/js/app.js"></script>
   <script src="assets/js/details.js"></script>
   <script src="assets/js/creator-studio.js"></script>
