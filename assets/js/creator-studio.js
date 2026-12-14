@@ -65,7 +65,7 @@
       const publishedCount = document.getElementById("studio-published-count");
       if (publishedCount) publishedCount.textContent = cloudDrafts.filter(item => item.status === "published").length;
       statusLabel.textContent = "Saved to your Strimmer account";
-      disclaimer.textContent = "Your drafts are stored in your Strimmer cloud account. Only you can manage your private drafts.";
+      disclaimer.textContent = "Your creations are stored in your Strimmer cloud account. Drafts are private; published items appear in the public marketplace.";
     } catch (error) {
       statusLabel.textContent = "Cloud connection issue";
       disclaimer.textContent = error.message || "Could not load your cloud drafts.";
