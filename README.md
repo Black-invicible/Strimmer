@@ -44,3 +44,8 @@ Strimmer/
 ## Important
 
 This is currently a front-end prototype. Authentication and creator file uploads are being wired into the Supabase project. Payments, streaming delivery, gifting transactions and creator payouts are **not yet connected**. Demo interactions must not be treated as real purchases or creator payouts.
+
+
+## Story formats and publishing
+
+Creators can upload HTML/HTM story files and PPT/PPTX presentations in addition to supported ebook, art, audio and music formats. HTML stories open inside an isolated Strimmer reader frame. PPTX files use the browser-based PPTXjs slideshow viewer; legacy PPT files are offered as downloadable/openable files. Signed-in creators can publish creations to the public marketplace or unpublish them from Creator Studio. Creator uploads remain in private storage, and storage access for public visitors is limited to files attached to published creations. The current publishing flow does not yet include paid checkout, DRM, creator payouts, or persistent likes/gifts.
