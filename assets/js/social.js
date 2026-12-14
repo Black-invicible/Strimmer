@@ -90,7 +90,7 @@ async function startConversation(username){
 }
 async function loadConversations(){
  const host=$("conversation-list");if(!signedIn()){host.innerHTML='<p class="social-empty">Log in to see your conversations.</p>';return;}
- try{const uid=window.StrimmerUser.id;const {data,error}=await supabase.from("direct_conversations").select("*").or("user_a.eq."+uid+",user_b.eq."+uid).order("last_message_at",{ascending:false});if(error)throw error;
+ try{const uid=window.StrimmerUser.id;const {data:me}=await supabase.from("profiles").select("username").eq("id",uid).maybeSingle();if($("my-username"))$("my-username").textContent=me?.username?"Your username: @"+me.username:"";const {data,error}=await supabase.from("direct_conversations").select("*").or("user_a.eq."+uid+",user_b.eq."+uid).order("last_message_at",{ascending:false});if(error)throw error;
   if(!data?.length){host.innerHTML='<p class="social-empty">No messages yet. Start one using a creator username.</p>';return;}
   const ids=[...new Set(data.map(c=>c.user_a===uid?c.user_b:c.user_a))];const profiles=await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id",ids);const map=new Map((profiles.data||[]).map(p=>[p.id,p]));
   host.innerHTML=data.map(c=>{const other=map.get(c.user_a===uid?c.user_b:c.user_a)||{};return '<button class="conversation-item '+(activeConversation===c.id?"active":"")+'" data-conversation="'+c.id+'" data-other="'+other.id+'"><span class="social-avatar">'+esc(initials(other.display_name||other.username))+'</span><span>'+esc(other.display_name||other.username||"Member")+'</span></button>';}).join("");
@@ -113,6 +113,15 @@ async function loadMessages(){
 $("new-conversation-form").addEventListener("submit",async e=>{e.preventDefault();try{await startConversation($("message-username").value.trim());$("message-username").value="";}catch(error){toast(error.message||"Could not open conversation.");}});
 $("conversation-list").addEventListener("click",async e=>{const b=e.target.closest("[data-conversation]");if(!b)return;try{const {data:conv,error}=await supabase.from("direct_conversations").select("*").eq("id",b.dataset.conversation).single();if(error)throw error;const {data:other,error:profileError}=await supabase.from("profiles").select("id,username,display_name,avatar_url").eq("id",b.dataset.other).single();if(profileError)throw profileError;await openConversation(conv,other);}catch(error){toast(error.message||"Could not open chat.");}});
 $("chat-send-form").addEventListener("submit",async e=>{e.preventDefault();if(!activeConversation||!signedIn())return;const body=$("chat-message-input").value.trim();if(!body)return;const button=e.submitter;button.disabled=true;try{const {error}=await supabase.from("direct_messages").insert({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body});if(error)throw error;$("chat-message-input").value="";await loadMessages();}catch(error){toast(error.message||"Message could not be sent.");}finally{button.disabled=false;}});
-window.addEventListener("strimmer:session",()=>{loadFeed();loadConversations();const label=$("my-username");if(label)label.textContent=signedIn()?"Your username: @"+(window.StrimmerUser.user_metadata?.username||"Use the username on your profile"):"";});
+async function loadCreatorEarnings(){
+ const amountNode=$("studio-earnings"),noteNode=$("studio-earnings-note");if(!amountNode||!signedIn())return;
+ try{const {data,error}=await supabase.from("creator_ledger").select("amount,currency").eq("creator_id",window.StrimmerUser.id);if(error)throw error;
+  const totals={};for(const row of data||[])totals[row.currency]=(totals[row.currency]||0)+Number(row.amount||0);
+  amountNode.textContent="₦"+(totals.NGN||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const others=Object.entries(totals).filter(([c])=>c!=="NGN").map(([c,v])=>c+" "+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}));
+  noteNode.textContent=others.length?"Other currencies: "+others.join(" · "):"Confirmed Stream gifts after Paystack fees. Payouts are processed by Strimmer.";
+ }catch(error){console.warn("Could not load creator earnings",error);}
+}
+window.addEventListener("strimmer:session",()=>{loadFeed();loadConversations();loadCreatorEarnings();});
 window.addEventListener("strimmer:marketplace-refresh",loadFeed);
 loadFeed();
