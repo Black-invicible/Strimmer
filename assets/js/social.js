@@ -6,6 +6,7 @@ let activeConversation = null;
 let activeOtherUser = null;
 let feedChannel = null;
 let messageChannel = null;
+let earningsChannel = null;
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast = (message) => window.showToast ? window.showToast(message) : alert(message);
 const signedIn = () => Boolean(window.StrimmerUser?.id);
