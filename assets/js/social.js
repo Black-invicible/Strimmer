@@ -16,7 +16,7 @@ const timeAgo = (value) => { const d=Math.max(0,Date.now()-new Date(value).getTi
 async function loadFeed(){
  const host=$("social-feed");
  try{
-  const {data,error}=await supabase.from("social_posts").select("id,author_id,creation_id,body,media_path,media_type,created_at,profiles!social_posts_author_id_fkey(display_name,username,avatar_url),creations(title,category,description,price,file_path,file_name,mime_type)").eq("visibility","public").order("created_at",{ascending:false}).limit(60);
+  const {data,error}=await supabase.from("social_posts").select("id,author_id,creation_id,body,media_path,media_type,created_at,profiles!social_posts_author_id_fkey(display_name,username,avatar_url,bio),creations(title,category,description,price,file_path,file_name,mime_type)").eq("visibility","public").order("created_at",{ascending:false}).limit(60);
   if(error)throw error;
   if(!data?.length){host.innerHTML='<div class="social-empty">No community posts yet. Publish a creation or share the first post.</div>';return;}
   const mediaUrls=await Promise.all(data.map(async p=>{const c=p.creations;if(!c?.file_path)return null;try{const {data:link}=await supabase.storage.from("strimmer-creations").createSignedUrl(c.file_path,1800);return link?.signedUrl||null;}catch{return null;}}));
@@ -98,7 +98,7 @@ async function loadConversations(){
  }catch(error){host.innerHTML='<p class="social-empty">'+esc(error.message)+'</p>';}
 }
 async function openConversation(conv,other){
- activeConversation=conv.id;activeOtherUser=other;$("chat-heading").textContent=other.display_name||other.username||"Private conversation";
+ activeConversation=conv.id;activeOtherUser=other;$("chat-heading").innerHTML='<span class="social-avatar">'+(other.avatar_url?'<img src="'+esc(other.avatar_url)+'" alt="">':esc(initials(other.display_name||other.username)))+'</span><span>'+esc(other.display_name||other.username||"Private conversation")+'</span>'; 
  $("chat-message-input").disabled=false;$("chat-send-form").querySelector("button").disabled=false;
  await loadMessages();await loadConversations();
  if(messageChannel)await supabase.removeChannel(messageChannel);
