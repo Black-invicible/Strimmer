@@ -6,6 +6,8 @@ Strimmer is a creator-first digital marketplace where people can discover, publi
 
 ## Current build
 
+The Supabase backend has now been provisioned for creator profiles and creations. The `profiles` and `creations` tables use row-level security, and the private `strimmer-creations` Storage bucket restricts uploads to each creator’s own folder. The browser client uses only the public publishable key; never place a service-role key in frontend code.
+
 The first front-end MVP foundation includes:
 - Responsive marketplace homepage
 - Category filters and live search
@@ -41,4 +43,4 @@ Strimmer/
 
 ## Important
 
-This is currently a front-end prototype. Authentication, real file uploads, payments, streaming delivery, gifting transactions and persistent cloud data are **not yet connected**. Demo interactions must not be treated as real purchases or creator payouts.
+This is currently a front-end prototype. Authentication and creator file uploads are being wired into the Supabase project. Payments, streaming delivery, gifting transactions and creator payouts are **not yet connected**. Demo interactions must not be treated as real purchases or creator payouts.
