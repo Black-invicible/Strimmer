@@ -16,6 +16,23 @@ const passwordInput = document.getElementById("auth-password");
 const submitButton = document.getElementById("auth-submit");
 const loginButton = document.getElementById("login-btn");
 
+const ALERT_FUNCTION_URL = SUPABASE_URL + "/functions/v1/strimmer-auth-alerts";
+async function sendAuthAlert(event, email, mode, accessToken = null) {
+  try {
+    const headers = { "Content-Type": "application/json", apikey: SUPABASE_PUBLISHABLE_KEY };
+    if (accessToken) headers.Authorization = "Bearer " + accessToken;
+    const response = await fetch(ALERT_FUNCTION_URL, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ event, email, mode })
+    });
+    if (!response.ok) console.warn("Strimmer security notification was not delivered:", response.status);
+  } catch (error) {
+    // Notification delivery must never prevent a user from signing in.
+    console.warn("Strimmer security notification request failed:", error.message);
+  }
+}
+
 function notify(message) {
   if (typeof window.showToast === "function") window.showToast(message);
   else window.alert(message);
@@ -55,12 +72,14 @@ authForm.addEventListener("submit", async event => {
   submitButton.disabled = true;
   submitButton.textContent = mode === "login" ? "Signing in…" : "Creating account…";
   try {
+    if (mode === "login") await sendAuthAlert("sign_in_attempt", email, "email and password");
     const result = mode === "login"
       ? await supabase.auth.signInWithPassword({ email, password })
       : await supabase.auth.signUp({ email, password });
     if (result.error) throw result.error;
     if (result.data.session) {
       await syncSession(result.data.session);
+      if (mode === "login") await sendAuthAlert("signed_in", email, "email and password", result.data.session.access_token);
       authModal.close();
       authForm.reset();
       notify(mode === "login" ? "Welcome back to Strimmer." : "Your Strimmer account is ready.");
@@ -87,7 +106,7 @@ window.StrimmerPublishCreation = async (creation,publish=true) => {
 };
 window.StrimmerGetPublishedFile = async creation => {
  if(!creation.file_path) return null;
- const {data,error}=await supabase.storage.from("strimmer-creations").createSignedUrl(creation.file_path,300);
+ const {data,error}=await supabase.storage.from("strimmer-creations").createSignedUrl(creation.file_path,3600);
  if(error) throw error; return data.signedUrl;
 };
 window.StrimmerLoadCreations = async (status = null) => {
