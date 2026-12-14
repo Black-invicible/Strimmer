@@ -25,6 +25,7 @@
     picker.value = "";
     window.StrimmerSelectedFile = null;
     window.StrimmerSelectedBlob = null;
+    window.StrimmerSelectedFileKind = null;
     info.classList.add("hidden");
     info.innerHTML = "";
     dropzone.classList.remove("hidden");
