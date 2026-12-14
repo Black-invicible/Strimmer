@@ -60,7 +60,7 @@
     if (!window.StrimmerUser || !window.StrimmerLoadCreations) return;
     loading = true; render();
     try {
-      cloudDrafts = await window.StrimmerLoadCreations("draft");
+      cloudDrafts = await window.StrimmerLoadCreations();
       statusLabel.textContent = "Saved to your Strimmer account";
       disclaimer.textContent = "Your drafts are stored in your Strimmer cloud account. Only you can manage your private drafts.";
     } catch (error) {
