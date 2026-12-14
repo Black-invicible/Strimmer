@@ -118,7 +118,7 @@ pptx-viewer{display:block;width:100%;min-height:65vh;background:#fff;border:1px 
  .profile-section{padding:20px 14px;margin:12px auto}
  .profile-avatar-editor{align-items:flex-start}
  .profile-avatar-preview{width:74px;height:74px}
- .signed-in-mode .mobile-app-nav{position:fixed;z-index:40;left:0;right:0;bottom:0;display:flex;justify-content:space-around;align-items:center;padding:9px 3px calc(9px + env(safe-area-inset-bottom));background:#101019f5;border-top:1px solid var(--line);backdrop-filter:blur(16px)}
+ .signed-in-mode .signed-in-mode .mobile-app-nav{position:fixed;z-index:40;left:0;right:0;bottom:0;display:flex;justify-content:space-around;align-items:center;padding:9px 3px calc(9px + env(safe-area-inset-bottom));background:#101019f5;border-top:1px solid var(--line);backdrop-filter:blur(16px)}
  .mobile-app-nav button{border:0;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:19px;min-width:55px}
  .mobile-app-nav button span{font-size:9px}
  .mobile-app-nav button.active{color:var(--gold)}
