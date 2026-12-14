@@ -76,6 +76,20 @@ authForm.addEventListener("submit", async event => {
   }
 });
 
+window.StrimmerLoadPublishedCreations = async () => {
+ const {data,error}=await supabase.from("creations").select("*, profiles(display_name, username)").eq("status","published").order("created_at",{ascending:false});
+ if(error) throw error; return data||[];
+};
+window.StrimmerPublishCreation = async (creation,publish=true) => {
+ const {data:{user}}=await supabase.auth.getUser(); if(!user) throw new Error("Sign in to publish.");
+ const {data,error}=await supabase.from("creations").update({status:publish?"published":"draft",updated_at:new Date().toISOString()}).eq("id",creation.id).eq("creator_id",user.id).select().single();
+ if(error) throw error; return data;
+};
+window.StrimmerGetPublishedFile = async creation => {
+ if(!creation.file_path) return null;
+ const {data,error}=await supabase.storage.from("strimmer-creations").createSignedUrl(creation.file_path,300);
+ if(error) throw error; return data.signedUrl;
+};
 window.StrimmerLoadCreations = async (status = null) => {
   let query = supabase.from("creations").select("*").order("updated_at", { ascending: false });
   if (status) query = query.eq("status", status);
