@@ -14,6 +14,7 @@
     Music: [".mp3", ".wav", ".m4a", ".aac", ".ogg", ".flac"]
   };
   window.StrimmerSelectedFile = null;
+  window.StrimmerSelectedBlob = null;
 
   const sizeLabel = bytes => bytes < 1024 * 1024
     ? (bytes / 1024).toFixed(1) + " KB"
@@ -22,6 +23,7 @@
   function clearFile() {
     picker.value = "";
     window.StrimmerSelectedFile = null;
+    window.StrimmerSelectedBlob = null;
     info.classList.add("hidden");
     info.innerHTML = "";
     dropzone.classList.remove("hidden");
@@ -50,6 +52,7 @@
       showError("That file appears to be empty. Choose another file.");
       return;
     }
+    window.StrimmerSelectedBlob = file;
     window.StrimmerSelectedFile = {
       name: file.name,
       type: file.type || "Unknown file type",
