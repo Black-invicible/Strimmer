@@ -82,3 +82,45 @@ pptx-viewer{display:block;width:100%;min-height:65vh;background:#fff;border:1px 
 .admin-payout-controls label{display:grid;gap:5px;color:var(--muted);font-size:9px}
 .admin-payout-controls button{padding:10px 12px}
 @media(max-width:720px){.payout-panel{padding:15px}.payout-request-layout{grid-template-columns:1fr}.admin-payout-controls{grid-template-columns:1fr}.admin-payout-card-grid{grid-template-columns:1fr 1fr}.payout-panel-heading{align-items:flex-start;flex-direction:column}}
+
+/* Signed-in Strimmer app shell */
+.signed-in-mode .hero,.signed-in-mode .quick-stats,.signed-in-mode .creator-banner{display:none!important}
+.signed-in-mode main{padding-top:26px}
+.signed-in-mode .main-nav{gap:20px}
+.signed-in-mode .main-nav a{padding:10px 0;border-bottom:2px solid transparent}
+.signed-in-mode .main-nav a.active{color:var(--gold);border-color:var(--gold)}
+.signed-in-mode .social-section,.signed-in-mode .market-section,.signed-in-mode .studio-section,.signed-in-mode .profile-section{margin:0 auto 24px;max-width:980px}
+.signed-in-mode .social-section{padding:24px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#14141d,#101017)}
+.signed-in-mode .messages-layout{min-height:520px}
+.signed-in-mode .social-compose{margin-top:22px}
+.profile-section{max-width:760px;margin:45px auto;padding:30px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#15141d,#101017)}
+.profile-page-heading h2{font:600 29px 'Space Grotesk';margin:8px 0}
+.profile-page-heading p{color:var(--muted);font-size:12px;line-height:1.7}
+.profile-editor{margin-top:26px;display:grid;gap:12px}
+.profile-avatar-editor{display:flex;align-items:center;gap:18px;padding:18px;border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
+.profile-avatar-preview{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:linear-gradient(145deg,#e7bd62,#684b28);color:#17120a;font:700 28px 'Space Grotesk';flex-shrink:0}
+.profile-avatar-preview img{width:100%;height:100%;object-fit:cover}
+.profile-avatar-editor strong{font-size:13px}.profile-avatar-editor p,.profile-editor .field-label small{color:var(--muted);font-size:10px;display:block;margin:6px 0}
+.profile-editor .field-label{margin:0}
+.profile-editor textarea{resize:vertical}
+.mobile-app-nav{display:none}
+.signed-in-mode .footer{margin-bottom:0}
+@media(max-width:700px){
+ .signed-in-mode main{padding:15px 4vw 100px}
+ .signed-in-mode .main-nav{display:none}
+ .signed-in-mode .topbar{padding:0 4vw}
+ .signed-in-mode .top-actions .btn-outline{display:inline-flex}
+ .signed-in-mode .top-actions .btn-gold{display:none}
+ .signed-in-mode .social-section{padding:17px 12px;border-radius:15px}
+ .signed-in-mode .messages-layout{grid-template-columns:1fr;min-height:0}
+ .signed-in-mode .conversation-sidebar{max-height:220px;overflow:auto}
+ .signed-in-mode .chat-panel{min-height:380px}
+ .profile-section{padding:20px 14px;margin:12px auto}
+ .profile-avatar-editor{align-items:flex-start}
+ .profile-avatar-preview{width:74px;height:74px}
+ .mobile-app-nav{position:fixed;z-index:40;left:0;right:0;bottom:0;display:flex;justify-content:space-around;align-items:center;padding:9px 3px calc(9px + env(safe-area-inset-bottom));background:#101019f5;border-top:1px solid var(--line);backdrop-filter:blur(16px)}
+ .mobile-app-nav button{border:0;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:19px;min-width:55px}
+ .mobile-app-nav button span{font-size:9px}
+ .mobile-app-nav button.active{color:var(--gold)}
+ .signed-in-mode .footer{padding-bottom:95px}
+}
