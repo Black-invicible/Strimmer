@@ -43,6 +43,7 @@ function renderCreations(){
     <div class="cover-actions">
      <button class="round-action ${liked.has(String(item.id))?"liked":""}" data-action="like" data-id="${item.id}" aria-label="Like ${escapeHTML(item.title)}">♥</button>
      <button class="round-action ${loved.has(String(item.id))?"loved":""}" data-action="love" data-id="${item.id}" aria-label="Love ${item.title}">♡</button>
+     ${item.file_path && ["Audio","Music"].includes(item.category) ? '<button class="round-action" data-action="play" data-id="${item.id}" aria-label="Play ${escapeHTML(item.title)}" title="Play track">▶</button>' : ""}
     </div>
    </div>
    <button class="view-creation" data-action="details" data-id="${item.id}">Explore creation ↗</button>
@@ -72,6 +73,7 @@ document.getElementById("search-input").addEventListener("input",event=>{
 grid.addEventListener("click",event=>{
  const button=event.target.closest("button[data-action]");
  if(!button)return;
+ if(button.dataset.action==="play"){window.StrimmerPlayCreation?.(button.dataset.id);return;}
  const id=button.dataset.id;
  const collection=button.dataset.action==="like"?liked:loved;
  collection.has(id)?collection.delete(id):collection.add(id);
