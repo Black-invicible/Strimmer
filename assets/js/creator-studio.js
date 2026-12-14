@@ -36,7 +36,6 @@
     document.querySelector("#publish-modal h2").textContent = "Create a draft";
     modal.showModal();
   });
-  document.getElementById("publish-btn").addEventListener("click", openStudio);
   document.getElementById("studio-new").addEventListener("click", () => { editingId = null; });
 
   function render() {
@@ -87,7 +86,7 @@
       setTimeout(render, 0);
       return;
     }
-    const draftList = readDrafts();
+    event.preventDefault();\n    event.stopImmediatePropagation();\n    const draftList = readDrafts();
     const index = draftList.findIndex(item => String(item.id) === String(editingId));
     if (index < 0) { editingId = null; return; }
     const nextTitle = title.value.trim();
