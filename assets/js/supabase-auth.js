@@ -183,6 +183,14 @@ window.StrimmerSaveToCloud = async ({ id = null, title, category, description, p
     mimeType = file.type || null;
   }
 
+  if (coverFile) {
+    if (!coverFile.type.startsWith("image/") || coverFile.size > 8 * 1024 * 1024) throw new Error("Cover art must be an image no larger than 8 MB.");
+    coverPath = user.id + "/" + creationId + "/covers/" + crypto.randomUUID() + "-" + coverFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const coverUpload = await supabase.storage.from("strimmer-creations").upload(coverPath, coverFile, {contentType:coverFile.type,upsert:false});
+    if (coverUpload.error) throw coverUpload.error;
+    newCoverPath = coverPath; coverName = coverFile.name;
+  }
+
   const payload = {
     creator_id: user.id,
     title,
@@ -194,6 +202,8 @@ window.StrimmerSaveToCloud = async ({ id = null, title, category, description, p
     file_name: fileName,
     file_size: fileSize,
     mime_type: mimeType,
+    cover_image_path: coverPath,
+    cover_image_name: coverName,
     updated_at: new Date().toISOString()
   };
   const request = id
@@ -201,10 +211,12 @@ window.StrimmerSaveToCloud = async ({ id = null, title, category, description, p
     : supabase.from("creations").insert({ id: creationId, ...payload });
   const { data, error } = await request.select().single();
   if (error) {
-    if (newFilePath) await supabase.storage.from("strimmer-creations").remove([newFilePath]);\n    if (newCoverPath) await supabase.storage.from("strimmer-creations").remove([newCoverPath]);
+    if (newFilePath) await supabase.storage.from("strimmer-creations").remove([newFilePath]);
+    if (newCoverPath) await supabase.storage.from("strimmer-creations").remove([newCoverPath]);
     throw error;
   }
-  if (newCoverPath && existing?.cover_image_path) await supabase.storage.from("strimmer-creations").remove([existing.cover_image_path]);\n  if (newFilePath && existing?.file_path) {
+  if (newCoverPath && existing?.cover_image_path) await supabase.storage.from("strimmer-creations").remove([existing.cover_image_path]);
+  if (newFilePath && existing?.file_path) {
     await supabase.storage.from("strimmer-creations").remove([existing.file_path]);
   }
   return data;
