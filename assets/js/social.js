@@ -14,6 +14,11 @@ const signedIn = () => Boolean(window.StrimmerUser?.id);
 const initials = (name) => (String(name||"S").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("")||"S").toUpperCase();
 const timeAgo = (value) => { const d=Math.max(0,Date.now()-new Date(value).getTime()); const m=Math.floor(d/60000); if(m<1)return "Just now"; if(m<60)return m+"m ago"; const h=Math.floor(m/60); if(h<24)return h+"h ago"; return Math.floor(h/24)+"d ago"; };
 
+
+const formatVoiceDuration = seconds => { const n=Math.max(0,Math.floor(Number(seconds)||0)); return Math.floor(n/60)+":"+String(n%60).padStart(2,"0"); };
+function voicePlayerMarkup(url,seconds){return '<div class="voice-note-player" data-voice-player><button type="button" data-voice-play aria-label="Play voice note">▶</button><span data-voice-current>0:00</span><input type="range" data-voice-seek min="0" max="100" value="0" aria-label="Voice note progress"><span data-voice-duration>'+formatVoiceDuration(seconds)+'</span><audio preload="metadata" src="'+esc(url)+'"></audio></div>';}
+function wireVoicePlayers(host){host.querySelectorAll("[data-voice-player]").forEach(p=>{if(p.dataset.ready)return;p.dataset.ready="1";const a=p.querySelector("audio"),b=p.querySelector("[data-voice-play]"),r=p.querySelector("[data-voice-seek]"),c=p.querySelector("[data-voice-current]"),d=p.querySelector("[data-voice-duration]");const sync=()=>{c.textContent=formatVoiceDuration(a.currentTime);if(Number.isFinite(a.duration)&&a.duration>0){r.value=String(a.currentTime/a.duration*100);d.textContent=formatVoiceDuration(a.duration);}};a.addEventListener("loadedmetadata",sync);a.addEventListener("timeupdate",sync);a.addEventListener("ended",()=>{b.textContent="▶";a.currentTime=0;sync();});b.addEventListener("click",async()=>{if(a.paused){try{await a.play();b.textContent="Ⅱ";}catch(e){toast("Could not play voice note: "+e.message);}}else{a.pause();b.textContent="▶";}});r.addEventListener("input",()=>{if(Number.isFinite(a.duration))a.currentTime=Number(r.value)/100*a.duration;});a.addEventListener("pause",()=>b.textContent="▶");a.addEventListener("play",()=>b.textContent="Ⅱ");});}
+
 async function loadFeed(){
  const host=$("social-feed");
  try{
@@ -130,11 +135,11 @@ async function loadMessages(){
   let media="";
   if(m.message_type==="voice"&&m.attachment_path){
    const {data:signed}=await supabase.storage.from("strimmer-voice-notes").createSignedUrl(m.attachment_path,3600);
-   if(signed?.signedUrl)media='<audio class="voice-note-audio" controls preload="metadata" src="'+esc(signed.signedUrl)+'"></audio>';
+   if(signed?.signedUrl)media=voicePlayerMarkup(signed.signedUrl,m.attachment_duration_seconds);
   }
   return '<div class="chat-bubble '+(m.sender_id===window.StrimmerUser.id?"mine":"")+(sticker?" chat-sticker-bubble":"")+'" data-message-id="'+m.id+'" title="Double-tap to love · Press and hold for reactions">'+(m.message_type==="voice"?'<span class="voice-note-label">🎙 Voice message</span>'+media:(sticker?'<span class="chat-sticker-art">'+esc(m.body)+'</span>':esc(m.body)))+'<time>'+new Date(m.created_at).toLocaleString()+'</time><div class="chat-message-reactions">'+grouped+'</div></div>';
  }))).join("")||'<p class="social-empty">This is the beginning of your conversation.</p>';
- host.scrollTop=host.scrollHeight;
+ wireVoicePlayers(host);host.scrollTop=host.scrollHeight;
 }
 async function sendChatSticker(sticker){
  if(!activeConversation||!signedIn())return;
@@ -156,37 +161,41 @@ $("chat-reaction-picker").addEventListener("click",async e=>{const b=e.target.cl
 $("new-conversation-form").addEventListener("submit",async e=>{e.preventDefault();try{await startConversation($("message-username").value.trim());$("message-username").value="";}catch(error){toast(error.message||"Could not open conversation.");}});
 $("conversation-list").addEventListener("click",async e=>{const b=e.target.closest("[data-conversation]");if(!b)return;try{const {data:conv,error}=await supabase.from("direct_conversations").select("*").eq("id",b.dataset.conversation).single();if(error)throw error;const {data:other,error:profileError}=await supabase.from("profiles").select("id,username,display_name,avatar_url,is_business,business_name,business_category").eq("id",b.dataset.other).single();if(profileError)throw profileError;await openConversation(conv,other);}catch(error){toast(error.message||"Could not open chat.");}});
 
-let voiceRecorder=null,voiceChunks=[],voiceStartedAt=0;
+
+let voiceRecorder=null,voiceChunks=[],voiceStartedAt=0,voiceTimer=null;
 $("voice-record-start").addEventListener("click",async()=>{
  if(!activeConversation||!signedIn())return;
- if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast("Voice recording is not supported in this browser.");return;}
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast("Voice recording requires microphone support in a secure browser.");return;}
+ const conversationId=activeConversation,senderId=window.StrimmerUser.id;
  try{
   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
   const mime=["audio/webm;codecs=opus","audio/ogg;codecs=opus","audio/mp4"].find(t=>MediaRecorder.isTypeSupported(t))||"";
   voiceRecorder=new MediaRecorder(stream,mime?{mimeType:mime}:{});
   voiceChunks=[];voiceStartedAt=Date.now();
-  voiceRecorder.ondataavailable=e=>{if(e.data.size)voiceChunks.push(e.data);};
+  voiceRecorder.ondataavailable=e=>{if(e.data?.size)voiceChunks.push(e.data);};
   voiceRecorder.onstop=async()=>{
-   stream.getTracks().forEach(t=>t.stop());
-   const blob=new Blob(voiceChunks,{type:voiceRecorder.mimeType||"audio/webm"});
-   const duration=Math.min(300,Math.round((Date.now()-voiceStartedAt)/1000));
+   clearInterval(voiceTimer);voiceTimer=null;stream.getTracks().forEach(t=>t.stop());
+   const blob=new Blob(voiceChunks,{type:voiceRecorder.mimeType||"audio/webm"}),duration=Math.max(1,Math.round((Date.now()-voiceStartedAt)/1000));
    $("voice-record-status").textContent="Uploading voice note…";
+   if(!blob.size){$("voice-record-status").textContent="";toast("The recording is empty. Please record again.");return;}
+   let path="";
    try{
-    const id=crypto.randomUUID(),ext=blob.type.includes("ogg")?"ogg":blob.type.includes("mp4")?"m4a":"webm";
-    const path=window.StrimmerUser.id+"/"+activeConversation+"/"+id+"."+ext;
-    const {error:uploadError}=await supabase.storage.from("strimmer-voice-notes").upload(path,blob,{contentType:(blob.type||"audio/webm").split(";")[0],upsert:false});
-    if(uploadError)throw uploadError;
-    const {error}=await supabase.from("direct_messages").insert({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body:"Voice message",message_type:"voice",attachment_path:path,attachment_type:(blob.type||"audio/webm").split(";")[0],attachment_duration_seconds:duration});
-    if(error){await supabase.storage.from("strimmer-voice-notes").remove([path]);throw error;}
-    $("voice-record-status").textContent="Voice note sent.";await loadMessages();
+    const id=crypto.randomUUID(),baseMime=(blob.type||"audio/webm").split(";")[0],ext=baseMime.includes("ogg")?"ogg":baseMime.includes("mp4")?"m4a":baseMime.includes("mpeg")?"mp3":"webm";
+    path=senderId+"/"+conversationId+"/"+id+"."+ext;
+    const {error:uploadError}=await supabase.storage.from("strimmer-voice-notes").upload(path,blob,{contentType:baseMime,upsert:false});
+    if(uploadError)throw new Error("Audio upload failed: "+uploadError.message);
+    const {error}=await supabase.from("direct_messages").insert({conversation_id:conversationId,sender_id:senderId,body:"Voice message",message_type:"voice",attachment_path:path,attachment_type:baseMime,attachment_duration_seconds:duration});
+    if(error){await supabase.storage.from("strimmer-voice-notes").remove([path]);throw new Error("Message save failed: "+error.message);}
+    $("voice-record-status").textContent="Voice note sent · "+formatVoiceDuration(duration);if(activeConversation===conversationId)await loadMessages();
    }catch(error){$("voice-record-status").textContent="";toast(error.message||"Voice note could not be sent.");}
   };
-  voiceRecorder.start();$("voice-record-start").classList.add("hidden");$("voice-record-stop").classList.remove("hidden");$("voice-record-status").textContent="Recording…";
+  voiceRecorder.start(250);$("voice-record-start").classList.add("hidden");$("voice-record-stop").classList.remove("hidden");$("voice-record-status").textContent="Recording · 0:00";
+  voiceTimer=setInterval(()=>$("voice-record-status").textContent="Recording · "+formatVoiceDuration((Date.now()-voiceStartedAt)/1000),500);
  }catch(error){toast(error.message||"Microphone access was denied.");}
 });
 $("voice-record-stop").addEventListener("click",()=>{
  if(voiceRecorder&&voiceRecorder.state!=="inactive")voiceRecorder.stop();
- $("voice-record-stop").classList.add("hidden");$("voice-record-start").classList.remove("hidden");
+ clearInterval(voiceTimer);voiceTimer=null;$("voice-record-stop").classList.add("hidden");$("voice-record-start").classList.remove("hidden");
 });
 $("chat-send-form").addEventListener("submit",async e=>{e.preventDefault();if(!activeConversation||!signedIn())return;const body=$("chat-message-input").value.trim();if(!body)return;const button=e.submitter;button.disabled=true;try{const {error}=await supabase.from("direct_messages").insert({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body,message_type:"text"});if(error)throw error;$("chat-message-input").value="";await loadMessages();}catch(error){toast(error.message||"Message could not be sent.");}finally{button.disabled=false;}});
 async function loadCreatorEarnings(){
