@@ -42,8 +42,10 @@
   const coverInfo=document.getElementById("cover-file-info");
   const coverDropzone=document.querySelector('label[for="creation-cover"]');
   window.StrimmerSelectedCoverBlob=null;
+  let coverPreviewUrl=null;
   window.StrimmerClearSelectedCover=()=>{
     coverPicker.value="";window.StrimmerSelectedCoverBlob=null;
+    if(coverPreviewUrl){URL.revokeObjectURL(coverPreviewUrl);coverPreviewUrl=null;}
     coverInfo.classList.add("hidden");coverInfo.innerHTML="";coverDropzone.classList.remove("hidden");
   };
   coverPicker.addEventListener("change",()=>{
