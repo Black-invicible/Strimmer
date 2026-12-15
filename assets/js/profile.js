@@ -18,6 +18,8 @@ window.StrimmerRefreshProfileHeader = profile => {
 function renderProfile(profile) {
   currentProfile = profile || {};
   $("profile-display-name").value = currentProfile.display_name || "";
+  const displayLabel=$("profile-display-name")?.closest("label");
+  if(displayLabel){let badge=displayLabel.querySelector(".strimmer-founder-badge");if(window.StrimmerIdentityBadge?.(currentProfile.id)){if(!badge){badge=document.createElement("span");badge.className="strimmer-founder-badge";displayLabel.insertBefore(badge,displayLabel.querySelector("input"));}badge.outerHTML=window.StrimmerIdentityBadge(currentProfile.id);}else badge?.remove();}
   $("profile-username").value = currentProfile.username || "";
   $("profile-bio").value = currentProfile.bio || "";
   $("profile-bio-count").textContent = String((currentProfile.bio || "").length);
