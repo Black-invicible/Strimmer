@@ -18,7 +18,7 @@
  document.getElementById("reader-zoom-in").addEventListener("click",()=>applyReaderZoom(readerZoom+5));
  document.getElementById("reader-zoom-reset").addEventListener("click",()=>applyReaderZoom(100));
  zoomRange.addEventListener("input",()=>applyReaderZoom(zoomRange.value));
- document.addEventListener("keydown",e=>{if(!reader.open||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||""))return;if(e.key==="+"||e.key==="="){e.preventDefault();applyReaderZoom(readerZoom+5);}else if(e.key==="-"){e.preventDefault();applyReaderZoom(readerZoom-5);}else if(e.key==="0"){e.preventDefault();applyReaderZoom(100);}});
+ document.addEventListener("keydown",e=>{if(reader.open&&reader.classList.contains("reader-fullscreen-mode")&&e.key==="Escape"){e.preventDefault();setReaderFullscreen(false);return;}if(!reader.open||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||""))return;if(e.key==="+"||e.key==="="){e.preventDefault();applyReaderZoom(readerZoom+5);}else if(e.key==="-"){e.preventDefault();applyReaderZoom(readerZoom-5);}else if(e.key==="0"){e.preventDefault();applyReaderZoom(100);}});
  function readProgress(id){try{return Number(JSON.parse(localStorage.getItem("strimmer-reader-progress")||"{}")[String(id)]||0);}catch{return 0;}}
  function storeProgress(id,value){try{const all=JSON.parse(localStorage.getItem("strimmer-reader-progress")||"{}");all[String(id)]=Math.max(0,Math.min(100,Math.round(value)));localStorage.setItem("strimmer-reader-progress",JSON.stringify(all));}catch(error){console.warn("Could not save reading progress:",error);}}
  function showProgress(value){currentProgress=Math.max(0,Math.min(100,Math.round(value)));progressBar.value=currentProgress;progressLabel.textContent=currentProgress+"%";}
@@ -31,6 +31,11 @@
  else{viewer.classList.add("hidden");frame.classList.add("hidden");box.classList.remove("hidden");link.href=url;document.getElementById("reader-note").textContent=(ext==="ppt"||ext==="pptx")?"PowerPoint story presentation":"Ebook or creator attachment";box.querySelector("p").textContent=(ext==="ppt"||ext==="pptx")?"Open or download this PowerPoint presentation in PowerPoint or another compatible slide app. The original slides and animations are preserved.":"Open or download this creator file using a compatible reader.";}
  dialog.close();reader.showModal();}catch(err){showToast(err.message||"Could not open this creation.");}}
  window.StrimmerOpenCreationFile=openFile;
- function closeReader(){reader.close();document.getElementById("html-story-frame").srcdoc="";document.getElementById("pptx-story-viewer").removeAttribute("src");readingItem=null;progressPanel.classList.add("hidden");}
+ function closeReader(){setReaderFullscreen(false);reader.close();document.getElementById("html-story-frame").srcdoc="";document.getElementById("pptx-story-viewer").removeAttribute("src");readingItem=null;progressPanel.classList.add("hidden");}
+ const fullscreenButton=document.getElementById("reader-fullscreen"),exitFullscreenButton=document.getElementById("reader-exit-fullscreen");
+ function setReaderFullscreen(enabled){reader.classList.toggle("reader-fullscreen-mode",enabled);fullscreenButton.classList.toggle("hidden",enabled);exitFullscreenButton.classList.toggle("hidden",!enabled);document.body.classList.toggle("reader-is-fullscreen",enabled);if(!enabled)fullscreenButton.focus?.();}
+ fullscreenButton.addEventListener("click",()=>setReaderFullscreen(true));
+ exitFullscreenButton.addEventListener("click",()=>setReaderFullscreen(false));
+ reader.addEventListener("cancel",()=>setReaderFullscreen(false));
  document.getElementById("reader-close").addEventListener("click",closeReader);reader.addEventListener("click",e=>{if(e.target===reader)closeReader();});
 })();
