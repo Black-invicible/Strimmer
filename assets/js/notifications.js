@@ -37,7 +37,7 @@
  function subscribe(){
   if(channel)db.removeChannel(channel);
   const user=window.StrimmerUser;if(!user)return;
-  channel=db.channel("strimmer-notifications-"+user.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"strimmer_notifications",filter:"recipient_id=eq."+user.id},payload=>{rows=[payload.new,...rows].slice(0,50);render();playTone();}).subscribe();
+  channel=db.channel("strimmer-notifications-"+user.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"strimmer_notifications",filter:"recipient_id=eq."+user.id},payload=>{rows=[payload.new,...rows].slice(0,50);render();}).subscribe();
  }
  const panel=$("notifications-panel"),toggle=$("notifications-toggle");
  const toneControl=$("notification-tone");
