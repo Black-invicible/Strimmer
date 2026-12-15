@@ -1,0 +1,39 @@
+// Strimmer in-app notifications for private messages, groups and public interactions.
+(() => {
+ const db=window.StrimmerSupabase,$=id=>document.getElementById(id);
+ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ let channel=null,rows=[];
+ function render(){
+  const unread=rows.filter(n=>!n.is_read).length;
+  $("notification-count").textContent=unread>99?"99+":String(unread);
+  $("notification-count").classList.toggle("hidden",!unread);
+  $("notifications-list").innerHTML=rows.length?rows.map(n=>'<button type="button" class="notification-item '+(n.is_read?"":"unread")+'" data-notification-id="'+n.id+'" data-target-type="'+esc(n.target_type||"")+'"><span class="notification-dot"></span><span><strong>'+esc(n.title)+'</strong><small>'+esc(n.body||"")+'</small><time>'+new Date(n.created_at).toLocaleString()+'</time></span></button>').join(""):'<p class="social-empty">You are all caught up. New messages and reactions will appear here.</p>';
+ }
+ async function load(){
+  const user=window.StrimmerUser;if(!user){rows=[];render();return;}
+  const {data,error}=await db.from("strimmer_notifications").select("*").eq("recipient_id",user.id).order("created_at",{ascending:false}).limit(50);
+  if(error){console.warn("Notifications could not load",error);return;}rows=data||[];render();
+ }
+ function subscribe(){
+  if(channel)db.removeChannel(channel);
+  const user=window.StrimmerUser;if(!user)return;
+  channel=db.channel("strimmer-notifications-"+user.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"strimmer_notifications",filter:"recipient_id=eq."+user.id},payload=>{rows=[payload.new,...rows].slice(0,50);render();}).subscribe();
+ }
+ $("notifications-toggle").addEventListener("click",()=>{$("notifications-panel").classList.toggle("hidden");if(!$("notifications-panel").classList.contains("hidden"))load();});
+ $("notifications-read-all").addEventListener("click",async()=>{
+  const user=window.StrimmerUser;if(!user)return;
+  const {error}=await db.from("strimmer_notifications").update({is_read:true}).eq("recipient_id",user.id).eq("is_read",false);
+  if(error){window.showToast?.(error.message);return;}rows=rows.map(n=>({...n,is_read:true}));render();
+ });
+ $("notifications-list").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-notification-id]");if(!b)return;
+  const item=rows.find(n=>n.id===b.dataset.notificationId);
+  if(item&&!item.is_read){await db.from("strimmer_notifications").update({is_read:true}).eq("id",item.id);item.is_read=true;render();}
+  $("notifications-panel").classList.add("hidden");
+  if(item?.target_type==="group")window.StrimmerOpenView?.("groups");
+  else if(["conversation","message"].includes(item?.target_type))window.StrimmerOpenView?.("messages");
+  else window.StrimmerOpenView?.("home-feed");
+ });
+ window.addEventListener("strimmer:session",e=>{if(e.detail?.user){load();subscribe();}else{rows=[];render();if(channel){db.removeChannel(channel);channel=null;}}});
+ if(window.StrimmerUser){load();subscribe();}
+})();
