@@ -9,22 +9,21 @@
   motion:["strimmer-reduced-motion","no"],
   notifications:["strimmer-notifications-enabled","yes"],
   presence:["strimmer-online-status","yes"],
-  receipts:["strimmer-read-receipts","yes"]
+  textSize:["strimmer-text-size","normal"]
  };
  const read=(key,fallback)=>{try{return localStorage.getItem(key)||fallback;}catch{return fallback;}};
  const write=(key,value)=>{try{localStorage.setItem(key,value);}catch{}};
  function applyPrefs(){
   document.body.classList.toggle("strimmer-compact",read(prefs.density[0],prefs.density[1])==="compact");
   document.body.classList.toggle("strimmer-reduced-motion",read(prefs.motion[0],prefs.motion[1])==="yes");
+  document.body.classList.toggle("strimmer-large-text",read(prefs.textSize[0],prefs.textSize[1])==="large");
   const tone=$("settings-tone");if(tone)tone.value=read(prefs.tone[0],prefs.tone[1]);
   const density=$("settings-density");if(density)density.value=read(prefs.density[0],prefs.density[1]);
   const motion=$("settings-reduced-motion");if(motion)motion.checked=read(prefs.motion[0],prefs.motion[1])==="yes";
-  const notifications=$("settings-notifications");if(notifications)notifications.checked=read(prefs.notifications[0],prefs.notifications[1])==="yes";
-  const presence=$("settings-online-status");if(presence)presence.checked=read(prefs.presence[0],prefs.presence[1])==="yes";
-  const receipts=$("settings-read-receipts");if(receipts)receipts.checked=read(prefs.receipts[0],prefs.receipts[1])==="yes";
+  const textSize=$("settings-text-size");if(textSize)textSize.value=read(prefs.textSize[0],prefs.textSize[1]);
  }
  function bind(id,key,convert=v=>v){const el=$(id);if(!el)return;el.addEventListener("change",()=>{write(key,convert(el.checked??el.value));applyPrefs();if(key===prefs.tone[0]&&el.value!=="off")window.StrimmerPlayNotificationTone?.();});}
- bind("settings-tone",prefs.tone[0]);bind("settings-density",prefs.density[0]);bind("settings-reduced-motion",prefs.motion[0],v=>v?"yes":"no");bind("settings-notifications",prefs.notifications[0],v=>v?"yes":"no");bind("settings-online-status",prefs.presence[0],v=>v?"yes":"no");bind("settings-read-receipts",prefs.receipts[0],v=>v?"yes":"no");
+ bind("settings-tone",prefs.tone[0]);bind("settings-density",prefs.density[0]);bind("settings-reduced-motion",prefs.motion[0],v=>v?"yes":"no");bind("settings-text-size",prefs.textSize[0]);
  applyPrefs();
  window.StrimmerLoadSettings=async()=>{
   const user=window.StrimmerUser;
@@ -42,6 +41,7 @@
  };
  $("settings-signout").addEventListener("click",async()=>{
   if(!window.StrimmerUser){window.showToast?.("You are already signed out.");return;}
+  if(!window.confirm("Sign out of your Strimmer account?"))return;
   const b=$("settings-signout");b.disabled=true;b.textContent="Signing out…";
   try{const {error}=await db().auth.signOut();if(error)throw error;window.showToast?.("You have signed out of Strimmer.");}
   catch(e){window.showToast?.(e.message||"Could not sign out.");}
@@ -79,8 +79,10 @@
  document.querySelectorAll("[data-tool-view]").forEach(b=>b.addEventListener("click",()=>window.StrimmerOpenView?.(b.dataset.toolView)));
  const click=(id,target)=>$(id)?.addEventListener("click",()=>$(target)?.click());
  click("tool-install-app","install-app-btn");click("settings-install-app","install-app-btn");
- click("tool-about-open","about-strimmer-open");click("settings-about-open","about-strimmer-open");
+ $("tool-about-open").addEventListener("click",()=>{const d=$("about-strimmer");if(d&&!d.open)d.showModal();});
+ $("settings-about-open").addEventListener("click",()=>{const d=$("about-strimmer");if(d&&!d.open)d.showModal();});
  click("settings-tour-open","strimmer-tour-open");
+ $("settings-blocked-members").addEventListener("click",()=>{$("blocked-members-btn").click();});
  click("tool-feedback-open","feedback-open");click("settings-feedback-open","feedback-open");
  $("tool-feedback-open").addEventListener("click",()=>window.StrimmerOpenView?.("tools"));
  $("settings-feedback-open").addEventListener("click",()=>window.StrimmerOpenView?.("tools"));
