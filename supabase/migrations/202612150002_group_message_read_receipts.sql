@@ -54,5 +54,18 @@ with check (
   )
 );
 grant select on public.strimmer_group_message_reads to authenticated;
+revoke insert, update on public.strimmer_group_message_reads from authenticated;
 grant insert (message_id,group_id,user_id) on public.strimmer_group_message_reads to authenticated;
 grant update (read_at) on public.strimmer_group_message_reads to authenticated;
+do $
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname='supabase_realtime'
+      and schemaname='public'
+      and tablename='strimmer_group_message_reads'
+  ) then
+    alter publication supabase_realtime
+      add table public.strimmer_group_message_reads;
+  end if;
+end $;
