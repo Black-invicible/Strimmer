@@ -96,6 +96,12 @@
       
       <section id="home-feed" class="social-section" data-view-section="home-feed">
         <div class="section-heading"><div><span class="eyebrow">The community</span><h2>Your creative feed</h2><p>Discover new work, share your thoughts and support creators.</p></div></div>
+        <section class="strimmer-statuses" aria-label="Member statuses">
+          <div class="status-heading"><div><span class="eyebrow">15-hour moments</span><h3>Statuses</h3><p>Photos and videos disappear after 15 hours.</p></div><label class="btn btn-gold status-upload-label" for="status-file">＋ Add status</label><input id="status-file" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"></div>
+          <div id="status-list" class="status-list"><p class="social-empty">Sign in to view statuses.</p></div>
+          <input id="status-caption" class="status-caption-input" maxlength="500" placeholder="Add a caption (optional)…" aria-label="Status caption">
+        </section>
+        <dialog id="status-viewer" class="status-viewer"><button type="button" class="modal-close" id="status-viewer-close" aria-label="Close status">×</button><div id="status-viewer-content"></div></dialog>
         <form id="social-compose" class="social-compose">
           <textarea id="social-post-text" maxlength="5000" placeholder="Share something with the Strimmer community..." required></textarea>
           <div class="social-compose-bottom"><span>Published creations also appear here automatically.</span><button class="btn btn-gold" type="submit">Publish post</button></div>
