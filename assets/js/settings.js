@@ -82,6 +82,9 @@
  click("settings-tour-open","strimmer-tour-open");
  $("settings-blocked-members").addEventListener("click",()=>{$("blocked-members-btn").click();});
  click("tool-feedback-open","feedback-open");click("settings-feedback-open","feedback-open");
+ $("tool-notifications-open").addEventListener("click",()=>{$("notifications-panel").classList.remove("hidden");});
+ $("tool-invite-open").addEventListener("click",()=>{$("share-my-link-btn").click();});
+
  $("tool-feedback-open").addEventListener("click",()=>window.StrimmerOpenView?.("tools"));
  $("settings-feedback-open").addEventListener("click",()=>window.StrimmerOpenView?.("tools"));
  window.addEventListener("strimmer:session",()=>window.StrimmerLoadSettings?.());
