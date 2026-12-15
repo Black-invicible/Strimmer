@@ -120,12 +120,14 @@ async function openConversation(conv,other){
  $("chat-message-input").disabled=false;$("chat-send-form").querySelectorAll("button").forEach(b=>b.disabled=false);$("chat-sticker-toggle").disabled=false;$("voice-record-start").disabled=false;
  await loadMessages();await loadConversations();
  if(messageChannel)await supabase.removeChannel(messageChannel);
- messageChannel=supabase.channel("dm-"+conv.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"direct_messages",filter:"conversation_id=eq."+conv.id},payload=>{if(payload.new?.sender_id!==window.StrimmerUser?.id)window.StrimmerPlayNotificationTone?.();loadMessages();}).on("postgres_changes",{event:"*",schema:"public",table:"direct_message_reactions"},()=>loadMessages()).subscribe();
+ messageChannel=supabase.channel("dm-"+conv.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"direct_messages",filter:"conversation_id=eq."+conv.id},payload=>{if(payload.new?.sender_id!==window.StrimmerUser?.id)window.StrimmerPlayNotificationTone?.();loadMessages();}).on("postgres_changes",{event:"UPDATE",schema:"public",table:"direct_messages",filter:"conversation_id=eq."+conv.id},()=>loadMessages()).on("postgres_changes",{event:"*",schema:"public",table:"direct_message_reactions"},()=>loadMessages()).subscribe();
 }
 async function loadMessages(){
  const host=$("chat-messages");if(!activeConversation)return;
  const {data,error}=await supabase.from("direct_messages").select("*").eq("conversation_id",activeConversation).order("created_at",{ascending:true}).limit(150);
  if(error){host.innerHTML='<p class="social-empty">'+esc(error.message)+'</p>';return;}
+ const incoming=(data||[]).filter(m=>m.sender_id!==window.StrimmerUser.id);
+ if(incoming.length){const now=new Date().toISOString();const delivered=incoming.filter(m=>!m.delivered_at).map(m=>m.id);if(delivered.length){const result=await supabase.from("direct_messages").update({delivered_at:now}).in("id",delivered);if(result.error)console.warn("Could not mark messages delivered:",result.error.message);}if(document.visibilityState==="visible"){const unread=incoming.filter(m=>!m.read_at).map(m=>m.id);if(unread.length){const result=await supabase.from("direct_messages").update({read_at:now}).in("id",unread);if(result.error)console.warn("Could not mark messages read:",result.error.message);}}}
  const ids=(data||[]).map(m=>m.id);
  const {data:reactions}=ids.length?await supabase.from("direct_message_reactions").select("message_id,user_id,reaction").in("message_id",ids):{data:[]};
  host.innerHTML=(await Promise.all((data||[]).map(async m=>{
@@ -137,7 +139,7 @@ async function loadMessages(){
    const {data:signed}=await supabase.storage.from("strimmer-voice-notes").createSignedUrl(m.attachment_path,3600);
    if(signed?.signedUrl)media=voicePlayerMarkup(signed.signedUrl,m.attachment_duration_seconds);
   }
-  return '<div class="chat-bubble '+(m.sender_id===window.StrimmerUser.id?"mine":"")+(sticker?" chat-sticker-bubble":"")+'" data-message-id="'+m.id+'" title="Double-tap to love · Press and hold for reactions">'+(m.message_type==="voice"?'<span class="voice-note-label">🎙 Voice message</span>'+media:(sticker?'<span class="chat-sticker-art">'+esc(m.body)+'</span>':esc(m.body)))+'<time>'+new Date(m.created_at).toLocaleString()+'</time><div class="chat-message-reactions">'+grouped+'</div></div>';
+  return '<div class="chat-bubble '+(m.sender_id===window.StrimmerUser.id?"mine":"")+(sticker?" chat-sticker-bubble":"")+'" data-message-id="'+m.id+'" title="Double-tap to love · Press and hold for reactions">'+(m.message_type==="voice"?'<span class="voice-note-label">🎙 Voice message</span>'+media:(sticker?'<span class="chat-sticker-art">'+esc(m.body)+'</span>':esc(m.body)))+'<time>'+new Date(m.created_at).toLocaleString()+'</time>'+(m.sender_id===window.StrimmerUser.id?'<span class="message-receipt '+(m.read_at?'is-read':m.delivered_at?'is-delivered':'is-sent')+'" title="'+(m.read_at?'Read':m.delivered_at?'Delivered':'Sent')+'">'+(m.read_at||m.delivered_at?'✓✓':'✓')+'</span>':'')+'<div class="chat-message-reactions">'+grouped+'</div></div>';
  }))).join("")||'<p class="social-empty">This is the beginning of your conversation.</p>';
  wireVoicePlayers(host);host.scrollTop=host.scrollHeight;
 }
