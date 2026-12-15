@@ -65,7 +65,18 @@
         <button class="avatar" id="profile-btn" aria-label="Open profile">S</button>
       </div>
     </header>
-    <aside id="notifications-panel" class="notifications-panel hidden" aria-label="Notifications"><div class="notifications-heading"><strong>Notifications</strong><div class="notifications-heading-actions"><button type="button" id="notifications-read-all">Mark all read</button><button type="button" id="notifications-close" class="panel-close-btn" aria-label="Close notifications" title="Close">×</button></div></div><div class="browser-notification-controls"><button type="button" id="enable-browser-notifications" class="btn btn-outline">Enable browser alerts</button><small id="browser-notification-status">Get alerts when Strimmer is open in another tab or running in the background.</small></div><div id="notifications-list"><p class="social-empty">Sign in to view notifications.</p></div></aside>
+    <aside id="notifications-panel" class="notifications-panel hidden" aria-label="Notifications"><div class="notifications-heading"><strong>Notifications</strong><div class="notifications-heading-actions"><button type="button" id="notifications-read-all">Mark all read</button><button type="button" id="notifications-close" class="panel-close-btn" aria-label="Close notifications" title="Close">×</button></div></div><div class="browser-notification-controls">
+ <button type="button" id="enable-browser-notifications" class="btn btn-outline">Enable browser alerts</button>
+ <small id="browser-notification-status">Get alerts when Strimmer is open in another tab or running in the background.</small>
+ <strong>Notification preferences</strong>
+ <label><input type="checkbox" id="pref-private-messages" checked> Private messages</label>
+ <label><input type="checkbox" id="pref-group-messages" checked> Group messages</label>
+ <label><input type="checkbox" id="pref-social-activity" checked> Likes, comments and follows</label>
+ <label><input type="checkbox" id="pref-account-alerts" checked> Account and security alerts</label>
+ <button type="button" id="register-push-device" class="btn btn-outline">Register this device for push</button>
+ <small id="push-device-status">Push delivery setup is being prepared.</small>
+ <div id="push-device-list"></div>
+ </div><div id="notifications-list"><p class="social-empty">Sign in to view notifications.</p></div></aside>
 
     <main>
       <section class="hero">
