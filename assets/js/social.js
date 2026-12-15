@@ -94,7 +94,7 @@ $("stream-gift-form").addEventListener("submit",async e=>{
 });
 async function startConversation(username){
  if(!signedIn())throw Error("Log in to send private messages.");
- const {data:other,error}=await supabase.from("profiles").select("id,username,display_name,avatar_url").eq("username",username.replace(/^@/,"")).maybeSingle();
+ const {data:other,error}=await supabase.from("profiles").select("id,username,display_name,avatar_url,is_business,business_name,business_category").eq("username",username.replace(/^@/,"")).maybeSingle();
  if(error)throw error;if(!other)throw Error("No Strimmer account found with that username.");if(other.id===window.StrimmerUser.id)throw Error("You cannot message yourself.");
  const [a,b]=[window.StrimmerUser.id,other.id].sort();
  let {data:conv,error:convError}=await supabase.from("direct_conversations").select("*").eq("user_a",a).eq("user_b",b).maybeSingle();
@@ -106,12 +106,12 @@ async function loadConversations(){
  const host=$("conversation-list");if(!signedIn()){host.innerHTML='<p class="social-empty">Log in to see your conversations.</p>';return;}
  try{const uid=window.StrimmerUser.id;const {data:me}=await supabase.from("profiles").select("username").eq("id",uid).maybeSingle();if($("my-username"))$("my-username").textContent=me?.username?"Your username: @"+me.username:"";const {data,error}=await supabase.from("direct_conversations").select("*").or("user_a.eq."+uid+",user_b.eq."+uid).order("last_message_at",{ascending:false});if(error)throw error;
   if(!data?.length){host.innerHTML='<p class="social-empty">No messages yet. Start one using a creator username.</p>';return;}
-  const ids=[...new Set(data.map(c=>c.user_a===uid?c.user_b:c.user_a))];const profiles=await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id",ids);const map=new Map((profiles.data||[]).map(p=>[p.id,p]));
-  host.innerHTML=data.map(c=>{const other=map.get(c.user_a===uid?c.user_b:c.user_a)||{};return '<button class="conversation-item '+(activeConversation===c.id?"active":"")+'" data-conversation="'+c.id+'" data-other="'+other.id+'"><span class="social-avatar">'+esc(initials(other.display_name||other.username))+'</span><span>'+esc(other.display_name||other.username||"Member")+'</span></button>';}).join("");
+  const ids=[...new Set(data.map(c=>c.user_a===uid?c.user_b:c.user_a))];const profiles=await supabase.from("profiles").select("id,username,display_name,avatar_url,is_business,business_name,business_category").in("id",ids);const map=new Map((profiles.data||[]).map(p=>[p.id,p]));
+  host.innerHTML=data.map(c=>{const other=map.get(c.user_a===uid?c.user_b:c.user_a)||{};return '<button class="conversation-item '+(activeConversation===c.id?"active":"")+'" data-conversation="'+c.id+'" data-other="'+other.id+'"><span class="social-avatar">'+esc(initials(other.display_name||other.username))+'</span><span>'+esc(other.display_name||other.username||"Member")+(other.is_business?' <small class="business-chat-label">BUSINESS</small>':"")+'</span></button>';}).join("");
  }catch(error){host.innerHTML='<p class="social-empty">'+esc(error.message)+'</p>';}
 }
 async function openConversation(conv,other){
- activeConversation=conv.id;activeOtherUser=other;$("chat-heading").innerHTML='<span class="social-avatar">'+(other.avatar_url?'<img src="'+esc(other.avatar_url)+'" alt="">':esc(initials(other.display_name||other.username)))+'</span><span>'+esc(other.display_name||other.username||"Private conversation")+'</span>'; 
+ activeConversation=conv.id;activeOtherUser=other;$("chat-heading").innerHTML='<span class="social-avatar">'+(other.avatar_url?'<img src="'+esc(other.avatar_url)+'" alt="">':esc(initials(other.display_name||other.username)))+'</span><span>'+esc(other.display_name||other.username||"Private conversation")+(other.is_business?' <span class="business-chat-label">BUSINESS</span>':"")+'</span>'; 
  $("chat-message-input").disabled=false;$("chat-send-form").querySelectorAll("button").forEach(b=>b.disabled=false);$("chat-sticker-toggle").disabled=false;$("voice-record-start").disabled=false;
  await loadMessages();await loadConversations();
  if(messageChannel)await supabase.removeChannel(messageChannel);
@@ -154,7 +154,7 @@ $("chat-messages").addEventListener("dblclick",async e=>{const bubble=e.target.c
 $("chat-messages").addEventListener("contextmenu",e=>{const bubble=e.target.closest("[data-message-id]");if(!bubble)return;e.preventDefault();activeReactionMessageId=bubble.dataset.messageId;$("chat-reaction-picker").classList.remove("hidden");});
 $("chat-reaction-picker").addEventListener("click",async e=>{const b=e.target.closest("[data-message-reaction]");if(!b||!activeReactionMessageId)return;try{await reactToChatMessage(activeReactionMessageId,b.dataset.messageReaction);}catch(err){toast(err.message||"Reaction could not be added.");}});
 $("new-conversation-form").addEventListener("submit",async e=>{e.preventDefault();try{await startConversation($("message-username").value.trim());$("message-username").value="";}catch(error){toast(error.message||"Could not open conversation.");}});
-$("conversation-list").addEventListener("click",async e=>{const b=e.target.closest("[data-conversation]");if(!b)return;try{const {data:conv,error}=await supabase.from("direct_conversations").select("*").eq("id",b.dataset.conversation).single();if(error)throw error;const {data:other,error:profileError}=await supabase.from("profiles").select("id,username,display_name,avatar_url").eq("id",b.dataset.other).single();if(profileError)throw profileError;await openConversation(conv,other);}catch(error){toast(error.message||"Could not open chat.");}});
+$("conversation-list").addEventListener("click",async e=>{const b=e.target.closest("[data-conversation]");if(!b)return;try{const {data:conv,error}=await supabase.from("direct_conversations").select("*").eq("id",b.dataset.conversation).single();if(error)throw error;const {data:other,error:profileError}=await supabase.from("profiles").select("id,username,display_name,avatar_url,is_business,business_name,business_category").eq("id",b.dataset.other).single();if(profileError)throw profileError;await openConversation(conv,other);}catch(error){toast(error.message||"Could not open chat.");}});
 
 let voiceRecorder=null,voiceChunks=[],voiceStartedAt=0;
 $("voice-record-start").addEventListener("click",async()=>{
