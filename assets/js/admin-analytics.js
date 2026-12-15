@@ -41,10 +41,10 @@ function renderUsers(){
   const avatar=u.profile?.avatar_url?'<img src="'+esc(u.profile.avatar_url)+'" alt="">':'<span>'+esc(name.slice(0,1).toUpperCase())+'</span>';
   const suspended=u.banned_until&&new Date(u.banned_until)>new Date();
   return '<tr><td><div class="admin-user-identity">'+avatar+'<div><strong>'+esc(name)+'</strong><small>@'+esc(u.profile?.username||"not set")+(suspended?' · SUSPENDED':'')+'</small></div></div></td><td>'+esc(u.email||"—")+'</td><td>'+esc(date(u.created_at))+'</td><td>'+esc(date(u.last_sign_in_at))+'</td><td><span class="admin-verify '+(u.email_confirmed_at?"verified":"pending")+'">'+(u.email_confirmed_at?"Verified":"Pending")+'</span></td><td><button type="button" class="admin-account-action" data-account-action="'+(suspended?"unsuspend":"suspend")+'" data-user-id="'+esc(u.id)+'">'+(suspended?"Restore account":"Suspend") +'</button></td></tr>';
- }).join(""):'<tr><td colspan="5">No users match this search on this page.</td></tr>';
+ }).join(""):'<tr><td colspan="6">No users match this search on this page.</td></tr>';
 }
 async function loadUsers(nextPage=1){
- $("admin-user-rows").innerHTML='<tr><td colspan="5">Loading users…</td></tr>';
+ $("admin-user-rows").innerHTML='<tr><td colspan="6">Loading users…</td></tr>';
  const data=await invoke("users",{page:nextPage});
  page=data.page;users=data.users||[];hasMore=data.hasMore;renderUsers();
 }
@@ -91,7 +91,7 @@ document.querySelectorAll("[data-admin-tab]").forEach(button=>button.addEventLis
  const usersTab=button.dataset.adminTab==="users";
  $("admin-overview-view").classList.toggle("hidden",usersTab);
  $("admin-users-view").classList.toggle("hidden",!usersTab);
- if(usersTab)try{await loadUsers(1);}catch(e){$("admin-user-rows").innerHTML='<tr><td colspan="5">'+esc(e.message)+'</td></tr>';}
+ if(usersTab)try{await loadUsers(1);}catch(e){$("admin-user-rows").innerHTML='<tr><td colspan="6">'+esc(e.message)+'</td></tr>';}
 }));
 window.addEventListener("strimmer:session",e=>{if(e.detail?.user)authorize();else $("admin-analytics-panel")?.classList.add("hidden");});
 if(window.StrimmerUser)authorize();
