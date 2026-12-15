@@ -429,3 +429,6 @@ body.strimmer-large-text{font-size:1.08em}body.strimmer-large-text p,body.strimm
 
 /* Private message delivery and read receipts */
 .message-receipt{display:block;text-align:right;font-size:10px;line-height:1;margin-top:3px;color:var(--muted);letter-spacing:-1px}.message-receipt.is-delivered{color:#b8b8c2}.message-receipt.is-read{color:#4da3ff}
+
+/* Group chat delivery and read receipts */
+.group-message-receipt{display:block;margin-top:4px;color:var(--muted);font-size:9px;line-height:1.45;overflow-wrap:anywhere}.group-message.mine .group-message-receipt{color:#b8a16f}
