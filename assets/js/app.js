@@ -47,10 +47,10 @@ function renderCreations(){
      ${item.file_path && ["Audio","Music"].includes(item.category) ? '<button class="round-action" data-action="play" data-id="' + item.id + '" aria-label="Play ' + escapeHTML(item.title) + '" title="Play track">▶</button>' : ""}
     </div>
    </div>
-   <button class="view-creation" data-action="details" data-id="${item.id}">Explore creation ↗</button>
+   <button class="view-creation" data-action="details" data-id="${item.id}">Explore creation ↗</button><a class="public-story-link" href="/story.html?id=${encodeURIComponent(item.id)}">Public page ↗</a>
    <div class="card-body">
     <h3>${escapeHTML(item.title)}</h3>
-    <div class="creator-name">by ${escapeHTML(item.creator)} · ${escapeHTML(item.category)}</div>
+    <div class="creator-name">by <a class="creator-public-link" href="/creator.html?username=${encodeURIComponent(item.creator_username||"")}">${escapeHTML(item.creator)}</a> · ${escapeHTML(item.category)}</div>
     <div class="card-bottom"><span class="price">${formatPrice(item.price)}</span><span class="card-meta"><span>♥ ${item.likes+(liked.has(String(item.id))?1:0)}</span><span>↗ Gift</span></span></div>
    </div>
   </article>`).join("");
@@ -87,7 +87,7 @@ window.StrimmerFindCreation = id => liveCreations.find(item => String(item.id) =
 
 window.StrimmerRefreshMarketplace = async () => {
  if (!window.StrimmerLoadPublishedCreations) return;
- try { const rows=await window.StrimmerLoadPublishedCreations(); liveCreations=await Promise.all(rows.map(async row=>{let cover_url=null;if(row.cover_image_path){try{const {data}=await window.StrimmerSupabase.storage.from("strimmer-creations").createSignedUrl(row.cover_image_path,1800);cover_url=data?.signedUrl||null;}catch{}}return {id:row.id,title:row.title,creator:row.profiles?.display_name||row.profiles?.username||"Strimmer creator",category:row.category,price:Number(row.price)||0,likes:0,word:(row.title||"STRIMMER").slice(0,18).toUpperCase(),style:"linear-gradient(140deg,#5b4778,#171323)",label:"CREATOR RELEASE",description:row.description||"",file_path:row.file_path,file_name:row.file_name,mime_type:row.mime_type,cover_url};})); marketplaceLoaded=true; marketplaceError=""; renderCreations(); }
+ try { const rows=await window.StrimmerLoadPublishedCreations(); liveCreations=await Promise.all(rows.map(async row=>{let cover_url=null;if(row.cover_image_path){try{const {data}=await window.StrimmerSupabase.storage.from("strimmer-creations").createSignedUrl(row.cover_image_path,1800);cover_url=data?.signedUrl||null;}catch{}}return {id:row.id,title:row.title,creator:row.profiles?.display_name||row.profiles?.username||"Strimmer creator",creator_username:row.profiles?.username||"",category:row.category,price:Number(row.price)||0,likes:0,word:(row.title||"STRIMMER").slice(0,18).toUpperCase(),style:"linear-gradient(140deg,#5b4778,#171323)",label:"CREATOR RELEASE",description:row.description||"",file_path:row.file_path,file_name:row.file_name,mime_type:row.mime_type,cover_url};})); marketplaceLoaded=true; marketplaceError=""; renderCreations(); }
  catch(error){console.error("Marketplace feed failed:",error);marketplaceLoaded=true;marketplaceError="The live marketplace could not be loaded. Please refresh and try again.";renderCreations();}
 };
 const authModal=document.getElementById("auth-modal");
