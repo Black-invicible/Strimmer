@@ -3,6 +3,25 @@
  const db=window.StrimmerSupabase,$=id=>document.getElementById(id);
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  let channel=null,rows=[];
+
+ const toneKey="strimmer-notification-tone";
+ const tones=["classic","bell","digital","soft","off"];
+ function selectedTone(){const v=localStorage.getItem(toneKey)||"classic";return tones.includes(v)?v:"classic";}
+ function playTone(){
+  const tone=selectedTone();if(tone==="off")return;
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
+  try{
+   const ctx=new AudioCtx(),now=ctx.currentTime;
+   const patterns={classic:[[660,0],[880,.13]],bell:[[880,0],[1175,.18],[880,.36]],digital:[[740,0],[740,.09],[990,.18]],soft:[[523,0],[659,.2]]};
+   (patterns[tone]||patterns.classic).forEach(([freq,delay])=>{
+    const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=tone==="digital"?"square":"sine";osc.frequency.value=freq;
+    gain.gain.setValueAtTime(.0001,now+delay);gain.gain.exponentialRampToValueAtTime(.12,now+delay+.015);gain.gain.exponentialRampToValueAtTime(.0001,now+delay+.2);
+    osc.connect(gain);gain.connect(ctx.destination);osc.start(now+delay);osc.stop(now+delay+.22);
+   });
+   setTimeout(()=>ctx.close(),1200);
+  }catch(e){console.debug("Notification tone unavailable",e);}
+ }
+
  function render(){
   const unread=rows.filter(n=>!n.is_read).length;
   $("notification-count").textContent=unread>99?"99+":String(unread);
@@ -17,9 +36,11 @@
  function subscribe(){
   if(channel)db.removeChannel(channel);
   const user=window.StrimmerUser;if(!user)return;
-  channel=db.channel("strimmer-notifications-"+user.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"strimmer_notifications",filter:"recipient_id=eq."+user.id},payload=>{rows=[payload.new,...rows].slice(0,50);render();}).subscribe();
+  channel=db.channel("strimmer-notifications-"+user.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"strimmer_notifications",filter:"recipient_id=eq."+user.id},payload=>{rows=[payload.new,...rows].slice(0,50);render();playTone();}).subscribe();
  }
  const panel=$("notifications-panel"),toggle=$("notifications-toggle");
+ const toneControl=$("notification-tone");
+ if(toneControl){toneControl.value=selectedTone();toneControl.addEventListener("change",()=>{localStorage.setItem(toneKey,toneControl.value);if(toneControl.value!=="off")playTone();});}
  function closePanel(){panel.classList.add("hidden");}
  $("notifications-close").addEventListener("click",closePanel);
  toggle.addEventListener("click",()=>{panel.classList.toggle("hidden");if(!panel.classList.contains("hidden"))load();});
