@@ -35,7 +35,7 @@ async function openStatus(uid,people){
  const content=$("status-viewer-content");
  const render=async index=>{
   const s=list[index];if(!s||remaining(s.expires_at)<=0){$("status-viewer").close();await loadStatuses();return;}
-  const {data,error}=await db.storage.from("strimmer-statuses").createSignedUrl(s.media_path,Math.max(60,Math.min(1800,Math.floor(remaining(s.expires_at)/1000))));
+  const {data,error}=await db.storage.from("strimmer-statuses").createSignedUrl(s.media_path,Math.max(1,Math.min(1800,Math.floor(remaining(s.expires_at)/1000))));
   if(error)throw error;
   const media=s.media_type==="video"?'<video src="'+esc(data.signedUrl)+'" controls autoplay playsinline></video>':'<img src="'+esc(data.signedUrl)+'" alt="Status from '+esc(name)+'">';
   content.innerHTML='<div class="status-viewer-meta"><strong>'+esc(name)+'</strong><span>'+esc(timeLeft(s.expires_at))+'</span></div>'+media+(s.caption?'<p class="status-viewer-caption">'+esc(s.caption)+'</p>':'')+'<div class="status-viewer-meta"><span>'+new Date(s.created_at).toLocaleString()+'</span><span>'+(index+1)+' / '+list.length+'</span></div>'+(index+1<list.length?'<button type="button" class="btn btn-outline" id="status-next">Next status →</button>':"")+(uid===user().id?'<button type="button" class="btn btn-outline" id="status-delete" data-status-id="'+esc(s.id)+'">Delete my status</button>':"");
@@ -58,8 +58,7 @@ $("status-file")?.addEventListener("change",async e=>{
   const path=uid+"/"+crypto.randomUUID()+"."+ext;
   const {error:uploadError}=await db.storage.from("strimmer-statuses").upload(path,file,{contentType:file.type,upsert:false});
   if(uploadError)throw new Error("Status upload failed: "+uploadError.message);
-  const createdAt=new Date(),expiresAt=new Date(createdAt.getTime()+15*60*60*1000);
-  const {error}=await db.from("strimmer_statuses").insert({user_id:uid,media_path:path,media_type:isVideo?"video":"image",caption,created_at:createdAt.toISOString(),expires_at:expiresAt.toISOString()});
+  const {error}=await db.from("strimmer_statuses").insert({user_id:uid,media_path:path,media_type:isVideo?"video":"image",caption});
   if(error){await db.storage.from("strimmer-statuses").remove([path]);throw new Error("Status could not be published: "+error.message);}
   $("status-caption").value="";toast("Your status is live. It expires in 15 hours.");await loadStatuses();
  }catch(error){toast(error.message||"Could not upload status.");}
