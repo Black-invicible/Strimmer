@@ -2,7 +2,7 @@
 const db=window.StrimmerSupabase, $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid=()=>window.StrimmerUser?.id||null;
-let groups=[],activeGroup=null,channel=null;
+let groups=[],activeGroup=null,channel=null,activeGroupReactionMessage=null;
 function needLogin(){if(!uid()){window.StrimmerHandleAccountClick?.();return true;}return false;}
 function toast(m){window.showToast?.(m);}
 async function loadGroups(){
@@ -32,7 +32,7 @@ async function openGroup(id){
  if(!g.joined){toast("Join this group before opening its chat.");return;}
  activeGroup=g;
  $("group-chat-heading").textContent=g.name+" · "+g.members+" members";
- $("group-message-input").disabled=false;$("group-message-form").querySelector("button").disabled=false;
+ $("group-message-input").disabled=false;$("group-message-form").querySelector("button").disabled=false;$("group-sticker-toggle").disabled=false;
  await loadMessages();
  if(channel)db.removeChannel(channel);
  channel=db.channel("strimmer-group-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"strimmer_group_messages",filter:"group_id=eq."+id},()=>loadMessages()).subscribe();
@@ -41,16 +41,37 @@ async function loadMessages(){
  if(!activeGroup)return;
  const host=$("group-chat-messages");host.innerHTML='<p class="social-empty">Loading conversation…</p>';
  try{
-  const {data,error}=await db.from("strimmer_group_messages").select("id,group_id,sender_id,body,created_at").eq("group_id",activeGroup.id).order("created_at",{ascending:true}).limit(100);
+  const {data,error}=await db.from("strimmer_group_messages").select("id,group_id,sender_id,body,message_type,created_at").eq("group_id",activeGroup.id).order("created_at",{ascending:true}).limit(100);
   if(error)throw error;
-  const ids=[...new Set((data||[]).map(x=>x.sender_id))];
-  const {data:profiles,error:pe}=ids.length?await db.from("profiles").select("id,display_name,username").in("id",ids):{data:[],error:null};
-  if(pe)throw pe;
+  const ids=[...new Set((data||[]).map(x=>x.sender_id))],messageIds=(data||[]).map(x=>x.id);
+  const [{data:profiles,error:pe},{data:reactions,error:re}]=await Promise.all([
+   ids.length?db.from("profiles").select("id,display_name,username").in("id",ids):Promise.resolve({data:[],error:null}),
+   messageIds.length?db.from("strimmer_group_message_reactions").select("message_id,user_id,reaction").in("message_id",messageIds):Promise.resolve({data:[],error:null})
+  ]);
+  if(pe)throw pe;if(re)throw re;
   const names=new Map((profiles||[]).map(p=>[p.id,p.display_name||p.username||"Member"]));
-  host.innerHTML=(data||[]).length?(data||[]).map(m=>'<article class="group-message '+(m.sender_id===uid()?'mine':'')+'"><div class="group-message-meta">'+esc(names.get(m.sender_id)||"Member")+'</div>'+esc(m.body)+'<time>'+new Date(m.created_at).toLocaleString()+'</time></article>').join(""):'<p class="social-empty">This group is ready. Start the conversation.</p>';
+  host.innerHTML=(data||[]).length?(data||[]).map(m=>{
+   const rs=(reactions||[]).filter(r=>r.message_id===m.id);
+   const pills=[...new Set(rs.map(r=>r.reaction))].map(x=>'<span class="chat-reaction-pill">'+x+' '+rs.filter(r=>r.reaction===x).length+'</span>').join("");
+   return '<article class="group-message '+(m.sender_id===uid()?'mine':'')+(m.message_type==="sticker"?' chat-sticker-bubble':'')+'" data-group-message-id="'+m.id+'"><div class="group-message-meta">'+esc(names.get(m.sender_id)||"Member")+'</div>'+(m.message_type==="sticker"?'<span class="chat-sticker-art">'+esc(m.body)+'</span>':esc(m.body))+'<time>'+new Date(m.created_at).toLocaleString()+'</time><div class="chat-message-reactions">'+pills+'</div></article>';
+  }).join(""):'<p class="social-empty">This group is ready. Start the conversation.</p>';
   host.scrollTop=host.scrollHeight;
  }catch(e){host.innerHTML='<p class="social-empty">Could not load group messages: '+esc(e.message)+'</p>';}
 }
+async function sendGroupSticker(sticker){
+ if(!activeGroup||needLogin())return;
+ const {error}=await db.from("strimmer_group_messages").insert({group_id:activeGroup.id,sender_id:uid(),body:sticker,message_type:"sticker"});
+ if(error)throw error;$("group-sticker-picker").classList.add("hidden");await loadMessages();
+}
+async function reactToGroupMessage(id,reaction){
+ const {error}=await db.from("strimmer_group_message_reactions").upsert({message_id:id,user_id:uid(),reaction},{onConflict:"message_id,user_id"});
+ if(error)throw error;$("group-reaction-picker").classList.add("hidden");await loadMessages();
+}
+$("group-sticker-toggle")?.addEventListener("click",()=>$("group-sticker-picker").classList.toggle("hidden"));
+$("group-sticker-picker")?.addEventListener("click",async e=>{const b=e.target.closest("[data-group-sticker]");if(!b)return;try{await sendGroupSticker(b.dataset.groupSticker);}catch(err){toast(err.message||"Sticker could not be sent.");}});
+$("group-chat-messages")?.addEventListener("dblclick",async e=>{const b=e.target.closest("[data-group-message-id]");if(!b)return;try{await reactToGroupMessage(b.dataset.groupMessageId,"❤️");}catch(err){toast(err.message||"Reaction failed.");}});
+$("group-chat-messages")?.addEventListener("contextmenu",e=>{const b=e.target.closest("[data-group-message-id]");if(!b)return;e.preventDefault();activeGroupReactionMessage=b.dataset.groupMessageId;$("group-reaction-picker").classList.remove("hidden");});
+$("group-reaction-picker")?.addEventListener("click",async e=>{const b=e.target.closest("[data-group-reaction]");if(!b||!activeGroupReactionMessage)return;try{await reactToGroupMessage(activeGroupReactionMessage,b.dataset.groupReaction);}catch(err){toast(err.message||"Reaction failed.");}});
 $("groups-list")?.addEventListener("click",async e=>{
  const b=e.target.closest("[data-group-action]");if(!b)return;if(needLogin())return;
  const g=groups.find(x=>x.id===b.dataset.groupId);if(!g)return;
@@ -78,7 +99,7 @@ $("group-message-form")?.addEventListener("submit",async e=>{
  e.preventDefault();if(!activeGroup||needLogin())return;
  const input=$("group-message-input"),body=input.value.trim();if(!body)return;
  const btn=e.currentTarget.querySelector("button");btn.disabled=true;
- try{const {error}=await db.from("strimmer_group_messages").insert({group_id:activeGroup.id,sender_id:uid(),body});if(error)throw error;input.value="";await loadMessages();}
+ try{const {error}=await db.from("strimmer_group_messages").insert({group_id:activeGroup.id,sender_id:uid(),body,message_type:"text"});if(error)throw error;input.value="";await loadMessages();}
  catch(err){toast(err.message||"Message could not be sent.");}
  finally{btn.disabled=false;}
 });
