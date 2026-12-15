@@ -9,6 +9,41 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 window.StrimmerSupabase = supabase;
 window.StrimmerUser = null;
 
+// Global realtime presence: a member is online while their Supabase Realtime
+// connection is active. Presence automatically expires when the connection drops.
+let strimmerPresenceChannel = null;
+let strimmerPresenceRetry = null;
+function emitPresence(channel) {
+  const ids = Object.keys(channel?.presenceState?.() || {});
+  window.StrimmerOnlineUsers = new Set(ids);
+  window.dispatchEvent(new CustomEvent("strimmer:presence", { detail: { onlineIds: ids } }));
+}
+async function syncStrimmerPresence(user, profile) {
+  if (strimmerPresenceRetry) { clearTimeout(strimmerPresenceRetry); strimmerPresenceRetry = null; }
+  if (strimmerPresenceChannel) {
+    const previous = strimmerPresenceChannel;
+    strimmerPresenceChannel = null;
+    try { await supabase.removeChannel(previous); } catch {}
+  }
+  window.StrimmerOnlineUsers = new Set();
+  emitPresence(null);
+  if (!user?.id) return;
+  const channel = supabase.channel("strimmer-global-presence", { config: { presence: { key: user.id } } });
+  strimmerPresenceChannel = channel;
+  channel.on("presence", { event: "sync" }, () => emitPresence(channel));
+  channel.subscribe(async status => {
+    if (status === "SUBSCRIBED" && strimmerPresenceChannel === channel) {
+      await channel.track({ user_id: user.id, username: profile?.username || "", display_name: profile?.display_name || "", online_at: new Date().toISOString() });
+      emitPresence(channel);
+    } else if ((status === "CHANNEL_ERROR" || status === "TIMED_OUT") && strimmerPresenceChannel === channel) {
+      window.StrimmerOnlineUsers = new Set();
+      emitPresence(null);
+      strimmerPresenceRetry = setTimeout(() => syncStrimmerPresence(window.StrimmerUser, window.StrimmerProfile), 12000);
+    }
+  });
+}
+window.addEventListener("pagehide", () => { if (strimmerPresenceChannel) strimmerPresenceChannel.untrack().catch(() => {}); });
+
 const authModal = document.getElementById("auth-modal");
 const authForm = document.getElementById("auth-form");
 const emailInput = document.getElementById("auth-email");
@@ -46,6 +81,7 @@ async function syncSession(session) {
   document.getElementById("join-btn")?.classList.toggle("hidden", Boolean(session?.user));
   if (!session?.user) {
     window.StrimmerProfile = null;
+    await syncStrimmerPresence(null, null);
     window.dispatchEvent(new CustomEvent("strimmer:session", { detail: { user: null } }));
     return;
   }
@@ -62,6 +98,7 @@ async function syncSession(session) {
   if (error) console.error("Profile sync failed:", error.message);
   const { data: profile } = await supabase.from("profiles").select("id,username,display_name,avatar_url,bio").eq("id",session.user.id).maybeSingle();
   window.StrimmerProfile = profile || null;
+  await syncStrimmerPresence(session.user, profile || null);
   window.StrimmerRefreshProfileHeader?.(profile || null);
   window.dispatchEvent(new CustomEvent("strimmer:session", { detail: { user: session.user, profile: profile || null } }));
 }
