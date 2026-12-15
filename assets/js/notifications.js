@@ -31,6 +31,7 @@
   if(item&&!item.is_read){await db.from("strimmer_notifications").update({is_read:true}).eq("id",item.id);item.is_read=true;render();}
   $("notifications-panel").classList.add("hidden");
   if(item?.target_type==="group")window.StrimmerOpenView?.("groups");
+  else if(item?.target_type==="creator-studio")window.StrimmerOpenView?.("creator-studio");
   else if(["conversation","message"].includes(item?.target_type))window.StrimmerOpenView?.("messages");
   else window.StrimmerOpenView?.("home-feed");
  });
