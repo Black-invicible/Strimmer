@@ -75,6 +75,7 @@ grid.addEventListener("click",event=>{
  const button=event.target.closest("button[data-action]");
  if(!button)return;
  if(button.dataset.action==="play"){window.StrimmerPlayCreation?.(button.dataset.id);return;}
+ if(button.dataset.action==="fullscreen-reader"){const item=[...liveCreations,...creations].find(x=>String(x.id)===button.dataset.id);if(!item||!item.file_path){showToast("This story file is not available yet.");return;}if(typeof window.StrimmerOpenCreationFileFullscreen!=="function"){showToast("The full-screen reader is still loading. Please try again.");return;}window.StrimmerOpenCreationFileFullscreen(item);return;}
  const id=button.dataset.id;
  const collection=button.dataset.action==="like"?liked:loved;
  collection.has(id)?collection.delete(id):collection.add(id);
