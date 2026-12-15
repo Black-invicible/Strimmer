@@ -12,6 +12,20 @@ let chatTypingTimer=null,chatTypingLastSent=0,chatTypingHideTimer=null,activeRep
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast = (message) => window.showToast ? window.showToast(message) : alert(message);
 const signedIn = () => Boolean(window.StrimmerUser?.id);
+
+function chatOutboxNode(){let n=$("chat-outbox-status");if(!n){n=document.createElement("small");n.id="chat-outbox-status";n.className="chat-outbox-status";$("chat-send-form").insertAdjacentElement("afterend",n);}return n;}
+function updateChatOutboxStatus(){const n=chatOutboxNode();const count=window.StrimmerOutbox?.pending("direct",activeConversation||"").length||0;n.textContent=!navigator.onLine?"Offline · new text messages will be queued":count?count+" message"+(count===1?"":"s")+" waiting to send":"Online · messages synced";n.classList.toggle("is-offline",!navigator.onLine);n.classList.toggle("has-queued",count>0);}
+async function sendDirectMessage(payload,conversationId=activeConversation){
+ const ready={...payload,client_message_id:payload.client_message_id||crypto.randomUUID()};
+ if(!navigator.onLine){await window.StrimmerOutbox.enqueue("direct",conversationId,ready);updateChatOutboxStatus();return "queued";}
+ try{const {error}=await supabase.from("direct_messages").upsert(ready,{onConflict:"client_message_id",ignoreDuplicates:true});if(error)throw error;updateChatOutboxStatus();return "sent";}
+ catch(error){if(window.StrimmerOutbox?.isTransient(error)){await window.StrimmerOutbox.enqueue("direct",conversationId,ready);updateChatOutboxStatus();return "queued";}throw error;}
+}
+window.StrimmerOutbox?.register("direct",async item=>{const {error}=await supabase.from("direct_messages").upsert(item.payload,{onConflict:"client_message_id",ignoreDuplicates:true});if(error)throw error;});
+window.addEventListener("strimmer:outbox-updated",updateChatOutboxStatus);
+window.addEventListener("online",()=>{window.StrimmerOutbox?.flush("direct");updateChatOutboxStatus();});
+window.addEventListener("offline",updateChatOutboxStatus);
+
 const initials = (name) => (String(name||"S").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("")||"S").toUpperCase();
 const timeAgo = (value) => { const d=Math.max(0,Date.now()-new Date(value).getTime()); const m=Math.floor(d/60000); if(m<1)return "Just now"; if(m<60)return m+"m ago"; const h=Math.floor(m/60); if(h<24)return h+"h ago"; return Math.floor(h/24)+"d ago"; };
 
@@ -144,7 +158,7 @@ async function loadConversations(){
 async function openConversation(conv,other){
  clearChatReply();activeConversation=conv.id;activeOtherUser=other;$("chat-history-search").disabled=false;$("chat-saved-toggle").disabled=false;$("chat-history-search").value="";$("chat-saved-panel").classList.add("hidden");$("chat-heading").innerHTML='<span class="social-avatar">'+(other.avatar_url?'<img src="'+esc(other.avatar_url)+'" alt="">':esc(initials(other.display_name||other.username)))+'</span><span>'+esc(other.display_name||other.username||"Private conversation")+(other.is_business?' <span class="business-chat-label">BUSINESS</span>':"")+'<small id="chat-presence-status" class="chat-presence-status">Offline</small></span>';updateChatPresence(); 
  $("chat-message-input").disabled=false;$("chat-send-form").querySelectorAll("button").forEach(b=>b.disabled=false);$("chat-sticker-toggle").disabled=false;$("voice-record-start").disabled=false;
- await loadMessages();await loadConversations();
+ await loadMessages();await loadConversations();updateChatOutboxStatus();window.StrimmerOutbox?.flush("direct");
  if(messageChannel)await supabase.removeChannel(messageChannel);
  messageChannel=supabase.channel("dm-"+conv.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"direct_messages",filter:"conversation_id=eq."+conv.id},payload=>{if(payload.new?.sender_id!==window.StrimmerUser?.id)window.StrimmerPlayNotificationTone?.();loadMessages();}).on("postgres_changes",{event:"UPDATE",schema:"public",table:"direct_messages",filter:"conversation_id=eq."+conv.id},()=>loadMessages()).on("postgres_changes",{event:"*",schema:"public",table:"direct_message_reactions"},()=>loadMessages()).on("broadcast",{event:"typing"},({payload})=>{if(payload?.user_id===window.StrimmerUser?.id)return;const node=$("chat-typing-indicator");if(node){node.textContent=payload?.typing?(payload.display_name||activeOtherUser?.display_name||"Someone")+" is typing…":"";clearTimeout(chatTypingHideTimer);if(payload?.typing)chatTypingHideTimer=setTimeout(()=>node.textContent="",2400);}}).subscribe();
 }
@@ -175,10 +189,10 @@ wireVoicePlayers(host);host.scrollTop=host.scrollHeight;
 }
 async function sendChatSticker(sticker){
  if(!activeConversation||!signedIn())return;
- const {error}=await supabase.from("direct_messages").insert({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body:sticker,message_type:"sticker",reply_to_message_id:activeReplyTo?.id||null});
- if(error)throw error;
- clearChatReply();$("chat-sticker-picker").classList.add("hidden");await loadMessages();
+ const state=await sendDirectMessage({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body:sticker,message_type:"sticker",reply_to_message_id:activeReplyTo?.id||null});
+ clearChatReply();$("chat-sticker-picker").classList.add("hidden");await loadMessages();if(state==="queued")toast("Sticker saved and will send when you reconnect.");
 }
+
 async function reactToChatMessage(messageId,reaction){
  if(!signedIn())return;
  const {error}=await supabase.from("direct_message_reactions").upsert({message_id:messageId,user_id:window.StrimmerUser.id,reaction},{onConflict:"message_id,user_id"});
@@ -242,7 +256,12 @@ $("voice-record-stop").addEventListener("click",()=>{
 });
 const chatAttachmentInput=$("chat-attachment-input");
 chatAttachmentInput?.addEventListener("change",async()=>{const file=chatAttachmentInput.files?.[0];if(!file)return;if(!activeConversation||!signedIn()){toast("Open a conversation and sign in before attaching a file.");chatAttachmentInput.value="";return;}const conversationId=activeConversation,senderId=window.StrimmerUser.id,button=$("chat-attachment-button"),status=$("chat-upload-status");chatAttachmentInput.disabled=true;status.textContent="Preparing "+file.name+"…";let uploadedPath="";try{const uploaded=await uploadChatMedia(supabase,file,senderId+"/"+conversationId,status.id);uploadedPath=uploaded.path;status.textContent="Saving message…";const {error}=await supabase.from("direct_messages").insert({conversation_id:conversationId,sender_id:senderId,body:uploaded.name,message_type:uploaded.type,attachment_path:uploaded.path,attachment_type:uploaded.mime,attachment_name:uploaded.name,reply_to_message_id:activeReplyTo?.id||null});if(error)throw error;clearChatReply();status.textContent="Attachment sent.";if(activeConversation===conversationId)await loadMessages();}catch(error){if(uploadedPath)await supabase.storage.from(CHAT_MEDIA_BUCKET).remove([uploadedPath]);status.textContent="";toast(error.message||"Could not send attachment.");}finally{chatAttachmentInput.disabled=false;chatAttachmentInput.value="";}});
-$("chat-send-form").addEventListener("submit",async e=>{e.preventDefault();if(!activeConversation||!signedIn())return;const body=$("chat-message-input").value.trim();if(!body)return;const button=e.submitter;button.disabled=true;try{const {error}=await supabase.from("direct_messages").insert({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body,message_type:"text",reply_to_message_id:activeReplyTo?.id||null});if(error)throw error;clearChatReply();clearTimeout(chatTypingTimer);sendChatTyping(false);$("chat-message-input").value="";await loadMessages();}catch(error){toast(error.message||"Message could not be sent.");}finally{button.disabled=false;}});
+$("chat-send-form").addEventListener("submit",async e=>{
+ e.preventDefault();if(!activeConversation||!signedIn())return;const input=$("chat-message-input"),body=input.value.trim();if(!body)return;const button=e.submitter;button.disabled=true;
+ try{const state=await sendDirectMessage({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body,message_type:"text",reply_to_message_id:activeReplyTo?.id||null});clearChatReply();clearTimeout(chatTypingTimer);sendChatTyping(false);input.value="";await loadMessages();if(state==="queued")toast("Message saved on this device. It will send when your connection returns.");}
+ catch(error){toast(error.message||"Message could not be sent.");}finally{button.disabled=false;updateChatOutboxStatus();}
+});
+
 async function loadCreatorEarnings(){
  const amountNode=$("studio-earnings"),noteNode=$("studio-earnings-note");if(!amountNode||!signedIn())return;
  try{const {data,error}=await supabase.functions.invoke("strimmer-creator-payouts",{body:{action:"mine"}});if(error)throw error;if(data?.error)throw new Error(data.error);
