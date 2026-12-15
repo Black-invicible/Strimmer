@@ -116,7 +116,7 @@ window.StrimmerLoadPublishedCreations = async () => {
 };
 window.StrimmerPublishCreation = async (creation,publish=true) => {
  const {data:{user}}=await supabase.auth.getUser(); if(!user) throw new Error("Sign in to publish.");
- const {data,error}=await supabase.from("creations").update({status:"draft",review_status:"pending",updated_at:new Date().toISOString()}).eq("id",creation.id).eq("creator_id",user.id).select().single();
+ const {data,error}=await supabase.from("creations").update({status:publish?"draft":"draft",review_status:publish?"pending":"draft",updated_at:new Date().toISOString()}).eq("id",creation.id).eq("creator_id",user.id).select().single();
  if(error) throw error; return data;
 };
 window.StrimmerGetCoverUrl = async creation => { if(!creation.cover_image_path)return null; const {data,error}=await supabase.storage.from("strimmer-creations").createSignedUrl(creation.cover_image_path,3600); if(error)throw error; return data.signedUrl; };
@@ -136,10 +136,8 @@ window.StrimmerLoadCreations = async (status = null) => {
 window.StrimmerDeleteCreation = async creation => {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Sign in to manage your creations.");
-  if (creation.file_path) {
-    const { error: storageError } = await supabase.storage.from("strimmer-creations").remove([creation.file_path]);
-    if (storageError) throw storageError;
-  }
+  const paths=[creation.file_path,creation.cover_image_path].filter(Boolean);
+  if(paths.length){const {error:storageError}=await supabase.storage.from("strimmer-creations").remove(paths);if(storageError)throw storageError;}
   const { error } = await supabase.from("creations").delete().eq("id", creation.id).eq("creator_id", user.id);
   if (error) throw error;
 };
