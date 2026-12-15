@@ -104,7 +104,7 @@ document.getElementById("profile-btn").addEventListener("click",()=>{
  else openAuth("login");
 });
 document.getElementById("search-focus").addEventListener("click",()=>document.getElementById("search-input").focus());
-function openPublish(){window.StrimmerEditingCreation=null;window.StrimmerEditingLocalDraftId=null;publishModal.showModal();}
+function openPublish(){window.StrimmerEditingCreation=null;window.StrimmerEditingLocalDraftId=null;window.StrimmerClearSelectedFile?.();window.StrimmerClearSelectedCover?.();publishModal.showModal();}
 document.getElementById("hero-publish").addEventListener("click",openPublish);
 document.getElementById("publish-btn").addEventListener("click",openPublish);
 document.getElementById("save-draft").addEventListener("click",async()=>{
@@ -114,10 +114,10 @@ document.getElementById("save-draft").addEventListener("click",async()=>{
   const button=document.getElementById("save-draft");
   button.disabled=true; button.textContent="Saving to cloud…";
   try{
-   await window.StrimmerSaveToCloud({id:window.StrimmerEditingCreation?.id||null,title,category:document.getElementById("creation-category").value,description:document.getElementById("creation-description").value.trim(),price:Number(document.getElementById("creation-price").value)||0,file:window.StrimmerSelectedBlob||null});
+   await window.StrimmerSaveToCloud({id:window.StrimmerEditingCreation?.id||null,title,category:document.getElementById("creation-category").value,description:document.getElementById("creation-description").value.trim(),price:Number(document.getElementById("creation-price").value)||0,file:window.StrimmerSelectedBlob||null,coverFile:window.StrimmerSelectedCoverBlob||null});
    publishModal.close();
    document.getElementById("creation-title").value=""; document.getElementById("creation-description").value=""; document.getElementById("creation-price").value="";
-   if(window.StrimmerClearSelectedFile) window.StrimmerClearSelectedFile();
+   if(window.StrimmerClearSelectedFile) window.StrimmerClearSelectedFile(); window.StrimmerClearSelectedCover?.();
    window.StrimmerEditingCreation=null;
    window.dispatchEvent(new Event("strimmer:creations-changed"));
    showToast("Creation draft saved securely to your Strimmer account.");
