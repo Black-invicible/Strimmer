@@ -94,9 +94,13 @@ async function loadMessages(searchTerm="",focusId=null){
  const db=database();if(!db)return;
  const host=$("group-chat-messages");host.innerHTML='<p class="social-empty">Loading conversation…</p>';
  try{
-  const {data,error}=await db.from("strimmer_group_messages").select("id,group_id,sender_id,body,message_type,attachment_path,attachment_type,attachment_name,attachment_duration_seconds,created_at,reply_to_message_id,edited_at,deleted_at,pinned_at").eq("group_id",activeGroup.id).order("created_at",{ascending:true}).limit(100);
+  let q=db.from("strimmer_group_messages").select("id,group_id,sender_id,body,message_type,attachment_path,attachment_type,attachment_name,attachment_duration_seconds,created_at,reply_to_message_id,edited_at,deleted_at,pinned_at").eq("group_id",activeGroup.id).order("created_at",{ascending:true}).limit(100);
+  if(searchTerm)q=q.ilike("body","%"+searchTerm+"%");
+  const {data,error}=await q;
   if(error)throw error;
-  const messages=data||[],messageIds=messages.map(x=>x.id),incoming=messages.filter(x=>x.sender_id!==uid());
+  const messages=data||[];
+  if(focusId&&!messages.some(m=>m.id===focusId)){const {data:focus}=await db.from("strimmer_group_messages").select("id,group_id,sender_id,body,message_type,attachment_path,attachment_type,attachment_name,attachment_duration_seconds,created_at,reply_to_message_id,edited_at,deleted_at,pinned_at").eq("id",focusId).eq("group_id",activeGroup.id).maybeSingle();if(focus)messages.push(focus);messages.sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));}
+  const messageIds=messages.map(x=>x.id),incoming=messages.filter(x=>x.sender_id!==uid());
   if(incoming.length){
    const incomingIds=incoming.map(x=>x.id);
    const {data:mineReads,error:readError}=await db.from("strimmer_group_message_reads").select("message_id,read_at").eq("user_id",uid()).in("message_id",incomingIds);
@@ -109,11 +113,13 @@ async function loadMessages(searchTerm="",focusId=null){
     if(updateError)throw updateError;
    }
   }
-  const [{data:receipts,error:receiptError},{data:reactions,error:reactionError}]=await Promise.all([
+  const [{data:receipts,error:receiptError},{data:reactions,error:reactionError},{data:stars,error:starError}]=await Promise.all([
    messageIds.length?db.from("strimmer_group_message_reads").select("message_id,user_id,delivered_at,read_at").in("message_id",messageIds):Promise.resolve({data:[],error:null}),
-   messageIds.length?db.from("strimmer_group_message_reactions").select("message_id,user_id,reaction").in("message_id",messageIds):Promise.resolve({data:[],error:null})
+   messageIds.length?db.from("strimmer_group_message_reactions").select("message_id,user_id,reaction").in("message_id",messageIds):Promise.resolve({data:[],error:null}),
+   messageIds.length?db.from("strimmer_group_message_stars").select("message_id").eq("user_id",uid()).in("message_id",messageIds):Promise.resolve({data:[],error:null})
   ]);
-  if(receiptError)throw receiptError;if(reactionError)throw reactionError;
+  if(receiptError)throw receiptError;if(reactionError)throw reactionError;if(starError)throw starError;
+  const starredIds=new Set((stars||[]).map(x=>x.message_id));
   const profileIds=[...new Set([...messages.map(x=>x.sender_id),...(receipts||[]).map(x=>x.user_id)])];
   const {data:profiles,error:profileError}=profileIds.length?await db.from("profiles").select("id,display_name,username").in("id",profileIds):{data:[],error:null};
   if(profileError)throw profileError;
