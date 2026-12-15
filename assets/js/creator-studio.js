@@ -54,16 +54,17 @@
     list.innerHTML = drafts.map(draft => {
       const id = signedIn ? draft.id : draft.id;
       const attachment = signedIn ? draft.file_name : draft.attachment?.name;
+      const reviewLabel = signedIn ? (draft.review_status==="pending"?"Under review":draft.review_status==="approved"?"Approved":draft.review_status==="changes_requested"?"Changes requested":draft.review_status==="rejected"?"Not approved":!draft.cover_image_path?"Needs cover art":"Ready to submit") : "Saved on this device";
       const updated = draft.updated_at || draft.savedAt;
       return `
         <article class="studio-draft">
           <div class="studio-draft-main">
             <strong>${safe(draft.title || "Untitled draft")}</strong>
-            <span>${safe(draft.category || "Uncategorised")} · ${money(draft.price)} · ${attachment ? "File: " + safe(attachment) + " · " : ""}Updated ${updated ? new Date(updated).toLocaleDateString() : "recently"}</span>
+            <span>${safe(draft.category || "Uncategorised")} · ${money(draft.price)} · ${safe(reviewLabel)} · ${draft.cover_image_path ? "Cover added · " : "Cover missing · "}${attachment ? "File: " + safe(attachment) + " · " : ""}Updated ${updated ? new Date(updated).toLocaleDateString() : "recently"}</span>
           </div>
           <div class="studio-draft-actions">
             ${signedIn && draft.file_path ? '<button type="button" data-file="' + safe(id) + '">Open file</button>' : ''}
-            <button type="button" data-edit="${safe(id)}">Edit</button>
+            <button type="button" data-edit="${safe(id)}">${signedIn && !draft.cover_image_path ? "Add cover art" : "Edit"}</button>
             <button type="button" class="delete-draft" data-delete="${safe(id)}">Delete</button>
           </div>
         </article>`;
@@ -95,6 +96,7 @@
     window.StrimmerEditingLocalDraftId = null;
     title.value = ""; description.value = ""; price.value = ""; category.value = "Ebooks";
     if (window.StrimmerClearSelectedFile) window.StrimmerClearSelectedFile();
+    window.StrimmerClearSelectedCover?.();
     document.querySelector("#publish-modal .eyebrow").textContent = "Creator studio · New draft";
     document.querySelector("#publish-modal h2").textContent = "Create a draft";
     modal.showModal();
@@ -144,6 +146,7 @@
         price.value = draft.price || "";
       }
       if (window.StrimmerClearSelectedFile) window.StrimmerClearSelectedFile();
+      window.StrimmerClearSelectedCover?.();
       document.querySelector("#publish-modal .eyebrow").textContent = "Creator studio · Editing draft";
       document.querySelector("#publish-modal h2").textContent = "Edit your draft";
       modal.showModal();
@@ -197,10 +200,12 @@
       category: category.value,
       description: description.value.trim(),
       price: Number(price.value) || 0,
-      file: window.StrimmerSelectedBlob || null
+      file: window.StrimmerSelectedBlob || null,
+      coverFile: window.StrimmerSelectedCoverBlob || null
     }).then(() => {
       modal.close(); window.StrimmerEditingCreation = null;
       if (window.StrimmerClearSelectedFile) window.StrimmerClearSelectedFile();
+      window.StrimmerClearSelectedCover?.();
       showToast("Cloud draft updated.");
       return loadCloud();
     }).catch(error => showToast(error.message || "Could not update draft."))
