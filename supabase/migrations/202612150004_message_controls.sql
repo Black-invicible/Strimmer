@@ -60,3 +60,58 @@ grant update (read_at, delivered_at, body, edited_at, deleted_at, pinned_at) on 
 
 revoke update on public.strimmer_group_messages from anon, authenticated;
 grant update (body, edited_at, deleted_at, pinned_at) on public.strimmer_group_messages to authenticated;
+
+-- Prevent the participant pinning policy from being used to edit another person's message.
+create or replace function public.strimmer_guard_direct_message_update()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if (new.body is distinct from old.body
+      or new.edited_at is distinct from old.edited_at
+      or new.deleted_at is distinct from old.deleted_at
+      or new.reply_to_message_id is distinct from old.reply_to_message_id)
+     and old.sender_id <> (select auth.uid()) then
+    raise exception 'Only the message sender can edit or delete this message';
+  end if;
+  if new.body is distinct from old.body and old.message_type not in ('text','sticker') then
+    raise exception 'Only text messages and stickers can be edited';
+  end if;
+  if (new.read_at is distinct from old.read_at or new.delivered_at is distinct from old.delivered_at)
+     and old.sender_id = (select auth.uid()) then
+    raise exception 'The sender cannot change recipient delivery receipts';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists strimmer_guard_direct_message_update on public.direct_messages;
+create trigger strimmer_guard_direct_message_update
+before update on public.direct_messages
+for each row execute function public.strimmer_guard_direct_message_update();
+
+create or replace function public.strimmer_guard_group_message_update()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if (new.body is distinct from old.body
+      or new.edited_at is distinct from old.edited_at
+      or new.deleted_at is distinct from old.deleted_at
+      or new.reply_to_message_id is distinct from old.reply_to_message_id)
+     and old.sender_id <> (select auth.uid()) then
+    raise exception 'Only the message sender can edit or delete this message';
+  end if;
+  if new.body is distinct from old.body and old.message_type not in ('text','sticker') then
+    raise exception 'Only text messages and stickers can be edited';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists strimmer_guard_group_message_update on public.strimmer_group_messages;
+create trigger strimmer_guard_group_message_update
+before update on public.strimmer_group_messages
+for each row execute function public.strimmer_guard_group_message_update();
