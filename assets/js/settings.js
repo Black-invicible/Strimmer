@@ -7,8 +7,6 @@
   tone:["strimmer-notification-tone","classic"],
   density:["strimmer-density","comfortable"],
   motion:["strimmer-reduced-motion","no"],
-  notifications:["strimmer-notifications-enabled","yes"],
-  presence:["strimmer-online-status","yes"],
   textSize:["strimmer-text-size","normal"]
  };
  const read=(key,fallback)=>{try{return localStorage.getItem(key)||fallback;}catch{return fallback;}};
