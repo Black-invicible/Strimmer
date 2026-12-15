@@ -52,7 +52,8 @@
   if(is_business&&!business_name){window.showToast?.("Enter your business name before enabling your business profile.");return;}
   const b=$("business-profile-save");b.disabled=true;b.textContent="Saving…";
   try{
-   const payload={is_business,business_name:business_name||null,business_category:$("business-category").value.trim()||null,business_description:$("business-description").value.trim()||null,business_phone:$("business-phone").value.trim()||null,business_website:$("business-website").value.trim()||null,updated_at:new Date().toISOString()};
+   const website=$("business-website").value.trim();if(website&&!/^https?:\\/\\//i.test(website)){window.showToast?.("Business website must begin with https:// or http://.");return;}
+   const payload={is_business,business_name:business_name||null,business_category:$("business-category").value.trim()||null,business_description:$("business-description").value.trim()||null,business_phone:$("business-phone").value.trim()||null,business_website:website||null,updated_at:new Date().toISOString()};
    const {error}=await db().from("profiles").update(payload).eq("id",user.id);if(error)throw error;
    window.showToast?.(is_business?"Your business profile is now active.":"Your business profile has been turned off.");
    await window.StrimmerLoadTools?.();
@@ -61,10 +62,10 @@
  });
  window.StrimmerLoadTools=async()=>{
   const host=$("business-directory-list");if(!host)return;
-  const {data,error}=await db().from("profiles").select("id,username,display_name,avatar_url,is_business,business_name,business_category,business_description,business_website").eq("is_business",true).order("business_name",{ascending:true}).limit(100);
+  const {data,error}=await db().from("profiles").select("id,username,display_name,avatar_url,is_business,business_name,business_category,business_description,business_phone,business_website").eq("is_business",true).order("business_name",{ascending:true}).limit(100);
   if(error){host.innerHTML='<p class="social-empty">'+esc(error.message)+'</p>';return;}
   if(!data?.length){host.innerHTML='<p class="social-empty">No public business profiles yet. Create one in Settings.</p>';return;}
-  host.innerHTML='<div class="business-directory-list">'+data.map(p=>'<article class="business-directory-card"><strong>'+esc(p.business_name||p.display_name||"Business")+'</strong><small>'+esc(p.business_category||"Business profile")+' · @'+esc(p.username||"member")+'</small><p>'+esc(p.business_description||"Connect with this business on Strimmer.")+'</p>'+(p.business_website?'<a href="'+esc(p.business_website)+'" target="_blank" rel="noopener">Visit website ↗</a>':"")+'<button class="btn btn-gold business-message-btn" type="button" data-username="'+esc(p.username||"")+'">Message business</button></article>').join("")+'</div>';
+  host.innerHTML='<div class="business-directory-list">'+data.map(p=>'<article class="business-directory-card"><strong>'+esc(p.business_name||p.display_name||"Business")+'</strong><small>'+esc(p.business_category||"Business profile")+' · @'+esc(p.username||"member")+'</small><p>'+esc(p.business_description||"Connect with this business on Strimmer.")+'</p>'+(p.business_phone?'<small>Contact: '+esc(p.business_phone)+'</small>':"")+(p.business_website&&/^https?:\\/\\//i.test(p.business_website)?'<a href="'+esc(p.business_website)+'" target="_blank" rel="noopener">Visit website ↗</a>':"")+'<button class="btn btn-gold business-message-btn" type="button" data-username="'+esc(p.username||"")+'">Message business</button></article>').join("")+'</div>';
  };
  $("business-directory-open").addEventListener("click",async()=>{await window.StrimmerLoadTools();$("business-directory-list").scrollIntoView({behavior:"smooth",block:"start"});});
  $("business-directory-refresh").addEventListener("click",()=>window.StrimmerLoadTools());
