@@ -24,7 +24,7 @@ async function loadGroups(){
   const {data:allMembers,error:ae}=g?.length?await db.from("strimmer_group_members").select("group_id").in("group_id",g.map(x=>x.id)):{data:[],error:null};
   if(ae)throw ae;
   const counts=new Map();(allMembers||[]).forEach(x=>counts.set(x.group_id,(counts.get(x.group_id)||0)+1));
-  groups=(g||[]).map(x=>({...x,creator_name:creators.get(x.created_by)||"Strimmer member",joined:memberIds.has(x.id),members:counts.get(x.id)||0,staff:x.group_type==="staff"}));
+  groups=(g||[]).map(x=>({...x,creator_name:creators.get(x.created_by)||"Strimmer member",joined:memberIds.has(x.id),members:counts.get(x.id)||0,staff:false}));
   host.innerHTML=groups.length?groups.map(g=>'<article class="group-card '+(g.staff?'staff-group-card':'')+'"><div class="group-mark">'+(g.staff?'♛':'♧')+'</div><div class="group-card-copy"><strong>'+esc(g.name)+(g.staff?' <span class="staff-private-label">BLACK ORGANIZATION STAFF · PRIVATE</span>':'')+'</strong><p>'+esc(g.description||"A Strimmer community group.")+'</p><small>'+(g.staff?'Staff access by invitation only':g.members+' members')+' · by '+esc(g.creator_name?.name||g.creator_name)+' '+(window.StrimmerIdentityBadge?.(g.created_by)||"")+'</small></div><button class="btn '+(g.staff&&!g.joined?'btn-outline':g.joined?'btn-outline':'btn-gold')+'" '+(g.staff&&!g.joined?'disabled':'')+' data-group-action="'+(g.staff&&!g.joined?'locked':g.joined?'open':'join')+'" data-group-id="'+g.id+'">'+(g.staff&&!g.joined?'Admin invitation only':g.joined?'Open':'Join')+'</button></article>').join(""):'<p class="social-empty">No groups yet. Create the first community.</p>';
  }catch(e){host.innerHTML='<p class="social-empty">Could not load groups: '+esc(e.message)+'</p>';}
 }
