@@ -4,6 +4,37 @@
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  let channel=null,rows=[];
 
+ const browserStatus=$("browser-notification-status"),browserEnable=$("enable-browser-notifications");
+ function updateBrowserNotificationStatus(){
+  if(!("Notification" in window)){browserStatus.textContent="This browser does not support notifications.";browserEnable.disabled=true;return;}
+  if(Notification.permission==="granted"){browserStatus.textContent="Browser alerts are enabled on this device.";browserEnable.textContent="Browser alerts enabled";browserEnable.disabled=true;}
+  else if(Notification.permission==="denied"){browserStatus.textContent="Notifications are blocked in browser settings. Allow them there to enable alerts.";browserEnable.textContent="Notifications blocked";browserEnable.disabled=true;}
+  else{browserStatus.textContent="Allow browser notifications to receive alerts while Strimmer is running in the background.";browserEnable.textContent="Enable browser alerts";browserEnable.disabled=false;}
+ }
+ async function enableBrowserNotifications(){
+  if(!("Notification" in window))return updateBrowserNotificationStatus();
+  try{const permission=await Notification.requestPermission();updateBrowserNotificationStatus();if(permission==="granted")window.showToast?.("Browser alerts enabled on this device.");}
+  catch(error){browserStatus.textContent="Could not request notification permission. Check your browser settings.";}
+ }
+ browserEnable?.addEventListener("click",enableBrowserNotifications);
+ updateBrowserNotificationStatus();
+ async function showBrowserAlert(item){
+  if(!("Notification" in window)||Notification.permission!=="granted"||document.visibilityState==="visible")return;
+  try{
+   const registration=await navigator.serviceWorker?.ready;
+   if(registration?.showNotification)await registration.showNotification(item.title||"Strimmer",{
+    body:item.body||"You have a new notification.",
+    icon:"/assets/icons/strimmer.svg",
+    badge:"/assets/icons/strimmer.svg",
+    tag:"strimmer-"+item.id,
+    data:{url:item.target_type==="group"?"/#groups":(["conversation","message"].includes(item.target_type)?"/#messages":"/#home-feed")},
+    renotify:false
+   });
+   else new Notification(item.title||"Strimmer",{body:item.body||"You have a new notification."});
+  }catch(error){console.debug("Browser alert unavailable",error);}
+ }
+
+
  const toneKey="strimmer-notification-tone";
  const tones=["classic","bell","digital","soft","off"];
  function selectedTone(){const v=localStorage.getItem(toneKey)||"classic";return tones.includes(v)?v:"classic";}
@@ -37,7 +68,7 @@
  function subscribe(){
   if(channel)db.removeChannel(channel);
   const user=window.StrimmerUser;if(!user)return;
-  channel=db.channel("strimmer-notifications-"+user.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"strimmer_notifications",filter:"recipient_id=eq."+user.id},payload=>{rows=[payload.new,...rows].slice(0,50);render();}).subscribe();
+  channel=db.channel("strimmer-notifications-"+user.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"strimmer_notifications",filter:"recipient_id=eq."+user.id},payload=>{rows=[payload.new,...rows].slice(0,50);render();showBrowserAlert(payload.new);}).subscribe();
  }
  const panel=$("notifications-panel"),toggle=$("notifications-toggle");
  const toneControl=$("notification-tone");
@@ -62,6 +93,6 @@
   else if(["conversation","message"].includes(item?.target_type))window.StrimmerOpenView?.("messages");
   else window.StrimmerOpenView?.("home-feed");
  });
- window.addEventListener("strimmer:session",e=>{if(e.detail?.user){load();subscribe();}else{rows=[];render();if(channel){db.removeChannel(channel);channel=null;}}});
+ window.addEventListener("strimmer:session",e=>{if(e.detail?.user){load();subscribe();updateBrowserNotificationStatus();}else{rows=[];render();if(channel){db.removeChannel(channel);channel=null;}}});
  if(window.StrimmerUser){load();subscribe();}
 })();
