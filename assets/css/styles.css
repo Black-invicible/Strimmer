@@ -368,3 +368,13 @@ html[data-device="desktop"] main{width:100%}
   #home-feed .social-card-actions{gap:7px}
   #home-feed .social-card-actions button{flex:1 1 auto;min-height:40px}
 }
+
+/* Private Black Organization staff group controls */
+.staff-group-card{border-color:#9a793f;background:linear-gradient(125deg,#241c10,#11111a)}
+.staff-private-label{display:inline-flex;align-items:center;border:1px solid #9b793f;border-radius:999px;padding:3px 8px;color:#f0d08b;font-size:9px;letter-spacing:.1em;white-space:nowrap}
+.group-management-panel{margin:0 0 12px;padding:14px;border:1px solid #806a426b;border-radius:13px;background:#17140f}
+.group-management-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.group-management-head strong,.group-management-head small{display:block}.group-management-head strong{font-size:13px}.group-management-head small,.group-management-note{font-size:11px;color:var(--muted);margin-top:4px}
+.staff-add-form{display:flex;gap:8px;margin:10px 0 14px}.staff-add-form input{min-width:0;flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#0e0d11;color:var(--text)}
+.staff-roster{display:grid;gap:7px}.staff-roster-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#ffffff05}.staff-roster-row strong,.staff-roster-row small{display:block}.staff-roster-row strong{font-size:12px}.staff-roster-row small{font-size:10px;color:var(--muted);margin-top:3px}.staff-roster-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.staff-roster-actions button{border:1px solid #806a42;border-radius:8px;padding:6px 8px;background:#211b12;color:#f0d08b;font-size:10px;cursor:pointer}
+@media(max-width:600px){.staff-add-form{flex-direction:column}.staff-roster-row{align-items:flex-start;flex-direction:column}.staff-roster-actions{justify-content:flex-start}}
