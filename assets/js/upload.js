@@ -37,6 +37,27 @@
     if (typeof showToast === "function") showToast(message);
   }
 
+
+  const coverPicker=document.getElementById("creation-cover");
+  const coverInfo=document.getElementById("cover-file-info");
+  const coverDropzone=document.querySelector('label[for="creation-cover"]');
+  window.StrimmerSelectedCoverBlob=null;
+  window.StrimmerClearSelectedCover=()=>{
+    coverPicker.value="";window.StrimmerSelectedCoverBlob=null;
+    coverInfo.classList.add("hidden");coverInfo.innerHTML="";coverDropzone.classList.remove("hidden");
+  };
+  coverPicker.addEventListener("change",()=>{
+    const file=coverPicker.files?.[0];if(!file)return;
+    if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)){window.StrimmerClearSelectedCover();showToast("Choose a JPG, PNG, WebP or GIF cover image.");return;}
+    if(file.size>8*1024*1024){window.StrimmerClearSelectedCover();showToast("Cover artwork must be 8 MB or smaller.");return;}
+    window.StrimmerSelectedCoverBlob=file;
+    coverInfo.innerHTML="<div><strong></strong><span></span></div><button type=\"button\" id=\"remove-selected-cover\">Remove</button>";
+    coverInfo.querySelector("strong").textContent=file.name;
+    coverInfo.querySelector("span").textContent=file.type+" · "+sizeLabel(file.size);
+    coverInfo.classList.remove("hidden");coverDropzone.classList.add("hidden");
+    document.getElementById("remove-selected-cover").addEventListener("click",window.StrimmerClearSelectedCover);
+  });
+
   picker.addEventListener("change", () => {
     const file = picker.files && picker.files[0];
     if (!file) return;
