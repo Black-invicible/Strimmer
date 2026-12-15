@@ -7,6 +7,7 @@ let activeOtherUser = null;
 let feedChannel = null;
 let messageChannel = null;
 let earningsChannel = null;
+let activeReactionMessageId = null;
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast = (message) => window.showToast ? window.showToast(message) : alert(message);
 const signedIn = () => Boolean(window.StrimmerUser?.id);
@@ -99,7 +100,7 @@ async function loadConversations(){
 }
 async function openConversation(conv,other){
  activeConversation=conv.id;activeOtherUser=other;$("chat-heading").innerHTML='<span class="social-avatar">'+(other.avatar_url?'<img src="'+esc(other.avatar_url)+'" alt="">':esc(initials(other.display_name||other.username)))+'</span><span>'+esc(other.display_name||other.username||"Private conversation")+'</span>'; 
- $("chat-message-input").disabled=false;$("chat-send-form").querySelector("button").disabled=false;
+ $("chat-message-input").disabled=false;$("chat-send-form").querySelector("button").disabled=false;$("chat-sticker-toggle").disabled=false;
  await loadMessages();await loadConversations();
  if(messageChannel)await supabase.removeChannel(messageChannel);
  messageChannel=supabase.channel("dm-"+conv.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"direct_messages",filter:"conversation_id=eq."+conv.id},()=>loadMessages()).subscribe();
@@ -108,12 +109,36 @@ async function loadMessages(){
  const host=$("chat-messages");if(!activeConversation)return;
  const {data,error}=await supabase.from("direct_messages").select("*").eq("conversation_id",activeConversation).order("created_at",{ascending:true}).limit(150);
  if(error){host.innerHTML='<p class="social-empty">'+esc(error.message)+'</p>';return;}
- host.innerHTML=(data||[]).map(m=>'<div class="chat-bubble '+(m.sender_id===window.StrimmerUser.id?"mine":"")+'">'+esc(m.body)+'<time>'+new Date(m.created_at).toLocaleString()+'</time></div>').join("")||'<p class="social-empty">This is the beginning of your conversation.</p>';
+ const ids=(data||[]).map(m=>m.id);
+ const {data:reactions}=ids.length?await supabase.from("direct_message_reactions").select("message_id,user_id,reaction").in("message_id",ids):{data:[]};
+ host.innerHTML=(data||[]).map(m=>{
+  const rs=(reactions||[]).filter(r=>r.message_id===m.id);
+  const grouped=[...new Set(rs.map(r=>r.reaction))].map(reaction=>'<span class="chat-reaction-pill">'+reaction+' '+rs.filter(r=>r.reaction===reaction).length+'</span>').join("");
+  const sticker=m.message_type==="sticker";
+  return '<div class="chat-bubble '+(m.sender_id===window.StrimmerUser.id?"mine":"")+(sticker?" chat-sticker-bubble":"")+'" data-message-id="'+m.id+'" title="Double-tap to love · Press and hold for reactions">'+(sticker?'<span class="chat-sticker-art">'+esc(m.body)+'</span>':esc(m.body))+'<time>'+new Date(m.created_at).toLocaleString()+'</time><div class="chat-message-reactions">'+grouped+'</div></div>';
+ }).join("")||'<p class="social-empty">This is the beginning of your conversation.</p>';
  host.scrollTop=host.scrollHeight;
 }
+async function sendChatSticker(sticker){
+ if(!activeConversation||!signedIn())return;
+ const {error}=await supabase.from("direct_messages").insert({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body:sticker,message_type:"sticker"});
+ if(error)throw error;
+ $("chat-sticker-picker").classList.add("hidden");await loadMessages();
+}
+async function reactToChatMessage(messageId,reaction){
+ if(!signedIn())return;
+ const {error}=await supabase.from("direct_message_reactions").upsert({message_id:messageId,user_id:window.StrimmerUser.id,reaction},{onConflict:"message_id,user_id"});
+ if(error)throw error;
+ $("chat-reaction-picker").classList.add("hidden");await loadMessages();
+}
+$("chat-sticker-toggle").addEventListener("click",()=>$("chat-sticker-picker").classList.toggle("hidden"));
+$("chat-sticker-picker").addEventListener("click",async e=>{const b=e.target.closest("[data-sticker]");if(!b)return;try{await sendChatSticker(b.dataset.sticker);}catch(err){toast(err.message||"Sticker could not be sent.");}});
+$("chat-messages").addEventListener("dblclick",async e=>{const bubble=e.target.closest("[data-message-id]");if(!bubble)return;try{await reactToChatMessage(bubble.dataset.messageId,"❤️");}catch(err){toast(err.message||"Reaction could not be added.");}});
+$("chat-messages").addEventListener("contextmenu",e=>{const bubble=e.target.closest("[data-message-id]");if(!bubble)return;e.preventDefault();activeReactionMessageId=bubble.dataset.messageId;$("chat-reaction-picker").classList.remove("hidden");});
+$("chat-reaction-picker").addEventListener("click",async e=>{const b=e.target.closest("[data-message-reaction]");if(!b||!activeReactionMessageId)return;try{await reactToChatMessage(activeReactionMessageId,b.dataset.messageReaction);}catch(err){toast(err.message||"Reaction could not be added.");}});
 $("new-conversation-form").addEventListener("submit",async e=>{e.preventDefault();try{await startConversation($("message-username").value.trim());$("message-username").value="";}catch(error){toast(error.message||"Could not open conversation.");}});
 $("conversation-list").addEventListener("click",async e=>{const b=e.target.closest("[data-conversation]");if(!b)return;try{const {data:conv,error}=await supabase.from("direct_conversations").select("*").eq("id",b.dataset.conversation).single();if(error)throw error;const {data:other,error:profileError}=await supabase.from("profiles").select("id,username,display_name,avatar_url").eq("id",b.dataset.other).single();if(profileError)throw profileError;await openConversation(conv,other);}catch(error){toast(error.message||"Could not open chat.");}});
-$("chat-send-form").addEventListener("submit",async e=>{e.preventDefault();if(!activeConversation||!signedIn())return;const body=$("chat-message-input").value.trim();if(!body)return;const button=e.submitter;button.disabled=true;try{const {error}=await supabase.from("direct_messages").insert({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body});if(error)throw error;$("chat-message-input").value="";await loadMessages();}catch(error){toast(error.message||"Message could not be sent.");}finally{button.disabled=false;}});
+$("chat-send-form").addEventListener("submit",async e=>{e.preventDefault();if(!activeConversation||!signedIn())return;const body=$("chat-message-input").value.trim();if(!body)return;const button=e.submitter;button.disabled=true;try{const {error}=await supabase.from("direct_messages").insert({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body,message_type:"text"});if(error)throw error;$("chat-message-input").value="";await loadMessages();}catch(error){toast(error.message||"Message could not be sent.");}finally{button.disabled=false;}});
 async function loadCreatorEarnings(){
  const amountNode=$("studio-earnings"),noteNode=$("studio-earnings-note");if(!amountNode||!signedIn())return;
  try{const {data,error}=await supabase.functions.invoke("strimmer-creator-payouts",{body:{action:"mine"}});if(error)throw error;if(data?.error)throw new Error(data.error);
