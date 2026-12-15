@@ -58,7 +58,7 @@
         <a href="#creator-studio" id="studio-nav" data-view="creator-studio">Creator Studio</a><a href="#profile-view" data-view="profile">Profile</a>
       </nav>
       <div class="top-actions">
-        <button class="icon-btn" id="search-focus" aria-label="Focus search">⌕</button>
+        <button class="icon-btn" id="strimmer-tour-open" type="button" aria-label="Take the Strimmer tour" title="Take the Strimmer tour">ⓘ Tour</button><button class="icon-btn" id="search-focus" aria-label="Focus search">⌕</button>
         <button class="icon-btn notification-bell" id="notifications-toggle" aria-label="Notifications">♢<span id="notification-count" class="notification-count hidden">0</span></button>
         <button class="btn btn-gold" id="install-app-btn" type="button">Install app</button>
         <button class="btn btn-outline" id="login-btn">Log in</button>
@@ -275,6 +275,17 @@
       <button class="btn btn-gold" id="stream-pay-button" type="submit">Continue to secure payment</button>
     </form>
   </dialog>
+  <dialog class="strimmer-tour-dialog" id="strimmer-tour-dialog" aria-labelledby="strimmer-tour-title">
+    <div class="strimmer-tour-card">
+      <div class="strimmer-tour-top"><span class="eyebrow">WELCOME TO STRIMMER</span><button type="button" id="strimmer-tour-close" aria-label="Close tour">×</button></div>
+      <div class="strimmer-tour-progress"><span id="strimmer-tour-step-label">Step 1 of 8</span><div><i id="strimmer-tour-progress-bar"></i></div></div>
+      <div class="strimmer-tour-icon" id="strimmer-tour-icon">⌂</div>
+      <h2 id="strimmer-tour-title">Your creative home</h2>
+      <p id="strimmer-tour-description">Find your way around Strimmer.</p>
+      <div class="strimmer-tour-tip" id="strimmer-tour-tip"></div>
+      <div class="strimmer-tour-actions"><button type="button" class="btn btn-outline" id="strimmer-tour-skip">Skip tour</button><div><button type="button" class="btn btn-outline" id="strimmer-tour-back">Back</button><button type="button" class="btn btn-gold" id="strimmer-tour-next">Next</button></div></div>
+    </div>
+  </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <button class="feedback-fab" id="feedback-open" type="button" aria-label="Send feedback">✦ <span>Feedback</span></button>
   <aside class="feedback-nudge hidden" id="feedback-nudge" aria-live="polite"><button type="button" id="feedback-nudge-close" aria-label="Dismiss">×</button><strong>Help shape Strimmer</strong><p>Have an idea or spotted a problem? Tell us.</p><button class="btn btn-gold" id="feedback-nudge-open" type="button">Share feedback</button></aside>
@@ -282,6 +293,7 @@
   <script src="https://unpkg.com/@meshesha/pptxjs/dist/pptxjs.umd.js"></script>
   <script src="assets/js/sharing.js"></script>
   <script src="assets/js/app.js"></script>
+  <script src="assets/js/onboarding-tour.js"></script>
   <script src="assets/js/details.js"></script>
   <script src="assets/js/creator-studio.js"></script>
   <script src="assets/js/publishing.js"></script>
