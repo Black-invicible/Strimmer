@@ -8,6 +8,7 @@ let feedChannel = null;
 let messageChannel = null;
 let earningsChannel = null;
 let activeReactionMessageId = null;
+let chatTypingTimer=null,chatTypingLastSent=0,chatTypingHideTimer=null;
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast = (message) => window.showToast ? window.showToast(message) : alert(message);
 const signedIn = () => Boolean(window.StrimmerUser?.id);
@@ -116,11 +117,11 @@ async function loadConversations(){
  }catch(error){host.innerHTML='<p class="social-empty">'+esc(error.message)+'</p>';}
 }
 async function openConversation(conv,other){
- activeConversation=conv.id;activeOtherUser=other;$("chat-heading").innerHTML='<span class="social-avatar">'+(other.avatar_url?'<img src="'+esc(other.avatar_url)+'" alt="">':esc(initials(other.display_name||other.username)))+'</span><span>'+esc(other.display_name||other.username||"Private conversation")+(other.is_business?' <span class="business-chat-label">BUSINESS</span>':"")+'</span>'; 
+ activeConversation=conv.id;activeOtherUser=other;$("chat-heading").innerHTML='<span class="social-avatar">'+(other.avatar_url?'<img src="'+esc(other.avatar_url)+'" alt="">':esc(initials(other.display_name||other.username)))+'</span><span>'+esc(other.display_name||other.username||"Private conversation")+(other.is_business?' <span class="business-chat-label">BUSINESS</span>':"")+'<small id="chat-presence-status" class="chat-presence-status">Offline</small></span>';updateChatPresence(); 
  $("chat-message-input").disabled=false;$("chat-send-form").querySelectorAll("button").forEach(b=>b.disabled=false);$("chat-sticker-toggle").disabled=false;$("voice-record-start").disabled=false;
  await loadMessages();await loadConversations();
  if(messageChannel)await supabase.removeChannel(messageChannel);
- messageChannel=supabase.channel("dm-"+conv.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"direct_messages",filter:"conversation_id=eq."+conv.id},payload=>{if(payload.new?.sender_id!==window.StrimmerUser?.id)window.StrimmerPlayNotificationTone?.();loadMessages();}).on("postgres_changes",{event:"UPDATE",schema:"public",table:"direct_messages",filter:"conversation_id=eq."+conv.id},()=>loadMessages()).on("postgres_changes",{event:"*",schema:"public",table:"direct_message_reactions"},()=>loadMessages()).subscribe();
+ messageChannel=supabase.channel("dm-"+conv.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"direct_messages",filter:"conversation_id=eq."+conv.id},payload=>{if(payload.new?.sender_id!==window.StrimmerUser?.id)window.StrimmerPlayNotificationTone?.();loadMessages();}).on("postgres_changes",{event:"UPDATE",schema:"public",table:"direct_messages",filter:"conversation_id=eq."+conv.id},()=>loadMessages()).on("postgres_changes",{event:"*",schema:"public",table:"direct_message_reactions"},()=>loadMessages()).on("broadcast",{event:"typing"},({payload})=>{if(payload?.user_id===window.StrimmerUser?.id)return;const node=$("chat-typing-indicator");if(node){node.textContent=payload?.typing?(payload.display_name||activeOtherUser?.display_name||"Someone")+" is typing…":"";clearTimeout(chatTypingHideTimer);if(payload?.typing)chatTypingHideTimer=setTimeout(()=>node.textContent="",2400);}}).subscribe();
 }
 async function loadMessages(){
  const host=$("chat-messages");if(!activeConversation)return;
@@ -199,7 +200,7 @@ $("voice-record-stop").addEventListener("click",()=>{
  if(voiceRecorder&&voiceRecorder.state!=="inactive")voiceRecorder.stop();
  clearInterval(voiceTimer);voiceTimer=null;$("voice-record-stop").classList.add("hidden");$("voice-record-start").classList.remove("hidden");
 });
-$("chat-send-form").addEventListener("submit",async e=>{e.preventDefault();if(!activeConversation||!signedIn())return;const body=$("chat-message-input").value.trim();if(!body)return;const button=e.submitter;button.disabled=true;try{const {error}=await supabase.from("direct_messages").insert({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body,message_type:"text"});if(error)throw error;$("chat-message-input").value="";await loadMessages();}catch(error){toast(error.message||"Message could not be sent.");}finally{button.disabled=false;}});
+$("chat-send-form").addEventListener("submit",async e=>{e.preventDefault();if(!activeConversation||!signedIn())return;const body=$("chat-message-input").value.trim();if(!body)return;const button=e.submitter;button.disabled=true;try{const {error}=await supabase.from("direct_messages").insert({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body,message_type:"text"});if(error)throw error;clearTimeout(chatTypingTimer);sendChatTyping(false);$("chat-message-input").value="";await loadMessages();}catch(error){toast(error.message||"Message could not be sent.");}finally{button.disabled=false;}});
 async function loadCreatorEarnings(){
  const amountNode=$("studio-earnings"),noteNode=$("studio-earnings-note");if(!amountNode||!signedIn())return;
  try{const {data,error}=await supabase.functions.invoke("strimmer-creator-payouts",{body:{action:"mine"}});if(error)throw error;if(data?.error)throw new Error(data.error);
@@ -209,7 +210,11 @@ async function loadCreatorEarnings(){
   noteNode.textContent=others.length?"Available to request · Other currencies: "+others.join(" · "):"Available after pending, approved and completed payouts.";
  }catch(error){console.warn("Could not load creator earnings",error);}
 }
-window.addEventListener("strimmer:session",()=>{loadFeed();loadConversations();loadCreatorEarnings();});
+window.addEventListener("strimmer:session",()=>{loadFeed();loadConversations();loadCreatorEarnings();updateChatPresence();});
+window.addEventListener("strimmer:presence",updateChatPresence);
+function updateChatPresence(){const node=$("chat-presence-status");if(!node||!activeOtherUser?.id)return;const online=window.StrimmerOnlineUsers?.has(activeOtherUser.id);node.textContent=online?"Online":"Offline";node.classList.toggle("is-online",Boolean(online));}
+function sendChatTyping(typing){if(!messageChannel)return;messageChannel.send({type:"broadcast",event:"typing",payload:{user_id:window.StrimmerUser?.id,display_name:window.StrimmerProfile?.display_name||window.StrimmerProfile?.username||"Member",typing}}).catch(()=>{});}
+$("chat-message-input").addEventListener("input",()=>{if(!activeConversation)return;const value=$("chat-message-input").value.trim();if(!value){clearTimeout(chatTypingTimer);sendChatTyping(false);return;}if(Date.now()-chatTypingLastSent>1100){sendChatTyping(true);chatTypingLastSent=Date.now();}clearTimeout(chatTypingTimer);chatTypingTimer=setTimeout(()=>sendChatTyping(false),1700);});
 window.addEventListener("strimmer:marketplace-refresh",loadFeed);
 window.addEventListener("strimmer:profile-updated",loadFeed);
 loadFeed();
