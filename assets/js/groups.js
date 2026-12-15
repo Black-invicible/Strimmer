@@ -35,7 +35,7 @@ async function openGroup(id){
  $("group-message-input").disabled=false;$("group-message-form").querySelector("button").disabled=false;$("group-sticker-toggle").disabled=false;
  await loadMessages();
  if(channel)db.removeChannel(channel);
- channel=db.channel("strimmer-group-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"strimmer_group_messages",filter:"group_id=eq."+id},()=>loadMessages()).subscribe();
+ channel=db.channel("strimmer-group-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"strimmer_group_messages",filter:"group_id=eq."+id},()=>loadMessages()).on("postgres_changes",{event:"*",schema:"public",table:"strimmer_group_message_reactions"},()=>loadMessages()).subscribe();
 }
 async function loadMessages(){
  if(!activeGroup)return;
