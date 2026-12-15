@@ -148,7 +148,8 @@ $("group-chat-messages")?.addEventListener("click",async e=>{const a=e.target.cl
 function ensureGroupReplyBar(){let b=$("group-reply-preview");if(b)return b;b=document.createElement("div");b.id="group-reply-preview";b.className="chat-reply-preview hidden";$("group-message-form").before(b);return b;}
 function setGroupReply(m){activeGroupReplyTo=m;const b=ensureGroupReplyBar();b.innerHTML='<span>Replying to: '+esc(m.deleted_at?"Deleted message":m.body.slice(0,120))+'</span><button type="button">×</button>';b.classList.remove("hidden");b.querySelector("button").onclick=clearGroupReply;$("group-message-input").focus();}
 function clearGroupReply(){activeGroupReplyTo=null;$("group-reply-preview")?.classList.add("hidden");}
-\n$("group-chat-messages")?.addEventListener("dblclick",async e=>{const b=e.target.closest("[data-group-message-id]");if(!b)return;try{await reactToGroupMessage(b.dataset.groupMessageId,"❤️");}catch(err){toast(err.message||"Reaction failed.");}});
+
+$("group-chat-messages")?.addEventListener("dblclick",async e=>{const b=e.target.closest("[data-group-message-id]");if(!b)return;try{await reactToGroupMessage(b.dataset.groupMessageId,"❤️");}catch(err){toast(err.message||"Reaction failed.");}});
 $("group-chat-messages")?.addEventListener("contextmenu",e=>{const b=e.target.closest("[data-group-message-id]");if(!b)return;e.preventDefault();activeGroupReactionMessage=b.dataset.groupMessageId;$("group-reaction-picker").classList.remove("hidden");});
 $("group-reaction-picker")?.addEventListener("click",async e=>{const b=e.target.closest("[data-group-reaction]");if(!b||!activeGroupReactionMessage)return;try{await reactToGroupMessage(activeGroupReactionMessage,b.dataset.groupReaction);}catch(err){toast(err.message||"Reaction failed.");}});
 $("groups-list")?.addEventListener("click",async e=>{
