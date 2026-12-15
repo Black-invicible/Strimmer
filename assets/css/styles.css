@@ -426,3 +426,6 @@ body.strimmer-large-text{font-size:1.08em}body.strimmer-large-text p,body.strimm
 .voice-note-player span{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .voice-note-player input[type=range]{min-width:35px;flex:1;accent-color:var(--gold);height:4px}
 .voice-note-player audio{display:none}
+
+/* Private message delivery and read receipts */
+.message-receipt{display:block;text-align:right;font-size:10px;line-height:1;margin-top:3px;color:var(--muted);letter-spacing:-1px}.message-receipt.is-delivered{color:#b8b8c2}.message-receipt.is-read{color:#4da3ff}
