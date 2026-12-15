@@ -351,3 +351,20 @@ html[data-device="desktop"] main{width:100%}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Full-width community feed: use the available page canvas instead of a narrow column. */
+#home-feed.social-section{width:100%;max-width:none;box-sizing:border-box;padding-left:clamp(16px,3.2vw,52px);padding-right:clamp(16px,3.2vw,52px)}
+#home-feed .social-compose,#home-feed .feed-toolbar{width:100%;max-width:none;box-sizing:border-box}
+#home-feed .social-feed{width:100%;max-width:none;margin:0;grid-template-columns:minmax(0,1fr);gap:18px}
+#home-feed .social-card{width:100%;max-width:none;box-sizing:border-box;padding:clamp(16px,2.2vw,26px);border-radius:18px}
+#home-feed .social-body{font-size:14px;line-height:1.8}
+#home-feed .social-creation{width:100%;box-sizing:border-box}
+#home-feed .social-creation img,#home-feed .social-creation video{max-width:100%;height:auto}
+@media(max-width:700px){
+  #home-feed.social-section{padding-left:14px;padding-right:14px}
+  #home-feed .social-compose{margin-top:18px;padding:14px}
+  #home-feed .social-card{padding:14px;border-radius:14px}
+  #home-feed .social-card-actions{gap:7px}
+  #home-feed .social-card-actions button{flex:1 1 auto;min-height:40px}
+}
