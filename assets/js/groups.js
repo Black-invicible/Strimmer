@@ -2,7 +2,7 @@
 const database=()=>window.StrimmerSupabase, $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid=()=>window.StrimmerUser?.id||null;
-let groups=[],activeGroup=null,channel=null,activeGroupReactionMessage=null;
+let groups=[],activeGroup=null,channel=null,activeGroupReactionMessage=null,groupTypingTimer=null,groupTypingLastSent=0,groupTypingHideTimer=null;
 function needLogin(){if(!uid()){window.StrimmerHandleAccountClick?.();return true;}return false;}
 function toast(m){window.showToast?.(m);}
 
@@ -37,12 +37,12 @@ async function openGroup(id){
  const db=database();if(!db){toast("Groups are still connecting. Refresh and try again.");return;}
  if(!g.joined){toast("Join this group before opening its chat.");return;}
  activeGroup=g;
- $("group-chat-heading").textContent=g.name+(g.staff?" · Private staff group":" · "+g.members+" members");
+ $("group-chat-heading").innerHTML=esc(g.name)+(g.staff?" · Private staff group":" · "+g.members+" members")+'<small id="group-presence-status" class="chat-presence-status">Checking online members…</small>';updateGroupPresence();
  await renderGroupManagement();
  $("group-message-input").disabled=false;$("group-message-form").querySelectorAll("button").forEach(b=>b.disabled=false);$("group-sticker-toggle").disabled=false;$("group-voice-record-start").disabled=false;
  await loadMessages();
  if(channel)db.removeChannel(channel);
- channel=db.channel("strimmer-group-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"strimmer_group_messages",filter:"group_id=eq."+id},payload=>{if(payload.new?.sender_id!==uid())window.StrimmerPlayNotificationTone?.();loadMessages();}).on("postgres_changes",{event:"*",schema:"public",table:"strimmer_group_message_reads",filter:"group_id=eq."+id},()=>loadMessages()).on("postgres_changes",{event:"*",schema:"public",table:"strimmer_group_message_reactions"},()=>loadMessages()).subscribe();
+ channel=db.channel("strimmer-group-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"strimmer_group_messages",filter:"group_id=eq."+id},payload=>{if(payload.new?.sender_id!==uid())window.StrimmerPlayNotificationTone?.();loadMessages();}).on("postgres_changes",{event:"*",schema:"public",table:"strimmer_group_message_reads",filter:"group_id=eq."+id},()=>loadMessages()).on("postgres_changes",{event:"*",schema:"public",table:"strimmer_group_message_reactions"},()=>loadMessages()).on("broadcast",{event:"typing"},({payload})=>{if(payload?.user_id===uid())return;const node=$("group-typing-indicator");if(node){node.textContent=payload?.typing?(payload.display_name||"A member")+" is typing…":"";clearTimeout(groupTypingHideTimer);if(payload?.typing)groupTypingHideTimer=setTimeout(()=>node.textContent="",2400);}}).subscribe();
 }
 
 async function renderGroupManagement(){
@@ -189,12 +189,16 @@ $("group-message-form")?.addEventListener("submit",async e=>{
  const db=database();if(!db){toast("Groups are still connecting. Refresh and try again.");return;}
  const input=$("group-message-input"),body=input.value.trim();if(!body)return;
  const btn=e.currentTarget.querySelector("button");btn.disabled=true;
- try{const {error}=await db.from("strimmer_group_messages").insert({group_id:activeGroup.id,sender_id:uid(),body,message_type:"text"});if(error)throw error;input.value="";await loadMessages();}
+ try{const {error}=await db.from("strimmer_group_messages").insert({group_id:activeGroup.id,sender_id:uid(),body,message_type:"text"});if(error)throw error;clearTimeout(groupTypingTimer);sendGroupTyping(false);input.value="";await loadMessages();}
  catch(err){toast(err.message||"Message could not be sent.");}
  finally{btn.disabled=false;}
 });
 $("groups-refresh")?.addEventListener("click",loadGroups);
 document.querySelectorAll('[data-close-dialog="group-create-modal"]').forEach(b=>b.addEventListener("click",()=>$("group-create-modal").close()));
 window.addEventListener("strimmer:session",()=>loadGroups());
+window.addEventListener("strimmer:presence",updateGroupPresence);
+async function updateGroupPresence(){const node=$("group-presence-status");if(!node||!activeGroup)return;try{const {data,error}=await database().from("strimmer_group_members").select("user_id").eq("group_id",activeGroup.id);if(error)throw error;const online=(data||[]).filter(m=>m.user_id!==uid()&&window.StrimmerOnlineUsers?.has(m.user_id)).length;node.textContent=online?online+" member"+(online===1?"":"s")+" online":"No other members online";node.classList.toggle("is-online",online>0);}catch{node.textContent="Group presence unavailable";}}
+function sendGroupTyping(typing){if(!channel)return;channel.send({type:"broadcast",event:"typing",payload:{user_id:uid(),display_name:window.StrimmerProfile?.display_name||window.StrimmerProfile?.username||"Member",typing}}).catch(()=>{});}
+$("group-message-input")?.addEventListener("input",()=>{if(!activeGroup)return;const value=$("group-message-input").value.trim();if(!value){clearTimeout(groupTypingTimer);sendGroupTyping(false);return;}if(Date.now()-groupTypingLastSent>1100){sendGroupTyping(true);groupTypingLastSent=Date.now();}clearTimeout(groupTypingTimer);groupTypingTimer=setTimeout(()=>sendGroupTyping(false),1700);});
 document.querySelectorAll('[data-view="groups"]').forEach(b=>b.addEventListener("click",loadGroups));
 loadGroups();
