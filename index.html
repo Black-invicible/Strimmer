@@ -55,9 +55,9 @@
         <a href="#messages" data-view="messages">Messages</a>
         <a href="#categories" data-view="discover">Categories</a>
         <a href="#creators" data-view="discover">Creators</a>
-        <a href="#creator-studio" id="studio-nav" data-view="creator-studio">Creator Studio</a><a href="#profile-view" data-view="profile">Profile</a>
+        <a href="#creator-studio" id="studio-nav" data-view="creator-studio">Creator Studio</a><a href="#profile-view" data-view="profile">Profile</a><a href="#about-strimmer" id="about-strimmer-open">About</a>
       </nav>
-      <div class="top-actions">
+      <div class="top-actions"><div class="strimmer-live-clock" id="strimmer-live-clock" role="timer" aria-label="Current local time"><span class="clock-symbol">◷</span><span><strong id="strimmer-clock-time">--:--:--</strong><small id="strimmer-clock-date">Local time</small></span></div>
         <button class="icon-btn" id="strimmer-tour-open" type="button" aria-label="Take the Strimmer tour" title="Take the Strimmer tour">ⓘ Tour</button><button class="icon-btn" id="search-focus" aria-label="Focus search">⌕</button>
         <button class="icon-btn notification-bell" id="notifications-toggle" aria-label="Notifications">♢<span id="notification-count" class="notification-count hidden">0</span></button>
         <button class="btn btn-gold" id="install-app-btn" type="button">Install app</button>
@@ -286,6 +286,39 @@
       <div class="strimmer-tour-actions"><button type="button" class="btn btn-outline" id="strimmer-tour-skip">Skip tour</button><div><button type="button" class="btn btn-outline" id="strimmer-tour-back">Back</button><button type="button" class="btn btn-gold" id="strimmer-tour-next">Next</button></div></div>
     </div>
   </dialog>
+
+  <dialog class="modal about-strimmer-dialog" id="about-strimmer" aria-labelledby="about-strimmer-title">
+    <div class="modal-card about-strimmer-card">
+      <button type="button" class="modal-close" id="about-strimmer-close" aria-label="Close About Strimmer">×</button>
+      <span class="eyebrow">OUR STORY · OUR COMMUNITY</span>
+      <h2 id="about-strimmer-title">About Strimmer</h2>
+      <p class="about-strimmer-lead">Strimmer is a home for stories, art, sound and the people who create them. It brings creators and audiences together in one digital space to discover original work, share ideas, build communities and support creativity.</p>
+      <div class="about-strimmer-banner"><strong>STRIMMER</strong><span>DISCOVER · CREATE · CONNECT · SUPPORT</span></div>
+      <h3>Why Strimmer exists</h3>
+      <p>Creative work deserves a place to be seen, heard, read and appreciated. Strimmer is being built to make it easier for independent creators, writers, artists and musicians to present their work, reach an audience and grow a community around what they make.</p>
+      <h3>What you can do on Strimmer</h3>
+      <div class="about-feature-grid">
+        <article><b>📚 Read and discover</b><p>Explore ebooks, written stories and digital presentations. Open supported story files in the in-app reader, including a full-screen reading view.</p></article>
+        <article><b>🎨 Explore creative work</b><p>Discover visual art and other digital creations, browse categories and find work from independent creators.</p></article>
+        <article><b>🎧 Listen and stream</b><p>Explore audio and music releases and use the in-app audio player for supported tracks.</p></article>
+        <article><b>✍️ Publish your work</b><p>Creator Studio lets creators prepare a title, description, category, price, original file and cover artwork, save drafts and submit work for review.</p></article>
+        <article><b>💬 Connect with people</b><p>Discover member profiles, follow creators, start private conversations, react to messages and participate in community discussions.</p></article>
+        <article><b>🌍 Build communities</b><p>Find groups around interests and creative projects, join conversations or create a group of your own.</p></article>
+        <article><b>❤️ Share and support</b><p>Share Strimmer, invite others with your personal link, share public work and use Stream gifts to show voluntary support where available.</p></article>
+        <article><b>🔔 Stay in the loop</b><p>Receive in-app notifications about conversations, community activity and updates to your creator submissions.</p></article>
+      </div>
+      <h3>Made for creators and audiences</h3>
+      <p>Strimmer is for writers, storytellers, designers, visual artists, musicians, audio creators, readers, listeners and curious people who want to discover something new. You can join as an audience member, create and publish, or do both.</p>
+      <h3>Our approach</h3>
+      <p>We want creativity to be discoverable, communities to be welcoming and creators to have more ways to share their work. Published submissions go through a review process before appearing in the public marketplace. Use the report and block controls where available, and never share passwords or sensitive account information in public posts or messages.</p>
+      <h3>Who is behind Strimmer?</h3>
+      <p>Strimmer is a digital product under <strong>Black Organization</strong>, built around a simple belief: creativity should have room to grow, and good work should have a place to find its audience.</p>
+      <div class="about-strimmer-launch"><span>OFFICIAL LAUNCH DATE</span><strong>15 DECEMBER 2026</strong><small>Built for the next generation of independent creativity.</small></div>
+      <p class="about-strimmer-foot">Strimmer is growing. Features and availability may evolve as the platform develops. Thank you for being part of the journey.</p>
+      <button type="button" class="btn btn-gold full-width" id="about-strimmer-done">Back to Strimmer</button>
+    </div>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <button class="feedback-fab" id="feedback-open" type="button" aria-label="Send feedback">✦ <span>Feedback</span></button>
   <aside class="feedback-nudge hidden" id="feedback-nudge" aria-live="polite"><button type="button" id="feedback-nudge-close" aria-label="Dismiss">×</button><strong>Help shape Strimmer</strong><p>Have an idea or spotted a problem? Tell us.</p><button class="btn btn-gold" id="feedback-nudge-open" type="button">Share feedback</button></aside>
