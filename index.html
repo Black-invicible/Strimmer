@@ -30,12 +30,14 @@
       </nav>
       <div class="top-actions">
         <button class="icon-btn" id="search-focus" aria-label="Focus search">⌕</button>
+        <button class="icon-btn notification-bell" id="notifications-toggle" aria-label="Notifications">♢<span id="notification-count" class="notification-count hidden">0</span></button>
         <button class="btn btn-gold" id="install-app-btn" type="button">Install app</button>
         <button class="btn btn-outline" id="login-btn">Log in</button>
         <button class="btn btn-gold" id="join-btn">Join Strimmer</button>
         <button class="avatar" id="profile-btn" aria-label="Open profile">S</button>
       </div>
     </header>
+    <aside id="notifications-panel" class="notifications-panel hidden" aria-label="Notifications"><div class="notifications-heading"><strong>Notifications</strong><button type="button" id="notifications-read-all">Mark all read</button></div><div id="notifications-list"><p class="social-empty">Sign in to view notifications.</p></div></aside>
 
     <main>
       <section class="hero">
