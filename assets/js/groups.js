@@ -6,6 +6,31 @@ let groups=[],activeGroup=null,channel=null,activeGroupReactionMessage=null,grou
 function needLogin(){if(!uid()){window.StrimmerHandleAccountClick?.();return true;}return false;}
 function toast(m){window.showToast?.(m);}
 
+
+const CHAT_MEDIA_BUCKET="strimmer-chat-media",CHAT_MEDIA_MAX=25*1024*1024;
+function chatMediaMime(file){if(file.type)return file.type;const ext=(file.name.split(".").pop()||"").toLowerCase();return ({jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",gif:"image/gif",mp4:"video/mp4",webm:"video/webm",mov:"video/quicktime",pdf:"application/pdf",doc:"application/msword",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",ppt:"application/vnd.ms-powerpoint",pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",txt:"text/plain",rtf:"text/rtf",csv:"text/csv",xls:"application/vnd.ms-excel",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})[ext]||"";}
+async function uploadChatMedia(client,file,path,statusId){
+ const mime=chatMediaMime(file),allowed=["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm","video/quicktime","application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-powerpoint","application/vnd.openxmlformats-officedocument.presentationml.presentation","text/plain","text/rtf","application/rtf","text/csv","application/vnd.ms-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"];
+ if(!allowed.includes(mime))throw Error("File type not supported. Choose an image, video, PDF, Word, PowerPoint, Excel, CSV or text file.");
+ if(file.size>CHAT_MEDIA_MAX)throw Error("This file is too large. The maximum size is 25 MB.");
+ if(!file.size)throw Error("This file is empty.");
+ const {data:{session},error:sessionError}=await client.auth.getSession();if(sessionError||!session?.access_token)throw Error("Your session expired. Sign in again.");
+ const safeName=file.name.replace(/[\\/]/g,"_").replace(/[^a-zA-Z0-9._ -]/g,"_").slice(0,100)||"attachment";
+ const fullPath=path+"/"+crypto.randomUUID()+"-"+safeName;
+ const url=client.supabaseUrl+"/storage/v1/object/"+CHAT_MEDIA_BUCKET+"/"+fullPath.split("/").map(encodeURIComponent).join("/");
+ await new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();xhr.open("POST",url);xhr.setRequestHeader("Authorization","Bearer "+session.access_token);xhr.setRequestHeader("apikey",client.supabaseKey);xhr.setRequestHeader("Content-Type",mime);xhr.setRequestHeader("x-upsert","false");xhr.upload.onprogress=e=>{const n=document.getElementById(statusId);if(n&&e.lengthComputable)n.textContent="Uploading "+safeName+" · "+Math.round(e.loaded/e.total*100)+"%";};xhr.onload=()=>{if(xhr.status>=200&&xhr.status<300)resolve();else{let msg="Storage upload failed ("+xhr.status+").";try{msg=JSON.parse(xhr.responseText).message||JSON.parse(xhr.responseText).error||msg;}catch{}reject(new Error(msg));}};xhr.onerror=()=>reject(new Error("Network error while uploading. Check your connection and try again."));xhr.onabort=()=>reject(new Error("Upload cancelled."));xhr.send(file);});
+ return {path:fullPath,mime,name:safeName,type:mime.startsWith("image/")?"image":mime.startsWith("video/")?"video":"file"};
+}
+async function chatMediaMarkup(client,message){
+ if(!message.attachment_path)return "";
+ const {data,error}=await client.storage.from(CHAT_MEDIA_BUCKET).createSignedUrl(message.attachment_path,3600);
+ if(error||!data?.signedUrl)return '<div class="chat-attachment-missing">Attachment unavailable</div>';
+ const url=esc(data.signedUrl),name=esc(message.attachment_name||"Attachment"),mime=message.attachment_type||"";
+ if(message.message_type==="image")return '<a class="chat-attachment-image" href="'+url+'" target="_blank" rel="noopener"><img src="'+url+'" alt="'+name+'" loading="lazy"></a><small class="chat-attachment-name">'+name+'</small>';
+ if(message.message_type==="video")return '<video class="chat-attachment-video" controls preload="metadata" src="'+url+'"></video><small class="chat-attachment-name">'+name+'</small>';
+ return '<a class="chat-attachment-file" href="'+url+'" target="_blank" rel="noopener" download="'+name+'"><span>📄</span><span><strong>'+name+'</strong><small>'+esc(mime||"Document")+'</small></span><span>↓</span></a>';
+}
+
 const formatVoiceDuration = seconds => { const n=Math.max(0,Math.floor(Number(seconds)||0)); return Math.floor(n/60)+":"+String(n%60).padStart(2,"0"); };
 function groupVoicePlayerMarkup(url,seconds){return '<div class="voice-note-player" data-voice-player><button type="button" data-voice-play aria-label="Play voice note">▶</button><span data-voice-current>0:00</span><input type="range" data-voice-seek min="0" max="100" value="0" aria-label="Voice note progress"><span data-voice-duration>'+formatVoiceDuration(seconds)+'</span><audio preload="metadata" src="'+esc(url)+'"></audio></div>';}
 function wireGroupVoicePlayers(host){host.querySelectorAll("[data-voice-player]").forEach(p=>{if(p.dataset.ready)return;p.dataset.ready="1";const a=p.querySelector("audio"),b=p.querySelector("[data-voice-play]"),r=p.querySelector("[data-voice-seek]"),c=p.querySelector("[data-voice-current]"),d=p.querySelector("[data-voice-duration]");const sync=()=>{c.textContent=formatVoiceDuration(a.currentTime);if(Number.isFinite(a.duration)&&a.duration>0){r.value=String(a.currentTime/a.duration*100);d.textContent=formatVoiceDuration(a.duration);}};a.addEventListener("loadedmetadata",sync);a.addEventListener("timeupdate",sync);a.addEventListener("ended",()=>{b.textContent="▶";a.currentTime=0;sync();});b.addEventListener("click",async()=>{if(a.paused){try{await a.play();b.textContent="Ⅱ";}catch(e){toast("Could not play voice note: "+e.message);}}else{a.pause();b.textContent="▶";}});r.addEventListener("input",()=>{if(Number.isFinite(a.duration))a.currentTime=Number(r.value)/100*a.duration;});a.addEventListener("pause",()=>b.textContent="▶");a.addEventListener("play",()=>b.textContent="Ⅱ");});}
@@ -69,7 +94,7 @@ async function loadMessages(){
  const db=database();if(!db)return;
  const host=$("group-chat-messages");host.innerHTML='<p class="social-empty">Loading conversation…</p>';
  try{
-  const {data,error}=await db.from("strimmer_group_messages").select("id,group_id,sender_id,body,message_type,attachment_path,attachment_type,attachment_duration_seconds,created_at").eq("group_id",activeGroup.id).order("created_at",{ascending:true}).limit(100);
+  const {data,error}=await db.from("strimmer_group_messages").select("id,group_id,sender_id,body,message_type,attachment_path,attachment_type,attachment_name,attachment_duration_seconds,created_at").eq("group_id",activeGroup.id).order("created_at",{ascending:true}).limit(100);
   if(error)throw error;
   const messages=data||[],messageIds=messages.map(x=>x.id),incoming=messages.filter(x=>x.sender_id!==uid());
   if(incoming.length){
@@ -98,7 +123,8 @@ async function loadMessages(){
    const pills=[...new Set(rs.map(r=>r.reaction))].map(x=>'<span class="chat-reaction-pill">'+x+' '+rs.filter(r=>r.reaction===x).length+'</span>').join("");
    let media="";
    if(m.message_type==="voice"&&m.attachment_path){const {data:signed}=await db.storage.from("strimmer-voice-notes").createSignedUrl(m.attachment_path,3600);if(signed?.signedUrl)media=groupVoicePlayerMarkup(signed.signedUrl,m.attachment_duration_seconds);}
-   const content=m.message_type==="voice"?'<span class="voice-note-label">🎙 Voice message</span>'+media:(m.message_type==="sticker"?'<span class="chat-sticker-art">'+esc(m.body)+'</span>':esc(m.body));
+   else if(["image","video","file"].includes(m.message_type)&&m.attachment_path){media=await chatMediaMarkup(db,m);}
+   const content=m.message_type==="voice"?'<span class="voice-note-label">🎙 Voice message</span>'+media:(["image","video","file"].includes(m.message_type)?media:(m.message_type==="sticker"?'<span class="chat-sticker-art">'+esc(m.body)+'</span>':esc(m.body)));
    const mineReceipts=(receipts||[]).filter(r=>r.message_id===m.id);
    const delivered=mineReceipts.length,readers=mineReceipts.filter(r=>r.read_at),readerNames=readers.map(r=>names.get(r.user_id)||"Member");
    const receiptLine=m.sender_id===uid()&&delivered?'<div class="group-message-receipt" title="'+esc(readerNames.join(", ")||"No one has read this yet")+'">Delivered to '+delivered+' · Read by '+readers.length+(readers.length?' · '+esc(readerNames.join(", ")):'')+'</div>':(m.sender_id===uid()?'<div class="group-message-receipt">Sent</div>':'');
@@ -184,6 +210,8 @@ $("group-voice-record-stop")?.addEventListener("click",()=>{
  if(groupVoiceRecorder&&groupVoiceRecorder.state!=="inactive")groupVoiceRecorder.stop();
  clearInterval(groupVoiceTimer);groupVoiceTimer=null;$("group-voice-record-stop").classList.add("hidden");$("group-voice-record-start").classList.remove("hidden");
 });
+const groupAttachmentInput=$("group-attachment-input");
+groupAttachmentInput?.addEventListener("change",async()=>{const file=groupAttachmentInput.files?.[0];if(!file)return;if(!activeGroup||needLogin()){toast("Join a group and sign in before attaching a file.");groupAttachmentInput.value="";return;}const groupId=activeGroup.id,senderId=uid(),button=$("group-attachment-button"),status=$("group-upload-status");button.disabled=true;status.textContent="Preparing "+file.name+"…";let uploadedPath="";try{const uploaded=await uploadChatMedia(database(),file,senderId+"/"+groupId,status.id);uploadedPath=uploaded.path;status.textContent="Saving message…";const {error}=await database().from("strimmer_group_messages").insert({group_id:groupId,sender_id:senderId,body:uploaded.name,message_type:uploaded.type,attachment_path:uploaded.path,attachment_type:uploaded.mime,attachment_name:uploaded.name});if(error)throw error;status.textContent="Attachment sent.";if(activeGroup?.id===groupId)await loadMessages();}catch(error){if(uploadedPath)await database().storage.from(CHAT_MEDIA_BUCKET).remove([uploadedPath]);status.textContent="";toast(error.message||"Could not send attachment.");}finally{button.disabled=false;groupAttachmentInput.value="";}});
 $("group-message-form")?.addEventListener("submit",async e=>{
  e.preventDefault();if(!activeGroup||needLogin())return;
  const db=database();if(!db){toast("Groups are still connecting. Refresh and try again.");return;}
