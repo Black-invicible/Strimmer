@@ -61,7 +61,7 @@ async function openGroup(id){
  const g=groups.find(x=>x.id===id);if(!g)return;
  const db=database();if(!db){toast("Groups are still connecting. Refresh and try again.");return;}
  if(!g.joined){toast("Join this group before opening its chat.");return;}
- activeGroup=g;
+ clearGroupReply();activeGroup=g;
  $("group-chat-heading").innerHTML=esc(g.name)+(g.staff?" · Private staff group":" · "+g.members+" members")+'<small id="group-presence-status" class="chat-presence-status">Checking online members…</small>';updateGroupPresence();
  await renderGroupManagement();
  $("group-message-input").disabled=false;$("group-message-form").querySelectorAll("button").forEach(b=>b.disabled=false);$("group-sticker-toggle").disabled=false;$("group-voice-record-start").disabled=false;
