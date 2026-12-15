@@ -239,3 +239,6 @@ pptx-viewer{display:block;width:100%;min-height:65vh;background:#fff;border:1px 
 .reader-zoom-controls small{color:var(--muted);font-size:10px;margin-left:auto}
 .reader-modal .modal-card{overflow:auto;max-height:92vh}
 @media(max-width:600px){.social-story-cover{width:100%;max-height:360px}.reader-zoom-controls{gap:6px;padding:8px}.reader-zoom-controls input{flex:1;min-width:80px}.reader-zoom-controls small{width:100%;margin-left:0}}
+
+/* Live member availability */
+.presence-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}.presence-dot.online{background:#36d17c;box-shadow:0 0 0 3px #36d17c20}.presence-dot.offline{background:#777985}.people-card-copy small{display:flex;align-items:center;gap:2px}
