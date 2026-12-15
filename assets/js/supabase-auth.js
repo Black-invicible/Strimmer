@@ -111,14 +111,15 @@ authForm.addEventListener("submit", async event => {
 });
 
 window.StrimmerLoadPublishedCreations = async () => {
- const {data,error}=await supabase.from("creations").select("*, profiles(display_name, username)").eq("status","published").order("created_at",{ascending:false});
+ const {data,error}=await supabase.from("creations").select("*, profiles(display_name, username)").eq("status","published").eq("review_status","approved").order("created_at",{ascending:false});
  if(error) throw error; return data||[];
 };
 window.StrimmerPublishCreation = async (creation,publish=true) => {
  const {data:{user}}=await supabase.auth.getUser(); if(!user) throw new Error("Sign in to publish.");
- const {data,error}=await supabase.from("creations").update({status:publish?"published":"draft",updated_at:new Date().toISOString()}).eq("id",creation.id).eq("creator_id",user.id).select().single();
+ const {data,error}=await supabase.from("creations").update({status:"draft",review_status:"pending",updated_at:new Date().toISOString()}).eq("id",creation.id).eq("creator_id",user.id).select().single();
  if(error) throw error; return data;
 };
+window.StrimmerGetCoverUrl = async creation => { if(!creation.cover_image_path)return null; const {data,error}=await supabase.storage.from("strimmer-creations").createSignedUrl(creation.cover_image_path,3600); if(error)throw error; return data.signedUrl; };
 window.StrimmerGetPublishedFile = async creation => {
  if(!creation.file_path) return null;
  const {data,error}=await supabase.storage.from("strimmer-creations").createSignedUrl(creation.file_path,3600);
@@ -150,7 +151,7 @@ window.StrimmerGetCreationFile = async creation => {
   return data.signedUrl;
 };
 
-window.StrimmerSaveToCloud = async ({ id = null, title, category, description, price, file }) => {
+window.StrimmerSaveToCloud = async ({ id = null, title, category, description, price, file, coverFile }) => {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Sign in before saving a cloud creation.");
   const creationId = id || crypto.randomUUID();
@@ -165,6 +166,9 @@ window.StrimmerSaveToCloud = async ({ id = null, title, category, description, p
   let fileSize = existing?.file_size || null;
   let mimeType = existing?.mime_type || null;
   let newFilePath = null;
+  let coverPath = existing?.cover_image_path || null;
+  let coverName = existing?.cover_image_name || null;
+  let newCoverPath = null;
 
   if (file) {
     filePath = user.id + "/" + creationId + "/" + crypto.randomUUID() + "-" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
@@ -197,10 +201,10 @@ window.StrimmerSaveToCloud = async ({ id = null, title, category, description, p
     : supabase.from("creations").insert({ id: creationId, ...payload });
   const { data, error } = await request.select().single();
   if (error) {
-    if (newFilePath) await supabase.storage.from("strimmer-creations").remove([newFilePath]);
+    if (newFilePath) await supabase.storage.from("strimmer-creations").remove([newFilePath]);\n    if (newCoverPath) await supabase.storage.from("strimmer-creations").remove([newCoverPath]);
     throw error;
   }
-  if (newFilePath && existing?.file_path) {
+  if (newCoverPath && existing?.cover_image_path) await supabase.storage.from("strimmer-creations").remove([existing.cover_image_path]);\n  if (newFilePath && existing?.file_path) {
     await supabase.storage.from("strimmer-creations").remove([existing.file_path]);
   }
   return data;
