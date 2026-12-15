@@ -22,6 +22,7 @@
   }catch(e){console.debug("Notification tone unavailable",e);}
  }
 
+ window.StrimmerPlayNotificationTone=playTone;
  function render(){
   const unread=rows.filter(n=>!n.is_read).length;
   $("notification-count").textContent=unread>99?"99+":String(unread);
