@@ -227,3 +227,15 @@ pptx-viewer{display:block;width:100%;min-height:65vh;background:#fff;border:1px 
 .cover-upload-preview{width:68px;height:88px;object-fit:cover;border-radius:8px;display:block;float:left;margin-right:12px}.upload-file-info:has(.cover-upload-preview){display:flex;align-items:center;gap:10px}
 
 .public-sticker-row{display:flex;gap:4px;align-items:center}.public-sticker-row button{border:0;background:#24232d;border-radius:8px;padding:4px 7px;font-size:15px}
+
+/* Community story cover artwork and reader zoom controls */
+.social-story-cover{display:block;width:min(100%,320px);max-height:420px;object-fit:cover;object-position:center;border-radius:13px;margin:12px 0;border:1px solid var(--line);background:#17151d}
+.social-creation [data-read-creation]{margin-top:8px}
+.reader-zoom-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:10px 12px;margin:10px 0 14px;border:1px solid var(--line);border-radius:12px;background:#ffffff08}
+.reader-zoom-controls button{min-width:34px;height:34px;padding:0 10px;border:1px solid #6c572d;border-radius:8px;background:#211b10;color:var(--gold);font-weight:800;font-size:17px}
+.reader-zoom-controls #reader-zoom-reset{font-size:11px;font-weight:600}
+.reader-zoom-controls input{width:min(220px,34vw);accent-color:#d9ad54}
+.reader-zoom-controls strong{min-width:42px;color:var(--gold);font-size:12px;font-variant-numeric:tabular-nums}
+.reader-zoom-controls small{color:var(--muted);font-size:10px;margin-left:auto}
+.reader-modal .modal-card{overflow:auto;max-height:92vh}
+@media(max-width:600px){.social-story-cover{width:100%;max-height:360px}.reader-zoom-controls{gap:6px;padding:8px}.reader-zoom-controls input{flex:1;min-width:80px}.reader-zoom-controls small{width:100%;margin-left:0}}
