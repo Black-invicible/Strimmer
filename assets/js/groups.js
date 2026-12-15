@@ -6,6 +6,20 @@ let groups=[],activeGroup=null,channel=null,activeGroupReactionMessage=null,grou
 function needLogin(){if(!uid()){window.StrimmerHandleAccountClick?.();return true;}return false;}
 function toast(m){window.showToast?.(m);}
 
+function groupOutboxNode(){let n=$("group-outbox-status");if(!n){n=document.createElement("small");n.id="group-outbox-status";n.className="chat-outbox-status";$("group-message-form").insertAdjacentElement("afterend",n);}return n;}
+function updateGroupOutboxStatus(){const n=groupOutboxNode(),count=window.StrimmerOutbox?.pending("group",activeGroup?.id||"").length||0;n.textContent=!navigator.onLine?"Offline · new group text messages will be queued":count?count+" message"+(count===1?"":"s")+" waiting to send":"Online · group messages synced";n.classList.toggle("is-offline",!navigator.onLine);n.classList.toggle("has-queued",count>0);}
+async function sendGroupMessage(payload,groupId=activeGroup?.id){
+ const ready={...payload,client_message_id:payload.client_message_id||crypto.randomUUID()};
+ if(!navigator.onLine){await window.StrimmerOutbox.enqueue("group",groupId,ready);updateGroupOutboxStatus();return "queued";}
+ try{const {error}=await database().from("strimmer_group_messages").upsert(ready,{onConflict:"client_message_id",ignoreDuplicates:true});if(error)throw error;updateGroupOutboxStatus();return "sent";}
+ catch(error){if(window.StrimmerOutbox?.isTransient(error)){await window.StrimmerOutbox.enqueue("group",groupId,ready);updateGroupOutboxStatus();return "queued";}throw error;}
+}
+window.StrimmerOutbox?.register("group",async item=>{const {error}=await database().from("strimmer_group_messages").upsert(item.payload,{onConflict:"client_message_id",ignoreDuplicates:true});if(error)throw error;});
+window.addEventListener("strimmer:outbox-updated",updateGroupOutboxStatus);
+window.addEventListener("online",()=>{window.StrimmerOutbox?.flush("group");updateGroupOutboxStatus();});
+window.addEventListener("offline",updateGroupOutboxStatus);
+
+
 
 const CHAT_MEDIA_BUCKET="strimmer-chat-media",CHAT_MEDIA_MAX=25*1024*1024;
 function chatMediaMime(file){if(file.type)return file.type;const ext=(file.name.split(".").pop()||"").toLowerCase();return ({jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",gif:"image/gif",mp4:"video/mp4",webm:"video/webm",mov:"video/quicktime",pdf:"application/pdf",doc:"application/msword",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",ppt:"application/vnd.ms-powerpoint",pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",txt:"text/plain",rtf:"text/rtf",csv:"text/csv",xls:"application/vnd.ms-excel",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})[ext]||"";}
@@ -65,7 +79,7 @@ async function openGroup(id){
  $("group-chat-heading").innerHTML=esc(g.name)+(g.staff?" · Private staff group":" · "+g.members+" members")+'<small id="group-presence-status" class="chat-presence-status">Checking online members…</small>';updateGroupPresence();
  await renderGroupManagement();
  $("group-message-input").disabled=false;$("group-message-form").querySelectorAll("button").forEach(b=>b.disabled=false);$("group-sticker-toggle").disabled=false;$("group-voice-record-start").disabled=false;
- await loadMessages();
+ await loadMessages();updateGroupOutboxStatus();window.StrimmerOutbox?.flush("group");
  if(channel)db.removeChannel(channel);
  channel=db.channel("strimmer-group-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"strimmer_group_messages",filter:"group_id=eq."+id},payload=>{if(payload.new?.sender_id!==uid())window.StrimmerPlayNotificationTone?.();loadMessages();}).on("postgres_changes",{event:"*",schema:"public",table:"strimmer_group_message_reads",filter:"group_id=eq."+id},()=>loadMessages()).on("postgres_changes",{event:"*",schema:"public",table:"strimmer_group_message_reactions"},()=>loadMessages()).on("broadcast",{event:"typing"},({payload})=>{if(payload?.user_id===uid())return;const node=$("group-typing-indicator");if(node){node.textContent=payload?.typing?(payload.display_name||"A member")+" is typing…":"";clearTimeout(groupTypingHideTimer);if(payload?.typing)groupTypingHideTimer=setTimeout(()=>node.textContent="",2400);}}).subscribe();
 }
@@ -139,10 +153,10 @@ wireGroupVoicePlayers(host);host.scrollTop=host.scrollHeight;wireGroupVoicePlaye
 }
 async function sendGroupSticker(sticker){
  if(!activeGroup||needLogin())return;
- const db=database();if(!db)throw Error("Groups are still connecting. Refresh and try again.");
- const {error}=await db.from("strimmer_group_messages").insert({group_id:activeGroup.id,sender_id:uid(),body:sticker,message_type:"sticker",reply_to_message_id:activeGroupReplyTo?.id||null});
- if(error)throw error;clearGroupReply();$("group-sticker-picker").classList.add("hidden");await loadMessages();
+ const state=await sendGroupMessage({group_id:activeGroup.id,sender_id:uid(),body:sticker,message_type:"sticker",reply_to_message_id:activeGroupReplyTo?.id||null});
+ clearGroupReply();$("group-sticker-picker").classList.add("hidden");await loadMessages();if(state==="queued")toast("Sticker saved and will send when you reconnect.");
 }
+
 async function reactToGroupMessage(id,reaction){
  const db=database();if(!db)throw Error("Groups are still connecting.");
  const {error}=await db.from("strimmer_group_message_reactions").upsert({message_id:id,user_id:uid(),reaction},{onConflict:"message_id,user_id"});
@@ -228,14 +242,11 @@ $("group-voice-record-stop")?.addEventListener("click",()=>{
 const groupAttachmentInput=$("group-attachment-input");
 groupAttachmentInput?.addEventListener("change",async()=>{const file=groupAttachmentInput.files?.[0];if(!file)return;if(!activeGroup||needLogin()){toast("Join a group and sign in before attaching a file.");groupAttachmentInput.value="";return;}const groupId=activeGroup.id,senderId=uid(),button=$("group-attachment-button"),status=$("group-upload-status");groupAttachmentInput.disabled=true;status.textContent="Preparing "+file.name+"…";let uploadedPath="";try{const uploaded=await uploadChatMedia(database(),file,senderId+"/"+groupId,status.id);uploadedPath=uploaded.path;status.textContent="Saving message…";const {error}=await database().from("strimmer_group_messages").insert({group_id:groupId,sender_id:senderId,body:uploaded.name,message_type:uploaded.type,attachment_path:uploaded.path,attachment_type:uploaded.mime,attachment_name:uploaded.name,reply_to_message_id:activeGroupReplyTo?.id||null});if(error)throw error;clearGroupReply();status.textContent="Attachment sent.";if(activeGroup?.id===groupId)await loadMessages();}catch(error){if(uploadedPath)await database().storage.from(CHAT_MEDIA_BUCKET).remove([uploadedPath]);status.textContent="";toast(error.message||"Could not send attachment.");}finally{groupAttachmentInput.disabled=false;groupAttachmentInput.value="";}});
 $("group-message-form")?.addEventListener("submit",async e=>{
- e.preventDefault();if(!activeGroup||needLogin())return;
- const db=database();if(!db){toast("Groups are still connecting. Refresh and try again.");return;}
- const input=$("group-message-input"),body=input.value.trim();if(!body)return;
- const btn=e.currentTarget.querySelector("button");btn.disabled=true;
- try{const {error}=await db.from("strimmer_group_messages").insert({group_id:activeGroup.id,sender_id:uid(),body,message_type:"text",reply_to_message_id:activeGroupReplyTo?.id||null});if(error)throw error;clearGroupReply();clearTimeout(groupTypingTimer);sendGroupTyping(false);input.value="";await loadMessages();}
- catch(err){toast(err.message||"Message could not be sent.");}
- finally{btn.disabled=false;}
+ e.preventDefault();if(!activeGroup||needLogin())return;const input=$("group-message-input"),body=input.value.trim();if(!body)return;const btn=e.currentTarget.querySelector("button");btn.disabled=true;
+ try{const state=await sendGroupMessage({group_id:activeGroup.id,sender_id:uid(),body,message_type:"text",reply_to_message_id:activeGroupReplyTo?.id||null});clearGroupReply();clearTimeout(groupTypingTimer);sendGroupTyping(false);input.value="";await loadMessages();if(state==="queued")toast("Message saved on this device. It will send when your connection returns.");}
+ catch(err){toast(err.message||"Message could not be sent.");}finally{btn.disabled=false;updateGroupOutboxStatus();}
 });
+
 $("groups-refresh")?.addEventListener("click",loadGroups);
 document.querySelectorAll('[data-close-dialog="group-create-modal"]').forEach(b=>b.addEventListener("click",()=>$("group-create-modal").close()));
 window.addEventListener("strimmer:session",()=>loadGroups());
