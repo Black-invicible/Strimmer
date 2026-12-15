@@ -39,7 +39,8 @@ function renderUsers(){
  $("admin-user-rows").innerHTML=filtered.length?filtered.map(u=>{
   const name=u.profile?.display_name||u.profile?.username||"New Strimmer user";
   const avatar=u.profile?.avatar_url?'<img src="'+esc(u.profile.avatar_url)+'" alt="">':'<span>'+esc(name.slice(0,1).toUpperCase())+'</span>';
-  return '<tr><td><div class="admin-user-identity">'+avatar+'<div><strong>'+esc(name)+'</strong><small>@'+esc(u.profile?.username||"not set")+'</small></div></div></td><td>'+esc(u.email||"—")+'</td><td>'+esc(date(u.created_at))+'</td><td>'+esc(date(u.last_sign_in_at))+'</td><td><span class="admin-verify '+(u.email_confirmed_at?"verified":"pending")+'">'+(u.email_confirmed_at?"Verified":"Pending")+'</span></td></tr>';
+  const suspended=u.banned_until&&new Date(u.banned_until)>new Date();
+  return '<tr><td><div class="admin-user-identity">'+avatar+'<div><strong>'+esc(name)+'</strong><small>@'+esc(u.profile?.username||"not set")+(suspended?' · SUSPENDED':'')+'</small></div></div></td><td>'+esc(u.email||"—")+'</td><td>'+esc(date(u.created_at))+'</td><td>'+esc(date(u.last_sign_in_at))+'</td><td><span class="admin-verify '+(u.email_confirmed_at?"verified":"pending")+'">'+(u.email_confirmed_at?"Verified":"Pending")+'</span></td><td><button type="button" class="admin-account-action" data-account-action="'+(suspended?"unsuspend":"suspend")+'" data-user-id="'+esc(u.id)+'">'+(suspended?"Restore account":"Suspend") +'</button></td></tr>';
  }).join(""):'<tr><td colspan="5">No users match this search on this page.</td></tr>';
 }
 async function loadUsers(nextPage=1){
@@ -47,15 +48,38 @@ async function loadUsers(nextPage=1){
  const data=await invoke("users",{page:nextPage});
  page=data.page;users=data.users||[];hasMore=data.hasMore;renderUsers();
 }
+
+async function loadReviewQueue(){
+ const host=$("admin-review-queue");if(!host)return;
+ try{
+  const data=await invoke("review-list"),items=data.creations||[];
+  host.innerHTML=items.length?items.map(item=>'<article class="admin-review-card">'+(item.cover_url?'<img src="'+esc(item.cover_url)+'" alt="">':'<div class="admin-review-no-cover">No cover</div>')+'<div class="admin-review-copy"><strong>'+esc(item.title)+'</strong><span>'+esc(item.profiles?.display_name||item.profiles?.username||"Creator")+' · '+esc(item.category)+'</span><p>'+esc(item.description||"No description")+'</p><small>'+esc(item.file_name||"No content file attached")+'</small><div class="admin-review-actions"><button data-review="approved" data-creation-id="'+esc(item.id)+'">Approve & publish</button><button data-review="changes_requested" data-creation-id="'+esc(item.id)+'">Request changes</button><button data-review="rejected" data-creation-id="'+esc(item.id)+'">Reject</button></div></div></article>').join(""):'<div class="payout-empty">No creations are waiting for review.</div>';
+ }catch(e){host.innerHTML='<div class="payout-empty">'+esc(e.message||"Could not load review queue.")+'</div>';}
+}
+$("admin-user-rows")?.addEventListener("click",async e=>{
+ const b=e.target.closest("[data-account-action]");if(!b)return;
+ const action=b.dataset.accountAction;
+ if(!confirm(action==="suspend"?"Suspend this account? The user will be blocked from signing in until you restore access.":"Restore this account's access?"))return;
+ b.disabled=true;
+ try{await invoke(action,{user_id:b.dataset.userId});await loadUsers(page);window.showToast?.(action==="suspend"?"Account suspended.":"Account restored.");}
+ catch(err){window.showToast?.(err.message||"Account action failed.");b.disabled=false;}
+});
+$("admin-review-queue")?.addEventListener("click",async e=>{
+ const b=e.target.closest("[data-review]");if(!b)return;
+ b.disabled=true;
+ try{await invoke("review",{creation_id:b.dataset.creationId,decision:b.dataset.review});await loadReviewQueue();await loadOverview();window.dispatchEvent(new Event("strimmer:marketplace-refresh"));window.showToast?.(b.dataset.review==="approved"?"Creation approved and published.":"Review decision saved.");}
+ catch(err){window.showToast?.(err.message||"Could not update this review.");b.disabled=false;}
+});
+
 async function refresh(){
  $("admin-metric-grid").innerHTML='<div class="payout-empty">Refreshing analytics…</div>';
- try{await loadOverview();if(!$("admin-users-view").classList.contains("hidden"))await loadUsers(page);}
+ try{await loadOverview();await loadReviewQueue();if(!$("admin-users-view").classList.contains("hidden"))await loadUsers(page);}
  catch(e){$("admin-metric-grid").innerHTML='<div class="payout-empty">'+esc(e.message||"Could not load analytics.")+'</div>';}
 }
 async function authorize(){
  const panel=$("admin-analytics-panel");
  if(!panel||!window.StrimmerUser)return;
- try{await loadOverview();panel.classList.remove("hidden");}
+ try{await loadOverview();await loadReviewQueue();panel.classList.remove("hidden");}
  catch(e){panel.classList.add("hidden");}
 }
 $("admin-analytics-refresh")?.addEventListener("click",refresh);
