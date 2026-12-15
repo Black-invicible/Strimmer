@@ -53,7 +53,9 @@
     if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)){window.StrimmerClearSelectedCover();showToast("Choose a JPG, PNG, WebP or GIF cover image.");return;}
     if(file.size>8*1024*1024){window.StrimmerClearSelectedCover();showToast("Cover artwork must be 8 MB or smaller.");return;}
     window.StrimmerSelectedCoverBlob=file;
-    coverInfo.innerHTML="<div><strong></strong><span></span></div><button type=\"button\" id=\"remove-selected-cover\">Remove</button>";
+    coverPreviewUrl=URL.createObjectURL(file);
+    coverInfo.innerHTML="<img class=\"cover-upload-preview\" alt=\"Selected cover preview\"><div><strong></strong><span></span></div><button type=\"button\" id=\"remove-selected-cover\">Remove</button>";
+    coverInfo.querySelector("img").src=coverPreviewUrl;
     coverInfo.querySelector("strong").textContent=file.name;
     coverInfo.querySelector("span").textContent=file.type+" · "+sizeLabel(file.size);
     coverInfo.classList.remove("hidden");coverDropzone.classList.add("hidden");
