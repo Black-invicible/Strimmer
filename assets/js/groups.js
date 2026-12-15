@@ -19,7 +19,7 @@ async function loadGroups(){
   const ids=(g||[]).map(x=>x.created_by);
   const {data:p,error:pe}=ids.length?await db.from("profiles").select("id,display_name,username").in("id",ids):{data:[],error:null};
   if(pe)throw pe;
-  const creators=new Map((p||[]).map(x=>[x.id,x.display_name||x.username||"Member"]));
+  const creators=new Map((p||[]).map(x=>[x.id,{name:x.display_name||x.username||"Member",id:x.id}]));
   const memberIds=new Set((m||[]).map(x=>x.group_id));
   const {data:allMembers,error:ae}=g?.length?await db.from("strimmer_group_members").select("group_id").in("group_id",g.map(x=>x.id)):{data:[],error:null};
   if(ae)throw ae;
