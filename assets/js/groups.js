@@ -73,7 +73,7 @@ async function loadMessages(){
    messageIds.length?db.from("strimmer_group_message_reactions").select("message_id,user_id,reaction").in("message_id",messageIds):Promise.resolve({data:[],error:null})
   ]);
   if(pe)throw pe;if(re)throw re;
-  const names=new Map((profiles||[]).map(p=>[p.id,p.display_name||p.username||"Member"]));
+  const names=new Map((profiles||[]).map(p=>[p.id,{name:p.display_name||p.username||"Member",id:p.id}]));
   host.innerHTML=(data||[]).length?(data||[]).map(m=>{
    const rs=(reactions||[]).filter(r=>r.message_id===m.id);
    const pills=[...new Set(rs.map(r=>r.reaction))].map(x=>'<span class="chat-reaction-pill">'+x+' '+rs.filter(r=>r.reaction===x).length+'</span>').join("");
