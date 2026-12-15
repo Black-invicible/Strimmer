@@ -47,7 +47,7 @@ function renderCreations(){
      ${item.file_path && ["Audio","Music"].includes(item.category) ? '<button class="round-action" data-action="play" data-id="' + item.id + '" aria-label="Play ' + escapeHTML(item.title) + '" title="Play track">▶</button>' : ""}
     </div>
    </div>
-   <button class="view-creation" data-action="details" data-id="${item.id}">Explore creation ↗</button><a class="public-story-link" href="/story.html?id=${encodeURIComponent(item.id)}">Public page ↗</a>
+   <button class="view-creation" data-action="details" data-id="${item.id}">Explore creation ↗</button>${item.file_path && ["Stories","Ebooks"].includes(item.category) ? '<button class="view-creation story-fullscreen-shortcut" data-action="fullscreen-reader" data-id="' + item.id + '" title="Open this story directly in full screen">⛶ Read full screen</button>' : ""}<a class="public-story-link" href="/story.html?id=${encodeURIComponent(item.id)}">Public page ↗</a>
    <div class="card-body">
     <h3>${escapeHTML(item.title)}</h3>
     <div class="creator-name">by <a class="creator-public-link" href="/creator.html?username=${encodeURIComponent(item.creator_username||"")}">${escapeHTML(item.creator)}</a> · ${escapeHTML(item.category)}</div>
