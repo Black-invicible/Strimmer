@@ -127,7 +127,7 @@ authForm.addEventListener("submit", async event => {
     if (mode === "login") await sendAuthAlert("sign_in_attempt", email, "email and password");
     const result = mode === "login"
       ? await supabase.auth.signInWithPassword({ email, password })
-      : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + "/?auth=confirmed" } });
+      : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + "/?auth=confirmed", data: { referral_username: (() => { try { return localStorage.getItem("strimmer_referral_username") || null; } catch { return null; } })() } } });
     if (result.error) throw result.error;
     if (result.data.session) {
       await syncSession(result.data.session);
