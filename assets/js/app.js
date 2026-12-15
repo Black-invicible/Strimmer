@@ -38,8 +38,9 @@ function renderCreations(){
  grid.innerHTML = visible.map(item=>`
   <article class="product-card" data-creation-id="${item.id}">
    <div class="cover" style="background:${item.style}">
+    ${item.cover_url ? '<img class="cover-art-image" src="' + escapeHTML(item.cover_url) + '" alt="' + escapeHTML(item.title) + ' cover">':""}
     <span class="cover-tag">${escapeHTML(item.label)}</span>
-    <span class="cover-word">${escapeHTML(item.word)}</span>
+    <span class="cover-word" ${item.cover_url?"hidden":""}>${escapeHTML(item.word)}</span>
     <div class="cover-actions">
      <button class="round-action ${liked.has(String(item.id))?"liked":""}" data-action="like" data-id="${item.id}" aria-label="Like ${escapeHTML(item.title)}">♥</button>
      <button class="round-action ${loved.has(String(item.id))?"loved":""}" data-action="love" data-id="${item.id}" aria-label="Love ${escapeHTML(item.title)}">♡</button>
@@ -86,7 +87,7 @@ window.StrimmerFindCreation = id => liveCreations.find(item => String(item.id) =
 
 window.StrimmerRefreshMarketplace = async () => {
  if (!window.StrimmerLoadPublishedCreations) return;
- try { const rows=await window.StrimmerLoadPublishedCreations(); liveCreations=rows.map(row=>({id:row.id,title:row.title,creator:row.profiles?.display_name||row.profiles?.username||"Strimmer creator",category:row.category,price:Number(row.price)||0,likes:0,word:(row.title||"STRIMMER").slice(0,18).toUpperCase(),style:"linear-gradient(140deg,#5b4778,#171323)",label:"CREATOR RELEASE",description:row.description||"",file_path:row.file_path,file_name:row.file_name,mime_type:row.mime_type})); marketplaceLoaded=true; marketplaceError=""; renderCreations(); }
+ try { const rows=await window.StrimmerLoadPublishedCreations(); liveCreations=await Promise.all(rows.map(async row=>{let cover_url=null;if(row.cover_image_path){try{const {data}=await window.StrimmerSupabase.storage.from("strimmer-creations").createSignedUrl(row.cover_image_path,1800);cover_url=data?.signedUrl||null;}catch{}}return {id:row.id,title:row.title,creator:row.profiles?.display_name||row.profiles?.username||"Strimmer creator",category:row.category,price:Number(row.price)||0,likes:0,word:(row.title||"STRIMMER").slice(0,18).toUpperCase(),style:"linear-gradient(140deg,#5b4778,#171323)",label:"CREATOR RELEASE",description:row.description||"",file_path:row.file_path,file_name:row.file_name,mime_type:row.mime_type,cover_url};})); marketplaceLoaded=true; marketplaceError=""; renderCreations(); }
  catch(error){console.error("Marketplace feed failed:",error);marketplaceLoaded=true;marketplaceError="The live marketplace could not be loaded. Please refresh and try again.";renderCreations();}
 };
 const authModal=document.getElementById("auth-modal");
