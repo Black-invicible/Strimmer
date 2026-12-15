@@ -142,7 +142,7 @@ async function loadConversations(){
  }catch(error){host.innerHTML='<p class="social-empty">'+esc(error.message)+'</p>';}
 }
 async function openConversation(conv,other){
- activeConversation=conv.id;activeOtherUser=other;$("chat-heading").innerHTML='<span class="social-avatar">'+(other.avatar_url?'<img src="'+esc(other.avatar_url)+'" alt="">':esc(initials(other.display_name||other.username)))+'</span><span>'+esc(other.display_name||other.username||"Private conversation")+(other.is_business?' <span class="business-chat-label">BUSINESS</span>':"")+'<small id="chat-presence-status" class="chat-presence-status">Offline</small></span>';updateChatPresence(); 
+ clearChatReply();activeConversation=conv.id;activeOtherUser=other;$("chat-heading").innerHTML='<span class="social-avatar">'+(other.avatar_url?'<img src="'+esc(other.avatar_url)+'" alt="">':esc(initials(other.display_name||other.username)))+'</span><span>'+esc(other.display_name||other.username||"Private conversation")+(other.is_business?' <span class="business-chat-label">BUSINESS</span>':"")+'<small id="chat-presence-status" class="chat-presence-status">Offline</small></span>';updateChatPresence(); 
  $("chat-message-input").disabled=false;$("chat-send-form").querySelectorAll("button").forEach(b=>b.disabled=false);$("chat-sticker-toggle").disabled=false;$("voice-record-start").disabled=false;
  await loadMessages();await loadConversations();
  if(messageChannel)await supabase.removeChannel(messageChannel);
