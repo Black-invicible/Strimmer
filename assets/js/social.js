@@ -174,7 +174,7 @@ $("voice-record-start").addEventListener("click",async()=>{
    try{
     const id=crypto.randomUUID(),ext=blob.type.includes("ogg")?"ogg":blob.type.includes("mp4")?"m4a":"webm";
     const path=window.StrimmerUser.id+"/"+activeConversation+"/"+id+"."+ext;
-    const {error:uploadError}=await supabase.storage.from("strimmer-voice-notes").upload(path,blob,{contentType:blob.type,upsert:false});
+    const {error:uploadError}=await supabase.storage.from("strimmer-voice-notes").upload(path,blob,{contentType:(blob.type||"audio/webm").split(";")[0],upsert:false});
     if(uploadError)throw uploadError;
     const {error}=await supabase.from("direct_messages").insert({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body:"Voice message",message_type:"voice",attachment_path:path,attachment_type:blob.type,attachment_duration_seconds:duration});
     if(error){await supabase.storage.from("strimmer-voice-notes").remove([path]);throw error;}
