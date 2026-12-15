@@ -14,8 +14,13 @@ Deno.serve(async (req: Request) => {
 
   const dispatchSecret = Deno.env.get("PUSH_DISPATCH_SECRET") || "";
   const suppliedSecret = req.headers.get("x-push-secret") || "";
-  if (!dispatchSecret || suppliedSecret.length !== dispatchSecret.length ||
-      !crypto.subtle.timingSafeEqual(new TextEncoder().encode(suppliedSecret), new TextEncoder().encode(dispatchSecret))) {
+  const suppliedBytes = new TextEncoder().encode(suppliedSecret);
+  const expectedBytes = new TextEncoder().encode(dispatchSecret);
+  let secretMismatch = suppliedBytes.length ^ expectedBytes.length;
+  for (let i = 0; i < Math.min(suppliedBytes.length, expectedBytes.length); i++) {
+    secretMismatch |= suppliedBytes[i] ^ expectedBytes[i];
+  }
+  if (!dispatchSecret || secretMismatch !== 0) {
     return Response.json({ error: "Unauthorized" }, { status: 401, headers: cors });
   }
 
