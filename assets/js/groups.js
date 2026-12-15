@@ -35,7 +35,7 @@ async function openGroup(id){
  activeGroup=g;
  $("group-chat-heading").textContent=g.name+(g.staff?" · Private staff group":" · "+g.members+" members");
  await renderGroupManagement();
- $("group-message-input").disabled=false;$("group-message-form").querySelector("button").disabled=false;$("group-sticker-toggle").disabled=false;
+ $("group-message-input").disabled=false;$("group-message-form").querySelectorAll("button").forEach(b=>b.disabled=false);$("group-sticker-toggle").disabled=false;$("group-voice-record-start").disabled=false;
  await loadMessages();
  if(channel)db.removeChannel(channel);
  channel=db.channel("strimmer-group-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"strimmer_group_messages",filter:"group_id=eq."+id},payload=>{if(payload.new?.sender_id!==uid())window.StrimmerPlayNotificationTone?.();loadMessages();}).on("postgres_changes",{event:"*",schema:"public",table:"strimmer_group_message_reactions"},()=>loadMessages()).subscribe();
@@ -65,7 +65,7 @@ async function loadMessages(){
  const db=database();if(!db)return;
  const host=$("group-chat-messages");host.innerHTML='<p class="social-empty">Loading conversation…</p>';
  try{
-  const {data,error}=await db.from("strimmer_group_messages").select("id,group_id,sender_id,body,message_type,created_at").eq("group_id",activeGroup.id).order("created_at",{ascending:true}).limit(100);
+  const {data,error}=await db.from("strimmer_group_messages").select("id,group_id,sender_id,body,message_type,attachment_path,attachment_type,created_at").eq("group_id",activeGroup.id).order("created_at",{ascending:true}).limit(100);
   if(error)throw error;
   const ids=[...new Set((data||[]).map(x=>x.sender_id))],messageIds=(data||[]).map(x=>x.id);
   const [{data:profiles,error:pe},{data:reactions,error:re}]=await Promise.all([
@@ -74,11 +74,14 @@ async function loadMessages(){
   ]);
   if(pe)throw pe;if(re)throw re;
   const names=new Map((profiles||[]).map(p=>[p.id,{name:p.display_name||p.username||"Member",id:p.id}]));
-  host.innerHTML=(data||[]).length?(data||[]).map(m=>{
+  host.innerHTML=(data||[]).length?(await Promise.all((data||[]).map(async m=>{
    const rs=(reactions||[]).filter(r=>r.message_id===m.id);
    const pills=[...new Set(rs.map(r=>r.reaction))].map(x=>'<span class="chat-reaction-pill">'+x+' '+rs.filter(r=>r.reaction===x).length+'</span>').join("");
-   return '<article class="group-message '+(m.sender_id===uid()?'mine':'')+(m.message_type==="sticker"?' chat-sticker-bubble':'')+'" data-group-message-id="'+m.id+'"><div class="group-message-meta">'+esc(names.get(m.sender_id)?.name||"Member")+" "+(window.StrimmerIdentityBadge?.(m.sender_id)||"")+'</div>'+(m.message_type==="sticker"?'<span class="chat-sticker-art">'+esc(m.body)+'</span>':esc(m.body))+'<time>'+new Date(m.created_at).toLocaleString()+'</time><div class="chat-message-reactions">'+pills+'</div></article>';
-  }).join(""):'<p class="social-empty">This group is ready. Start the conversation.</p>';
+   let media="";
+   if(m.message_type==="voice"&&m.attachment_path){const {data:signed}=await db.storage.from("strimmer-voice-notes").createSignedUrl(m.attachment_path,3600);if(signed?.signedUrl)media='<audio class="voice-note-audio" controls preload="metadata" src="'+esc(signed.signedUrl)+'"></audio>';}
+   const content=m.message_type==="voice"?'<span class="voice-note-label">🎙 Voice message</span>'+media:(m.message_type==="sticker"?'<span class="chat-sticker-art">'+esc(m.body)+'</span>':esc(m.body));
+   return '<article class="group-message '+(m.sender_id===uid()?'mine':'')+(m.message_type==="sticker"?' chat-sticker-bubble':'')+'" data-group-message-id="'+m.id+'"><div class="group-message-meta">'+esc(names.get(m.sender_id)?.name||"Member")+" "+(window.StrimmerIdentityBadge?.(m.sender_id)||"")+'</div>'+content+'<time>'+new Date(m.created_at).toLocaleString()+'</time><div class="chat-message-reactions">'+pills+'</div></article>';
+  }))).join(""):'<p class="social-empty">This group is ready. Start the conversation.</p>';
   host.scrollTop=host.scrollHeight;
  }catch(e){host.innerHTML='<p class="social-empty">Could not load group messages: '+esc(e.message)+'</p>';}
 }
@@ -124,6 +127,38 @@ $("group-create-form")?.addEventListener("submit",async e=>{
   $("group-create-modal").close();e.currentTarget.reset();toast("Your group has been created.");await loadGroups();await openGroup(g.id);
  }catch(err){toast(err.message||"Could not create the group.");}
  finally{btn.disabled=false;}
+});
+let groupVoiceRecorder=null,groupVoiceChunks=[],groupVoiceStartedAt=0;
+$("group-voice-record-start")?.addEventListener("click",async()=>{
+ if(!activeGroup||needLogin())return;
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast("Voice recording is not supported in this browser.");return;}
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  const mime=["audio/webm;codecs=opus","audio/ogg;codecs=opus","audio/mp4"].find(t=>MediaRecorder.isTypeSupported(t))||"";
+  groupVoiceRecorder=new MediaRecorder(stream,mime?{mimeType:mime}:{});
+  groupVoiceChunks=[];groupVoiceStartedAt=Date.now();
+  groupVoiceRecorder.ondataavailable=e=>{if(e.data.size)groupVoiceChunks.push(e.data);};
+  groupVoiceRecorder.onstop=async()=>{
+   stream.getTracks().forEach(t=>t.stop());
+   const blob=new Blob(groupVoiceChunks,{type:groupVoiceRecorder.mimeType||"audio/webm"});
+   const duration=Math.min(300,Math.round((Date.now()-groupVoiceStartedAt)/1000));
+   $("group-voice-record-status").textContent="Uploading voice note…";
+   try{
+    const id=crypto.randomUUID(),ext=blob.type.includes("ogg")?"ogg":blob.type.includes("mp4")?"m4a":"webm";
+    const path=uid()+"/"+activeGroup.id+"/"+id+"."+ext;
+    const {error:uploadError}=await database().storage.from("strimmer-voice-notes").upload(path,blob,{contentType:(blob.type||"audio/webm").split(";")[0],upsert:false});
+    if(uploadError)throw uploadError;
+    const {error}=await database().from("strimmer_group_messages").insert({group_id:activeGroup.id,sender_id:uid(),body:"Voice message",message_type:"voice",attachment_path:path,attachment_type:(blob.type||"audio/webm").split(";")[0],attachment_duration_seconds:duration});
+    if(error){await database().storage.from("strimmer-voice-notes").remove([path]);throw error;}
+    $("group-voice-record-status").textContent="Voice note sent.";await loadMessages();
+   }catch(error){$("group-voice-record-status").textContent="";toast(error.message||"Voice note could not be sent.");}
+  };
+  groupVoiceRecorder.start();$("group-voice-record-start").classList.add("hidden");$("group-voice-record-stop").classList.remove("hidden");$("group-voice-record-status").textContent="Recording…";
+ }catch(error){toast(error.message||"Microphone access was denied.");}
+});
+$("group-voice-record-stop")?.addEventListener("click",()=>{
+ if(groupVoiceRecorder&&groupVoiceRecorder.state!=="inactive")groupVoiceRecorder.stop();
+ $("group-voice-record-stop").classList.add("hidden");$("group-voice-record-start").classList.remove("hidden");
 });
 $("group-message-form")?.addEventListener("submit",async e=>{
  e.preventDefault();if(!activeGroup||needLogin())return;
