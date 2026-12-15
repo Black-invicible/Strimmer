@@ -103,7 +103,7 @@ async function openConversation(conv,other){
  $("chat-message-input").disabled=false;$("chat-send-form").querySelector("button").disabled=false;$("chat-sticker-toggle").disabled=false;
  await loadMessages();await loadConversations();
  if(messageChannel)await supabase.removeChannel(messageChannel);
- messageChannel=supabase.channel("dm-"+conv.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"direct_messages",filter:"conversation_id=eq."+conv.id},()=>loadMessages()).subscribe();
+ messageChannel=supabase.channel("dm-"+conv.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"direct_messages",filter:"conversation_id=eq."+conv.id},()=>loadMessages()).on("postgres_changes",{event:"*",schema:"public",table:"direct_message_reactions"},()=>loadMessages()).subscribe();
 }
 async function loadMessages(){
  const host=$("chat-messages");if(!activeConversation)return;
