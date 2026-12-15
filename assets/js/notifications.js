@@ -19,7 +19,12 @@
   const user=window.StrimmerUser;if(!user)return;
   channel=db.channel("strimmer-notifications-"+user.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"strimmer_notifications",filter:"recipient_id=eq."+user.id},payload=>{rows=[payload.new,...rows].slice(0,50);render();}).subscribe();
  }
- $("notifications-toggle").addEventListener("click",()=>{$("notifications-panel").classList.toggle("hidden");if(!$("notifications-panel").classList.contains("hidden"))load();});
+ const panel=$("notifications-panel"),toggle=$("notifications-toggle");
+ function closePanel(){panel.classList.add("hidden");}
+ $("notifications-close").addEventListener("click",closePanel);
+ toggle.addEventListener("click",()=>{panel.classList.toggle("hidden");if(!panel.classList.contains("hidden"))load();});
+ document.addEventListener("pointerdown",e=>{if(panel.classList.contains("hidden"))return;if(!panel.contains(e.target)&&!toggle.contains(e.target))closePanel();});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")closePanel();});
  $("notifications-read-all").addEventListener("click",async()=>{
   const user=window.StrimmerUser;if(!user)return;
   const {error}=await db.from("strimmer_notifications").update({is_read:true}).eq("recipient_id",user.id).eq("is_read",false);
