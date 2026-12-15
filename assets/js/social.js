@@ -112,7 +112,7 @@ async function loadConversations(){
 }
 async function openConversation(conv,other){
  activeConversation=conv.id;activeOtherUser=other;$("chat-heading").innerHTML='<span class="social-avatar">'+(other.avatar_url?'<img src="'+esc(other.avatar_url)+'" alt="">':esc(initials(other.display_name||other.username)))+'</span><span>'+esc(other.display_name||other.username||"Private conversation")+'</span>'; 
- $("chat-message-input").disabled=false;$("chat-send-form").querySelector("button").disabled=false;$("chat-sticker-toggle").disabled=false;
+ $("chat-message-input").disabled=false;$("chat-send-form").querySelectorAll("button").forEach(b=>b.disabled=false);$("chat-sticker-toggle").disabled=false;$("voice-record-start").disabled=false;
  await loadMessages();await loadConversations();
  if(messageChannel)await supabase.removeChannel(messageChannel);
  messageChannel=supabase.channel("dm-"+conv.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"direct_messages",filter:"conversation_id=eq."+conv.id},payload=>{if(payload.new?.sender_id!==window.StrimmerUser?.id)window.StrimmerPlayNotificationTone?.();loadMessages();}).on("postgres_changes",{event:"*",schema:"public",table:"direct_message_reactions"},()=>loadMessages()).subscribe();
@@ -123,12 +123,17 @@ async function loadMessages(){
  if(error){host.innerHTML='<p class="social-empty">'+esc(error.message)+'</p>';return;}
  const ids=(data||[]).map(m=>m.id);
  const {data:reactions}=ids.length?await supabase.from("direct_message_reactions").select("message_id,user_id,reaction").in("message_id",ids):{data:[]};
- host.innerHTML=(data||[]).map(m=>{
+ host.innerHTML=(await Promise.all((data||[]).map(async m=>{
   const rs=(reactions||[]).filter(r=>r.message_id===m.id);
   const grouped=[...new Set(rs.map(r=>r.reaction))].map(reaction=>'<span class="chat-reaction-pill">'+reaction+' '+rs.filter(r=>r.reaction===reaction).length+'</span>').join("");
   const sticker=m.message_type==="sticker";
-  return '<div class="chat-bubble '+(m.sender_id===window.StrimmerUser.id?"mine":"")+(sticker?" chat-sticker-bubble":"")+'" data-message-id="'+m.id+'" title="Double-tap to love · Press and hold for reactions">'+(sticker?'<span class="chat-sticker-art">'+esc(m.body)+'</span>':esc(m.body))+'<time>'+new Date(m.created_at).toLocaleString()+'</time><div class="chat-message-reactions">'+grouped+'</div></div>';
- }).join("")||'<p class="social-empty">This is the beginning of your conversation.</p>';
+  let media="";
+  if(m.message_type==="voice"&&m.attachment_path){
+   const {data:signed}=await supabase.storage.from("strimmer-voice-notes").createSignedUrl(m.attachment_path,3600);
+   if(signed?.signedUrl)media='<audio class="voice-note-audio" controls preload="metadata" src="'+esc(signed.signedUrl)+'"></audio>';
+  }
+  return '<div class="chat-bubble '+(m.sender_id===window.StrimmerUser.id?"mine":"")+(sticker?" chat-sticker-bubble":"")+'" data-message-id="'+m.id+'" title="Double-tap to love · Press and hold for reactions">'+(m.message_type==="voice"?'<span class="voice-note-label">🎙 Voice message</span>'+media:(sticker?'<span class="chat-sticker-art">'+esc(m.body)+'</span>':esc(m.body)))+'<time>'+new Date(m.created_at).toLocaleString()+'</time><div class="chat-message-reactions">'+grouped+'</div></div>';
+ }))).join("")||'<p class="social-empty">This is the beginning of your conversation.</p>';
  host.scrollTop=host.scrollHeight;
 }
 async function sendChatSticker(sticker){
@@ -150,6 +155,39 @@ $("chat-messages").addEventListener("contextmenu",e=>{const bubble=e.target.clos
 $("chat-reaction-picker").addEventListener("click",async e=>{const b=e.target.closest("[data-message-reaction]");if(!b||!activeReactionMessageId)return;try{await reactToChatMessage(activeReactionMessageId,b.dataset.messageReaction);}catch(err){toast(err.message||"Reaction could not be added.");}});
 $("new-conversation-form").addEventListener("submit",async e=>{e.preventDefault();try{await startConversation($("message-username").value.trim());$("message-username").value="";}catch(error){toast(error.message||"Could not open conversation.");}});
 $("conversation-list").addEventListener("click",async e=>{const b=e.target.closest("[data-conversation]");if(!b)return;try{const {data:conv,error}=await supabase.from("direct_conversations").select("*").eq("id",b.dataset.conversation).single();if(error)throw error;const {data:other,error:profileError}=await supabase.from("profiles").select("id,username,display_name,avatar_url").eq("id",b.dataset.other).single();if(profileError)throw profileError;await openConversation(conv,other);}catch(error){toast(error.message||"Could not open chat.");}});
+
+let voiceRecorder=null,voiceChunks=[],voiceStartedAt=0;
+$("voice-record-start").addEventListener("click",async()=>{
+ if(!activeConversation||!signedIn())return;
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast("Voice recording is not supported in this browser.");return;}
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  const mime=["audio/webm;codecs=opus","audio/ogg;codecs=opus","audio/mp4"].find(t=>MediaRecorder.isTypeSupported(t))||"";
+  voiceRecorder=new MediaRecorder(stream,mime?{mimeType:mime}:{});
+  voiceChunks=[];voiceStartedAt=Date.now();
+  voiceRecorder.ondataavailable=e=>{if(e.data.size)voiceChunks.push(e.data);};
+  voiceRecorder.onstop=async()=>{
+   stream.getTracks().forEach(t=>t.stop());
+   const blob=new Blob(voiceChunks,{type:voiceRecorder.mimeType||"audio/webm"});
+   const duration=Math.min(300,Math.round((Date.now()-voiceStartedAt)/1000));
+   $("voice-record-status").textContent="Uploading voice note…";
+   try{
+    const id=crypto.randomUUID(),ext=blob.type.includes("ogg")?"ogg":blob.type.includes("mp4")?"m4a":"webm";
+    const path=window.StrimmerUser.id+"/"+activeConversation+"/"+id+"."+ext;
+    const {error:uploadError}=await supabase.storage.from("strimmer-voice-notes").upload(path,blob,{contentType:blob.type,upsert:false});
+    if(uploadError)throw uploadError;
+    const {error}=await supabase.from("direct_messages").insert({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body:"Voice message",message_type:"voice",attachment_path:path,attachment_type:blob.type,attachment_duration_seconds:duration});
+    if(error){await supabase.storage.from("strimmer-voice-notes").remove([path]);throw error;}
+    $("voice-record-status").textContent="Voice note sent.";await loadMessages();
+   }catch(error){$("voice-record-status").textContent="";toast(error.message||"Voice note could not be sent.");}
+  };
+  voiceRecorder.start();$("voice-record-start").classList.add("hidden");$("voice-record-stop").classList.remove("hidden");$("voice-record-status").textContent="Recording…";
+ }catch(error){toast(error.message||"Microphone access was denied.");}
+});
+$("voice-record-stop").addEventListener("click",()=>{
+ if(voiceRecorder&&voiceRecorder.state!=="inactive")voiceRecorder.stop();
+ $("voice-record-stop").classList.add("hidden");$("voice-record-start").classList.remove("hidden");
+});
 $("chat-send-form").addEventListener("submit",async e=>{e.preventDefault();if(!activeConversation||!signedIn())return;const body=$("chat-message-input").value.trim();if(!body)return;const button=e.submitter;button.disabled=true;try{const {error}=await supabase.from("direct_messages").insert({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body,message_type:"text"});if(error)throw error;$("chat-message-input").value="";await loadMessages();}catch(error){toast(error.message||"Message could not be sent.");}finally{button.disabled=false;}});
 async function loadCreatorEarnings(){
  const amountNode=$("studio-earnings"),noteNode=$("studio-earnings-note");if(!amountNode||!signedIn())return;
