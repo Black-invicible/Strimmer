@@ -198,6 +198,7 @@ window.StrimmerSaveToCloud = async ({ id = null, title, category, description, p
     description,
     price,
     status: "draft",
+    review_status: "draft",
     file_path: filePath,
     file_name: fileName,
     file_size: fileSize,
