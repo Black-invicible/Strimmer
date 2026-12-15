@@ -182,3 +182,16 @@ pptx-viewer{display:block;width:100%;min-height:65vh;background:#fff;border:1px 
 .feedback-fab{position:fixed;z-index:45;right:18px;bottom:22px;border:1px solid #c5a15c88;border-radius:30px;padding:12px 16px;background:#17151df2;color:#f2d28d;box-shadow:0 8px 30px #0008;font-weight:700;font-size:11px;cursor:pointer}.feedback-fab span{margin-left:5px}.feedback-nudge{position:fixed;z-index:44;right:18px;bottom:75px;width:min(300px,calc(100vw - 36px));padding:17px;border:1px solid #9b793f;border-radius:14px;background:#17151df7;box-shadow:0 12px 35px #0009}.feedback-nudge strong{font:600 15px 'Space Grotesk'}.feedback-nudge p{font-size:11px;line-height:1.5;color:var(--muted);margin:7px 0 12px}.feedback-nudge>button:first-child{position:absolute;right:9px;top:7px;border:0;background:none;color:var(--muted);font-size:19px}.feedback-nudge .btn{font-size:10px;padding:9px 12px}
 .admin-feedback-list{display:grid;gap:10px}.admin-feedback-item{border:1px solid var(--line);border-radius:11px;padding:13px;background:#ffffff05}.admin-feedback-item header{display:flex;justify-content:space-between;gap:10px;align-items:center}.admin-feedback-item p{font-size:11px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.admin-feedback-item small{color:var(--muted);font-size:9px}.admin-feedback-item select{padding:8px;border-radius:8px;border:1px solid var(--line);background:#11111a;color:var(--text)}
 @media(max-width:720px){.groups-layout{grid-template-columns:1fr}.groups-directory{max-height:330px;overflow:auto}.group-chat{min-height:390px}.feedback-fab{right:12px;bottom:88px;padding:10px 13px}.feedback-nudge{right:12px;bottom:138px}}
+
+/* Strimmer creator cover art, moderation and account controls */
+.cover-upload-panel{border:1px solid #6c572d;background:linear-gradient(135deg,#1a1710,#111118)}
+.cover-upload-panel .upload-symbol{color:var(--gold)}
+.admin-review-card{display:flex;gap:16px;padding:16px;margin:12px 0;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.admin-review-card>img,.admin-review-no-cover{width:112px;height:140px;object-fit:cover;border-radius:10px;background:#252330;flex:0 0 auto}
+.admin-review-no-cover{display:grid;place-items:center;color:var(--muted);font-size:12px}
+.admin-review-copy{min-width:0;flex:1}.admin-review-copy>strong{display:block;font-size:16px}.admin-review-copy>span,.admin-review-copy>small{display:block;color:var(--muted);font-size:12px;margin-top:5px}.admin-review-copy p{color:#c8c5d0;font-size:13px}
+.admin-review-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.admin-review-actions button,.admin-account-action{border:1px solid #6c572d;background:#211b10;color:var(--gold);border-radius:9px;padding:9px 12px;font-weight:700;font-size:12px}
+.admin-review-actions button[data-review="rejected"],.admin-account-action[data-account-action="suspend"]{border-color:#713b43;background:#241317;color:#ff9ca7}
+.admin-review-actions button:disabled,.admin-account-action:disabled{opacity:.5;cursor:wait}
+.admin-account-action[data-account-action="unsuspend"]{border-color:#376a4d;background:#122219;color:#9be0ae}
+@media(max-width:600px){.admin-review-card{gap:10px;padding:10px}.admin-review-card>img,.admin-review-no-cover{width:82px;height:108px}.admin-review-actions button{padding:8px;font-size:11px}}
