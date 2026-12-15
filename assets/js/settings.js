@@ -86,7 +86,5 @@
  $("tool-notifications-open").addEventListener("click",()=>{$("notifications-panel").classList.remove("hidden");});
  $("tool-invite-open").addEventListener("click",()=>{$("share-my-link-btn").click();});
 
- $("tool-feedback-open").addEventListener("click",()=>window.StrimmerOpenView?.("tools"));
- $("settings-feedback-open").addEventListener("click",()=>window.StrimmerOpenView?.("tools"));
  window.addEventListener("strimmer:session",()=>window.StrimmerLoadSettings?.());
 })();
