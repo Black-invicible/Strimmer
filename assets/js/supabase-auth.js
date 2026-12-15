@@ -116,7 +116,7 @@ window.StrimmerLoadPublishedCreations = async () => {
 };
 window.StrimmerPublishCreation = async (creation,publish=true) => {
  const {data:{user}}=await supabase.auth.getUser(); if(!user) throw new Error("Sign in to publish.");
- const {data,error}=await supabase.from("creations").update({status:publish?"draft":"draft",review_status:publish?"pending":"draft",updated_at:new Date().toISOString()}).eq("id",creation.id).eq("creator_id",user.id).select().single();
+ const {data,error}=await supabase.from("creations").update({status:"draft",review_status:publish?"pending":"draft",updated_at:new Date().toISOString()}).eq("id",creation.id).eq("creator_id",user.id).select().single();
  if(error) throw error; return data;
 };
 window.StrimmerGetCoverUrl = async creation => { if(!creation.cover_image_path)return null; const {data,error}=await supabase.storage.from("strimmer-creations").createSignedUrl(creation.cover_image_path,3600); if(error)throw error; return data.signedUrl; };
