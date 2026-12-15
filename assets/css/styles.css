@@ -369,6 +369,9 @@ html[data-device="desktop"] main{width:100%}
   #home-feed .social-card-actions button{flex:1 1 auto;min-height:40px}
 }
 
+/* Permanent Strimmer founder identity badge */
+.strimmer-founder-badge{display:inline-flex;align-items:center;gap:3px;margin-left:5px;padding:3px 7px;border:1px solid #c49a43;border-radius:999px;background:linear-gradient(135deg,#3b2b0e,#17120a);color:#f5d98e;font-size:9px;font-weight:800;letter-spacing:.09em;line-height:1.2;vertical-align:middle;white-space:nowrap}
+
 /* Private Black Organization staff group controls */
 .staff-group-card{border-color:#9a793f;background:linear-gradient(125deg,#241c10,#11111a)}
 .staff-private-label{display:inline-flex;align-items:center;border:1px solid #9b793f;border-radius:999px;padding:3px 8px;color:#f0d08b;font-size:9px;letter-spacing:.1em;white-space:nowrap}
