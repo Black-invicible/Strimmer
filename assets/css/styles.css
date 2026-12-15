@@ -260,3 +260,24 @@ pptx-viewer{display:block;width:100%;min-height:65vh;background:#fff;border:1px 
 .reader-fullscreen-mode pptx-viewer{height:calc(100dvh - 150px);min-height:65vh}
 .reader-fullscreen-mode #presentation-open{max-width:900px;margin:12px auto}
 @media(max-width:600px){.reader-fullscreen-mode .reader-card{padding:8px 10px!important}.reader-fullscreen-mode iframe{height:calc(100dvh - 205px)}.reader-fullscreen-mode pptx-viewer{height:calc(100dvh - 160px)}}
+
+
+/* First-time Strimmer orientation tour. */
+#strimmer-tour-open{white-space:nowrap;font-size:12px;padding:8px 11px}
+.strimmer-tour-dialog{width:min(92vw,490px);max-width:490px;padding:0;border:1px solid rgba(215,174,92,.38);border-radius:22px;background:#111014;color:#f8f5ed;box-shadow:0 24px 90px #000b}
+.strimmer-tour-dialog::backdrop{background:rgba(3,3,6,.78);backdrop-filter:blur(5px)}
+.strimmer-tour-card{padding:clamp(20px,5vw,30px)}
+.strimmer-tour-top,.strimmer-tour-actions,.strimmer-tour-actions>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.strimmer-tour-top button{border:0;background:#29252b;color:#fff;border-radius:50%;width:36px;height:36px;font-size:24px;cursor:pointer}
+.strimmer-tour-progress{margin:18px 0 22px;color:#c7bda9;font-size:12px}
+.strimmer-tour-progress>div{height:5px;border-radius:9px;background:#302c31;margin-top:9px;overflow:hidden}
+.strimmer-tour-progress i{display:block;width:12.5%;height:100%;background:linear-gradient(90deg,#b98737,#f2d18a);transition:width .2s}
+.strimmer-tour-icon{display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:#332719;color:#f2d18a;font-size:28px;margin-bottom:16px}
+.strimmer-tour-card h2{font-size:clamp(23px,5vw,30px);margin:0 0 10px;color:#fff}
+.strimmer-tour-card>p{color:#d4cfc5;line-height:1.65;margin:0 0 16px}
+.strimmer-tour-tip{border:1px solid #51412b;background:#211c16;border-radius:12px;padding:12px 14px;color:#f0d59b;font-size:13px;line-height:1.55;margin-bottom:24px}
+.strimmer-tour-actions{border-top:1px solid #302d32;padding-top:17px}
+.strimmer-tour-actions>div{justify-content:flex-end}
+.strimmer-tour-actions .btn{min-height:42px}
+.strimmer-tour-highlight{position:relative!important;z-index:10001!important;outline:3px solid #e8bd69!important;outline-offset:5px!important;border-radius:8px!important;box-shadow:0 0 0 7px #e8bd6922!important}
+@media(max-width:600px){#strimmer-tour-open{padding:7px 8px;font-size:11px}.strimmer-tour-actions{align-items:stretch}.strimmer-tour-actions>div{gap:6px}.strimmer-tour-actions .btn{padding:9px 11px;font-size:12px}}
