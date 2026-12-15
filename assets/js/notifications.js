@@ -19,7 +19,7 @@
  browserEnable?.addEventListener("click",enableBrowserNotifications);
  updateBrowserNotificationStatus();
  async function showBrowserAlert(item){
-  if(!("Notification" in window)||Notification.permission!=="granted"||document.visibilityState==="visible")return;
+  if(!("Notification" in window)||Notification.permission!=="granted"||document.visibilityState==="visible"||!pushPrefs[pushCategory(item)])return;
   try{
    const registration=await navigator.serviceWorker?.ready;
    if(registration?.showNotification)await registration.showNotification(item.title||"Strimmer",{
@@ -34,6 +34,57 @@
   }catch(error){console.debug("Browser alert unavailable",error);}
  }
 
+
+
+ const pushPrefs={private_messages:true,group_messages:true,social_activity:true,account_alerts:true};
+ const prefIds={private_messages:"pref-private-messages",group_messages:"pref-group-messages",social_activity:"pref-social-activity",account_alerts:"pref-account-alerts"};
+ const pushDeviceStatus=$("push-device-status"),pushDeviceList=$("push-device-list"),registerPushButton=$("register-push-device");
+ const vapidPublicKey=window.STRIMMER_VAPID_PUBLIC_KEY||"";
+ function pushCategory(item){if(["conversation","message"].includes(item?.target_type))return"private_messages";if(item?.target_type==="group")return"group_messages";if(["security","account","auth"].includes(item?.target_type))return"account_alerts";return"social_activity";}
+ function syncPreferenceInputs(){for(const [key,id] of Object.entries(prefIds)){const el=$(id);if(el)el.checked=pushPrefs[key];}}
+ async function loadPushSettings(){
+  const user=window.StrimmerUser;if(!user)return;
+  const [prefResult,deviceResult]=await Promise.all([
+   db.from("strimmer_notification_preferences").select("*").eq("user_id",user.id).maybeSingle(),
+   db.from("strimmer_push_subscriptions").select("id,device_label,created_at,last_used_at").eq("user_id",user.id).order("created_at",{ascending:false})
+  ]);
+  if(prefResult.data)Object.assign(pushPrefs,prefResult.data);
+  syncPreferenceInputs();
+  if(deviceResult.error){pushDeviceList.textContent="Could not load registered devices.";console.warn(deviceResult.error);}
+  else pushDeviceList.innerHTML=(deviceResult.data||[]).map(d=>'<div class="push-device-row"><span>'+esc(d.device_label||"This device")+'</span><button type="button" data-remove-push-device="'+d.id+'">Remove</button></div>').join("")||'<small>No push devices registered yet.</small>';
+  if(!vapidPublicKey){pushDeviceStatus.textContent="Push delivery is not activated yet: the server VAPID public key and private secret still need to be configured.";registerPushButton.disabled=true;}
+  else{pushDeviceStatus.textContent=(deviceResult.data||[]).length+" device(s) registered.";registerPushButton.disabled=!("PushManager" in window)||Notification.permission!=="granted";}
+ }
+ async function savePushPreference(key,value){
+  const user=window.StrimmerUser;if(!user)return;
+  pushPrefs[key]=value;
+  const {error}=await db.from("strimmer_notification_preferences").upsert({user_id:user.id,...pushPrefs,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+  if(error){pushPrefs[key]=!value;syncPreferenceInputs();window.showToast?.(error.message);}
+ }
+ function decodeVapidKey(base64){const padding="=".repeat((4-base64.length%4)%4);const raw=atob((base64+padding).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
+ async function registerPushDevice(){
+  const user=window.StrimmerUser;if(!user||!vapidPublicKey)return;
+  if(!("serviceWorker" in navigator)||!("PushManager" in window)){pushDeviceStatus.textContent="This browser does not support Web Push.";return;}
+  try{
+   const permission=Notification.permission==="granted"?"granted":await Notification.requestPermission();
+   if(permission!=="granted"){pushDeviceStatus.textContent="Notification permission was not granted.";return;}
+   const registration=await navigator.serviceWorker.ready;
+   const subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeVapidKey(vapidPublicKey)});
+   const json=subscription.toJSON();
+   const {error}=await db.from("strimmer_push_subscriptions").upsert({user_id:user.id,endpoint:json.endpoint,subscription:json,device_label:/Android|iPhone|iPad/i.test(navigator.userAgent)?"Mobile device":"Desktop browser",updated_at:new Date().toISOString(),last_used_at:new Date().toISOString()},{onConflict:"endpoint"});
+   if(error)throw error;
+   pushDeviceStatus.textContent="This device is registered for push notifications.";
+   await loadPushSettings();
+  }catch(error){console.error("Push device registration failed",error);pushDeviceStatus.textContent=error.message||"Could not register this device.";}
+ }
+ registerPushButton?.addEventListener("click",registerPushDevice);
+ for(const [key,id] of Object.entries(prefIds))$(id)?.addEventListener("change",e=>savePushPreference(key,e.target.checked));
+ pushDeviceList?.addEventListener("click",async e=>{
+  const button=e.target.closest("[data-remove-push-device]");if(!button)return;
+  const {error}=await db.from("strimmer_push_subscriptions").delete().eq("id",button.dataset.removePushDevice).eq("user_id",window.StrimmerUser?.id);
+  if(error){window.showToast?.(error.message);return;}
+  await loadPushSettings();window.showToast?.("Push device removed.");
+ });
 
  const toneKey="strimmer-notification-tone";
  const tones=["classic","bell","digital","soft","off"];
@@ -63,7 +114,7 @@
  async function load(){
   const user=window.StrimmerUser;if(!user){rows=[];render();return;}
   const {data,error}=await db.from("strimmer_notifications").select("*").eq("recipient_id",user.id).order("created_at",{ascending:false}).limit(50);
-  if(error){console.warn("Notifications could not load",error);return;}rows=data||[];render();
+  if(error){console.warn("Notifications could not load",error);return;}rows=data||[];render();await loadPushSettings();
  }
  function subscribe(){
   if(channel)db.removeChannel(channel);
@@ -93,6 +144,6 @@
   else if(["conversation","message"].includes(item?.target_type))window.StrimmerOpenView?.("messages");
   else window.StrimmerOpenView?.("home-feed");
  });
- window.addEventListener("strimmer:session",e=>{if(e.detail?.user){load();subscribe();updateBrowserNotificationStatus();}else{rows=[];render();if(channel){db.removeChannel(channel);channel=null;}}});
+ window.addEventListener("strimmer:session",e=>{if(e.detail?.user){load();subscribe();updateBrowserNotificationStatus();loadPushSettings();}else{rows=[];render();pushDeviceList.innerHTML="";if(channel){db.removeChannel(channel);channel=null;}}});
  if(window.StrimmerUser){load();subscribe();}
 })();
