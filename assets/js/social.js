@@ -8,7 +8,7 @@ let feedChannel = null;
 let messageChannel = null;
 let earningsChannel = null;
 let activeReactionMessageId = null;
-let chatTypingTimer=null,chatTypingLastSent=0,chatTypingHideTimer=null;
+let chatTypingTimer=null,chatTypingLastSent=0,chatTypingHideTimer=null,activeReplyTo=null;
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast = (message) => window.showToast ? window.showToast(message) : alert(message);
 const signedIn = () => Boolean(window.StrimmerUser?.id);
@@ -157,23 +157,20 @@ async function loadMessages(){
  const ids=(data||[]).map(m=>m.id);
  const {data:reactions}=ids.length?await supabase.from("direct_message_reactions").select("message_id,user_id,reaction").in("message_id",ids):{data:[]};
  host.innerHTML=(await Promise.all((data||[]).map(async m=>{
-  const rs=(reactions||[]).filter(r=>r.message_id===m.id);
-  const grouped=[...new Set(rs.map(r=>r.reaction))].map(reaction=>'<span class="chat-reaction-pill">'+reaction+' '+rs.filter(r=>r.reaction===reaction).length+'</span>').join("");
-  const sticker=m.message_type==="sticker";
-  let media="";
-  if(m.message_type==="voice"&&m.attachment_path){
-   const {data:signed}=await supabase.storage.from("strimmer-voice-notes").createSignedUrl(m.attachment_path,3600);
-   if(signed?.signedUrl)media=voicePlayerMarkup(signed.signedUrl,m.attachment_duration_seconds);
-  }else if(["image","video","file"].includes(m.message_type)&&m.attachment_path){media=await chatMediaMarkup(supabase,m);}
-  return '<div class="chat-bubble '+(m.sender_id===window.StrimmerUser.id?"mine":"")+(sticker?" chat-sticker-bubble":"")+'" data-message-id="'+m.id+'" title="Double-tap to love · Press and hold for reactions">'+(m.message_type==="voice"?'<span class="voice-note-label">🎙 Voice message</span>'+media:(["image","video","file"].includes(m.message_type)?media:(sticker?'<span class="chat-sticker-art">'+esc(m.body)+'</span>':esc(m.body))))+'<time>'+new Date(m.created_at).toLocaleString()+'</time>'+(m.sender_id===window.StrimmerUser.id?'<span class="message-receipt '+(m.read_at?'is-read':m.delivered_at?'is-delivered':'is-sent')+'" title="'+(m.read_at?'Read':m.delivered_at?'Delivered':'Sent')+'">'+(m.read_at||m.delivered_at?'✓✓':'✓')+'</span>':'')+'<div class="chat-message-reactions">'+grouped+'</div></div>';
- }))).join("")||'<p class="social-empty">This is the beginning of your conversation.</p>';
- wireVoicePlayers(host);host.scrollTop=host.scrollHeight;
+const rs=(reactions||[]).filter(r=>r.message_id===m.id),grouped=[...new Set(rs.map(r=>r.reaction))].map(x=>'<span class="chat-reaction-pill">'+x+' '+rs.filter(r=>r.reaction===x).length+'</span>').join(""),mine=m.sender_id===window.StrimmerUser.id,sticker=m.message_type==="sticker",reply=(data||[]).find(x=>x.id===m.reply_to_message_id);let media="";
+if(!m.deleted_at&&m.message_type==="voice"&&m.attachment_path){const {data:signed}=await supabase.storage.from("strimmer-voice-notes").createSignedUrl(m.attachment_path,3600);if(signed?.signedUrl)media=voicePlayerMarkup(signed.signedUrl,m.attachment_duration_seconds);}else if(!m.deleted_at&&["image","video","file"].includes(m.message_type)&&m.attachment_path)media=await chatMediaMarkup(supabase,m);
+const body=m.deleted_at?'<em class="message-deleted">This message was deleted</em>':(m.message_type==="voice"?'<span class="voice-note-label">🎙 Voice message</span>'+media:(["image","video","file"].includes(m.message_type)?media:(sticker?'<span class="chat-sticker-art">'+esc(m.body)+'</span>':esc(m.body))));
+const quote=reply?'<div class="message-reply-quote">↪ '+esc(reply.deleted_at?"Deleted message":reply.body.slice(0,120))+'</div>':"";
+const actions='<div class="message-action-row"><button data-chat-action="reply" data-id="'+m.id+'">Reply</button><button data-chat-action="forward" data-id="'+m.id+'">Forward</button>'+(mine&&!m.deleted_at&&["text","sticker"].includes(m.message_type)?'<button data-chat-action="edit" data-id="'+m.id+'">Edit</button><button data-chat-action="delete" data-id="'+m.id+'">Delete</button>':"")+'<button data-chat-action="pin" data-id="'+m.id+'">'+(m.pinned_at?"Unpin":"Pin")+'</button></div>';
+return '<div class="chat-bubble '+(mine?"mine":"")+(sticker?" chat-sticker-bubble":"")+'" data-message-id="'+m.id+'">'+(m.pinned_at?'<small class="message-pinned">📌 Pinned</small>':"")+quote+body+'<time>'+new Date(m.created_at).toLocaleString()+(m.edited_at&&!m.deleted_at?' · edited':"")+'</time>'+(mine?'<span class="message-receipt '+(m.read_at?'is-read':m.delivered_at?'is-delivered':'is-sent')+'">'+(m.read_at||m.delivered_at?'✓✓':'✓')+'</span>':'')+'<div class="chat-message-reactions">'+grouped+'</div>'+actions+'</div>';
+}))).join("")||'<p class="social-empty">This is the beginning of your conversation.</p>';
+wireVoicePlayers(host);host.scrollTop=host.scrollHeight;wireVoicePlayers(host);host.scrollTop=host.scrollHeight;
 }
 async function sendChatSticker(sticker){
  if(!activeConversation||!signedIn())return;
- const {error}=await supabase.from("direct_messages").insert({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body:sticker,message_type:"sticker"});
+ const {error}=await supabase.from("direct_messages").insert({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body:sticker,message_type:"sticker",reply_to_message_id:activeReplyTo?.id||null});
  if(error)throw error;
- $("chat-sticker-picker").classList.add("hidden");await loadMessages();
+ clearChatReply();$("chat-sticker-picker").classList.add("hidden");await loadMessages();
 }
 async function reactToChatMessage(messageId,reaction){
  if(!signedIn())return;
@@ -183,7 +180,11 @@ async function reactToChatMessage(messageId,reaction){
 }
 $("chat-sticker-toggle").addEventListener("click",()=>$("chat-sticker-picker").classList.toggle("hidden"));
 $("chat-sticker-picker").addEventListener("click",async e=>{const b=e.target.closest("[data-sticker]");if(!b)return;try{await sendChatSticker(b.dataset.sticker);}catch(err){toast(err.message||"Sticker could not be sent.");}});
-$("chat-messages").addEventListener("dblclick",async e=>{const bubble=e.target.closest("[data-message-id]");if(!bubble)return;try{await reactToChatMessage(bubble.dataset.messageId,"❤️");}catch(err){toast(err.message||"Reaction could not be added.");}});
+$("chat-messages").addEventListener("click",async e=>{const a=e.target.closest("[data-chat-action]");if(!a)return;const id=a.dataset.id,k=a.dataset.chatAction;try{const {data:m,error}=await supabase.from("direct_messages").select("*").eq("id",id).single();if(error)throw error;if(k==="reply"){setChatReply(m);return;}if(k==="forward"){if(!["text","sticker"].includes(m.message_type)||m.deleted_at)throw Error("Only text messages and stickers can be forwarded for now.");const u=prompt("Forward to which Strimmer username?");if(!u)return;await startConversation(u);const {error:se}=await supabase.from("direct_messages").insert({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body:"↪ Forwarded message\n"+m.body,message_type:"text"});if(se)throw se;await loadMessages();return;}if(k==="edit"){if(m.sender_id!==window.StrimmerUser.id||!["text","sticker"].includes(m.message_type))throw Error("You can only edit your own text messages and stickers.");const body=prompt("Edit message:",m.body);if(body===null)return;if(!body.trim())throw Error("Message cannot be empty.");const {error:ue}=await supabase.from("direct_messages").update({body:body.trim(),edited_at:new Date().toISOString()}).eq("id",id);if(ue)throw ue;}if(k==="delete"){if(m.sender_id!==window.StrimmerUser.id)throw Error("You can only delete your own messages.");if(!confirm("Delete this message for everyone?"))return;const {error:ue}=await supabase.from("direct_messages").update({body:"",deleted_at:new Date().toISOString()}).eq("id",id);if(ue)throw ue;}if(k==="pin"){const {error:ue}=await supabase.from("direct_messages").update({pinned_at:m.pinned_at?null:new Date().toISOString()}).eq("id",id);if(ue)throw ue;}await loadMessages();}catch(err){toast(err.message||"Message action failed.");}});
+function ensureChatReplyBar(){let b=$("chat-reply-preview");if(b)return b;b=document.createElement("div");b.id="chat-reply-preview";b.className="chat-reply-preview hidden";$("chat-send-form").before(b);return b;}
+function setChatReply(m){activeReplyTo=m;const b=ensureChatReplyBar();b.innerHTML='<span>Replying to: '+esc(m.deleted_at?"Deleted message":m.body.slice(0,120))+'</span><button type="button">×</button>';b.classList.remove("hidden");b.querySelector("button").onclick=clearChatReply;$("chat-message-input").focus();}
+function clearChatReply(){activeReplyTo=null;$("chat-reply-preview")?.classList.add("hidden");}
+\n$("chat-messages").addEventListener("dblclick",async e=>{const bubble=e.target.closest("[data-message-id]");if(!bubble)return;try{await reactToChatMessage(bubble.dataset.messageId,"❤️");}catch(err){toast(err.message||"Reaction could not be added.");}});
 $("chat-messages").addEventListener("contextmenu",e=>{const bubble=e.target.closest("[data-message-id]");if(!bubble)return;e.preventDefault();activeReactionMessageId=bubble.dataset.messageId;$("chat-reaction-picker").classList.remove("hidden");});
 $("chat-reaction-picker").addEventListener("click",async e=>{const b=e.target.closest("[data-message-reaction]");if(!b||!activeReactionMessageId)return;try{await reactToChatMessage(activeReactionMessageId,b.dataset.messageReaction);}catch(err){toast(err.message||"Reaction could not be added.");}});
 $("new-conversation-form").addEventListener("submit",async e=>{e.preventDefault();try{await startConversation($("message-username").value.trim());$("message-username").value="";}catch(error){toast(error.message||"Could not open conversation.");}});
@@ -227,7 +228,7 @@ $("voice-record-stop").addEventListener("click",()=>{
 });
 const chatAttachmentInput=$("chat-attachment-input");
 chatAttachmentInput?.addEventListener("change",async()=>{const file=chatAttachmentInput.files?.[0];if(!file)return;if(!activeConversation||!signedIn()){toast("Open a conversation and sign in before attaching a file.");chatAttachmentInput.value="";return;}const conversationId=activeConversation,senderId=window.StrimmerUser.id,button=$("chat-attachment-button"),status=$("chat-upload-status");chatAttachmentInput.disabled=true;status.textContent="Preparing "+file.name+"…";let uploadedPath="";try{const uploaded=await uploadChatMedia(supabase,file,senderId+"/"+conversationId,status.id);uploadedPath=uploaded.path;status.textContent="Saving message…";const {error}=await supabase.from("direct_messages").insert({conversation_id:conversationId,sender_id:senderId,body:uploaded.name,message_type:uploaded.type,attachment_path:uploaded.path,attachment_type:uploaded.mime,attachment_name:uploaded.name});if(error)throw error;status.textContent="Attachment sent.";if(activeConversation===conversationId)await loadMessages();}catch(error){if(uploadedPath)await supabase.storage.from(CHAT_MEDIA_BUCKET).remove([uploadedPath]);status.textContent="";toast(error.message||"Could not send attachment.");}finally{chatAttachmentInput.disabled=false;chatAttachmentInput.value="";}});
-$("chat-send-form").addEventListener("submit",async e=>{e.preventDefault();if(!activeConversation||!signedIn())return;const body=$("chat-message-input").value.trim();if(!body)return;const button=e.submitter;button.disabled=true;try{const {error}=await supabase.from("direct_messages").insert({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body,message_type:"text"});if(error)throw error;clearTimeout(chatTypingTimer);sendChatTyping(false);$("chat-message-input").value="";await loadMessages();}catch(error){toast(error.message||"Message could not be sent.");}finally{button.disabled=false;}});
+$("chat-send-form").addEventListener("submit",async e=>{e.preventDefault();if(!activeConversation||!signedIn())return;const body=$("chat-message-input").value.trim();if(!body)return;const button=e.submitter;button.disabled=true;try{const {error}=await supabase.from("direct_messages").insert({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body,message_type:"text",reply_to_message_id:activeReplyTo?.id||null});if(error)throw error;clearChatReply();clearTimeout(chatTypingTimer);sendChatTyping(false);$("chat-message-input").value="";await loadMessages();}catch(error){toast(error.message||"Message could not be sent.");}finally{button.disabled=false;}});
 async function loadCreatorEarnings(){
  const amountNode=$("studio-earnings"),noteNode=$("studio-earnings-note");if(!amountNode||!signedIn())return;
  try{const {data,error}=await supabase.functions.invoke("strimmer-creator-payouts",{body:{action:"mine"}});if(error)throw error;if(data?.error)throw new Error(data.error);
