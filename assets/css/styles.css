@@ -432,3 +432,6 @@ body.strimmer-large-text{font-size:1.08em}body.strimmer-large-text p,body.strimm
 
 /* Group chat delivery and read receipts */
 .group-message-receipt{display:block;margin-top:4px;color:var(--muted);font-size:9px;line-height:1.45;overflow-wrap:anywhere}.group-message.mine .group-message-receipt{color:#b8a16f}
+
+/* Live chat presence and typing */
+.chat-presence-status{display:block;margin-top:3px;font-size:10px;font-weight:500;color:var(--muted)}.chat-presence-status.is-online{color:#63d69a}.chat-presence-status.is-online:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#63d69a;margin-right:6px;box-shadow:0 0 8px #63d69a66}.chat-typing-indicator{display:block;min-height:16px;padding:2px 14px;color:var(--gold);font-size:11px;font-style:italic}.chat-typing-indicator:empty{display:none}
