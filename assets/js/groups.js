@@ -94,7 +94,7 @@ async function loadMessages(){
  const db=database();if(!db)return;
  const host=$("group-chat-messages");host.innerHTML='<p class="social-empty">Loading conversation…</p>';
  try{
-  const {data,error}=await db.from("strimmer_group_messages").select("id,group_id,sender_id,body,message_type,attachment_path,attachment_type,attachment_name,attachment_duration_seconds,created_at").eq("group_id",activeGroup.id).order("created_at",{ascending:true}).limit(100);
+  const {data,error}=await db.from("strimmer_group_messages").select("id,group_id,sender_id,body,message_type,attachment_path,attachment_type,attachment_name,attachment_duration_seconds,created_at,reply_to_message_id,edited_at,deleted_at,pinned_at").eq("group_id",activeGroup.id).order("created_at",{ascending:true}).limit(100);
   if(error)throw error;
   const messages=data||[],messageIds=messages.map(x=>x.id),incoming=messages.filter(x=>x.sender_id!==uid());
   if(incoming.length){
