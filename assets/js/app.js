@@ -27,6 +27,9 @@ function showToast(message){
  toastTimer = setTimeout(()=>toast.classList.remove("show"),2600);
 }
 window.showToast=showToast;
+// Founder identity is tied to the immutable account UUID, never a user-editable profile field.
+window.StrimmerFounderId="c94170e5-7f70-4212-8d15-1bf460f6f2ae";
+window.StrimmerIdentityBadge=userId=>String(userId||"")===window.StrimmerFounderId?'<span class="strimmer-founder-badge" title="Original founder of Strimmer">✦ FOUNDER</span>':"";
 function formatPrice(price){return price===0?"Free":"₦"+Number(price).toLocaleString("en-NG");}
 function renderCreations(){
  const source = marketplaceLoaded ? liveCreations : creations;
