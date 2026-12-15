@@ -7,7 +7,7 @@
   publishButton.disabled=true;publishButton.textContent="Publishing…";
   try{
    const payload={id:window.StrimmerEditingCreation?.id||null,title,category:document.getElementById("creation-category").value,description:document.getElementById("creation-description").value.trim(),price:Number(document.getElementById("creation-price").value)||0,file:window.StrimmerSelectedBlob||null,coverFile:window.StrimmerSelectedCoverBlob||null};
-   const saved=await window.StrimmerSaveToCloud(payload);if(!saved.cover_image_path)throw new Error("Add your cover artwork before submitting this work for review.");await window.StrimmerPublishCreation(saved,true);
+   const saved=await window.StrimmerSaveToCloud(payload);if(!saved.cover_image_path){document.getElementById("publish-modal").close();window.StrimmerEditingCreation=null;window.StrimmerClearSelectedFile?.();window.StrimmerClearSelectedCover?.();window.dispatchEvent(new Event("strimmer:creations-changed"));showToast("Your work is saved. Open Creator Studio and tap “Add cover art” to prepare it for review.");return;}await window.StrimmerPublishCreation(saved,true);
    document.getElementById("publish-modal").close();window.StrimmerEditingCreation=null;window.StrimmerClearSelectedFile?.();window.StrimmerClearSelectedCover?.();
    window.dispatchEvent(new Event("strimmer:creations-changed"));window.dispatchEvent(new Event("strimmer:marketplace-refresh"));showToast("Submitted for review. Your work will appear in the marketplace after approval.");
   }catch(error){showToast(error.message||"Publishing failed. Your draft has not been published.");}
