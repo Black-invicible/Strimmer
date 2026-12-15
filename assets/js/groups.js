@@ -25,14 +25,15 @@ async function loadGroups(){
   if(ae)throw ae;
   const counts=new Map();(allMembers||[]).forEach(x=>counts.set(x.group_id,(counts.get(x.group_id)||0)+1));
   groups=(g||[]).map(x=>({...x,creator_name:creators.get(x.created_by)||"Strimmer member",joined:memberIds.has(x.id),members:counts.get(x.id)||0,staff:x.group_type==="staff"}));
-  host.innerHTML=groups.length?groups.map(g=>'<article class="group-card '+(g.staff?'staff-group-card':'')+'"><div class="group-mark">'+(g.staff?'♛':'♧')+'</div><div class="group-card-copy"><strong>'+esc(g.name)+(g.staff?' <span class="staff-private-label">PRIVATE STAFF</span>':'')+'</strong><p>'+esc(g.description||"A Strimmer community group.")+'</p><small>'+g.members+' members · by '+esc(g.creator_name)+'</small></div><button class="btn btn-outline" data-group-action="open" data-group-id="'+g.id+'">Open</button></article>').join(""):'<p class="social-empty">No groups yet. Create the first community.</p>';
+  host.innerHTML=groups.length?groups.map(g=>'<article class="group-card '+(g.staff?'staff-group-card':'')+'"><div class="group-mark">'+(g.staff?'♛':'♧')+'</div><div class="group-card-copy"><strong>'+esc(g.name)+(g.staff?' <span class="staff-private-label">PRIVATE STAFF</span>':'')+'</strong><p>'+esc(g.description||"A Strimmer community group.")+'</p><small>'+(g.staff?'Private staff group':g.members+' members')+' · by '+esc(g.creator_name)+'</small></div><button class="btn '+(g.joined?'btn-outline':'btn-gold')+'" data-group-action="'+(g.joined?'open':'join')+'" data-group-id="'+g.id+'">'+(g.joined?'Open':'Join')+'</button></article>').join(""):'<p class="social-empty">No groups yet. Create the first community.</p>';
  }catch(e){host.innerHTML='<p class="social-empty">Could not load groups: '+esc(e.message)+'</p>';}
 }
 async function openGroup(id){
  const g=groups.find(x=>x.id===id);if(!g)return;
+ const db=database();if(!db){toast("Groups are still connecting. Refresh and try again.");return;}
  if(!g.joined){toast("Join this group before opening its chat.");return;}
  activeGroup=g;
- $("group-chat-heading").textContent=g.name+" · "+g.members+" members";
+ $("group-chat-heading").textContent=g.name+(g.staff?" · Private staff group":" · "+g.members+" members");
  await renderGroupManagement();
  $("group-message-input").disabled=false;$("group-message-form").querySelector("button").disabled=false;$("group-sticker-toggle").disabled=false;
  await loadMessages();
