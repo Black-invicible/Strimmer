@@ -214,6 +214,7 @@ pptx-viewer{display:block;width:100%;min-height:65vh;background:#fff;border:1px 
 .notifications-panel{position:fixed;z-index:80;right:24px;top:82px;width:min(390px,calc(100vw - 24px));max-height:min(70vh,620px);overflow:auto;background:#15151e;border:1px solid #48404b;border-radius:16px;box-shadow:0 22px 70px #000b;padding:14px}
 .notifications-heading{display:flex;justify-content:space-between;align-items:center;padding:3px 2px 12px;border-bottom:1px solid var(--line)}
 .notifications-heading button{background:transparent;color:var(--gold);border:0;font-size:12px}
+.notifications-heading-actions{display:flex;align-items:center;gap:10px}.notifications-heading .panel-close-btn{display:grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid #62563f;border-radius:8px;color:#f5d98e;font-size:23px;line-height:1}.notifications-heading .panel-close-btn:hover{background:#352a18;color:#fff}
 .notification-item{display:flex;gap:10px;width:100%;text-align:left;padding:12px 6px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text)}
 .notification-item.unread{background:#211c13}
 .notification-dot{width:8px;height:8px;flex:0 0 auto;margin-top:6px;border-radius:50%;background:transparent}
