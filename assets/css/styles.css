@@ -404,3 +404,6 @@ html[data-device="desktop"] main{width:100%}
 body.strimmer-compact .social-card,body.strimmer-compact .settings-card{padding:12px}
 body.strimmer-reduced-motion *,body.strimmer-reduced-motion *::before,body.strimmer-reduced-motion *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 @media(max-width:720px){.utility-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.utility-card{min-height:135px;padding:13px}.settings-layout{grid-template-columns:1fr}.mobile-app-nav{grid-template-columns:repeat(6,minmax(0,1fr))}.mobile-app-nav button{font-size:10px}}
+
+body.strimmer-large-text{font-size:1.08em}body.strimmer-large-text p,body.strimmer-large-text label,body.strimmer-large-text input,body.strimmer-large-text button{font-size:1.04em}
+.business-chat-label{display:inline-block;margin-left:6px;padding:2px 6px;border:1px solid #a98543;border-radius:999px;color:#f0d08b;font-size:9px;font-weight:800;letter-spacing:.08em;vertical-align:middle}
