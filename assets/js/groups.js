@@ -15,7 +15,7 @@ async function sendGroupMessage(payload,groupId=activeGroup?.id){
  catch(error){if(window.StrimmerOutbox?.isTransient(error)){await window.StrimmerOutbox.enqueue("group",groupId,ready);updateGroupOutboxStatus();return "queued";}throw error;}
 }
 window.StrimmerOutbox?.register("group",async item=>{const {error}=await database().from("strimmer_group_messages").upsert(item.payload,{onConflict:"client_message_id",ignoreDuplicates:true});if(error)throw error;});
-window.addEventListener("strimmer:outbox-updated",updateGroupOutboxStatus);
+window.addEventListener("strimmer:outbox-updated",()=>{updateGroupOutboxStatus();if(activeGroup)loadMessages();});
 window.addEventListener("online",()=>{window.StrimmerOutbox?.flush("group");updateGroupOutboxStatus();});
 window.addEventListener("offline",updateGroupOutboxStatus);
 
@@ -81,7 +81,7 @@ async function openGroup(id){
  $("group-message-input").disabled=false;$("group-message-form").querySelectorAll("button").forEach(b=>b.disabled=false);$("group-sticker-toggle").disabled=false;$("group-voice-record-start").disabled=false;
  await loadMessages();updateGroupOutboxStatus();window.StrimmerOutbox?.flush("group");
  if(channel)db.removeChannel(channel);
- channel=db.channel("strimmer-group-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"strimmer_group_messages",filter:"group_id=eq."+id},payload=>{if(payload.new?.sender_id!==uid())window.StrimmerPlayNotificationTone?.();loadMessages();}).on("postgres_changes",{event:"*",schema:"public",table:"strimmer_group_message_reads",filter:"group_id=eq."+id},()=>loadMessages()).on("postgres_changes",{event:"*",schema:"public",table:"strimmer_group_message_reactions"},()=>loadMessages()).on("broadcast",{event:"typing"},({payload})=>{if(payload?.user_id===uid())return;const node=$("group-typing-indicator");if(node){node.textContent=payload?.typing?(payload.display_name||"A member")+" is typing…":"";clearTimeout(groupTypingHideTimer);if(payload?.typing)groupTypingHideTimer=setTimeout(()=>node.textContent="",2400);}}).subscribe();
+ channel=db.channel("strimmer-group-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"strimmer_group_messages",filter:"group_id=eq."+id},payload=>{if(payload.new?.sender_id!==uid())window.StrimmerPlayNotificationTone?.();loadMessages();}).on("postgres_changes",{event:"*",schema:"public",table:"strimmer_group_message_reads",filter:"group_id=eq."+id},()=>loadMessages()).on("postgres_changes",{event:"*",schema:"public",table:"strimmer_group_message_reactions"},()=>loadMessages()).on("broadcast",{event:"typing"},({payload})=>{if(payload?.user_id===uid())return;const node=$("group-typing-indicator");if(node){node.textContent=payload?.typing?(payload.display_name||"A member")+" is typing…":"";clearTimeout(groupTypingHideTimer);if(payload?.typing)groupTypingHideTimer=setTimeout(()=>node.textContent="",2400);}}).subscribe(status=>{if(status==="SUBSCRIBED"){loadMessages();window.StrimmerOutbox?.flush("group");}else if(["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(status)){updateGroupOutboxStatus();}});
 }
 
 async function renderGroupManagement(){
@@ -148,6 +148,7 @@ const actions='<div class="message-action-row"><button data-group-action="reply"
 const rr=(receipts||[]).filter(r=>r.message_id===m.id),readers=rr.filter(r=>r.read_at),namesList=readers.map(r=>names.get(r.user_id)||"Member"),receipt=mine&&rr.length?'<div class="group-message-receipt">Delivered to '+rr.length+' · Read by '+readers.length+(readers.length?' · '+esc(namesList.join(", ")):"")+'</div>':(mine?'<div class="group-message-receipt">Sent</div>':"");
 return '<article class="group-message '+(mine?'mine':'')+'" data-group-message-id="'+m.id+'">'+(m.pinned_at?'<small class="message-pinned">📌 Pinned</small>':"")+'<div class="group-message-meta">'+esc(names.get(m.sender_id)||"Member")+'</div>'+quote+body+'<time>'+new Date(m.created_at).toLocaleString()+(m.edited_at&&!m.deleted_at?' · edited':"")+'</time>'+receipt+'<div class="chat-message-reactions">'+pills+'</div>'+actions+'<button class="message-star-toggle" data-group-action="star" data-id="'+m.id+'">'+(starredIds.has(m.id)?"★ Saved":"☆ Save")+"</button></article>";
 }))).join(""):'<p class="social-empty">This group is ready. Start the conversation.</p>';
+if(!searchTerm){(window.StrimmerOutbox?.pending("group",activeGroup?.id||"")||[]).forEach(item=>{const bubble=document.createElement("div");bubble.className="chat-bubble mine chat-message-pending";bubble.dataset.localQueuedId=item.id;const body=document.createElement("div");body.textContent=item.payload.body||"Message";const note=document.createElement("small");note.textContent="Waiting for connection · not sent yet";bubble.append(body,note);host.appendChild(bubble);});}
 wireGroupVoicePlayers(host);host.scrollTop=host.scrollHeight;wireGroupVoicePlayers(host);host.scrollTop=host.scrollHeight;
  }catch(e){host.innerHTML='<p class="social-empty">Could not load group messages: '+esc(e.message)+'</p>';}
 }
