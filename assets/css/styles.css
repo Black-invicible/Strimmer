@@ -225,3 +225,5 @@ pptx-viewer{display:block;width:100%;min-height:65vh;background:#fff;border:1px 
 .cover-art-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}.cover{position:relative;overflow:hidden}.cover-art-image~.cover-tag{z-index:2;background:#08080dbd}.cover-art-image~.cover-word{display:none}
 
 .cover-upload-preview{width:68px;height:88px;object-fit:cover;border-radius:8px;display:block;float:left;margin-right:12px}.upload-file-info:has(.cover-upload-preview){display:flex;align-items:center;gap:10px}
+
+.public-sticker-row{display:flex;gap:4px;align-items:center}.public-sticker-row button{border:0;background:#24232d;border-radius:8px;padding:4px 7px;font-size:15px}
