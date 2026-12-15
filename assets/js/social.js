@@ -164,7 +164,7 @@ const quote=reply?'<div class="message-reply-quote">↪ '+esc(reply.deleted_at?"
 const actions='<div class="message-action-row"><button data-chat-action="reply" data-id="'+m.id+'">Reply</button><button data-chat-action="forward" data-id="'+m.id+'">Forward</button>'+(mine&&!m.deleted_at&&["text","sticker"].includes(m.message_type)?'<button data-chat-action="edit" data-id="'+m.id+'">Edit</button><button data-chat-action="delete" data-id="'+m.id+'">Delete</button>':"")+'<button data-chat-action="pin" data-id="'+m.id+'">'+(m.pinned_at?"Unpin":"Pin")+'</button></div>';
 return '<div class="chat-bubble '+(mine?"mine":"")+(sticker?" chat-sticker-bubble":"")+'" data-message-id="'+m.id+'">'+(m.pinned_at?'<small class="message-pinned">📌 Pinned</small>':"")+quote+body+'<time>'+new Date(m.created_at).toLocaleString()+(m.edited_at&&!m.deleted_at?' · edited':"")+'</time>'+(mine?'<span class="message-receipt '+(m.read_at?'is-read':m.delivered_at?'is-delivered':'is-sent')+'">'+(m.read_at||m.delivered_at?'✓✓':'✓')+'</span>':'')+'<div class="chat-message-reactions">'+grouped+'</div>'+actions+'</div>';
 }))).join("")||'<p class="social-empty">This is the beginning of your conversation.</p>';
-wireVoicePlayers(host);host.scrollTop=host.scrollHeight;wireVoicePlayers(host);host.scrollTop=host.scrollHeight;
+wireVoicePlayers(host);host.scrollTop=host.scrollHeight;
 }
 async function sendChatSticker(sticker){
  if(!activeConversation||!signedIn())return;
@@ -184,7 +184,8 @@ $("chat-messages").addEventListener("click",async e=>{const a=e.target.closest("
 function ensureChatReplyBar(){let b=$("chat-reply-preview");if(b)return b;b=document.createElement("div");b.id="chat-reply-preview";b.className="chat-reply-preview hidden";$("chat-send-form").before(b);return b;}
 function setChatReply(m){activeReplyTo=m;const b=ensureChatReplyBar();b.innerHTML='<span>Replying to: '+esc(m.deleted_at?"Deleted message":m.body.slice(0,120))+'</span><button type="button">×</button>';b.classList.remove("hidden");b.querySelector("button").onclick=clearChatReply;$("chat-message-input").focus();}
 function clearChatReply(){activeReplyTo=null;$("chat-reply-preview")?.classList.add("hidden");}
-\n$("chat-messages").addEventListener("dblclick",async e=>{const bubble=e.target.closest("[data-message-id]");if(!bubble)return;try{await reactToChatMessage(bubble.dataset.messageId,"❤️");}catch(err){toast(err.message||"Reaction could not be added.");}});
+
+$("chat-messages").addEventListener("dblclick",async e=>{const bubble=e.target.closest("[data-message-id]");if(!bubble)return;try{await reactToChatMessage(bubble.dataset.messageId,"❤️");}catch(err){toast(err.message||"Reaction could not be added.");}});
 $("chat-messages").addEventListener("contextmenu",e=>{const bubble=e.target.closest("[data-message-id]");if(!bubble)return;e.preventDefault();activeReactionMessageId=bubble.dataset.messageId;$("chat-reaction-picker").classList.remove("hidden");});
 $("chat-reaction-picker").addEventListener("click",async e=>{const b=e.target.closest("[data-message-reaction]");if(!b||!activeReactionMessageId)return;try{await reactToChatMessage(activeReactionMessageId,b.dataset.messageReaction);}catch(err){toast(err.message||"Reaction could not be added.");}});
 $("new-conversation-form").addEventListener("submit",async e=>{e.preventDefault();try{await startConversation($("message-username").value.trim());$("message-username").value="";}catch(error){toast(error.message||"Could not open conversation.");}});
