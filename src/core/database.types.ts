@@ -76,6 +76,7 @@ export type Database = {
       creations: {
         Row: {
           category: string
+          chapter_sale_enabled: boolean
           cover_image_name: string | null
           cover_image_path: string | null
           created_at: string
@@ -95,6 +96,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           category: string
+          chapter_sale_enabled?: boolean
           cover_image_name?: string | null
           cover_image_path?: string | null
           created_at?: string
@@ -113,6 +115,7 @@ export type Database = {
         }
         Update: {
           category?: string
+          chapter_sale_enabled?: boolean
           cover_image_name?: string | null
           cover_image_path?: string | null
           created_at?: string
