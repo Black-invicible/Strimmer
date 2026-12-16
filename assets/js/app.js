@@ -161,7 +161,7 @@ window.addEventListener("strimmer:marketplace-refresh",()=>window.StrimmerRefres
 
 /* In-app navigation for the signed-in Strimmer experience. */
 window.StrimmerOpenView = (view) => {
- const allowed = ["home-feed","discover","people","groups","messages","creator-studio","profile","tools","settings","account-identities"];
+ const allowed = ["home-feed","discover","people","groups","messages","creator-studio","profile","tools","settings","account-identities","art-auctions"];
  if (!allowed.includes(view)) return;
  if (!window.StrimmerUser && view !== "discover") { openAuth("login"); return; }
  document.body.classList.toggle("signed-in-mode", Boolean(window.StrimmerUser));
@@ -174,6 +174,7 @@ window.StrimmerOpenView = (view) => {
  if (view === "creator-studio") window.dispatchEvent(new Event("strimmer:creations-changed"));
  if (view === "profile") window.StrimmerLoadProfile?.();
  if (view === "discover") window.StrimmerRefreshMarketplace?.();
+ if (view === "art-auctions") window.StrimmerRefreshAuctions?.();
  if (view === "settings") window.StrimmerLoadSettings?.();
  if (view === "tools") window.StrimmerLoadTools?.();
  window.scrollTo({top:0,behavior:"smooth"});
