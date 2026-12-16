@@ -1,10 +1,10 @@
 import { supabase } from "../../../core/lib/supabase";
-import type { AccountCategoryBadgeItem } from "../domain/public-profile";
+import type { AccountCategoryBadgeItem, PublicProfileSummary } from "../domain/public-profile";
 
 const PROFILE_FIELDS = "id,username,display_name,avatar_url,bio,created_at";
 
 export async function searchPublicProfiles(searchTerm: string): Promise<{
-  profiles: Awaited<ReturnType<typeof fetchProfiles>>;
+  profiles: PublicProfileSummary[];
   followedIds: Set<string>;
   badgesByUser: Map<string, string[]>;
 }> {
@@ -18,7 +18,7 @@ export async function searchPublicProfiles(searchTerm: string): Promise<{
     ]);
     if (byName.error) throw byName.error;
     if (byUsername.error) throw byUsername.error;
-    const unique = new Map<string, (typeof byName.data)[number]>();
+    const unique = new Map<string, PublicProfileSummary>();
     for (const profile of [...(byName.data ?? []), ...(byUsername.data ?? [])]) unique.set(profile.id, profile);
     profiles = [...unique.values()];
   } else {
@@ -51,14 +51,14 @@ export async function searchPublicProfiles(searchTerm: string): Promise<{
   };
 }
 
-async function fetchProfiles() {
+async function fetchProfiles(): Promise<PublicProfileSummary[]> {
   const { data, error } = await supabase
     .from("profiles")
     .select(PROFILE_FIELDS)
     .order("created_at", { ascending: false })
     .limit(30);
   if (error) throw error;
-  return data ?? [];
+  return (data ?? []) as PublicProfileSummary[];
 }
 
 export async function getPublicProfile(userId: string, viewerId: string | null) {
