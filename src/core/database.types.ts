@@ -2073,6 +2073,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      strimmer_creator_audience_insights: {
+        Args: { p_period?: string }
+        Returns: Json
+      }
+
       strimmer_admin_list_marketplace_payouts: {
         Args: Record<PropertyKey, never>
         Returns: {
