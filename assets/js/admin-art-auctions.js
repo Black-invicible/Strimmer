@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=v=>"₦"+Number(v||0).toLocaleString("en-NG",{maximumFractionDigits:2});
 const date=v=>v?new Date(v).toLocaleString():"—";
-const toast=m=>window.showToast?.(m)||alert(m);
+const toast=m=>{if(window.showToast)window.showToast(m);else alert(m);};
 let initialized=false;
 async function adminCheck(){
  if(!window.StrimmerUser?.id)return false;
