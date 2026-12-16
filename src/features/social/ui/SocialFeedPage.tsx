@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import type { StrimmerProfile } from "../../identity/domain/profile";
+import { StatusRail } from "./StatusRail";
 import { getSocialFeed, publishTextPost } from "../data/social-service";
 import { addPostComment, getPostComments, getPostEngagement, setPostReaction, type PostReaction } from "../data/engagement-service";
 
@@ -134,7 +135,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
         <p>Discover what people across Strimmer are sharing.</p>
       </section>
 
-      <section className="social-feed-column" aria-label="Social feed">
+      <section className="social-feed-column" aria-label="Social feed">\n        <StatusRail user={user} profile={profile} />
         <form className="social-composer" onSubmit={(event) => void handlePublish(event)}>
           <div className="social-composer-avatar">
             {profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : (profile?.display_name || user?.email || "S").slice(0, 1).toUpperCase()}
