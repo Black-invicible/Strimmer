@@ -6,9 +6,9 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
   saveNotificationPreferences,
-  type NotificationPreferences,
   type StrimmerNotification,
 } from "../data/notification-service";
+import type { NotificationPreferences } from "../domain/preferences";
 
 interface NotificationCenterPageProps { user: User; onBack: () => void; }
 
