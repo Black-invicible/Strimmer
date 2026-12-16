@@ -15,11 +15,37 @@ Deno.serve(async(req:Request)=>{
  if(!modern&&legacy&&paystackKey)valid=safeEqual(await hmac(paystackKey,raw),legacy);
  if(!valid)return json({error:"Invalid webhook signature"},401);
  let event:any;try{event=JSON.parse(new TextDecoder().decode(raw));}catch{return json({error:"Invalid JSON"},400);}
- if(event.event!=="charge.success")return json({received:true});
+ const eventName=String(event.event||"");if(!["charge.success","transfer.success","transfer.failed","transfer.reversed"].includes(eventName))return json({received:true});
  const data=event.data||{},reference=String(data.reference||""),amount=Number(data.amount)/100,currency=String(data.currency||"").toUpperCase();
  if(!reference||data.status!=="success"||!Number.isFinite(amount)||amount<=0)return json({received:true});
  const secretKey=keyFromEnv("SUPABASE_SECRET_KEYS","SUPABASE_SERVICE_ROLE_KEY");if(!secretKey)return json({error:"Supabase server key is not configured"},500);
  const admin=createClient(Deno.env.get("SUPABASE_URL")!,secretKey);
+ if(eventName.startsWith("transfer.")){
+  if(!reference.startsWith("STRMMP"))return json({received:true,ignored:true});
+  if(!paystackKey)return json({error:"Paystack secret is not configured"},500);
+  const {data:payout,error:payoutError}=await admin.from("strimmer_marketplace_payout_requests").select("id,seller_id,amount,currency,status,transfer_reference,transfer_code").eq("transfer_reference",reference).maybeSingle();
+  if(payoutError||!payout)return json({error:"Marketplace payout reference not found"},404);
+  const verifyResponse=await fetch("https://api.paystack.co/transfer/verify/"+encodeURIComponent(reference),{headers:{"Authorization":"Bearer "+paystackKey}});
+  const verified=await verifyResponse.json().catch(()=>({}));
+  if(!verifyResponse.ok||verified.status!==true)return json({error:"Could not verify transfer directly with Paystack"},502);
+  const transfer=verified.data||{},verifiedStatus=String(transfer.status||"").toLowerCase();
+  if(Math.abs(Number(transfer.amount)/100-Number(payout.amount))>0.01||String(transfer.currency||"").toUpperCase()!=="NGN")return json({error:"Transfer amount or currency mismatch"},400);
+  const {data:recipient}=await admin.from("strimmer_art_payout_profiles").select("recipient_code").eq("user_id",payout.seller_id).maybeSingle();
+  const receivedRecipient=String(transfer.recipient?.recipient_code||transfer.recipient_code||"");
+  if(!recipient?.recipient_code||receivedRecipient!==String(recipient.recipient_code))return json({error:"Transfer recipient does not match the creator's verified bank recipient"},400);
+  if(verifiedStatus==="success"){
+   const now=new Date().toISOString();
+   const {error}=await admin.from("strimmer_marketplace_payout_requests").update({status:"paid",transfer_status:"success",transfer_completed_at:now,processed_at:now,provider_transfer_code:transfer.transfer_code||payout.transfer_code}).eq("id",payout.id).eq("transfer_reference",reference).eq("status","processing");
+   if(error)return json({error:"Verified transfer could not be recorded"},500);
+  }else if(["failed","reversed"].includes(verifiedStatus)){
+   const {error}=await admin.from("strimmer_marketplace_payout_requests").update({status:"failed",transfer_status:verifiedStatus,processed_at:new Date().toISOString()}).eq("id",payout.id).eq("transfer_reference",reference).eq("status","processing");
+   if(error)return json({error:"Failed transfer could not be recorded"},500);
+  }else{
+   await admin.from("strimmer_marketplace_payout_requests").update({transfer_status:verifiedStatus||"pending"}).eq("id",payout.id).eq("transfer_reference",reference);
+  }
+  return json({received:true,marketplace_payout:true,transfer_status:verifiedStatus});
+ }
+ if(eventName!=="charge.success")return json({received:true});
  if(reference.startsWith("STRIMMER_MARKET_")){
   const {data:order,error:orderError}=await admin.from("strimmer_marketplace_orders").select("id,creation_id,buyer_id,amount,currency,status").eq("provider_reference",reference).maybeSingle();
   if(orderError||!order)return json({error:"Marketplace order reference not found"},404);
