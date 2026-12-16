@@ -51,6 +51,7 @@ export function ProfilePage({ onBack }: ProfilePageProps) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!form) return;
     setBusy(true);
     setError("");
     setMessage("");
