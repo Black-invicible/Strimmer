@@ -48,16 +48,15 @@
     <header class="topbar">
       <a class="brand" href="#" aria-label="Strimmer home"><img src="/assets/icons/strimmer.svg" alt="" class="brand-icon">STRIMMER<span>.</span><small>THE CREATOR MARKETPLACE</small></a>
       <nav class="main-nav" aria-label="Main navigation">
-        <a class="active" href="#home-feed" data-view="home-feed">Home</a>
-        <a href="#discover" data-view="discover">Explore</a>
-        <a href="#people" data-view="people">People</a>
-        <a href="#groups" data-view="groups">Groups</a>
-        <a href="#messages" data-view="messages">Messages</a>
-        <a href="#tools" data-view="tools">Tools</a>
-        <a href="#settings" data-view="settings">Settings</a>
+        <a class="active" href="#home-feed">Home</a>
+        <a href="#discover-hub">Discover</a>
+        <a href="#watch-hub">Watch</a>
+        <a href="#study-hub">Study</a>
+        <a href="#discover">Marketplace</a>
+        <a href="#profile">Profile</a>
       </nav>
       <div class="top-actions"><div class="strimmer-live-clock" id="strimmer-live-clock" role="timer" aria-label="Current local time"><span class="clock-symbol">◷</span><span><strong id="strimmer-clock-time">--:--:--</strong><small id="strimmer-clock-date">Local time</small></span></div>
-        <button class="icon-btn" id="search-focus" aria-label="Focus search">⌕</button>
+        <button class="btn btn-outline native-install-link" id="strimmer-install-open" type="button">Get the app</button><button class="btn btn-gold native-create-link" id="strimmer-create-nav" type="button">＋ Create</button><button class="icon-btn" id="search-focus" aria-label="Focus search">⌕</button>
         <button class="icon-btn notification-bell" id="notifications-toggle" aria-label="Notifications">♢<span id="notification-count" class="notification-count hidden">0</span></button>
         
         <button class="btn btn-outline" id="login-btn">Log in</button>
@@ -105,6 +104,36 @@
       </section>
 
       
+      <section id="discover-hub" class="strimmer-hub-section" data-view-section="discover-hub">
+        <div class="section-heading"><div><span class="eyebrow">Explore Strimmer</span><h2>Discover your next world</h2><p>Find people, communities, businesses, creators and original work across one connected platform.</p></div></div>
+        <div class="strimmer-hub-grid">
+          <a class="strimmer-hub-card" href="#people"><span>♙</span><strong>People & Creators</strong><small>Discover members, follow creators and connect.</small></a>
+          <a class="strimmer-hub-card" href="#groups"><span>◉</span><strong>Communities</strong><small>Find groups and join conversations.</small></a>
+          <a class="strimmer-hub-card" href="#tools"><span>▣</span><strong>Business Directory</strong><small>Explore business profiles and services.</small></a>
+          <a class="strimmer-hub-card" href="#art-auctions"><span>◇</span><strong>Art Auctions</strong><small>Explore live and scheduled artwork auctions.</small></a>
+          <a class="strimmer-hub-card" href="#discover"><span>✦</span><strong>Marketplace</strong><small>Browse published stories, art, audio and music.</small></a>
+          <a class="strimmer-hub-card" href="#account-identities"><span>＋</span><strong>Account Identity</strong><small>Apply for a Study, Business, Religion or Creator identity.</small></a>
+        </div>
+      </section>
+      <section id="watch-hub" class="strimmer-hub-section" data-view-section="watch-hub">
+        <div class="section-heading"><div><span class="eyebrow">Strimmer Watch</span><h2>Watch, listen and experience</h2><p>A dedicated home for visual stories and live creative experiences.</p></div></div>
+        <div class="strimmer-hub-grid">
+          <article class="strimmer-hub-card"><span>▶</span><strong>Shorts</strong><small>Short-form video publishing and discovery.</small><em>In development</em></article>
+          <article class="strimmer-hub-card"><span>▣</span><strong>Short Dramas</strong><small>Original episodic and short-form productions.</small><em>In development</em></article>
+          <article class="strimmer-hub-card"><span>▤</span><strong>Moviebox</strong><small>A home for longer films and productions.</small><em>In development</em></article>
+          <article class="strimmer-hub-card"><span>◉</span><strong>Live Studio</strong><small>Creator livestreaming and audience interaction.</small><em>In development</em></article>
+        </div>
+      </section>
+      <section id="study-hub" class="strimmer-hub-section" data-view-section="study-hub">
+        <div class="section-heading"><div><span class="eyebrow">Strimmer Study</span><h2>Learning for every stage</h2><p>Learning spaces organised by age group, with courses, resources and live classes planned as connected learning tools.</p></div></div>
+        <div class="strimmer-study-grid">
+          <article class="strimmer-study-card"><strong>Kids</strong><span>5–12 years</span></article>
+          <article class="strimmer-study-card"><strong>Teenagers</strong><span>13–18 years</span></article>
+          <article class="strimmer-study-card"><strong>Youth</strong><span>19–21 years</span></article>
+          <article class="strimmer-study-card"><strong>Adults</strong><span>22+ years</span></article>
+        </div>
+        <div class="strimmer-hub-note"><strong>Study tools roadmap</strong><p>Courses, learning materials, assessments, certificates and host-your-own Live Class are planned for this department. The account identity application is available now.</p><a class="btn btn-outline" href="#account-identities">Apply for a Study identity</a></div>
+      </section>
       <section id="home-feed" class="social-section" data-view-section="home-feed">
         <div class="section-heading"><div><span class="eyebrow">The community</span><h2>Your creative feed</h2><p>Discover new work, share your thoughts and support creators.</p></div></div>
         <section class="strimmer-statuses" aria-label="Member statuses">
@@ -505,6 +534,13 @@
     </div>
   </dialog>
 
+  <nav class="native-bottom-nav" aria-label="App navigation">
+    <a class="active" href="#home-feed"><span>⌂</span><small>Home</small></a>
+    <a href="#discover-hub"><span>⌕</span><small>Discover</small></a>
+    <button type="button" id="strimmer-mobile-create"><span>＋</span><small>Create</small></button>
+    <a href="#watch-hub"><span>▶</span><small>Watch</small></a>
+    <a href="#profile"><span>◉</span><small>Profile</small></a>
+  </nav>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <button class="feedback-fab" id="feedback-open" type="button" aria-label="Send feedback">✦ <span>Feedback</span></button>
   <aside class="feedback-nudge hidden" id="feedback-nudge" aria-live="polite"><button type="button" id="feedback-nudge-close" aria-label="Dismiss">×</button><strong>Help shape Strimmer</strong><p>Have an idea or spotted a problem? Tell us.</p><button class="btn btn-gold" id="feedback-nudge-open" type="button">Share feedback</button></aside>
