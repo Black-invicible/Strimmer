@@ -13,19 +13,7 @@ export interface StrimmerNotification {
   created_at: string;
 }
 
-export interface NotificationPreferences {
-  private_messages: boolean;
-  group_messages: boolean;
-  social_activity: boolean;
-  account_alerts: boolean;
-}
-
-export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
-  private_messages: true,
-  group_messages: true,
-  social_activity: true,
-  account_alerts: true,
-};
+import { DEFAULT_NOTIFICATION_PREFERENCES, type NotificationPreferences } from "../domain/preferences";
 
 export async function getNotifications(userId: string): Promise<StrimmerNotification[]> {
   const { data, error } = await supabase
