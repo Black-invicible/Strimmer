@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../../../core/lib/supabase";
 
@@ -50,7 +50,7 @@ export function StudyTopics({ user, onSignIn }: { user: User | null; onSignIn: (
 
   useEffect(() => { void refresh(); }, [refresh]);
 
-  async function postComment(event: React.FormEvent<HTMLFormElement>) {
+  async function postComment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!user) { onSignIn(); return; }
     const body = draft.trim();
