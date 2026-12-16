@@ -25,9 +25,19 @@ export function createMessagingService(db) {
 
   async function getInbox(viewerId) {
     if (!viewerId) return { conversations: [], profiles: new Map(), latestMessages: new Map() };
-    const conversations = await data(db.from("direct_conversations").select("*")
-      .or("user_a.eq." + viewerId + ",user_b.eq." + viewerId)
-      .order("last_message_at", { ascending: false })) || [];
+    // Separate participant queries are more reliable across PostgREST clients
+    // than a combined OR expression, while RLS still limits rows to this viewer.
+    const [asUserA, asUserB] = await Promise.all([
+      data(db.from("direct_conversations").select("*").eq("user_a", viewerId)),
+      data(db.from("direct_conversations").select("*").eq("user_b", viewerId))
+    ]);
+    const conversations = [...new Map(
+      [...(asUserA || []), ...(asUserB || [])].map(row => [row.id, row])
+    ).values()].sort((a, b) => {
+      const aTime = a.last_message_at ? new Date(a.last_message_at).getTime() : 0;
+      const bTime = b.last_message_at ? new Date(b.last_message_at).getTime() : 0;
+      return bTime - aTime;
+    });
     if (!conversations.length) return { conversations, profiles: new Map(), latestMessages: new Map() };
     const otherIds = [...new Set(conversations.map(c => c.user_a === viewerId ? c.user_b : c.user_a))];
     const [profileRows, messageRows] = await Promise.all([
