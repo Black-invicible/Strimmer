@@ -93,3 +93,21 @@ export async function getPurchasedCreationDownloadUrl(filePath: string, fileName
   if (error) throw new Error(error.message);
   return data.signedUrl;
 }
+
+function getAnalyticsSessionId(): string {
+  const key = "strimmer-analytics-session";
+  const existing = window.sessionStorage.getItem(key);
+  if (existing) return existing;
+  const created = crypto.randomUUID();
+  window.sessionStorage.setItem(key, created);
+  return created;
+}
+
+export async function recordCreationEvent(creationId: string, eventType: "view" | "download"): Promise<void> {
+  const { error } = await supabase.rpc("strimmer_record_creation_event", {
+    p_creation_id: creationId,
+    p_event_type: eventType,
+    p_session_id: getAnalyticsSessionId(),
+  });
+  if (error) throw new Error(error.message);
+}
