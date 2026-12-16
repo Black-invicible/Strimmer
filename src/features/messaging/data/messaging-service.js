@@ -65,5 +65,76 @@ export function createMessagingService(db) {
     }));
   }
 
-  return Object.freeze({ getOrCreateConversation, getInbox, listMessages, getMessage, sendMessageRecord });
+  async function markDelivered(messageIds, timestamp = new Date().toISOString()) {
+    if (!messageIds?.length) return;
+    return data(db.from("direct_messages").update({ delivered_at: timestamp }).in("id", messageIds));
+  }
+
+  async function markRead(messageIds, timestamp = new Date().toISOString()) {
+    if (!messageIds?.length) return;
+    return data(db.from("direct_messages").update({ read_at: timestamp }).in("id", messageIds));
+  }
+
+  async function getReactions(messageIds) {
+    if (!messageIds?.length) return [];
+    return (await data(db.from("direct_message_reactions")
+      .select("message_id,user_id,reaction").in("message_id", messageIds))) || [];
+  }
+
+  async function getStars(userId, messageIds) {
+    if (!userId || !messageIds?.length) return [];
+    return (await data(db.from("direct_message_stars").select("message_id")
+      .eq("user_id", userId).in("message_id", messageIds))) || [];
+  }
+
+  async function toggleReaction(messageId, userId, reaction) {
+    if (!messageId || !userId || !reaction) throw new Error("A message and reaction are required.");
+    return data(db.from("direct_message_reactions")
+      .upsert({ message_id: messageId, user_id: userId, reaction }, { onConflict: "message_id,user_id" }));
+  }
+
+  async function listSavedMessages(userId, conversationId) {
+    if (!userId || !conversationId) return [];
+    return (await data(db.from("direct_message_stars").select("message_id,created_at")
+      .eq("user_id", userId).eq("conversation_id", conversationId)
+      .order("created_at", { ascending: false }).limit(100))) || [];
+  }
+
+  async function toggleSavedMessage(userId, messageId, conversationId) {
+    if (!userId || !messageId || !conversationId) throw new Error("A message and conversation are required.");
+    const existing = await data(db.from("direct_message_stars").select("message_id")
+      .eq("user_id", userId).eq("message_id", messageId).maybeSingle());
+    if (existing) return data(db.from("direct_message_stars").delete()
+      .eq("user_id", userId).eq("message_id", messageId));
+    return data(db.from("direct_message_stars").insert({
+      user_id: userId, message_id: messageId, conversation_id: conversationId
+    }));
+  }
+
+  async function editMessage(messageId, body) {
+    if (!messageId || !String(body || "").trim()) throw new Error("Message text cannot be empty.");
+    return data(db.from("direct_messages").update({
+      body: String(body).trim(), edited_at: new Date().toISOString()
+    }).eq("id", messageId));
+  }
+
+  async function deleteMessage(messageId) {
+    if (!messageId) throw new Error("A message is required.");
+    return data(db.from("direct_messages").update({
+      body: "", deleted_at: new Date().toISOString()
+    }).eq("id", messageId));
+  }
+
+  async function togglePin(messageId, pinned) {
+    if (!messageId) throw new Error("A message is required.");
+    return data(db.from("direct_messages").update({
+      pinned_at: pinned ? null : new Date().toISOString()
+    }).eq("id", messageId));
+  }
+
+  return Object.freeze({
+    getOrCreateConversation, getInbox, listMessages, getMessage, sendMessageRecord,
+    markDelivered, markRead, getReactions, getStars, toggleReaction, listSavedMessages,
+    toggleSavedMessage, editMessage, deleteMessage, togglePin
+  });
 }
