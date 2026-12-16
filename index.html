@@ -171,6 +171,19 @@
             <button class="btn btn-gold full-width" id="auction-create-submit" type="submit">Create 30-day auction</button>
           </form>
         </dialog>
+        <dialog class="modal" id="auction-agreement-modal">
+          <form class="modal-card agreement-modal-card" id="auction-agreement-form">
+            <button type="button" class="modal-close" data-agreement-close>×</button>
+            <span class="eyebrow">Strimmer legal documents</span><h2>Artwork sale agreement</h2>
+            <p id="agreement-status" class="modal-note">Both buyer and seller must review and sign this agreement.</p>
+            <label class="agreement-transfer-option"><input id="agreement-copyright" type="checkbox"><span><strong>Transfer copyright to the buyer</strong><small>Leave unchecked if the sale transfers the artwork only and the creator retains copyright. Only select this after both parties understand and agree to the assignment.</small></span></label>
+            <div id="agreement-copy" class="agreement-copy">The agreement will be prepared after verified payment.</div>
+            <label class="field-label">Your signature</label>
+            <canvas id="agreement-signature-pad" width="900" height="260" aria-label="Draw your signature here"></canvas>
+            <div class="agreement-pad-actions"><button type="button" class="btn btn-outline" id="agreement-clear">Clear signature</button><button type="submit" class="btn btn-gold" id="agreement-sign-submit">Sign agreement</button></div>
+            <p class="modal-note">Your signature image is stored privately. The agreement becomes executed only after both parties sign. This template is not legal advice.</p>
+          </form>
+        </dialog>
       </section>
 
       <section class="studio-section hidden" id="creator-studio" data-view-section="creator-studio">
