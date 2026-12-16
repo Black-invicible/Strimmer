@@ -1,6 +1,8 @@
 // Strimmer Home Feed, creator reactions, Stream gifts and direct messaging.
 import { searchProfiles } from "../../src/features/identity/identity-service.js";
+import { createMessagingService } from "../../src/features/messaging/data/messaging-service.js";
 const supabase = window.StrimmerSupabase;
+const messaging = createMessagingService(supabase);
 const $ = (id) => document.getElementById(id);
 let activeGift = null;
 let activeConversation = null;
@@ -140,17 +142,11 @@ $("stream-gift-form").addEventListener("submit",async e=>{
 });
 async function loadConversations(){
  const host=$("conversation-list");if(!signedIn()){host.innerHTML='<p class="social-empty">Log in to see your conversations.</p>';return;}
- try{const uid=window.StrimmerUser.id;const {data:me}=await supabase.from("profiles").select("username").eq("id",uid).maybeSingle();if($("my-username"))$("my-username").textContent=me?.username?"Your username: @"+me.username:"";const {data,error}=await supabase.from("direct_conversations").select("*").or("user_a.eq."+uid+",user_b.eq."+uid).order("last_message_at",{ascending:false});if(error)throw error;
-  if(!data?.length){host.innerHTML='<p class="social-empty">No messages yet. Start one using a creator username.</p>';return;}
-  const ids=[...new Set(data.map(c=>c.user_a===uid?c.user_b:c.user_a))];
-  const [profiles,statuses,messages]=await Promise.all([
-   supabase.from("profiles").select("id,username,display_name,avatar_url,is_business,business_name,business_category").in("id",ids),
-   supabase.from("strimmer_statuses").select("user_id").in("user_id",ids).gt("expires_at",new Date().toISOString()),
-   supabase.from("direct_messages").select("id,conversation_id,sender_id,body,message_type,created_at,read_at").in("conversation_id",data.map(c=>c.id)).order("created_at",{ascending:false}).limit(300)
-  ]);
-  const map=new Map((profiles.data||[]).map(p=>[p.id,p]));
+ try{const uid=window.StrimmerUser.id;const {data:me}=await supabase.from("profiles").select("username").eq("id",uid).maybeSingle();if($("my-username"))$("my-username").textContent=me?.username?"Your username: @"+me.username:"";const {conversations:data,profiles:map,latestMessages:latest}=await messaging.getInbox(uid);
+  if(!data.length){host.innerHTML='<p class="social-empty">No messages yet. Start one using a creator username.</p>';return;}
+  const ids=[...map.keys()];
+  const statuses=await supabase.from("strimmer_statuses").select("user_id").in("user_id",ids).gt("expires_at",new Date().toISOString());
   const statusIds=new Set((statuses.data||[]).map(x=>x.user_id));
-  const latest=new Map();(messages.data||[]).forEach(m=>{if(!latest.has(m.conversation_id))latest.set(m.conversation_id,m);});
   host.innerHTML=data.map(c=>{
    const other=map.get(c.user_a===uid?c.user_b:c.user_a)||{},last=latest.get(c.id);
    const name=other.display_name||other.username||"Member";
@@ -301,15 +297,7 @@ loadFeed();
 window.StrimmerStartConversationWithProfile = async function(other){
  if(!signedIn())throw Error("Log in to start a conversation.");
  if(!other?.id || other.id===window.StrimmerUser.id)throw Error("Choose another Strimmer member.");
- const [a,b]=[window.StrimmerUser.id,other.id].sort();
- let {data:conv,error}=await supabase.from("direct_conversations").select("*").eq("user_a",a).eq("user_b",b).maybeSingle();
- if(error)throw error;
- if(!conv){
-  const made=await supabase.from("direct_conversations").insert({user_a:a,user_b:b}).select().single();
-  if(made.error&&made.error.code!=="23505")throw made.error;
-  if(made.data)conv=made.data;
-  else {const again=await supabase.from("direct_conversations").select("*").eq("user_a",a).eq("user_b",b).single();if(again.error)throw again.error;conv=again.data;}
- }
+ const conv=await messaging.getOrCreateConversation(window.StrimmerUser.id,other.id);
  await openConversation(conv,other);await loadConversations();
  window.StrimmerOpenView?.("messages");
  document.getElementById("messages")?.scrollIntoView({behavior:"smooth"});
