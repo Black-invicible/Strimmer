@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import {
   getNotificationPreferences,
@@ -22,6 +23,7 @@ function timeAgo(value: string) {
 }
 
 export function NotificationCenterPage({ user, onBack }: NotificationCenterPageProps) {
+  const navigate = useNavigate();
   const [items, setItems] = useState<StrimmerNotification[]>([]);
   const [preferences, setPreferences] = useState<NotificationPreferences | null>(null);
   const [loading, setLoading] = useState(true);
@@ -56,6 +58,14 @@ export function NotificationCenterPage({ user, onBack }: NotificationCenterPageP
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not update notification.");
     }
+  }
+
+  async function openNotification(item: StrimmerNotification) {
+    await readOne(item);
+    if (!item.target_id) return;
+    if (item.target_type === "post") navigate("/?post=" + encodeURIComponent(item.target_id));
+    else if (item.target_type === "conversation") navigate("/messages?conversation=" + encodeURIComponent(item.target_id));
+    else if (item.target_type === "profile") navigate("/discover?profile=" + encodeURIComponent(item.target_id));
   }
 
   async function readAll() {
@@ -106,7 +116,7 @@ export function NotificationCenterPage({ user, onBack }: NotificationCenterPageP
         ) : (
           <div className="notification-list">
             {items.map((item) => (
-              <button className={item.is_read ? "notification-item" : "notification-item is-unread"} key={item.id} type="button" onClick={() => void readOne(item)}>
+              <button className={item.is_read ? "notification-item" : "notification-item is-unread"} key={item.id} type="button" onClick={() => void openNotification(item)}>
                 <span className="notification-dot" />
                 <span className="notification-copy"><strong>{item.title}</strong><span>{item.body}</span><small>{timeAgo(item.created_at)}</small></span>
                 {!item.is_read && <span className="notification-new">NEW</span>}
