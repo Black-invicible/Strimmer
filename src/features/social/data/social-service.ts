@@ -29,7 +29,7 @@ export async function getSocialFeed() {
     const creation = post.creations;
     if (creation?.file_path && !creation.chapter_sale_enabled) {
       const { data: signed, error: signedError } = await supabase.storage
-        .from(CREATIONS_BUCKET).createSignedUrl(creation.file_path, 3600);
+        .from(CREATIONS_BUCKET).createSignedUrl(creation.file_path, 60);
       if (!signedError) creationUrl = signed.signedUrl;
     }
     if (creation?.cover_image_path) {
