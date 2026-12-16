@@ -12,6 +12,7 @@ export interface StudyCourse {
   status: "draft" | "published" | "archived";
   published_at: string | null;
   created_at: string;
+  updated_at: string;
   creator: { display_name: string; username: string | null };
   enrolled: boolean;
   completed_lessons: number;
@@ -39,7 +40,7 @@ export interface NewStudyCourse {
 }
 
 export async function getStudyCourses(userId?: string): Promise<StudyCourse[]> {
-  let query = supabase.from("study_courses").select("id,creator_id,title,description,category,level,estimated_minutes,lesson_count,status,published_at,created_at");
+  let query = supabase.from("study_courses").select("id,creator_id,title,description,category,level,estimated_minutes,lesson_count,status,published_at,created_at,updated_at");
   query = userId
     ? query.or(`status.eq.published,creator_id.eq.${userId}`)
     : query.eq("status", "published");
