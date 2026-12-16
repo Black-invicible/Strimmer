@@ -212,12 +212,13 @@
       "mount": "#notifications-panel",
       "html": "index.html (legacy)",
       "css": [
-        "assets/css/styles.css"
+        "assets/css/styles.css",
+        "features/notifications/notifications.css"
       ],
       "js": [
         "assets/js/notifications.js"
       ],
-      "status": "legacy-active"
+      "status": "legacy-active-with-feature-style"
     },
     {
       "id": "feedback",
