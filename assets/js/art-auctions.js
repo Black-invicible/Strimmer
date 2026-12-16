@@ -39,7 +39,8 @@ function renderAuctions(){
    '<div class="auction-price-row"><div><small>'+(a.highest_bid_amount?"Current highest bid":"Starting price")+'</small><strong>'+money(current)+'</strong></div><div class="auction-time"><small>Time remaining</small><strong>'+timeLeft(a.ends_at)+'</strong></div></div>'+
    (a.status==="live" && window.StrimmerUser ? '<form class="auction-bid-form" data-auction-bid="'+escapeHTML(a.id)+'"><input type="number" name="amount" min="'+(current+0.01)+'" step="0.01" required placeholder="Your bid (NGN)" aria-label="Your bid in naira"><button class="btn btn-gold" type="submit">Place bid</button></form>' :
    a.status==="live" ? '<button class="btn btn-outline full-width" type="button" data-auction-login>Log in to bid</button>' :
-   a.status==="awaiting_payment" && window.StrimmerUser?.id===a.winner_id ? '<button class="btn btn-gold full-width" type="button" data-auction-pay="'+escapeHTML(a.id)+'">Pay winning bid</button>' :
+   a.status==="awaiting_payment" && window.StrimmerUser?.id===a.winner_id && a.payment_deadline && new Date(a.payment_deadline).getTime()>Date.now() ? '<button class="btn btn-gold full-width" type="button" data-auction-pay="'+escapeHTML(a.id)+'">Pay winning bid</button>' :
+   a.status==="awaiting_payment" && window.StrimmerUser?.id===a.winner_id ? '<p class="auction-dispute-status">Payment deadline passed · awaiting administrator review.</p>' :
    a.status==="paid" && a.payment && (window.StrimmerUser?.id===a.payment.buyer_id || window.StrimmerUser?.id===a.payment.seller_id) ? '<div class="auction-card-actions"><button class="btn btn-outline full-width" type="button" data-auction-agreement="'+escapeHTML(a.id)+'">'+(a.agreement?.status==="executed"?"View signed agreement":"Review & sign agreement")+'</button>'+(a.dispute?'<p class="auction-dispute-status">Dispute: '+escapeHTML(a.dispute.status.replaceAll("_"," "))+'</p>':'<button class="btn btn-outline full-width" type="button" data-auction-dispute="'+escapeHTML(a.id)+'">Report a problem</button>')+'</div>' :
    '<p class="auction-ended-note">Bidding has closed.</p>')+
    '</div></article>';
@@ -50,7 +51,7 @@ window.StrimmerRefreshAuctions=async()=>{
  const grid=$("auction-grid");if(grid&&!auctionRows.length)grid.innerHTML='<div class="auction-empty">Loading artwork auctions…</div>';
  try{
   if(window.StrimmerUser) await supabase().rpc("strimmer_refresh_art_auction_states");
-  const {data,error}=await supabase().from("strimmer_art_auctions").select("id,creation_id,seller_id,starting_price,currency,starts_at,ends_at,status,highest_bid_amount,winner_id").in("status",["live","ended","awaiting_payment","paid"]).order("ends_at",{ascending:true}).limit(60);
+  const {data,error}=await supabase().from("strimmer_art_auctions").select("id,creation_id,seller_id,starting_price,currency,starts_at,ends_at,status,highest_bid_amount,winner_id,payment_deadline").in("status",["live","ended","awaiting_payment","paid"]).order("ends_at",{ascending:true}).limit(60);
   if(error)throw error;
   const rows=data||[];
   const auctionIds=rows.map(x=>x.id);
