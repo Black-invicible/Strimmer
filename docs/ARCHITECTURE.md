@@ -26,7 +26,7 @@ tests/
 
 ## Migration rule
 
-The current production application is still the legacy static app rooted at `index.html`, with its existing `assets/`, `features/` and Supabase integrations. Those files remain in place while migration happens incrementally on `feature-modules`.
+The current production application is still the legacy static app rooted at `index.html`, with its existing `assets/`, `features/` and Supabase integrations. Those files remain in place while migration happens incrementally on `main`, with each completed change committed directly to the production branch so Cloudflare can build and deploy it.
 
 Do not delete, rename, or relocate a legacy file until:
 1. Its behaviour and database dependencies have been identified.
@@ -81,4 +81,4 @@ The web app remains the primary shared client. Capacitor shells live in `android
 
 ## Current status
 
-This commit establishes the target folders and migration rules only. It does not yet move the live app to React/TypeScript or claim that every feature is implemented in the new structure.
+The target folders are being populated incrementally. A folder or README is an architectural placeholder until its feature has working UI, data operations, permissions and tests. The root `index.html` remains the active web entry point until a deliberate app-shell migration is completed.
