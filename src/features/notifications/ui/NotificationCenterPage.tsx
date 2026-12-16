@@ -1,0 +1,138 @@
+import { useCallback, useEffect, useState } from "react";
+import type { User } from "@supabase/supabase-js";
+import {
+  getNotificationPreferences,
+  getNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  saveNotificationPreferences,
+  type NotificationPreferences,
+  type StrimmerNotification,
+} from "../data/notification-service";
+
+interface NotificationCenterPageProps { user: User; onBack: () => void; }
+
+function timeAgo(value: string) {
+  const date = new Date(value);
+  const seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+  if (seconds < 60) return "Just now";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
+}
+
+export function NotificationCenterPage({ user, onBack }: NotificationCenterPageProps) {
+  const [items, setItems] = useState<StrimmerNotification[]>([]);
+  const [preferences, setPreferences] = useState<NotificationPreferences | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [notifications, settings] = await Promise.all([
+        getNotifications(user.id),
+        getNotificationPreferences(user.id),
+      ]);
+      setItems(notifications);
+      setPreferences(settings);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Notifications could not be loaded.");
+    } finally {
+      setLoading(false);
+    }
+  }, [user.id]);
+
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  async function readOne(item: StrimmerNotification) {
+    if (item.is_read) return;
+    try {
+      await markNotificationRead(item.id);
+      setItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, is_read: true } : entry));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not update notification.");
+    }
+  }
+
+  async function readAll() {
+    try {
+      await markAllNotificationsRead(user.id);
+      setItems((current) => current.map((entry) => ({ ...entry, is_read: true })));
+      setNotice("All notifications marked as read.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not mark notifications as read.");
+    }
+  }
+
+  async function changePreference(key: keyof NotificationPreferences, value: boolean) {
+    if (!preferences) return;
+    const next = { ...preferences, [key]: value };
+    setPreferences(next);
+    setSaving(true);
+    setError("");
+    try {
+      await saveNotificationPreferences(user.id, next);
+      setNotice("Notification preferences saved.");
+    } catch (cause) {
+      setPreferences(preferences);
+      setError(cause instanceof Error ? cause.message : "Preferences could not be saved.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const unread = items.filter((item) => !item.is_read).length;
+  return (
+    <main className="notification-page">
+      <button className="text-button" type="button" onClick={onBack}>← Back</button>
+      <header className="notification-heading">
+        <p className="eyebrow">Stay in the loop</p>
+        <h1>Notifications</h1>
+        <p>{unread} unread {unread === 1 ? "update" : "updates"}</p>
+      </header>
+      {error && <p className="global-error" role="alert">{error}</p>}
+      {notice && <p className="social-notice" role="status">{notice}</p>}
+      <section className="notification-section">
+        <div className="notification-section-title">
+          <h2>Recent activity</h2>
+          <button className="text-button" type="button" onClick={() => void readAll()} disabled={unread === 0}>Mark all as read</button>
+        </div>
+        {loading ? <p className="identity-muted">Loading notifications…</p> : items.length === 0 ? (
+          <div className="social-empty"><h3>You're all caught up.</h3><p>When people interact with you on Strimmer, updates will appear here.</p></div>
+        ) : (
+          <div className="notification-list">
+            {items.map((item) => (
+              <button className={item.is_read ? "notification-item" : "notification-item is-unread"} key={item.id} type="button" onClick={() => void readOne(item)}>
+                <span className="notification-dot" />
+                <span className="notification-copy"><strong>{item.title}</strong><span>{item.body}</span><small>{timeAgo(item.created_at)}</small></span>
+                {!item.is_read && <span className="notification-new">NEW</span>}
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+      {preferences && (
+        <section className="notification-section">
+          <h2>Notification preferences</h2>
+          <p className="identity-muted">Choose which activity categories Strimmer should notify you about.</p>
+          {([
+            ["private_messages", "Private messages", "Alerts for direct messages."],
+            ["group_messages", "Group messages", "Alerts from your group conversations."],
+            ["social_activity", "Social activity", "Follows, reactions, comments and mentions."],
+            ["account_alerts", "Account alerts", "Important account and security updates."],
+          ] as const).map(([key, label, description]) => (
+            <label className="notification-preference" key={key}>
+              <span><strong>{label}</strong><small>{description}</small></span>
+              <input type="checkbox" checked={preferences[key]} disabled={saving} onChange={(event) => void changePreference(key, event.target.checked)} />
+            </label>
+          ))}
+          {saving && <p className="identity-muted">Saving preferences…</p>}
+        </section>
+      )}
+    </main>
+  );
+}
