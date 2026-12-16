@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
   completeStudyCourseLesson,
@@ -117,7 +117,7 @@ export function StudyCourses({ user, onSignIn }: StudyCoursesProps) {
     setDraftLessons((current) => current.map((lesson, lessonIndex) => lessonIndex === index ? { ...lesson, ...patch } : lesson));
   }
 
-  async function publishCourse(event: React.FormEvent<HTMLFormElement>) {
+  async function publishCourse(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!user) { onSignIn(); return; }
     if (draftLessons.some((lesson) => !lesson.title.trim() || !lesson.content.trim())) {
