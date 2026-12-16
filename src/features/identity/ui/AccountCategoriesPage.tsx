@@ -8,6 +8,7 @@ import {
   type AccountCategoryApplication,
 } from "../domain/account-category";
 import { cancelPendingAccountCategory, listMyAccountCategories, submitAccountCategory } from "../data/account-category-service";
+import { AccountCategoryBadge } from "./AccountCategoryBadge";
 
 interface AccountCategoriesPageProps {
   onBack(): void;
