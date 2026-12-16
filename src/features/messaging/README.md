@@ -8,6 +8,8 @@ The messaging feature owns the direct-message data and private-media operations 
 - `data/messaging-media-service.js` — private attachment and voice-note uploads, signed media URLs and cleanup.
 - `ui/message-media-renderer.js` — presentation of private image, video and document attachments.
 - `ui/message-voice-renderer.js` — voice-note player markup, playback, seeking and duration formatting.
+- `ui/message-list-renderer.js` — asynchronous message timeline rendering, including replies, reactions, saved state, receipts and message actions.
+- `tests/message-list-renderer.test.mjs` — isolated renderer and duration tests.
 - `styles/messages-app.css` — active, production Messages interface styling.
 - `index.js` — public feature exports.
 - `ui/`, `domain/`, `assets/`, `tests/` — expand as the remaining interface and domain logic are migrated.
@@ -30,4 +32,4 @@ Database row-level security remains the authorization boundary. Never add servic
 
 ## Development
 
-The public API is exported from `index.js`. Run `npm run check:js` to syntax-check legacy browser scripts and modular JavaScript under `src/`.
+The public API is exported from `index.js`. Run `npm run check:js` to syntax-check legacy browser scripts and modular JavaScript under `src/`. Run `npm run test:messaging` for messaging renderer tests.
