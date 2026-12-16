@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
-import { createCreationDraft, deleteCreationDraft, getMyCreations } from "../data/creator-service";
+import { createCreationDraft, deleteCreationDraft, getMyCreations, getCreatorEarningsSummary, getCreatorSales, getCreatorPayoutProfile, getCreatorPayoutRequests, requestCreatorMarketplacePayout, type CreatorEarningsSummary, type CreatorSale, type CreatorPayoutProfile, type CreatorPayoutRequest } from "../data/creator-service";
 import { CREATION_CATEGORIES, formatFileSize, type CreationCategory } from "../domain/creation";
 import type { Database } from "../../../core/database.types";
 
@@ -18,6 +18,12 @@ function statusLabel(item: CreationRow) {
 
 export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
   const [creations, setCreations] = useState<CreationRow[]>([]);
+  const [earnings, setEarnings] = useState<CreatorEarningsSummary | null>(null);
+  const [sales, setSales] = useState<CreatorSale[]>([]);
+  const [payoutProfile, setPayoutProfile] = useState<CreatorPayoutProfile>(null);
+  const [payoutRequests, setPayoutRequests] = useState<CreatorPayoutRequest[]>([]);
+  const [payoutAmount, setPayoutAmount] = useState("");
+  const [payoutBusy, setPayoutBusy] = useState(false);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<CreationCategory>("Stories");
   const [description, setDescription] = useState("");
@@ -53,7 +59,7 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
     } finally { setSubmitting(false); }
   }
 
-  async function removeDraft(item: CreationRow) {
+  async function submitPayout() {\n    const amount = Number(payoutAmount);\n    if (!Number.isFinite(amount) || amount <= 0) { setError("Enter a valid payout amount."); return; }\n    setPayoutBusy(true); setError(""); setNotice("");\n    try {\n      await requestCreatorMarketplacePayout(amount);\n      setPayoutAmount(""); setNotice("Your payout request has been submitted for review.");\n      await refresh();\n    } catch (cause) { setError(cause instanceof Error ? cause.message : "Payout request could not be submitted."); }\n    finally { setPayoutBusy(false); }\n  }\n\n  async function removeDraft(item: CreationRow) {
     if (!window.confirm(`Delete “${item.title}” and its uploaded file?`)) return;
     try {
       await deleteCreationDraft(user.id, item);
