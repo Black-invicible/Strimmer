@@ -171,10 +171,9 @@ export async function getCreatorAnalytics(creatorId: string, period: CreatorAnal
     .eq("seller_id", creatorId).eq("status", "paid").not("paid_at", "is", null)
     .order("paid_at", { ascending: false }).limit(2000), supabase.rpc("strimmer_creator_creation_analytics", { p_period: period })]);
   if (ordersResult.error) throw new Error(ordersResult.error.message);
-  if (contentResult.error) throw new Error(contentResult.error.message);
-
+  // Keep sales reporting available before the event-tracking migration is applied.
   const rows = (ordersResult.data ?? []) as unknown as AnalyticsOrder[];
-  const contentRows = contentResult.data ?? [];
+  const contentRows = contentResult.error ? [] : (contentResult.data ?? []);
   const now = Date.now();
   const windowMs = period === "7d" ? 7 * 86400000 : period === "30d" ? 30 * 86400000 : period === "90d" ? 90 * 86400000 : null;
   const filtered = rows.filter((row) => {
