@@ -215,9 +215,44 @@
         <button class="btn btn-gold" id="publish-btn">Become a creator <span>↗</span></button>
       </section>
       
+      <section id="account-identities" class="social-section utility-section view-hidden" data-view-section="account-identities">
+        <div class="section-heading"><div><span class="eyebrow">Your identity on Strimmer</span><h2>Account categories</h2><p>Apply for a specialist identity. Approved categories can display a badge beside your name across Strimmer's shared feed.</p></div></div>
+        <div class="settings-layout">
+          <section class="settings-card">
+            <h3>Apply for an account category</h3>
+            <form id="account-category-form">
+              <label class="field-label">Choose a category
+                <select id="account-category-type" required>
+                  <option value="">Select category</option>
+                  <optgroup label="Strimmer Study">
+                    <option value="study_kids">Strimmer Kids (ages 5–12)</option>
+                    <option value="study_teenager">Strimmer Teenager (ages 13–18)</option>
+                    <option value="study_youth">Strimmer Youth (ages 19–21)</option>
+                    <option value="study_adult">Strimmer Adult (ages 22+)</option>
+                  </optgroup>
+                  <optgroup label="Strimmer Business">
+                    <option value="business_upcoming">Upcoming Business — developing / not yet registered</option>
+                    <option value="business_uprising">Uprising Business — registered business</option>
+                  </optgroup>
+                  <optgroup label="Other identities">
+                    <option value="religion">Religion</option><option value="artist">Artist</option>
+                    <option value="creator">Creator</option><option value="organization">Organization</option>
+                  </optgroup>
+                </select>
+              </label>
+              <label class="field-label">Occupation or area of activity<input id="account-category-occupation" maxlength="100" placeholder="e.g. fashion design, teaching, ministry"></label>
+              <label class="field-label">Tell us about this account<textarea id="account-category-description" maxlength="1000" rows="4" placeholder="Describe your work, organization or intended use."></textarea></label>
+              <p class="settings-note">Business and organization applications may require additional evidence or registration details during review. Applying does not automatically verify a business or grant a badge.</p>
+              <button class="btn btn-gold" id="account-category-submit" type="submit">Submit application</button>
+            </form>
+          </section>
+          <section class="settings-card"><div class="feed-toolbar"><h3>Your applications</h3><button type="button" id="account-category-refresh">Refresh ↻</button></div><div id="account-category-status"><p class="social-empty">Sign in to view your applications.</p></div></section>
+        </div>
+      </section>
       <section id="tools" class="social-section utility-section view-hidden" data-view-section="tools">
         <div class="section-heading"><div><span class="eyebrow">Your Strimmer workspace</span><h2>Tools</h2><p>Useful features, creator utilities and business tools in one place.</p></div></div>
         <div class="utility-grid">
+          <button class="utility-card" type="button" data-tool-view="account-identities"><span>◈</span><strong>Account categories</strong><small>Apply for Study, Business, Religion and other identity badges.</small></button>
           <button class="utility-card" type="button" data-tool-view="creator-studio"><span>✦</span><strong>Creator Studio</strong><small>Publish and manage your stories, ebooks, art and audio.</small></button>
           <button class="utility-card" type="button" data-tool-view="profile"><span>◉</span><strong>Creator profile</strong><small>Edit your public identity and biography.</small></button>
           <button class="utility-card" type="button" data-tool-view="people"><span>♙</span><strong>People directory</strong><small>Discover creators and connect with members.</small></button>
