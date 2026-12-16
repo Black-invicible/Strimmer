@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { getFreeCreationDownloadUrl, getPublishedMarketplaceCreations } from "../data/marketplace-service";
-import { filterMarketplaceCreations, formatNaira, MARKETPLACE_CATEGORIES, type MarketplaceCategory, type MarketplaceCreation } from "../domain/marketplace";
+import {
+  getFreeCreationDownloadUrl, getMyMarketplacePurchases, getPublishedMarketplaceCreations,
+  getPurchasedCreationDownloadUrl, initializeMarketplaceCheckout, verifyMarketplacePayment,
+} from "../data/marketplace-service";
+import { filterMarketplaceCreations, formatNaira, MARKETPLACE_CATEGORIES, type MarketplaceCategory, type MarketplaceCreation, type MarketplacePurchase } from "../domain/marketplace";
 
 interface MarketplacePageProps { onBack: () => void; }
 
@@ -23,12 +26,16 @@ function CreationCard({ item, onOpen }: { item: MarketplaceCreation; onOpen: () 
 
 export function MarketplacePage({ onBack }: MarketplacePageProps) {
   const [items, setItems] = useState<MarketplaceCreation[]>([]);
+  const [purchases, setPurchases] = useState<MarketplacePurchase[]>([]);
   const [category, setCategory] = useState<MarketplaceCategory>("All");
   const [priceFilter, setPriceFilter] = useState<"all" | "free" | "paid">("all");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<MarketplaceCreation | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [purchasesOpen, setPurchasesOpen] = useState(false);
+  const [purchasesLoading, setPurchasesLoading] = useState(false);
+  const [downloadingId, setDownloadingId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -39,7 +46,32 @@ export function MarketplacePage({ onBack }: MarketplacePageProps) {
     finally { setLoading(false); }
   }, []);
 
+  const refreshPurchases = useCallback(async () => {
+    setPurchasesLoading(true); setError("");
+    try { setPurchases(await getMyMarketplacePurchases()); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Your purchases could not be loaded."); }
+    finally { setPurchasesLoading(false); }
+  }, []);
+
   useEffect(() => { void refresh(); }, [refresh]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const reference = params.get("reference");
+    if (!reference?.startsWith("STRIMMER_MARKET_")) return;
+    let active = true;
+    setNotice("Checking your Paystack payment…");
+    void verifyMarketplacePayment(reference).then(async () => {
+      if (!active) return;
+      window.history.replaceState({}, "", window.location.pathname + window.location.hash);
+      setNotice("Payment verified. Your digital purchase is ready in My purchases.");
+      setPurchasesOpen(true);
+      await refreshPurchases();
+    }).catch((cause: unknown) => {
+      if (active) setError(cause instanceof Error ? cause.message : "Payment confirmation is still pending. Check My purchases shortly.");
+    });
+    return () => { active = false; };
+  }, [refreshPurchases]);
 
   const visible = useMemo(() => filterMarketplaceCreations(items, category, search, priceFilter), [items, category, search, priceFilter]);
 
@@ -54,6 +86,35 @@ export function MarketplacePage({ onBack }: MarketplacePageProps) {
     finally { setBusy(false); }
   }
 
+  async function buyCreation(item: MarketplaceCreation) {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const checkout = await initializeMarketplaceCheckout(item.id);
+      if (checkout.alreadyPaid) {
+        setNotice("You have already purchased this creation. Open My purchases to download it.");
+        setPurchasesOpen(true);
+        await refreshPurchases();
+        return;
+      }
+      if (!checkout.checkoutUrl) throw new Error("Checkout could not be prepared.");
+      window.location.assign(checkout.checkoutUrl);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not start checkout.");
+      setBusy(false);
+    }
+  }
+
+  async function downloadPurchased(purchase: MarketplacePurchase) {
+    const creation = purchase.creation;
+    if (purchase.status !== "paid" || !creation?.file_path) return;
+    setDownloadingId(purchase.id); setError("");
+    try {
+      const url = await getPurchasedCreationDownloadUrl(creation.file_path, creation.file_name || "strimmer-download");
+      window.open(url, "_blank", "noopener,noreferrer");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "The download could not be prepared."); }
+    finally { setDownloadingId(""); }
+  }
+
   return (
     <main className="marketplace-page">
       <button className="text-button" type="button" onClick={onBack}>← Back</button>
@@ -61,7 +122,20 @@ export function MarketplacePage({ onBack }: MarketplacePageProps) {
         <p className="eyebrow">The creative marketplace</p>
         <h1>Discover work worth experiencing.</h1>
         <p>Explore stories, ebooks, art, music and audio published by Strimmer creators.</p>
+        <button className="button button-outline marketplace-purchases-button" type="button" onClick={() => { setPurchasesOpen((open) => !open); if (!purchasesOpen) void refreshPurchases(); }}>My purchases</button>
       </header>
+
+      {purchasesOpen && (
+        <section className="marketplace-purchases" aria-label="My digital purchases">
+          <div className="marketplace-purchases-heading"><h2>My digital library</h2><button className="text-button" type="button" onClick={() => setPurchasesOpen(false)}>Close ✕</button></div>
+          {purchasesLoading ? <p className="identity-muted">Loading your purchases…</p> : purchases.length === 0 ? <p className="identity-muted">Your purchases will appear here after checkout.</p> : purchases.map((purchase) => (
+            <article className="marketplace-purchase-row" key={purchase.id}>
+              <div><strong>{purchase.creation?.title || "Digital creation"}</strong><small>{purchase.creation?.category || "Digital creation"} · {formatNaira(Number(purchase.amount))}</small><span className="marketplace-purchase-status">{purchase.status === "paid" ? "Payment verified" : purchase.status === "processing" ? "Payment processing" : purchase.status}</span></div>
+              {purchase.status === "paid" && purchase.creation?.file_path && <button className="button button-gold" type="button" disabled={downloadingId === purchase.id} onClick={() => void downloadPurchased(purchase)}>{downloadingId === purchase.id ? "Preparing…" : "Download"}</button>}
+            </article>
+          ))}
+        </section>
+      )}
 
       <section className="marketplace-controls" aria-label="Marketplace filters">
         <input aria-label="Search creations" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search creations or creators…" />
@@ -94,7 +168,7 @@ export function MarketplacePage({ onBack }: MarketplacePageProps) {
             {Number(selected.price) === 0 ? (
               <button className="button button-gold" type="button" disabled={busy || !selected.file_path} onClick={() => void downloadFree(selected)}>{busy ? "Preparing…" : "Download free creation"}</button>
             ) : (
-              <div className="marketplace-checkout-note"><strong>Purchase checkout is the next integration.</strong><span>Your paid file stays protected until a verified payment is recorded.</span></div>
+              <button className="button button-gold" type="button" disabled={busy} onClick={() => void buyCreation(selected)}>{busy ? "Preparing secure checkout…" : "Buy securely with Paystack"}</button>
             )}
           </section>
         </div>
