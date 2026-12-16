@@ -11,10 +11,7 @@ alter table public.study_topic_notes
 
 update storage.buckets
 set file_size_limit = 52428800,
-    allowed_mime_types = array(
-      select distinct value
-      from unnest(coalesce(allowed_mime_types, '{}'::text[]) || array['video/mp4','video/webm','video/quicktime']) as value
-    )
+    allowed_mime_types = coalesce(allowed_mime_types, '{}'::text[]) || array['video/mp4','video/webm','video/quicktime']
 where id = 'strimmer-creations';
 
 drop policy if exists "Published study lesson media is readable" on storage.objects;
