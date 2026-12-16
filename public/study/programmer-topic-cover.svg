@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200">
+<defs>
+  <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0a8"/><stop offset=".35" stop-color="#e8b63f"/><stop offset="1" stop-color="#8b5700"/></linearGradient>
+  <radialGradient id="glow"><stop stop-color="#d99a19" stop-opacity=".35"/><stop offset="1" stop-color="#080808" stop-opacity="0"/></radialGradient>
+  <linearGradient id="screen" x2="0" y2="1"><stop stop-color="#17263d"/><stop offset="1" stop-color="#050a12"/></linearGradient>
+</defs>
+<rect width="1200" height="1200" fill="#080808"/><rect width="1200" height="1200" fill="url(#glow)"/>
+<g stroke="#d99a19" stroke-opacity=".35" fill="none"><path d="M0 90H1200M0 1110H1200M80 0V1200M1120 0V1200"/><path d="M0 250L1200 250M0 950L1200 950"/></g>
+<g fill="#f7f4ed" font-family="Arial,Helvetica,sans-serif" font-weight="800" text-anchor="middle"><text x="600" y="190" font-size="82" letter-spacing="2">DO YOU WANT TO BE A</text></g>
+<text x="600" y="330" fill="url(#gold)" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="132" text-anchor="middle" letter-spacing="-3">PROGRAMMER?</text>
+<path d="M110 370H1090" stroke="url(#gold)" stroke-width="5"/>
+<g transform="translate(190 445)">
+  <rect x="0" y="0" width="820" height="440" rx="28" fill="#141820" stroke="url(#gold)" stroke-width="7"/>
+  <rect x="22" y="22" width="776" height="390" rx="14" fill="url(#screen)"/>
+  <circle cx="55" cy="54" r="8" fill="#ef6b63"/><circle cx="83" cy="54" r="8" fill="#e9c35e"/><circle cx="111" cy="54" r="8" fill="#72c98b"/>
+  <g font-family="monospace" font-size="30"><text x="80" y="135" fill="#e6b74e">function</text><text x="250" y="135" fill="#72d9c2"> learnToCode() {</text><text x="125" y="200" fill="#f5f0e6">  startWithCuriosity();</text><text x="125" y="265" fill="#f5f0e6">  practiseEveryDay();</text><text x="125" y="330" fill="#f5f0e6">  buildSomethingReal();</text><text x="80" y="385" fill="#e6b74e">}</text></g>
+  <path d="M-60 450H880L1010 535H-190Z" fill="#22242a" stroke="url(#gold)" stroke-width="5"/>
+  <path d="M250 463H560L600 510H210Z" fill="#111318"/>
+</g>
+<g fill="#e9c15c" font-family="Arial,Helvetica,sans-serif" font-size="35" font-weight="700"><text x="600" y="1010" text-anchor="middle">LEARN  •  CODE  •  BUILD  •  GROW</text></g>
+<rect x="240" y="1050" width="720" height="90" rx="45" fill="#090909" stroke="url(#gold)" stroke-width="5"/>
+<text x="600" y="1110" fill="#f6f1e6" font-family="Arial,Helvetica,sans-serif" font-size="42" font-weight="800" text-anchor="middle" letter-spacing="5">STRIMMER STUDY</text>
+</svg>
