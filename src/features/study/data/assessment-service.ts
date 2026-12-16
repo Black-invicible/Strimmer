@@ -27,17 +27,17 @@ export interface NewAssessment {
 }
 
 export async function getCourseAssessment(courseId: string, creator = false): Promise<CourseAssessment | null> {
-  const { data: quiz, error } = await supabase.from("study_course_quizzes")
+  const { data: quiz, error } = await (supabase as any).from("study_course_quizzes")
     .select("id,course_id,title,pass_percentage,is_published")
     .eq("course_id", courseId).maybeSingle();
   if (error) throw new Error(error.message);
   if (!quiz) return null;
-  const { data: rows, error: questionsError } = await supabase.from("study_course_quiz_questions")
+  const { data: rows, error: questionsError } = await (supabase as any).from("study_course_quiz_questions")
     .select("id,prompt,options,question_order").eq("quiz_id", quiz.id).order("question_order");
   if (questionsError) throw new Error(questionsError.message);
   let answerKeys: Array<{ question_id: string; correct_option_index: number }> = [];
   if (creator && rows?.length) {
-    const { data, error: keysError } = await supabase.from("study_course_quiz_answer_keys")
+    const { data, error: keysError } = await (supabase as any).from("study_course_quiz_answer_keys")
       .select("question_id,correct_option_index").in("question_id", rows.map((row) => row.id));
     if (keysError) throw new Error(keysError.message);
     answerKeys = data ?? [];
@@ -57,7 +57,7 @@ export async function getCourseAssessment(courseId: string, creator = false): Pr
 
 export async function createCourseAssessment(courseId: string, input: NewAssessment): Promise<void> {
   if (input.questions.length < 1) throw new Error("Add at least one question.");
-  const { data: quiz, error } = await supabase.from("study_course_quizzes").upsert({
+  const { data: quiz, error } = await (supabase as any).from("study_course_quizzes").upsert({
     course_id: courseId,
     title: input.title.trim() || "Course assessment",
     pass_percentage: input.pass_percentage,
@@ -65,28 +65,28 @@ export async function createCourseAssessment(courseId: string, input: NewAssessm
     updated_at: new Date().toISOString(),
   }, { onConflict: "course_id" }).select("id").single();
   if (error) throw new Error(error.message);
-  const { data: existing, error: existingError } = await supabase.from("study_course_quiz_questions")
+  const { data: existing, error: existingError } = await (supabase as any).from("study_course_quiz_questions")
     .select("id").eq("quiz_id", quiz.id);
   if (existingError) throw new Error(existingError.message);
   if (existing?.length) {
-    const { error: removeError } = await supabase.from("study_course_quiz_questions").delete().eq("quiz_id", quiz.id);
+    const { error: removeError } = await (supabase as any).from("study_course_quiz_questions").delete().eq("quiz_id", quiz.id);
     if (removeError) throw new Error(removeError.message);
   }
   for (const [index, question] of input.questions.entries()) {
-    const { data: saved, error: questionError } = await supabase.from("study_course_quiz_questions").insert({
+    const { data: saved, error: questionError } = await (supabase as any).from("study_course_quiz_questions").insert({
       quiz_id: quiz.id,
       prompt: question.prompt.trim(),
       options: question.options.map((option) => option.trim()),
       question_order: index + 1,
     }).select("id").single();
     if (questionError) throw new Error(questionError.message);
-    const { error: keyError } = await supabase.from("study_course_quiz_answer_keys").insert({
+    const { error: keyError } = await (supabase as any).from("study_course_quiz_answer_keys").insert({
       question_id: saved.id,
       correct_option_index: question.correct_option_index,
     });
     if (keyError) throw new Error(keyError.message);
   }
-  const { error: publishError } = await supabase.from("study_course_quizzes").update({
+  const { error: publishError } = await (supabase as any).from("study_course_quizzes").update({
     is_published: true,
     updated_at: new Date().toISOString(),
   }).eq("id", quiz.id);
@@ -94,7 +94,7 @@ export async function createCourseAssessment(courseId: string, input: NewAssessm
 }
 
 export async function submitCourseAssessment(quizId: string, answers: Array<{ question_id: string; selected_option_index: number }>) {
-  const { data, error } = await supabase.rpc("submit_study_course_quiz", {
+  const { data, error } = await (supabase as any).rpc("submit_study_course_quiz", {
     p_quiz_id: quizId,
     p_answers: answers,
   });
@@ -105,7 +105,7 @@ export async function submitCourseAssessment(quizId: string, answers: Array<{ qu
 }
 
 export async function getMyCourseCertificate(courseId: string): Promise<CourseCertificate | null> {
-  const { data, error } = await supabase.from("study_course_certificates")
+  const { data, error } = await (supabase as any).from("study_course_certificates")
     .select("course_id,certificate_code,issued_at").eq("course_id", courseId).maybeSingle();
   if (error) throw new Error(error.message);
   return data;
