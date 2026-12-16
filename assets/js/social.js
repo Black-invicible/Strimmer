@@ -1,8 +1,10 @@
 // Strimmer Home Feed, creator reactions, Stream gifts and direct messaging.
 import { searchProfiles } from "../../src/features/identity/identity-service.js";
 import { createMessagingService } from "../../src/features/messaging/data/messaging-service.js";
+import { createMessagingMediaService } from "../../src/features/messaging/data/messaging-media-service.js";
 const supabase = window.StrimmerSupabase;
 const messaging = createMessagingService(supabase);
+const messagingMedia = createMessagingMediaService(supabase);
 const $ = (id) => document.getElementById(id);
 let activeGift = null;
 let activeConversation = null;
@@ -34,25 +36,17 @@ const timeAgo = (value) => { const d=Math.max(0,Date.now()-new Date(value).getTi
 
 
 
-const CHAT_MEDIA_BUCKET="strimmer-chat-media",CHAT_MEDIA_MAX=25*1024*1024;
-function chatMediaMime(file){if(file.type)return file.type;const ext=(file.name.split(".").pop()||"").toLowerCase();return ({jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",gif:"image/gif",mp4:"video/mp4",webm:"video/webm",mov:"video/quicktime",pdf:"application/pdf",doc:"application/msword",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",ppt:"application/vnd.ms-powerpoint",pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",txt:"text/plain",rtf:"text/rtf",csv:"text/csv",xls:"application/vnd.ms-excel",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})[ext]||"";}
 async function uploadChatMedia(client,file,path,statusId){
- const mime=chatMediaMime(file),allowed=["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm","video/quicktime","application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-powerpoint","application/vnd.openxmlformats-officedocument.presentationml.presentation","text/plain","text/rtf","application/rtf","text/csv","application/vnd.ms-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"];
- if(!allowed.includes(mime))throw Error("File type not supported. Choose an image, video, PDF, Word, PowerPoint, Excel, CSV or text file.");
- if(file.size>CHAT_MEDIA_MAX)throw Error("This file is too large. The maximum size is 25 MB.");
- if(!file.size)throw Error("This file is empty.");
- const {data:{session},error:sessionError}=await client.auth.getSession();if(sessionError||!session?.access_token)throw Error("Your session expired. Sign in again.");
- const safeName=file.name.replace(/[\\/]/g,"_").replace(/[^a-zA-Z0-9._ -]/g,"_").slice(0,100)||"attachment";
- const fullPath=path+"/"+crypto.randomUUID()+"-"+safeName;
- const url=client.supabaseUrl+"/storage/v1/object/"+CHAT_MEDIA_BUCKET+"/"+fullPath.split("/").map(encodeURIComponent).join("/");
- await new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();xhr.open("POST",url);xhr.setRequestHeader("Authorization","Bearer "+session.access_token);xhr.setRequestHeader("apikey",client.supabaseKey);xhr.setRequestHeader("Content-Type",mime);xhr.setRequestHeader("x-upsert","false");xhr.upload.onprogress=e=>{const n=document.getElementById(statusId);if(n&&e.lengthComputable)n.textContent="Uploading "+safeName+" · "+Math.round(e.loaded/e.total*100)+"%";};xhr.onload=()=>{if(xhr.status>=200&&xhr.status<300)resolve();else{let msg="Storage upload failed ("+xhr.status+").";try{msg=JSON.parse(xhr.responseText).message||JSON.parse(xhr.responseText).error||msg;}catch{}reject(new Error(msg));}};xhr.onerror=()=>reject(new Error("Network error while uploading. Check your connection and try again."));xhr.onabort=()=>reject(new Error("Upload cancelled."));xhr.send(file);});
- return {path:fullPath,mime,name:safeName,type:mime.startsWith("image/")?"image":mime.startsWith("video/")?"video":"file"};
+ const status=document.getElementById(statusId);
+ if(status)status.textContent="Uploading "+file.name+"…";
+ return messagingMedia.uploadAttachment(file,path);
 }
 async function chatMediaMarkup(client,message){
  if(!message.attachment_path)return "";
- const {data,error}=await client.storage.from(CHAT_MEDIA_BUCKET).createSignedUrl(message.attachment_path,3600);
- if(error||!data?.signedUrl)return '<div class="chat-attachment-missing">Attachment unavailable</div>';
- const url=esc(data.signedUrl),name=esc(message.attachment_name||"Attachment"),mime=message.attachment_type||"";
+ let signedUrl;
+ try{signedUrl=await messagingMedia.createSignedUrl("strimmer-chat-media",message.attachment_path,3600);}catch{return '<div class="chat-attachment-missing">Attachment unavailable</div>';}
+ if(!signedUrl)return '<div class="chat-attachment-missing">Attachment unavailable</div>';
+ const url=esc(signedUrl),name=esc(message.attachment_name||"Attachment"),mime=message.attachment_type||"";
  if(message.message_type==="image")return '<a class="chat-attachment-image" href="'+url+'" target="_blank" rel="noopener"><img src="'+url+'" alt="'+name+'" loading="lazy"></a><small class="chat-attachment-name">'+name+'</small>';
  if(message.message_type==="video")return '<video class="chat-attachment-video" controls preload="metadata" src="'+url+'"></video><small class="chat-attachment-name">'+name+'</small>';
  return '<a class="chat-attachment-file" href="'+url+'" target="_blank" rel="noopener" download="'+name+'"><span>📄</span><span><strong>'+name+'</strong><small>'+esc(mime||"Document")+'</small></span><span>↓</span></a>';
@@ -183,7 +177,7 @@ async function loadMessages(searchTerm="",focusId=null){
  const starredIds=new Set((stars||[]).map(x=>x.message_id));
  host.innerHTML=(await Promise.all(visibleMessages.map(async m=>{
 const rs=(reactions||[]).filter(r=>r.message_id===m.id),grouped=[...new Set(rs.map(r=>r.reaction))].map(x=>'<span class="chat-reaction-pill">'+x+' '+rs.filter(r=>r.reaction===x).length+'</span>').join(""),mine=m.sender_id===window.StrimmerUser.id,sticker=m.message_type==="sticker",reply=visibleMessages.find(x=>x.id===m.reply_to_message_id);let media="";
-if(!m.deleted_at&&m.message_type==="voice"&&m.attachment_path){const {data:signed}=await supabase.storage.from("strimmer-voice-notes").createSignedUrl(m.attachment_path,3600);if(signed?.signedUrl)media=voicePlayerMarkup(signed.signedUrl,m.attachment_duration_seconds);}else if(!m.deleted_at&&["image","video","file"].includes(m.message_type)&&m.attachment_path)media=await chatMediaMarkup(supabase,m);
+if(!m.deleted_at&&m.message_type==="voice"&&m.attachment_path){const signedUrl=await messagingMedia.createSignedUrl("strimmer-voice-notes",m.attachment_path,3600);if(signedUrl)media=voicePlayerMarkup(signedUrl,m.attachment_duration_seconds);}else if(!m.deleted_at&&["image","video","file"].includes(m.message_type)&&m.attachment_path)media=await chatMediaMarkup(supabase,m);
 const body=m.deleted_at?'<em class="message-deleted">This message was deleted</em>':(m.message_type==="voice"?'<span class="voice-note-label">🎙 Voice message</span>'+media:(["image","video","file"].includes(m.message_type)?media:(sticker?'<span class="chat-sticker-art">'+esc(m.body)+'</span>':esc(m.body))));
 const quote=reply?'<div class="message-reply-quote">↪ '+esc(reply.deleted_at?"Deleted message":reply.body.slice(0,120))+'</div>':"";
 const actions='<div class="message-action-wrap"><button class="message-more-button" type="button" data-chat-action="menu" data-id="'+m.id+'" aria-label="Message options" aria-expanded="false">⌄</button><div class="message-action-row hidden" data-message-menu="'+m.id+'"><button data-chat-action="reply" data-id="'+m.id+'">↩ Reply</button><button data-chat-action="react" data-id="'+m.id+'">☺ React</button><button data-chat-action="forward" data-id="'+m.id+'">⇢ Forward</button><button data-chat-action="copy" data-id="'+m.id+'">▢ Copy</button>'+(mine&&!m.deleted_at&&["text","sticker"].includes(m.message_type)?'<button data-chat-action="edit" data-id="'+m.id+'">✎ Edit</button><button data-chat-action="delete" data-id="'+m.id+'">⌫ Delete for everyone</button>':"")+'<button data-chat-action="pin" data-id="'+m.id+'">'+(m.pinned_at?"📌 Unpin":"📌 Pin")+'</button><button data-chat-action="hide" data-id="'+m.id+'">◌ Hide for me</button></div></div>';
@@ -248,10 +242,9 @@ $("voice-record-start").addEventListener("click",async()=>{
    try{
     const id=crypto.randomUUID(),baseMime=(blob.type||"audio/webm").split(";")[0],ext=baseMime.includes("ogg")?"ogg":baseMime.includes("mp4")?"m4a":baseMime.includes("mpeg")?"mp3":"webm";
     path=senderId+"/"+conversationId+"/"+id+"."+ext;
-    const {error:uploadError}=await supabase.storage.from("strimmer-voice-notes").upload(path,blob,{contentType:baseMime,upsert:false});
-    if(uploadError)throw new Error("Audio upload failed: "+uploadError.message);
+    await messagingMedia.uploadVoiceNote(blob,path);
     const {error}=await supabase.from("direct_messages").insert({conversation_id:conversationId,sender_id:senderId,body:"Voice message",message_type:"voice",attachment_path:path,attachment_type:baseMime,attachment_duration_seconds:duration});
-    if(error){await supabase.storage.from("strimmer-voice-notes").remove([path]);throw new Error("Message save failed: "+error.message);}
+    if(error){await messagingMedia.remove("strimmer-voice-notes",[path]);throw new Error("Message save failed: "+error.message);}
     $("voice-record-status").textContent="Voice note sent · "+formatVoiceDuration(duration);if(activeConversation===conversationId)await loadMessages();
    }catch(error){$("voice-record-status").textContent="";toast(error.message||"Voice note could not be sent.");}
   };
@@ -264,7 +257,7 @@ $("voice-record-stop").addEventListener("click",()=>{
  clearInterval(voiceTimer);voiceTimer=null;$("voice-record-stop").classList.add("hidden");$("voice-record-start").classList.remove("hidden");
 });
 const chatAttachmentInput=$("chat-attachment-input");
-chatAttachmentInput?.addEventListener("change",async()=>{const file=chatAttachmentInput.files?.[0];if(!file)return;if(!activeConversation||!signedIn()){toast("Open a conversation and sign in before attaching a file.");chatAttachmentInput.value="";return;}const conversationId=activeConversation,senderId=window.StrimmerUser.id,button=$("chat-attachment-button"),status=$("chat-upload-status");chatAttachmentInput.disabled=true;status.textContent="Preparing "+file.name+"…";let uploadedPath="";try{const uploaded=await uploadChatMedia(supabase,file,senderId+"/"+conversationId,status.id);uploadedPath=uploaded.path;status.textContent="Saving message…";const {error}=await supabase.from("direct_messages").insert({conversation_id:conversationId,sender_id:senderId,body:uploaded.name,message_type:uploaded.type,attachment_path:uploaded.path,attachment_type:uploaded.mime,attachment_name:uploaded.name,reply_to_message_id:activeReplyTo?.id||null});if(error)throw error;clearChatReply();status.textContent="Attachment sent.";if(activeConversation===conversationId)await loadMessages();}catch(error){if(uploadedPath)await supabase.storage.from(CHAT_MEDIA_BUCKET).remove([uploadedPath]);status.textContent="";toast(error.message||"Could not send attachment.");}finally{chatAttachmentInput.disabled=false;chatAttachmentInput.value="";}});
+chatAttachmentInput?.addEventListener("change",async()=>{const file=chatAttachmentInput.files?.[0];if(!file)return;if(!activeConversation||!signedIn()){toast("Open a conversation and sign in before attaching a file.");chatAttachmentInput.value="";return;}const conversationId=activeConversation,senderId=window.StrimmerUser.id,button=$("chat-attachment-button"),status=$("chat-upload-status");chatAttachmentInput.disabled=true;status.textContent="Preparing "+file.name+"…";let uploadedPath="";try{const uploaded=await uploadChatMedia(supabase,file,senderId+"/"+conversationId,status.id);uploadedPath=uploaded.path;status.textContent="Saving message…";const {error}=await supabase.from("direct_messages").insert({conversation_id:conversationId,sender_id:senderId,body:uploaded.name,message_type:uploaded.type,attachment_path:uploaded.path,attachment_type:uploaded.mime,attachment_name:uploaded.name,reply_to_message_id:activeReplyTo?.id||null});if(error)throw error;clearChatReply();status.textContent="Attachment sent.";if(activeConversation===conversationId)await loadMessages();}catch(error){if(uploadedPath)await messagingMedia.remove("strimmer-chat-media",[uploadedPath]);status.textContent="";toast(error.message||"Could not send attachment.");}finally{chatAttachmentInput.disabled=false;chatAttachmentInput.value="";}});
 $("chat-send-form").addEventListener("submit",async e=>{
  e.preventDefault();if(!activeConversation||!signedIn())return;const input=$("chat-message-input"),body=input.value.trim();if(!body)return;const button=e.submitter;button.disabled=true;
  try{const state=await sendDirectMessage({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body,message_type:"text",reply_to_message_id:activeReplyTo?.id||null});clearChatReply();clearTimeout(chatTypingTimer);sendChatTyping(false);input.value="";await loadMessages();if(state==="queued")toast("Message saved on this device. It will send when your connection returns.");}
