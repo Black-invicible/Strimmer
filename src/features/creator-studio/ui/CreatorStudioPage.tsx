@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
-import { createCreationDraft, deleteCreationDraft, getMyCreations, getCreatorEarningsSummary, getCreatorSales, getCreatorPayoutProfile, getCreatorPayoutRequests, requestCreatorMarketplacePayout, getCreatorAnalytics, type CreatorAnalytics, type CreatorAnalyticsPeriod, type CreatorEarningsSummary, type CreatorSale, type CreatorPayoutProfile, type CreatorPayoutRequest } from "../data/creator-service";
+import { createCreationDraft, deleteCreationDraft, getMyCreations, getCreatorEarningsSummary, getCreatorSales, getCreatorPayoutProfile, getCreatorPayoutRequests, requestCreatorMarketplacePayout, getCreatorAnalytics, getCreatorAudienceInsights, type CreatorAudienceInsights, type CreatorAnalytics, type CreatorAnalyticsPeriod, type CreatorEarningsSummary, type CreatorSale, type CreatorPayoutProfile, type CreatorPayoutRequest } from "../data/creator-service";
 import { CREATION_CATEGORIES, formatFileSize, type CreationCategory } from "../domain/creation";
 import type { Database } from "../../../core/database.types";
 
@@ -20,7 +20,7 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
   const [creations, setCreations] = useState<CreationRow[]>([]);
   const [earnings, setEarnings] = useState<CreatorEarningsSummary | null>(null);
   const [sales, setSales] = useState<CreatorSale[]>([]);
-  const [analytics, setAnalytics] = useState<CreatorAnalytics | null>(null);
+  const [analytics, setAnalytics] = useState<CreatorAnalytics | null>(null);\n  const [audience, setAudience] = useState<CreatorAudienceInsights | null>(null);
   const [analyticsPeriod, setAnalyticsPeriod] = useState<CreatorAnalyticsPeriod>("30d");
   const [payoutProfile, setPayoutProfile] = useState<CreatorPayoutProfile>(null);
   const [payoutRequests, setPayoutRequests] = useState<CreatorPayoutRequest[]>([]);
@@ -40,16 +40,16 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
     setLoading(true);
     setError("");
     try {
-      const [myCreations, summary, recentSales, bankProfile, requests, analyticsResult] = await Promise.all([
+      const [myCreations, summary, recentSales, bankProfile, requests, analyticsResult, audienceResult] = await Promise.all([
         getMyCreations(user.id), getCreatorEarningsSummary(), getCreatorSales(user.id),
-        getCreatorPayoutProfile(user.id), getCreatorPayoutRequests(user.id), getCreatorAnalytics(user.id, analyticsPeriod),
+        getCreatorPayoutProfile(user.id), getCreatorPayoutRequests(user.id), getCreatorAnalytics(user.id, analyticsPeriod), getCreatorAudienceInsights(analyticsPeriod),
       ]);
       setCreations(myCreations);
       setEarnings(summary);
       setSales(recentSales);
       setPayoutProfile(bankProfile);
       setPayoutRequests(requests);
-      setAnalytics(analyticsResult);
+      setAnalytics(analyticsResult);\n      setAudience(audienceResult);
     }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Your creations could not be loaded."); }
     finally { setLoading(false); }
@@ -165,6 +165,35 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
         </> : <p className="identity-muted">Loading sales analytics…</p>}
         <p className="creator-form-note">Sales use completed marketplace payments. Views count distinct browsing sessions; download links count successful signed-link preparations. Repeat events from the same session are deduplicated for five minutes.</p>
       </section>
+      <section className="creator-panel creator-audience-panel">
+        <div className="creator-panel-heading"><div><p className="eyebrow">Your community</p><h2>Audience insights</h2></div><span className="creator-file-limit">Live Strimmer data</span></div>
+        <p className="creator-form-note">Audience figures refresh whenever Creator Studio loads or you change the date range. Public-post engagement includes reactions and comments on your public posts.</p>
+        {audience ? <>
+          <div className="creator-audience-kpis">
+            <article><span>Current followers</span><strong>{audience.total_followers.toLocaleString("en-NG")}</strong></article>
+            <article><span>New followers · {analyticsPeriod}</span><strong>{audience.new_followers.toLocaleString("en-NG")}</strong></article>
+            <article><span>Engaged people · {analyticsPeriod}</span><strong>{audience.engaged_audience.toLocaleString("en-NG")}</strong></article>
+            <article><span>Public posts · {analyticsPeriod}</span><strong>{audience.public_posts.toLocaleString("en-NG")}</strong></article>
+            <article><span>Reactions · {analyticsPeriod}</span><strong>{audience.reactions.toLocaleString("en-NG")}</strong></article>
+            <article><span>Comments · {analyticsPeriod}</span><strong>{audience.comments.toLocaleString("en-NG")}</strong></article>
+          </div>
+          <div className="creator-analytics-chart"><h3>Follower growth · active follows added</h3>
+            {audience.daily.every((day) => day.follows === 0) ? <p className="creator-form-note">No new active follows recorded in this period.</p> : <div className="creator-chart-bars">{audience.daily.map((day) => {
+              const maximum = Math.max(...audience.daily.map((item) => item.follows), 1);
+              return <div className="creator-chart-column" key={day.day} title={day.day + ": " + day.follows + " new active follows"}><div className="creator-chart-bar" style={{height: Math.max(3, day.follows / maximum * 100) + "%"}} /><small>{new Date(day.day + "T00:00:00").toLocaleDateString("en-NG",{day:"numeric",month:"short"})}</small></div>;
+            })}</div>}
+          </div>
+          <div className="creator-analytics-chart"><h3>Audience activity · reactions and comments</h3>
+            {audience.daily.every((day) => day.reactions + day.comments === 0) ? <p className="creator-form-note">No reactions or comments on your public posts in this period yet.</p> : <div className="creator-chart-bars">{audience.daily.map((day) => {
+              const total = day.reactions + day.comments;
+              const maximum = Math.max(...audience.daily.map((item) => item.reactions + item.comments), 1);
+              return <div className="creator-chart-column" key={day.day} title={day.day + ": " + day.reactions + " reactions · " + day.comments + " comments"}><div className="creator-chart-bar" style={{height: Math.max(3, total / maximum * 100) + "%"}} /><small>{new Date(day.day + "T00:00:00").toLocaleDateString("en-NG",{day:"numeric",month:"short"})}</small></div>;
+            })}</div>}
+            <p className="creator-form-note">Previous-period active follows: {audience.previous_period_followers.toLocaleString("en-NG")}. The follow table stores current relationships, so people who already unfollowed are not included in historical follow counts.</p>
+          </div>
+        </> : <p className="identity-muted">Loading audience insights…</p>}
+      </section>
+
       <section className="creator-panel">
         <div className="creator-panel-heading"><div><p className="eyebrow">Create something</p><h2>Upload a creation</h2></div><span className="creator-file-limit">50 MB max</span></div>
         <form className="creator-form" onSubmit={(event) => { event.preventDefault(); void submit(false); }}>
