@@ -52,12 +52,13 @@
       "mount": "#watch-hub",
       "html": "index.html (legacy)",
       "css": [
-        "assets/css/styles.css"
+        "assets/css/styles.css",
+        "features/watch/watch.css"
       ],
       "js": [
         "assets/js/player.js"
       ],
-      "status": "legacy-active"
+      "status": "legacy-active-with-feature-style"
     },
     {
       "id": "study",
