@@ -1,8 +1,12 @@
 # Application source
 
-This is the canonical home for the next-generation Strimmer application. The current production client remains at the repository root until each feature has been migrated and tested.
+Canonical home for Strimmer's modular application.
 
-- `app/`: app shell and navigation.
-- `features/`: product capability modules.
-- `shared/`: reusable UI, libraries and domain types.
-- `main.tsx`: future TypeScript application entrypoint; not yet wired into the production build.
+- `app/`: application shell, routing and navigation.
+- `features/`: one independently owned folder per product capability.
+- `shared/`: reusable UI, libraries and domain contracts.
+- `main.tsx`: future typed application entrypoint; do not activate until the selected frontend build is configured.
+
+The root `index.html` remains the current production entry point while features are migrated. New work should be modular and connected to the running app when the feature is ready.
+
+A feature folder is not considered implemented merely because its directory or README exists. Working UI, data access, security rules, error/loading states and tests are required.
