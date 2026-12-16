@@ -20,7 +20,8 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
   const [creations, setCreations] = useState<CreationRow[]>([]);
   const [earnings, setEarnings] = useState<CreatorEarningsSummary | null>(null);
   const [sales, setSales] = useState<CreatorSale[]>([]);
-  const [analytics, setAnalytics] = useState<CreatorAnalytics | null>(null);\n  const [audience, setAudience] = useState<CreatorAudienceInsights | null>(null);
+  const [analytics, setAnalytics] = useState<CreatorAnalytics | null>(null);
+  const [audience, setAudience] = useState<CreatorAudienceInsights | null>(null);
   const [analyticsPeriod, setAnalyticsPeriod] = useState<CreatorAnalyticsPeriod>("30d");
   const [payoutProfile, setPayoutProfile] = useState<CreatorPayoutProfile>(null);
   const [payoutRequests, setPayoutRequests] = useState<CreatorPayoutRequest[]>([]);
@@ -49,7 +50,8 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
       setSales(recentSales);
       setPayoutProfile(bankProfile);
       setPayoutRequests(requests);
-      setAnalytics(analyticsResult);\n      setAudience(audienceResult);
+      setAnalytics(analyticsResult);
+      setAudience(audienceResult);
     }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Your creations could not be loaded."); }
     finally { setLoading(false); }
