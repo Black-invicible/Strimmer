@@ -1,0 +1,129 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { profileToForm, type ProfileFormValues } from "../data/profile-service";
+import { useAuth } from "../application/AuthProvider";
+
+interface ProfilePageProps {
+  onBack(): void;
+}
+
+export function ProfilePage({ onBack }: ProfilePageProps) {
+  const { user, profile, updateCurrentProfile } = useAuth();
+  const [form, setForm] = useState<ProfileFormValues | null>(profile ? profileToForm(profile) : null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (profile) setForm(profileToForm(profile));
+  }, [profile]);
+
+  if (!user || !profile || !form) {
+    return (
+      <main className="profile-page">
+        <button className="text-button" type="button" onClick={onBack}>← Back</button>
+        <p className="profile-empty">Your profile is still loading. Please try again in a moment.</p>
+      </main>
+    );
+  }
+
+  function change<K extends keyof ProfileFormValues>(key: K, value: ProfileFormValues[K]) {
+    setForm((current) => current ? { ...current, [key]: value } : current);
+    setMessage("");
+    setError("");
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await updateCurrentProfile(form);
+      setMessage("Your Strimmer profile has been updated.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "We could not save your profile.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const initials = profile.display_name.trim().slice(0, 1).toUpperCase() || "S";
+
+  return (
+    <main className="profile-page">
+      <button className="text-button" type="button" onClick={onBack}>← Back to Strimmer</button>
+      <section className="profile-heading">
+        <div className="profile-avatar">
+          {profile.avatar_url ? <img src={profile.avatar_url} alt="" /> : <span>{initials}</span>}
+        </div>
+        <div>
+          <p className="eyebrow">Your identity</p>
+          <h1>Build your profile.</h1>
+          <p>Set up how people discover and recognise you across Strimmer.</p>
+        </div>
+      </section>
+
+      <form className="profile-form" onSubmit={handleSubmit}>
+        <section className="profile-panel">
+          <h2>Personal information</h2>
+          <p className="profile-help">Your profile is connected to your existing Strimmer account.</p>
+          <label className="profile-field">
+            <span>Display name</span>
+            <input value={form.displayName} onChange={(event) => change("displayName", event.target.value)} minLength={2} maxLength={80} required />
+          </label>
+          <label className="profile-field">
+            <span>Username</span>
+            <div className="username-input"><span>@</span><input value={form.username} onChange={(event) => change("username", event.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} minLength={3} maxLength={24} required /></div>
+            <small>3–24 characters. Lowercase letters, numbers and underscores.</small>
+          </label>
+          <label className="profile-field">
+            <span>Bio</span>
+            <textarea value={form.bio} onChange={(event) => change("bio", event.target.value)} maxLength={280} rows={4} placeholder="Tell the Strimmer community a little about yourself." />
+            <small>{form.bio.length}/280 characters</small>
+          </label>
+        </section>
+
+        <section className="profile-panel">
+          <div className="business-toggle-row">
+            <div>
+              <h2>Business or organisation profile</h2>
+              <p className="profile-help">Enable this if this account represents a business or organisation.</p>
+            </div>
+            <label className="switch-control">
+              <input type="checkbox" checked={form.isBusiness} onChange={(event) => change("isBusiness", event.target.checked)} />
+              <span />
+            </label>
+          </div>
+          {form.isBusiness && (
+            <div className="business-fields">
+              <label className="profile-field">
+                <span>Business / organisation name</span>
+                <input value={form.businessName} onChange={(event) => change("businessName", event.target.value)} required maxLength={120} />
+              </label>
+              <label className="profile-field">
+                <span>Category</span>
+                <input value={form.businessCategory} onChange={(event) => change("businessCategory", event.target.value)} maxLength={80} placeholder="e.g. Fashion, Education, Technology" />
+              </label>
+              <label className="profile-field">
+                <span>Business description</span>
+                <textarea value={form.businessDescription} onChange={(event) => change("businessDescription", event.target.value)} rows={3} maxLength={500} />
+              </label>
+              <label className="profile-field">
+                <span>Business phone</span>
+                <input type="tel" value={form.businessPhone} onChange={(event) => change("businessPhone", event.target.value)} maxLength={30} />
+              </label>
+              <label className="profile-field">
+                <span>Website</span>
+                <input type="url" value={form.businessWebsite} onChange={(event) => change("businessWebsite", event.target.value)} placeholder="https://example.com" maxLength={200} />
+              </label>
+            </div>
+          )}
+        </section>
+
+        {error && <p className="auth-feedback error" role="alert">{error}</p>}
+        {message && <p className="auth-feedback success" role="status">{message}</p>}
+        <button className="button button-gold profile-save" type="submit" disabled={busy}>{busy ? "Saving profile…" : "Save profile"}</button>
+      </form>
+    </main>
+  );
+}
