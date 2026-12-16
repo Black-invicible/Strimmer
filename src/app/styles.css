@@ -1081,3 +1081,14 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
  .admin-module-grid { grid-template-columns:1fr; }
  .admin-centre-section-heading { align-items:flex-start; flex-direction:column; }
 }
+
+
+/* Public home-feed photo and video posts */
+.social-composer-media-tools { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:9px 0 2px; border-top:1px solid var(--line); }
+.social-composer-media-tools input[type="file"] { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; clip-path:inset(50%); }
+.social-media-picker { display:inline-flex; align-items:center; gap:7px; padding:8px 11px; border:1px solid #d9b66d55; border-radius:9px; color:#e7c77f; background:#d9b66d0c; font-size:.72rem; font-weight:700; cursor:pointer; }
+.social-media-selected { display:inline-flex; align-items:center; gap:8px; max-width:100%; color:#aaa4af; font-size:.68rem; overflow-wrap:anywhere; }
+.social-media-selected button { border:0; color:#e8bd6c; background:transparent; font-size:.68rem; cursor:pointer; }
+.social-post-media { display:block; width:100%; max-height:620px; margin:12px 0 4px; border:1px solid var(--line); border-radius:12px; background:#08080b; object-fit:contain; }
+.social-post-media video { max-height:620px; }
+@media(max-width:600px) { .social-post-media { max-height:480px; } .social-media-picker { min-height:38px; } }
