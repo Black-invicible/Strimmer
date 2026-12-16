@@ -47,7 +47,7 @@ Deno.serve(async (req: Request) => {
       ? "private_messages"
       : notification.target_type === "group"
       ? "group_messages"
-      : ["security", "account", "auth"].includes(notification.target_type)
+       : ["security", "account", "auth", "art-auction", "art-payout"].includes(notification.target_type)
       ? "account_alerts"
       : "social_activity";
 
@@ -60,7 +60,8 @@ Deno.serve(async (req: Request) => {
 
     webpush.setVapidDetails("mailto:alerts@blackorganization.org", publicKey, privateKey);
     const url = notification.target_type === "group" ? "/#groups"
-      : ["conversation", "message"].includes(notification.target_type) ? "/#messages" : "/#home-feed";
+      : ["conversation", "message"].includes(notification.target_type) ? "/#messages"
+      : ["art-auction", "art-payout"].includes(notification.target_type) ? "/#art-auctions" : "/#home-feed";
     let sent = 0, expired = 0, failed = 0;
     for (const item of subscriptions) {
       try {
