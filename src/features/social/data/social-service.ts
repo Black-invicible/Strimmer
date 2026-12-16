@@ -8,7 +8,7 @@ const MAX_POST_MEDIA_BYTES = 100 * 1024 * 1024;
 export async function getSocialFeed() {
   const { data, error } = await supabase
     .from("social_posts")
-    .select("id, author_id, body, creation_id, media_path, media_type, visibility, created_at, profiles!social_posts_author_id_fkey(id, display_name, username, avatar_url), creations!social_posts_creation_id_fkey(id,title,category,description,file_path,file_name,mime_type,cover_image_path)")
+    .select("id, author_id, body, creation_id, media_path, media_type, visibility, created_at, profiles!social_posts_author_id_fkey(id, display_name, username, avatar_url), creations!social_posts_creation_id_fkey(id,title,category,description,file_path,file_name,mime_type,cover_image_path,chapter_sale_enabled)")
     .eq("visibility", "public")
     .order("created_at", { ascending: false })
     .limit(40);
@@ -27,7 +27,7 @@ export async function getSocialFeed() {
     }
 
     const creation = post.creations;
-    if (creation?.file_path) {
+    if (creation?.file_path && !creation.chapter_sale_enabled) {
       const { data: signed, error: signedError } = await supabase.storage
         .from(CREATIONS_BUCKET).createSignedUrl(creation.file_path, 3600);
       if (!signedError) creationUrl = signed.signedUrl;
@@ -86,7 +86,7 @@ export async function publishPost(authorId: string, body: string, file?: File | 
   }
   const creation = data.creations;
   let creationUrl: string | null = null;
-  if (creation?.file_path) {
+  if (creation?.file_path && !creation.chapter_sale_enabled) {
     const { data: signed } = await supabase.storage.from(CREATIONS_BUCKET).createSignedUrl(creation.file_path, 3600);
     creationUrl = signed?.signedUrl ?? null;
   }
