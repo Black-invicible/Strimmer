@@ -139,6 +139,8 @@ export type CreatorProductPerformance = {
   gross_sales: number;
   creator_earnings: number;
   buyers: number;
+  views: number;
+  downloads: number;
 };
 export type CreatorDailyPerformance = { day: string; orders: number; gross_sales: number; creator_earnings: number };
 export type CreatorAnalytics = {
@@ -164,13 +166,15 @@ type AnalyticsOrder = {
 };
 
 export async function getCreatorAnalytics(creatorId: string, period: CreatorAnalyticsPeriod): Promise<CreatorAnalytics> {
-  const { data, error } = await supabase.from("strimmer_marketplace_orders")
+  const [ordersResult, contentResult] = await Promise.all([supabase.from("strimmer_marketplace_orders")
     .select("id,creation_id,buyer_id,amount,creator_net,paid_at,created_at,creations(title,category)")
     .eq("seller_id", creatorId).eq("status", "paid").not("paid_at", "is", null)
-    .order("paid_at", { ascending: false }).limit(2000);
-  if (error) throw new Error(error.message);
+    .order("paid_at", { ascending: false }).limit(2000), supabase.rpc("strimmer_creator_creation_analytics", { p_period: period })]);
+  if (ordersResult.error) throw new Error(ordersResult.error.message);
+  if (contentResult.error) throw new Error(contentResult.error.message);
 
-  const rows = (data ?? []) as unknown as AnalyticsOrder[];
+  const rows = (ordersResult.data ?? []) as unknown as AnalyticsOrder[];
+  const contentRows = contentResult.data ?? [];
   const now = Date.now();
   const windowMs = period === "7d" ? 7 * 86400000 : period === "30d" ? 30 * 86400000 : period === "90d" ? 90 * 86400000 : null;
   const filtered = rows.filter((row) => {
@@ -197,7 +201,7 @@ export async function getCreatorAnalytics(creatorId: string, period: CreatorAnal
       creation_id: row.creation_id,
       title: row.creations?.title ?? "Deleted creation",
       category: row.creations?.category ?? "Creation",
-      orders: 0, gross_sales: 0, creator_earnings: 0, buyers: 0,
+      orders: 0, gross_sales: 0, creator_earnings: 0, buyers: 0, views: 0, downloads: 0,
     };
     product.orders += 1;
     product.gross_sales += amount;
@@ -212,6 +216,15 @@ export async function getCreatorAnalytics(creatorId: string, period: CreatorAnal
   }
   for (const product of products.values()) {
     product.buyers = new Set(filtered.filter((row) => row.creation_id === product.creation_id).map((row) => row.buyer_id)).size;
+  }
+  for (const content of contentRows) {
+    const product = products.get(content.creation_id) ?? {
+      creation_id: content.creation_id, title: content.title, category: content.category,
+      orders: 0, gross_sales: 0, creator_earnings: 0, buyers: 0, views: 0, downloads: 0,
+    };
+    product.views = Number(content.views) || 0;
+    product.downloads = Number(content.downloads) || 0;
+    products.set(content.creation_id, product);
   }
   return {
     period,
