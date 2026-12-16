@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
-import { createCreationDraft, deleteCreationDraft, getMyCreations, getCreatorEarningsSummary, getCreatorSales, getCreatorPayoutProfile, getCreatorPayoutRequests, requestCreatorMarketplacePayout, type CreatorEarningsSummary, type CreatorSale, type CreatorPayoutProfile, type CreatorPayoutRequest } from "../data/creator-service";
+import { createCreationDraft, deleteCreationDraft, getMyCreations, getCreatorEarningsSummary, getCreatorSales, getCreatorPayoutProfile, getCreatorPayoutRequests, requestCreatorMarketplacePayout, getCreatorAnalytics, type CreatorAnalytics, type CreatorAnalyticsPeriod, type CreatorEarningsSummary, type CreatorSale, type CreatorPayoutProfile, type CreatorPayoutRequest } from "../data/creator-service";
 import { CREATION_CATEGORIES, formatFileSize, type CreationCategory } from "../domain/creation";
 import type { Database } from "../../../core/database.types";
 
@@ -19,7 +19,7 @@ function statusLabel(item: CreationRow) {
 export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
   const [creations, setCreations] = useState<CreationRow[]>([]);
   const [earnings, setEarnings] = useState<CreatorEarningsSummary | null>(null);
-  const [sales, setSales] = useState<CreatorSale[]>([]);
+  const [sales, setSales] = useState<CreatorSale[]>([]);\n  const [analytics, setAnalytics] = useState<CreatorAnalytics | null>(null);\n  const [analyticsPeriod, setAnalyticsPeriod] = useState<CreatorAnalyticsPeriod>("30d");
   const [payoutProfile, setPayoutProfile] = useState<CreatorPayoutProfile>(null);
   const [payoutRequests, setPayoutRequests] = useState<CreatorPayoutRequest[]>([]);
   const [payoutAmount, setPayoutAmount] = useState("");
@@ -38,7 +38,7 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
     setLoading(true);
     setError("");
     try {
-      const [myCreations, summary, recentSales, bankProfile, requests] = await Promise.all([
+      const [myCreations, summary, recentSales, bankProfile, requests, analyticsResult] = await Promise.all([
         getMyCreations(user.id), getCreatorEarningsSummary(), getCreatorSales(user.id),
         getCreatorPayoutProfile(user.id), getCreatorPayoutRequests(user.id),
       ]);
@@ -46,11 +46,11 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
       setEarnings(summary);
       setSales(recentSales);
       setPayoutProfile(bankProfile);
-      setPayoutRequests(requests);
+      setPayoutRequests(requests);\n      setAnalytics(analyticsResult);
     }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Your creations could not be loaded."); }
     finally { setLoading(false); }
-  }, [user.id]);
+  }, [user.id, analyticsPeriod]);
 
   useEffect(() => { void refresh(); }, [refresh]);
 
