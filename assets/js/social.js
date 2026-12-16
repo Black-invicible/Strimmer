@@ -25,7 +25,7 @@ const messageVoiceUI = createMessageVoiceRenderer({ escapeHtml: esc, onError: me
 const renderMessageList = createMessageListRenderer({
   escapeHtml: esc,
   renderMedia: renderMessageMedia,
-  renderVoice: (url, duration) => messageVoiceUI.render(url, duration)
+  renderVoice: async message => { const url = await messagingMedia.createSignedUrl("strimmer-voice-notes", message.attachment_path, 3600); return url ? messageVoiceUI.render(url, message.attachment_duration_seconds) : ""; }
 });
 
 function chatOutboxNode(){let n=$("chat-outbox-status");if(!n){n=document.createElement("small");n.id="chat-outbox-status";n.className="chat-outbox-status";$("chat-send-form").insertAdjacentElement("afterend",n);}return n;}
