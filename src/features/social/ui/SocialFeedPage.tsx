@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import type { StrimmerProfile } from "../../identity/domain/profile";
 import { StatusRail } from "./StatusRail";
 import { getSocialFeed, publishPost } from "../data/social-service";
@@ -23,6 +23,7 @@ function formatPostDate(value: string) {
 }
 
 export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps) {
+  const [searchParams] = useSearchParams();
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [body, setBody] = useState("");
   const [mediaFile, setMediaFile] = useState<File | null>(null);
@@ -49,6 +50,12 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
   }, []);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  useEffect(() => {
+    const targetPost = searchParams.get("post");
+    if (!targetPost || loading || posts.length === 0) return;
+    window.setTimeout(() => document.getElementById("post-" + targetPost)?.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
+  }, [searchParams, loading, posts]);
 
   useEffect(() => {
     let active = true;
@@ -193,7 +200,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
             {posts.map((post) => {
               const author = post.profiles;
               return (
-                <article className="social-post-card" key={post.id}>
+                <article className="social-post-card" id={"post-" + post.id} key={post.id}>
                   <div className="social-post-author">
                     <Link className="social-post-author-link" to={author?.id ? `/discover?profile=${author.id}` : "/discover"}>
                       <span className="social-post-avatar">
