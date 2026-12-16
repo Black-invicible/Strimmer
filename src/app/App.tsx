@@ -8,6 +8,7 @@ import { CreatorStudioPage } from "../features/creator-studio/ui/CreatorStudioPa
 import { MarketplacePage } from "../features/marketplace/ui/MarketplacePage";
 import { MessagesPage } from "../features/messaging/ui/MessagesPage";
 import { WatchPage } from "../features/watch/ui/WatchPage";
+import { StudyPage } from "../features/study/ui/StudyPage";
 
 const destinations = [
   { path: "/feed", label: "Community", detail: "Share updates, meet creators and join conversations.", icon: "✳" },
@@ -56,7 +57,7 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="/profile" element={user ? <ProfilePage onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/account" element={user ? <AccountCategoriesPage onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/watch" element={<WatchPage />} />
-    <Route path="/study" element={<PlannedFeaturePage title="Study" description="A learning destination for courses, classes, study resources and creator-led education." />} />
+    <Route path="/study" element={<StudyPage user={user} onSignIn={() => openAuth("login")} />} />
     <Route path="/auctions" element={<PlannedFeaturePage title="Auctions" description="A dedicated space for original art listings, bids and collector activity." />} />
     
     <Route path="*" element={<Navigate to="/" replace />} />
@@ -86,6 +87,7 @@ export function App() {
         <NavLink className={({ isActive }) => isActive ? "button button-outline nav-current" : "button button-outline"} to="/feed">Community</NavLink>
         <NavLink className={({ isActive }) => isActive ? "button button-outline nav-current" : "button button-outline"} to="/discover">Discover</NavLink>
         <NavLink className={({ isActive }) => isActive ? "button button-outline nav-current" : "button button-outline"} to="/watch">Watch</NavLink>
+        <NavLink className={({ isActive }) => isActive ? "button button-outline nav-current" : "button button-outline"} to="/study">Study</NavLink>
         <NavLink className={({ isActive }) => isActive ? "button button-outline nav-current" : "button button-outline"} to="/marketplace">Marketplace</NavLink>
         {user && <NavLink className={({ isActive }) => isActive ? "button button-outline nav-current" : "button button-outline"} to="/notifications">Alerts</NavLink>}
         {user && <NavLink className={({ isActive }) => isActive ? "button button-outline nav-current" : "button button-outline"} to="/creator-studio">Studio</NavLink>}
