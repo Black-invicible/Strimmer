@@ -151,7 +151,7 @@
         </div>
         <div class="marketplace-controls">
           <label>Sort by <select id="marketplace-sort"><option value="newest">Recently published</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="title">Title A–Z</option></select></label>
-          <span id="marketplace-result-count" aria-live="polite">Discover published creator releases</span>
+          <span id="marketplace-result-count" aria-live="polite">Discover published creator releases</span><button class="btn btn-outline marketplace-purchases-open" id="marketplace-purchases-open" type="button">My purchases</button>
         </div>
         <div class="product-grid" id="product-grid" aria-live="polite"></div>
         <div class="empty-state hidden" id="empty-state">No creations match your search. Try another title or category.</div>
@@ -414,6 +414,15 @@
   </dialog>
 
   <dialog class="modal reader-modal" id="reader-modal"><div class="modal-card reader-card"><div class="reader-top-actions"><button type="button" class="reader-fullscreen-toggle" id="reader-fullscreen" aria-label="View full screen" title="View full screen">⛶ Full screen</button><button type="button" class="reader-exit-fullscreen hidden" id="reader-exit-fullscreen" aria-label="Exit full screen" title="Return to normal preview">×</button><button type="button" class="modal-close" id="reader-close" aria-label="Close reader" title="Close reader">×</button></div><span class="eyebrow">Strimmer reader</span><h2 id="reader-title">Your story</h2><p id="reader-note" class="reader-note"></p><div class="reader-zoom-controls" aria-label="Story zoom controls"><button type="button" id="reader-zoom-out" aria-label="Zoom out" title="Zoom out (−)">−</button><input type="range" id="reader-zoom-range" min="10" max="100" step="5" value="100" aria-label="Zoom level"><strong id="reader-zoom-label">100%</strong><button type="button" id="reader-zoom-in" aria-label="Zoom in" title="Zoom in (+)">+</button><button type="button" id="reader-zoom-reset" title="Reset zoom (0)">Reset</button><small>Shortcuts: + / − / 0</small></div><div id="reader-progress-panel" class="reader-progress hidden"><div><span>Reading progress</span><strong id="reader-progress-label">0%</strong></div><progress id="reader-progress" max="100" value="0"></progress><button type="button" class="btn btn-outline" id="reader-bookmark">Save bookmark</button></div><iframe id="html-story-frame" title="HTML story" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe><pptx-viewer class="hidden" id="pptx-story-viewer" mode="slideshow" transition="slide"></pptx-viewer><div id="presentation-open" class="hidden"><p>PowerPoint files are supported as presentations. Open the file in PowerPoint or another compatible presentation app to view its slides and animations.</p><a id="presentation-download" class="btn btn-gold" target="_blank" rel="noopener">Open / download presentation</a></div></div></dialog>
+  <dialog class="modal marketplace-purchases-modal" id="marketplace-purchases-modal">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="marketplace-purchases-close" aria-label="Close">×</button>
+      <span class="eyebrow">Your digital library</span>
+      <h2>My purchases</h2>
+      <p>Paid and verified downloads stay available here in your Strimmer account.</p>
+      <div id="marketplace-purchases-list" class="marketplace-purchases-list"><p class="social-empty">Sign in to load your purchases.</p></div>
+    </div>
+  </dialog>
   <dialog class="modal detail-modal" id="detail-modal"><div class="modal-card"><button type="button" class="modal-close" id="detail-close" aria-label="Close">×</button><div class="detail-cover" id="detail-cover"><span id="detail-word"></span></div><span class="eyebrow" id="detail-category"></span><h2 id="detail-title"></h2><p class="detail-creator" id="detail-creator"></p><p class="detail-description" id="detail-description"></p><div class="detail-bottom"><strong class="price" id="detail-price"></strong><span class="card-meta" id="detail-likes"></span></div><div class="detail-actions"><button class="btn btn-gold" id="detail-gift">Send a gift ✦</button><button class="btn btn-outline" id="detail-like">♡ Like</button></div><small class="modal-note">Preview interaction only. Secure purchases, gifts and payouts will be activated with the backend.</small></div></dialog>
   <section class="audio-player hidden" id="audio-player" aria-label="Strimmer audio player">
     <audio id="strimmer-audio" preload="metadata"></audio>
@@ -505,6 +514,7 @@
   <script type="module" src="assets/js/profile.js"></script>
   <script type="module" src="assets/js/account-categories.js"></script>
   <script type="module" src="assets/js/art-auctions.js"></script>
+  <script type="module" src="assets/js/marketplace-checkout.js"></script>
   <script type="module" src="assets/js/admin-analytics.js"></script>
   <script type="module" src="assets/js/admin-art-auctions.js"></script>
   <script type="module" src="assets/js/settings.js"></script>
