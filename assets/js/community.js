@@ -1,4 +1,5 @@
 // Strimmer public member directory and profile discovery.
+import { getProfileById } from "../../src/features/identity/identity-service.js";
 const db=window.StrimmerSupabase;
 const byId=id=>document.getElementById(id);
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -50,7 +51,7 @@ async function showProfile(id){
  const host=byId("people-profile-content");host.innerHTML='<p class="social-empty">Loading profile…</p>';byId("people-profile-modal").showModal();
  try{
   const [{data:p,error},{data:creations,error:ce},{data:posts,error:pe},{count:followers,error:fe},{count:following,error:foe}] = await Promise.all([
-   db.from("profiles").select("id,username,display_name,avatar_url,bio,created_at").eq("id",id).single(),
+   getProfileById(id).then(data=>({data,error:null})),
    db.from("creations").select("id,title,category,description,price,created_at").eq("creator_id",id).eq("status","published").order("created_at",{ascending:false}).limit(12),
    db.from("social_posts").select("id,body,created_at").eq("author_id",id).eq("visibility","public").order("created_at",{ascending:false}).limit(8),
    db.from("creator_follows").select("follower_id",{count:"exact",head:true}).eq("creator_id",id),
