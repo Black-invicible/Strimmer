@@ -16,9 +16,6 @@ const navGroups = [
   { title: "Connect", items: [{ path: "/messages", label: "Messages", icon: "✉" }, { path: "/notifications", label: "Notifications", icon: "♧" }] },
 ];
 
-function HomePage({ user, profile, onSignIn }: { user: User | null; profile: ReturnType<typeof useAuth>["profile"]; onSignIn: () => void }) {
-  return <SocialFeedPage user={user} profile={profile} onSignIn={onSignIn} />;
-}
 function PlannedFeaturePage({ title, description }: { title: string; description: string }) {
   return <main className="feature-placeholder container"><section className="feature-placeholder-panel"><p className="eyebrow">STRIMMER WORKSPACE</p><h1>{title}</h1><p>{description}</p><div className="feature-status"><span /> This feature space is still being developed and is not live yet.</div><Link className="button button-gold" to="/feed">Visit Community</Link></section></main>;
 }
