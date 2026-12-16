@@ -138,6 +138,7 @@ Deno.serve(async (req: Request) => {
       });
       if (!order?.id || order.buyer_id !== user.id) return json({ error: "Unable to prepare this marketplace purchase." }, 400);
       if (order.status === "paid") return json({ already_paid: true, order_id: order.id });
+      if (order.status === "processing" && order.checkout_url) return json({ checkout_url: order.checkout_url, reference: order.provider_reference, order_id: order.id });
       const reference = "STRIMMER_MARKET_" + order.id.replaceAll("-", "");
       const initRes = await fetch("https://api.paystack.co/transaction/initialize", {
         method: "POST", headers: { Authorization: "Bearer " + paystackSecret, "Content-Type": "application/json" },
