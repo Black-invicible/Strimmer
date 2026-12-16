@@ -523,3 +523,18 @@ body.strimmer-large-text{font-size:1.08em}body.strimmer-large-text p,body.strimm
 .storefront-arrow{margin-left:auto;color:var(--gold)}
 @media(max-width:850px){.storefront-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.marketplace-controls,.storefront-heading{align-items:flex-start;flex-direction:column}.storefront-grid{grid-template-columns:1fr}.marketplace-controls select{max-width:100%}}
+
+/* Build 10 — secure checkout and purchased digital library */
+.marketplace-controls{flex-wrap:wrap}
+.marketplace-purchases-open{white-space:nowrap}
+.marketplace-buy{display:inline-flex;align-items:center;justify-content:center;margin:6px 10px 0 0;background:rgba(196,157,87,.12);border-color:rgba(196,157,87,.5);color:var(--gold)}
+.marketplace-buy:hover{background:var(--gold);color:#17120a}
+.marketplace-purchases-modal .modal-card{max-width:680px}
+.marketplace-purchases-list{display:grid;gap:10px;margin-top:18px;max-height:55vh;overflow:auto}
+.marketplace-purchase-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.marketplace-purchase-copy{display:grid;gap:4px;min-width:0}
+.marketplace-purchase-copy strong{font-size:13px}
+.marketplace-purchase-copy small{font-size:11px;color:var(--muted)}
+.marketplace-purchase-status{font-size:10px;color:var(--gold);text-transform:uppercase;letter-spacing:.06em}
+.marketplace-download{flex:0 0 auto;text-decoration:none}
+@media(max-width:560px){.marketplace-purchase-row{align-items:flex-start;flex-direction:column}.marketplace-download{width:100%}.marketplace-controls{align-items:flex-start}}
