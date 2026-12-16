@@ -1,0 +1,161 @@
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import type { User } from "@supabase/supabase-js";
+import { supabase } from "../../../core/lib/supabase";
+import { searchPublicProfiles } from "../../identity/data/public-profile-service";
+
+type Conversation = import("../../../core/database.types").Database["public"]["Tables"]["direct_conversations"]["Row"];
+type Message = import("../../../core/database.types").Database["public"]["Tables"]["direct_messages"]["Row"];
+type Member = { id: string; username: string | null; display_name: string; avatar_url: string | null };
+
+interface MessagesPageProps { user: User; onBack: () => void; }
+
+export function MessagesPage({ user, onBack }: MessagesPageProps) {
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [members, setMembers] = useState<Record<string, Member>>({});
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [selected, setSelected] = useState<Conversation | null>(null);
+  const [search, setSearch] = useState("");
+  const [people, setPeople] = useState<Member[]>([]);
+  const [draft, setDraft] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const peerId = selected ? (selected.user_a === user.id ? selected.user_b : selected.user_a) : "";
+  const peer = peerId ? members[peerId] : undefined;
+
+  const loadInbox = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [a, b] = await Promise.all([
+        supabase.from("direct_conversations").select("*").eq("user_a", user.id),
+        supabase.from("direct_conversations").select("*").eq("user_b", user.id),
+      ]);
+      if (a.error) throw a.error;
+      if (b.error) throw b.error;
+      const rows = [...new Map([...(a.data ?? []), ...(b.data ?? [])].map((item) => [item.id, item])).values()]
+        .sort((left, right) => new Date(right.last_message_at).getTime() - new Date(left.last_message_at).getTime());
+      setConversations(rows);
+      const ids = [...new Set(rows.map((row) => row.user_a === user.id ? row.user_b : row.user_a))];
+      if (ids.length) {
+        const { data, error: profileError } = await supabase.from("profiles")
+          .select("id,username,display_name,avatar_url").in("id", ids);
+        if (profileError) throw profileError;
+        setMembers(Object.fromEntries((data ?? []).map((item) => [item.id, item as Member])));
+      } else setMembers({});
+      if (selected && !rows.some((row) => row.id === selected.id)) setSelected(null);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Your inbox could not be loaded.");
+    } finally { setLoading(false); }
+  }, [user.id, selected?.id]);
+
+  const loadMessages = useCallback(async () => {
+    if (!selected) { setMessages([]); return; }
+    const { data, error: queryError } = await supabase.from("direct_messages")
+      .select("*").eq("conversation_id", selected.id).order("created_at", { ascending: true }).limit(150);
+    if (queryError) { setError(queryError.message); return; }
+    setMessages(data ?? []);
+  }, [selected?.id]);
+
+  useEffect(() => { void loadInbox(); }, [loadInbox]);
+  useEffect(() => { void loadMessages(); }, [loadMessages]);
+
+  useEffect(() => {
+    if (!selected) return;
+    const channel = supabase.channel("strimmer-messages-" + selected.id)
+      .on("postgres_changes", { event: "*", schema: "public", table: "direct_messages", filter: "conversation_id=eq." + selected.id }, () => { void loadMessages(); })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [selected?.id, loadMessages]);
+
+  useEffect(() => {
+    let active = true;
+    const timer = window.setTimeout(() => {
+      void searchPublicProfiles(search).then((result) => {
+        if (active) setPeople(result.profiles.filter((item) => item.id !== user.id) as Member[]);
+      }).catch((cause: unknown) => {
+        if (active) setError(cause instanceof Error ? cause.message : "Member search failed.");
+      });
+    }, search.trim().length >= 2 ? 250 : 0);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [search, user.id]);
+
+  async function openConversation(otherId: string) {
+    setError(""); setNotice("");
+    try {
+      const [user_a, user_b] = [user.id, otherId].sort();
+      const existing = await supabase.from("direct_conversations").select("*")
+        .eq("user_a", user_a).eq("user_b", user_b).maybeSingle();
+      if (existing.error) throw existing.error;
+      let conversation = existing.data;
+      if (!conversation) {
+        const created = await supabase.from("direct_conversations").insert({ user_a, user_b }).select("*").single();
+        if (created.error && created.error.code !== "23505") throw created.error;
+        if (created.error) {
+          const retry = await supabase.from("direct_conversations").select("*").eq("user_a", user_a).eq("user_b", user_b).single();
+          if (retry.error) throw retry.error;
+          conversation = retry.data;
+        } else conversation = created.data;
+      }
+      if (!conversation) throw new Error("The conversation could not be opened.");
+      setMembers((current) => ({ ...current, [otherId]: people.find((item) => item.id === otherId) ?? current[otherId] }));
+      setSelected(conversation);
+      setSearch("");
+      await loadInbox();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not start this conversation."); }
+  }
+
+  async function sendMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selected || !draft.trim() || sending) return;
+    setSending(true); setError("");
+    const body = draft.trim();
+    const clientId = crypto.randomUUID();
+    try {
+      const { error: sendError } = await supabase.from("direct_messages").upsert({
+        conversation_id: selected.id, sender_id: user.id, body, message_type: "text", client_message_id: clientId,
+      }, { onConflict: "client_message_id", ignoreDuplicates: true });
+      if (sendError) throw sendError;
+      const { error: conversationError } = await supabase.from("direct_conversations")
+        .update({ last_message_at: new Date().toISOString() }).eq("id", selected.id);
+      if (conversationError) throw conversationError;
+      setDraft("");
+      await Promise.all([loadMessages(), loadInbox()]);
+      setNotice("Message sent.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Your message could not be sent."); }
+    finally { setSending(false); }
+  }
+
+  const latestByConversation = useMemo(() => new Map<string, Message>(), [messages]);
+  void latestByConversation;
+
+  return <main className="messages-page container-fluid">
+    <div className="messages-page-heading"><button className="text-button" type="button" onClick={onBack}>← Back to Strimmer</button><p className="eyebrow">Stay connected</p><h1>Messages</h1><p>Your private conversations, in one place.</p></div>
+    {error && <p className="global-error" role="alert">{error}</p>}
+    {notice && <p className="social-notice" role="status">{notice}</p>}
+    <div className="messages-workspace">
+      <aside className="messages-sidebar">
+        <label className="messages-search"><span>Find a member</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name or username…" /></label>
+        {search.trim().length >= 2 && <div className="messages-search-results">{people.map((person) => <button type="button" key={person.id} onClick={() => void openConversation(person.id)}><span className="messages-avatar">{person.avatar_url ? <img src={person.avatar_url} alt="" /> : (person.display_name || "S").slice(0,1)}</span><span><strong>{person.display_name || "Strimmer member"}</strong><small>@{person.username || "member"}</small></span></button>)}</div>}
+        <div className="messages-inbox-title"><h2>Inbox</h2><button className="text-button" type="button" onClick={() => void loadInbox()}>Refresh</button></div>
+        {loading ? <p className="identity-muted">Loading conversations…</p> : conversations.length === 0 ? <p className="identity-muted">No conversations yet. Search for a Strimmer member to start one.</p> : conversations.map((conversation) => {
+          const id = conversation.user_a === user.id ? conversation.user_b : conversation.user_a;
+          const person = members[id];
+          return <button className={selected?.id === conversation.id ? "messages-conversation is-selected" : "messages-conversation"} type="button" key={conversation.id} onClick={() => setSelected(conversation)}>
+            <span className="messages-avatar">{person?.avatar_url ? <img src={person.avatar_url} alt="" /> : (person?.display_name || "S").slice(0,1)}</span>
+            <span className="messages-conversation-copy"><strong>{person?.display_name || person?.username || "Strimmer member"}</strong><small>{new Date(conversation.last_message_at).toLocaleDateString()}</small></span>
+          </button>;
+        })}
+      </aside>
+      <section className="messages-thread">
+        {selected ? <>
+          <header className="messages-thread-header"><span className="messages-avatar">{peer?.avatar_url ? <img src={peer.avatar_url} alt="" /> : (peer?.display_name || "S").slice(0,1)}</span><div><strong>{peer?.display_name || peer?.username || "Strimmer member"}</strong><small>@{peer?.username || "member"}</small></div></header>
+          <div className="messages-timeline" aria-live="polite">{messages.length === 0 ? <div className="messages-empty"><h3>Start the conversation.</h3><p>Send a message to {peer?.display_name || "this member"}.</p></div> : messages.map((message) => <article className={message.sender_id === user.id ? "message-bubble is-mine" : "message-bubble"} key={message.id}><p>{message.deleted_at ? "This message was deleted." : message.body}</p><time>{new Date(message.created_at).toLocaleString()}</time>{message.edited_at && <small>Edited</small>}</article>)}</div>
+          <form className="messages-composer" onSubmit={(event) => void sendMessage(event)}><textarea value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={5000} rows={2} placeholder="Write a message…" /><button className="button button-gold" type="submit" disabled={sending || !draft.trim()}>{sending ? "Sending…" : "Send"}</button></form>
+        </> : <div className="messages-empty messages-empty-start"><span>✉</span><h2>Your conversations start here.</h2><p>Choose a conversation or search for a member to send a private message.</p></div>}
+      </section>
+    </div>
+  </main>;
+}
