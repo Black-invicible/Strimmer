@@ -1,8 +1,16 @@
-/**
- * Strimmer TypeScript application entrypoint.
- *
- * Migration scaffold only: the production app is still served from root
- * index.html. Do not wire this file into the build until the app shell,
- * framework dependencies and feature migration are ready.
- */
-export {};
+import React from "react";
+import ReactDOM from "react-dom/client";
+import { App } from "./app/App";
+import "./app/styles.css";
+
+const rootElement = document.getElementById("root");
+
+if (!rootElement) {
+  throw new Error("Strimmer root element was not found.");
+}
+
+ReactDOM.createRoot(rootElement).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>,
+);
