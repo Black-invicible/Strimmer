@@ -23,6 +23,13 @@ jobs:
         with:
           node-version: 22
       - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install icon generator
+        run: python -m pip install pillow
+      - name: Generate Strimmer Windows app icons
+        run: python scripts/make-icon.py
       - name: Install app build tools
         run: npm install
       - name: Build Strimmer installer
