@@ -37,7 +37,17 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
   const refresh = useCallback(async () => {
     setLoading(true);
     setError("");
-    try { setCreations(await getMyCreations(user.id)); }
+    try {
+      const [myCreations, summary, recentSales, bankProfile, requests] = await Promise.all([
+        getMyCreations(user.id), getCreatorEarningsSummary(), getCreatorSales(user.id),
+        getCreatorPayoutProfile(user.id), getCreatorPayoutRequests(user.id),
+      ]);
+      setCreations(myCreations);
+      setEarnings(summary);
+      setSales(recentSales);
+      setPayoutProfile(bankProfile);
+      setPayoutRequests(requests);
+    }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Your creations could not be loaded."); }
     finally { setLoading(false); }
   }, [user.id]);
