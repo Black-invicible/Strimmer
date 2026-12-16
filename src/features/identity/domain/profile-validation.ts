@@ -1,4 +1,4 @@
-import type { ProfileFormValues } from "../data/profile-service";
+import type { ProfileFormValues } from "./profile";
 
 export function validateProfile(values: ProfileFormValues): string | null {
   const username = values.username.trim().toLowerCase();
