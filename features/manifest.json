@@ -198,13 +198,14 @@
       "mount": "auth dialogs and global account shell",
       "html": "index.html (legacy)",
       "css": [
-        "assets/css/styles.css"
+        "assets/css/styles.css",
+        "features/account/account.css"
       ],
       "js": [
         "assets/js/supabase-auth.js",
         "assets/js/account-categories.js"
       ],
-      "status": "legacy-active"
+      "status": "legacy-active-with-feature-style"
     },
     {
       "id": "notifications",
