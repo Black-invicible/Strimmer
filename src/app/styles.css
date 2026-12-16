@@ -378,3 +378,30 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 
 .creator-audience-heading-actions { display: flex; align-items: center; gap: 12px; }
 @media (max-width: 520px) { .creator-audience-heading-actions { align-items: flex-end; flex-direction: column; gap: 6px; } }
+
+
+/* Bootstrap-backed responsive shell and route surfaces */
+.topbar { gap: 18px; min-height: 76px; height: auto; }
+.topbar-actions { flex-wrap: wrap; justify-content: flex-end; }
+.topbar-actions .nav-current { border-color: rgba(217,182,109,.5); color: var(--gold); background: rgba(217,182,109,.08); }
+.world-grid { display: flex; flex-wrap: wrap; }
+.world-card { color: inherit; text-decoration: none; transition: border-color .18s ease, transform .18s ease, background .18s ease; }
+.world-card:hover { color: inherit; text-decoration: none; transform: translateY(-3px); border-color: rgba(217,182,109,.45); background: #191920; }
+.world-card-link { display: inline-block; margin-top: 16px; color: var(--gold); font-size: .76rem; font-weight: 700; }
+.feature-placeholder { min-height: 72vh; padding-top: 44px; padding-bottom: 80px; }
+.feature-placeholder-panel { max-width: 760px; margin: 42px auto; padding: clamp(24px,5vw,48px); border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.feature-placeholder-panel h1 { margin: 12px 0; font: 600 clamp(2.3rem,6vw,4.5rem)/1 "Space Grotesk",sans-serif; letter-spacing: -.055em; }
+.feature-placeholder-panel > p:not(.eyebrow) { max-width: 620px; color: var(--muted); line-height: 1.8; }
+.feature-status { display: flex; align-items: flex-start; gap: 10px; margin: 26px 0; padding: 14px; border: 1px solid rgba(217,182,109,.2); border-radius: 8px; color: #d8c79f; background: rgba(217,182,109,.06); font-size: .82rem; line-height: 1.6; }
+.feature-status span { flex: 0 0 8px; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: var(--gold); }
+.footer-route { color: #77737a; }
+@media (max-width: 1100px) {
+  .topbar { align-items: flex-start; flex-direction: column; padding: 14px 20px; }
+  .topbar-actions { width: 100%; justify-content: flex-start; }
+}
+@media (max-width: 560px) {
+  .topbar-actions { gap: 6px; }
+  .topbar-actions .button { padding: 8px 10px; font-size: .74rem; }
+  .feature-placeholder { padding: 28px 16px 60px; }
+  footer { align-items: flex-start; }
+}
