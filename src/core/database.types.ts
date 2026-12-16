@@ -2002,6 +2002,7 @@ export type Database = {
           estimated_minutes: number
           id: string
           level: string
+          lesson_count: number
           published_at: string | null
           status: string
           title: string
@@ -2015,6 +2016,7 @@ export type Database = {
           estimated_minutes?: number
           id?: string
           level?: string
+          lesson_count?: number
           published_at?: string | null
           status?: string
           title: string
