@@ -332,3 +332,21 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 .marketplace-purchase-status { color: var(--gold); font-size: .72rem; text-transform: capitalize; }
 .marketplace-purchases-button { margin-top: 15px; }
 @media (max-width: 520px) { .marketplace-purchase-row { align-items: flex-start; flex-direction: column; } }
+
+.creator-earnings-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; margin: 16px 0; }
+.creator-earnings-grid article { display: grid; gap: 8px; min-width: 0; padding: 15px; border: 1px solid var(--line); border-radius: 9px; background: rgba(0,0,0,.14); }
+.creator-earnings-grid article span { color: var(--muted); font-size: .72rem; }
+.creator-earnings-grid article strong { color: var(--gold); font: 600 clamp(.85rem,2vw,1.1rem) "Space Grotesk",sans-serif; overflow-wrap: anywhere; }
+.creator-payout-account { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.creator-payout-account strong { color: #eee5d7; font-size: .85rem; }
+.creator-payout-account p { margin: 5px 0 0; color: var(--muted); font-size: .75rem; }
+.creator-payout-request { display: flex; align-items: end; gap: 12px; margin: 17px 0 10px; }
+.creator-payout-request label { display: grid; flex: 1; gap: 8px; color: #e8e0d5; font-size: .82rem; font-weight: 600; }
+.creator-payout-request input { width: 100%; padding: 12px 13px; border: 1px solid var(--line); border-radius: 8px; outline: none; color: #eee5d7; background: #11100e; font: inherit; font-weight: 400; }
+.creator-sales-list { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
+.creator-sales-list h3 { margin: 0 0 8px; color: #eee5d7; font: 600 .95rem "Space Grotesk",sans-serif; }
+.creator-sale-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.creator-sale-row > span:first-child { display: grid; gap: 4px; min-width: 0; }
+.creator-sale-row strong { color: #e8d4a6; font-size: .8rem; overflow-wrap: anywhere; }
+.creator-sale-row small { color: var(--muted); font-size: .7rem; }
+@media (max-width: 700px) { .creator-earnings-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .creator-payout-request { align-items: stretch; flex-direction: column; } }
