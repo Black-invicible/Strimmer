@@ -41,7 +41,7 @@ export function StudyTopics({ user, onSignIn }: { user: User | null; onSignIn: (
       if (noteError) throw noteError;
       const ids: string[] = Array.from(new Set<string>((commentRows ?? []).map((row: any) => String(row.author_id))));
       const { data: profiles, error: profileError } = ids.length
-        ? await supabase.from("profiles").select("id,display_name,username").in("id", ids)
+        ? await (supabase.from("profiles").select("id,display_name,username") as any).in("id", ids as string[])
         : { data: [], error: null };
       if (profileError) throw profileError;
       const names = new Map((profiles ?? []).map((p: any) => [p.id, p.display_name || p.username || "Strimmer member"]));
