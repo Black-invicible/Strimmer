@@ -96,14 +96,15 @@
       "id": "messages",
       "name": "Messages",
       "mount": "#messages",
-      "html": "features/messages/messages.html",
+      "html": "index.html (legacy)",
       "css": [
-        "features/messages/messages.css"
+        "assets/css/native-app.css",
+        "features/messages/messages-app.css"
       ],
       "js": [
-        "features/messages/messages.js"
+        "assets/js/social.js"
       ],
-      "status": "module-built-not-mounted"
+      "status": "legacy-active-with-feature-style"
     },
     {
       "id": "groups",
