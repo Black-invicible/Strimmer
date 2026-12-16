@@ -1,0 +1,43 @@
+name: Build Strimmer iOS Simulator App
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install app build tools
+        run: npm install
+      - name: Build the TypeScript web application
+        run: npm run build:web
+      - name: Generate iOS project when not yet initialized
+        run: |
+          if [ ! -d ios/App ]; then
+            rm -rf ios
+            npx cap add ios
+          fi
+      - name: Sync iOS app
+        run: npx cap sync ios
+      - name: Build unsigned iOS Simulator app
+        run: |
+          xcodebuild -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -derivedDataPath build/ios \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Package simulator app
+        run: |
+          cd build/ios/Build/Products/Debug-iphonesimulator
+          zip -r Strimmer-iOS-Simulator.zip App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Strimmer-iOS-Simulator
+          path: build/ios/Build/Products/Debug-iphonesimulator/Strimmer-iOS-Simulator.zip
+          if-no-files-found: error
+          retention-days: 30
