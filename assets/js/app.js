@@ -56,7 +56,7 @@ function renderCreations(){
      ${item.file_path && ["Audio","Music"].includes(item.category) ? '<button class="round-action" data-action="play" data-id="' + item.id + '" aria-label="Play ' + escapeHTML(item.title) + '" title="Play track">▶</button>' : ""}
     </div>
    </div>
-   <button class="view-creation" data-action="details" data-id="${item.id}">Explore creation ↗</button>${item.file_path && ["Stories","Ebooks"].includes(item.category) ? '<button class="view-creation story-fullscreen-shortcut" data-action="fullscreen-reader" data-id="' + item.id + '" title="Open this story directly in full screen">⛶ Read full screen</button>' : ""}<a class="public-story-link" href="/story.html?id=${encodeURIComponent(item.id)}">Public page ↗</a>
+   <button class="view-creation" data-action="details" data-id="${item.id}">Explore creation ↗</button>${item.file_path && ["Stories","Ebooks"].includes(item.category) ? '<button class="view-creation story-fullscreen-shortcut" data-action="fullscreen-reader" data-id="' + item.id + '" title="Open this story directly in full screen">⛶ Read full screen</button>' : ""}<a class="public-story-link" href="/story.html?id=${encodeURIComponent(item.id)}">Public page ↗</a>${item.price>0 && item.file_path ? '<button class="view-creation marketplace-buy" data-action="buy" data-id="' + item.id + '" type="button">Buy securely ↗</button>' : ""}
    <div class="card-body">
     <h3>${escapeHTML(item.title)}</h3>
     <div class="creator-name">by <a class="creator-public-link" href="/creator.html?username=${encodeURIComponent(item.creator_username||"")}">${escapeHTML(item.creator)}</a> · ${escapeHTML(item.category)}</div>
@@ -102,6 +102,7 @@ document.getElementById("marketplace-sort")?.addEventListener("change",event=>{s
 grid.addEventListener("click",event=>{
  const button=event.target.closest("button[data-action]");
  if(!button)return;
+ if(button.dataset.action==="buy"){window.StrimmerBuyCreation?.(button.dataset.id);return;}
  if(button.dataset.action==="details"){const item=[...liveCreations,...creations].find(x=>String(x.id)===button.dataset.id);if(item)window.location.href="/story.html?id="+encodeURIComponent(item.id);return;}
  if(button.dataset.action==="play"){window.StrimmerPlayCreation?.(button.dataset.id);return;}
  if(button.dataset.action==="fullscreen-reader"){const item=[...liveCreations,...creations].find(x=>String(x.id)===button.dataset.id);if(!item||!item.file_path){showToast("This story file is not available yet.");return;}if(typeof window.StrimmerOpenCreationFileFullscreen!=="function"){showToast("The full-screen reader is still loading. Please try again.");return;}window.StrimmerOpenCreationFileFullscreen(item);return;}
