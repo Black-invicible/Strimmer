@@ -67,3 +67,7 @@ The browser uses only the Supabase publishable key. Never place service-role key
 ## Production migration policy
 
 The existing live Strimmer site remains on its current production build until the TypeScript rebuild has complete feature parity for the required launch scope, verified database compatibility, passing tests, working native builds and a successful production smoke test. A green TypeScript compile alone is not permission to replace production.
+
+## Cloudflare rebuild preview
+
+The `typescript-rebuild` branch has an isolated Workers Static Assets deployment target named `strimmer-rebuild-preview`. A successful TypeScript validation workflow triggers the preview deployment workflow. It does not change the existing `strimmer` production Worker or its custom domain. The preview requires the repository Actions secret `CLOUDFLARE_API_TOKEN` with permission to deploy Workers in the configured Cloudflare account.
