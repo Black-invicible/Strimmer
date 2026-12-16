@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
   createCourseAssessment,
@@ -58,7 +58,7 @@ export function StudyCourseAssessment({ courseId, user, isCreator, enrolled, com
       : question));
   }
 
-  async function publishAssessment(event: React.FormEvent<HTMLFormElement>) {
+  async function publishAssessment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!user || !isCreator) return;
     if (draftQuestions.some((question) => !question.prompt.trim() || question.options.some((option) => !option.trim()))) {
@@ -111,7 +111,7 @@ export function StudyCourseAssessment({ courseId, user, isCreator, enrolled, com
       </article>)}
       <div className="study-builder-actions"><button className="button button-outline" type="button" onClick={() => setDraftQuestions((current) => [...current, emptyQuestion()])}>+ Add question</button><button className="button button-gold" type="submit" disabled={busy}>{busy ? "Publishing…" : "Publish assessment"}</button></div>
     </form>}
-    {loading ? <p className="identity-muted">Loading assessment…</p> : !assessment ? <p className="study-assessment-empty">{isCreator ? "Create a final assessment so learners can test their knowledge." : "The course creator has not published an assessment yet."}</p> : !enrolled ? <p className="study-assessment-empty">Enrol in this course to access its final assessment.</p> : !lessonsComplete ? <p className="study-assessment-locked">Complete all {totalLessons} course lessons to unlock the final assessment. You've completed {completedLessons}.</p> : <form className="study-assessment-taker" onSubmit={(event) => void submit(event)}>
+    {loading ? <p className="identity-muted">Loading assessment…</p> : !enrolled && !isCreator ? <p className="study-assessment-empty">Enrol in this course to access its final assessment.</p> : !assessment ? <p className="study-assessment-empty">{isCreator ? "Create a final assessment so learners can test their knowledge." : "The course creator has not published an assessment yet."}</p> : !enrolled ? <p className="study-assessment-empty">Enrol in this course to preview the learner assessment.</p> : !lessonsComplete ? <p className="study-assessment-locked">Complete all {totalLessons} course lessons to unlock the final assessment. You've completed {completedLessons}.</p> : <form className="study-assessment-taker" onSubmit={(event) => void submit(event)}>
       <div className="study-assessment-meta"><strong>{assessment.title}</strong><span>{assessment.questions.length} questions · Pass mark {assessment.pass_percentage}%</span></div>
       {assessment.questions.map((question, index) => <fieldset className="study-assessment-question" key={question.id}><legend>{index + 1}. {question.prompt}</legend>{question.options.map((option, optionIndex) => <label key={optionIndex}><input type="radio" name={question.id} checked={answers[question.id] === optionIndex} onChange={() => setAnswers((current) => ({ ...current, [question.id]: optionIndex }))} />{option}</label>)}</fieldset>)}
       <button className="button button-gold" type="submit" disabled={busy}>{busy ? "Submitting…" : "Submit final assessment"}</button>
