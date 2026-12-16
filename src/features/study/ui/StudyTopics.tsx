@@ -36,6 +36,7 @@ export function StudyTopics({ user, onSignIn }: { user: User | null; onSignIn: (
         (supabase.from("study_topic_comments" as any) as any).select("id,author_id,body,created_at").eq("topic_id", selected.id).order("created_at", { ascending: true }).limit(100),
         (supabase.from("study_topic_reactions" as any) as any).select("user_id,reaction").eq("topic_id", selected.id),
         (supabase.from("study_topic_notes" as any) as any).select("id,title,content,note_order,created_at,media_path,media_type,media_file_name").eq("topic_id", selected.id).order("note_order", { ascending: true }),
+        user ? (supabase.from("study_topic_note_progress" as any) as any).select("note_id,progress_percent,last_position_seconds,duration_seconds,completed_at").eq("user_id", user.id) : Promise.resolve({ data: [], error: null }),
       ]);
       if (commentError) throw commentError;
       if (reactionError) throw reactionError;
@@ -50,8 +51,8 @@ export function StudyTopics({ user, onSignIn }: { user: User | null; onSignIn: (
       const progressByNote = new Map((progressRows ?? []).map((row: any) => [row.note_id, row]));\n      const notesWithUrls = await Promise.all(((noteRows ?? []) as Note[]).map(async (note) => {
         const saved = progressByNote.get(note.id) as any;\n        const withProgress = { ...note, progress_percent: saved?.progress_percent ?? 0, last_position_seconds: saved?.last_position_seconds ?? 0, duration_seconds: saved?.duration_seconds ?? 0, completed_at: saved?.completed_at ?? null };\n        if (!note.media_path) return { ...withProgress, media_url: null };
         const { data: signed, error: signedError } = await supabase.storage.from("strimmer-creations").createSignedUrl(note.media_path, 3600);
-        if (signedError) return { ...note, media_url: null };
-        return { ...note, media_url: signed.signedUrl };
+        if (signedError) return { ...withProgress, media_url: null };
+        return { ...withProgress, media_url: signed.signedUrl };
       }));
       setNotes(notesWithUrls);\n      setActiveNoteIndex((current) => Math.min(current, Math.max(0, notesWithUrls.length - 1)));
       setReactions(REACTIONS.map((reaction) => {
