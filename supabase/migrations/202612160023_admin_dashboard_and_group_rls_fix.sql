@@ -88,3 +88,12 @@ end;
 $function$;
 
 grant execute on function public.strimmer_admin_dashboard() to authenticated;
+
+revoke all on function public.strimmer_admin_dashboard() from public, anon;
+grant execute on function public.strimmer_admin_dashboard() to authenticated;
+revoke all on function public.strimmer_is_group_manager(uuid) from public, anon;
+revoke all on function public.strimmer_is_group_owner(uuid) from public, anon;
+revoke all on function public.strimmer_is_group_public(uuid) from public, anon;
+grant execute on function public.strimmer_is_group_manager(uuid) to authenticated;
+grant execute on function public.strimmer_is_group_owner(uuid) to authenticated;
+grant execute on function public.strimmer_is_group_public(uuid) to authenticated;
