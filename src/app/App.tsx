@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import { AccountCategoriesPage, AuthDialog, PeopleDirectoryPage, ProfilePage, useAuth } from "../features/identity";
@@ -9,6 +9,9 @@ import { MarketplacePage } from "../features/marketplace/ui/MarketplacePage";
 import { MessagesPage } from "../features/messaging/ui/MessagesPage";
 import { WatchPage } from "../features/watch/ui/WatchPage";
 import { StudyPage } from "../features/study/ui/StudyPage";
+import { TourGuide } from "../features/tour/ui/TourGuide";
+import { AdminControlCentrePage } from "../features/admin/ui/AdminControlCentrePage";
+import { supabase } from "../core/lib/supabase";
 
 const navGroups = [
   { title: "Workspace", items: [{ path: "/", label: "Home", icon: "⌂" }, { path: "/discover", label: "Discover", icon: "⌕" }] },
@@ -47,6 +50,7 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="/profile" element={user ? <ProfilePage onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/account" element={user ? <AccountCategoriesPage onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/settings" element={<SettingsPage user={user} />} />
+    <Route path="/admin" element={user ? <AdminControlCentrePage /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/watch" element={<WatchPage />} />
     <Route path="/study" element={<StudyPage user={user} onSignIn={() => openAuth("login")} />} />
     <Route path="/auctions" element={<PlannedFeaturePage title="Auctions" description="A dedicated space for original art listings, bids and collector activity." />} />
@@ -60,6 +64,14 @@ export function App() {
   const [accountBusy, setAccountBusy] = useState(false);
   const [accountError, setAccountError] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    let active = true;
+    if (!user) { setIsAdmin(false); return () => { active = false; }; }
+    void supabase.from("strimmer_admin_users").select("user_id").eq("user_id", user.id).maybeSingle()
+      .then(({ data }) => { if (active) setIsAdmin(Boolean(data)); });
+    return () => { active = false; };
+  }, [user?.id]);
   const navigate = useNavigate();
   const location = useLocation();
   function openAuth(mode: "login" | "join") { setAuthMode(mode); setAuthOpen(true); }
@@ -70,19 +82,20 @@ export function App() {
     catch (cause) { setAccountError(cause instanceof Error ? cause.message : "Could not sign out."); }
     finally { setAccountBusy(false); }
   }
-  const allNavItems = [...navGroups.flatMap(group => group.items), { path: "/settings", label: "Settings", icon: "⚙" }];
+  const visibleNavGroups = isAdmin ? [...navGroups, { title: "Administration", items: [{ path: "/admin", label: "Admin Control Centre", icon: "♛" }] }] : navGroups;
+  const allNavItems = [...visibleNavGroups.flatMap(group => group.items), { path: "/settings", label: "Settings", icon: "⚙" }];
   const currentTitle = allNavItems.find(item => item.path === location.pathname)?.label || "Strimmer";
   return <div className="strimmer-app-shell">
     {sidebarOpen && <button className="app-sidebar-scrim" aria-label="Close navigation" onClick={() => setSidebarOpen(false)} />}
     <aside className={sidebarOpen ? "app-sidebar is-open" : "app-sidebar"}>
       <Link className="app-brand" to="/" onClick={() => setSidebarOpen(false)}>STRIMMER<span>.</span><small>CREATIVE UNIVERSE</small></Link>
-      <div className="app-sidebar-scroll">{navGroups.map(group => <div className="app-nav-group" key={group.title}><p>{group.title}</p>{group.items.filter(item => !(item.path === "/creator-studio" || item.path === "/notifications") || user).map(item => <NavLink end={item.path === "/"} key={item.path} to={item.path} onClick={() => setSidebarOpen(false)} className={({isActive}) => isActive ? "app-nav-link is-active" : "app-nav-link"}><span className="app-nav-icon">{item.icon}</span><span>{item.label}</span></NavLink>)}</div>)}</div>
+      <div className="app-sidebar-scroll">{visibleNavGroups.map(group => <div className="app-nav-group" key={group.title}><p>{group.title}</p>{group.items.filter(item => !(item.path === "/creator-studio" || item.path === "/notifications") || user).map(item => <NavLink end={item.path === "/"} key={item.path} to={item.path} onClick={() => setSidebarOpen(false)} className={({isActive}) => isActive ? "app-nav-link is-active" : "app-nav-link"}><span className="app-nav-icon">{item.icon}</span><span>{item.label}</span></NavLink>)}</div>)}</div>
       <div className="app-sidebar-bottom">{user ? <><NavLink to="/profile" onClick={() => setSidebarOpen(false)} className={({isActive}) => isActive ? "app-nav-link is-active" : "app-nav-link"}><span className="app-nav-icon">◎</span><span>My profile</span></NavLink><NavLink to="/account" onClick={() => setSidebarOpen(false)} className={({isActive}) => isActive ? "app-nav-link is-active" : "app-nav-link"}><span className="app-nav-icon">◇</span><span>Account</span></NavLink></> : null}
         <NavLink to="/settings" onClick={() => setSidebarOpen(false)} className={({isActive}) => isActive ? "app-nav-link is-active" : "app-nav-link"}><span className="app-nav-icon">⚙</span><span>Settings</span></NavLink>
         <div className="app-sidebar-user"><div className="app-user-avatar">{(profile?.display_name?.[0] || user?.email?.[0] || "S").toUpperCase()}</div><div className="app-user-copy"><strong>{profile?.display_name || (user ? user.email : "Guest")}</strong><small>{user ? "Strimmer account" : "Explore as guest"}</small></div><button title={user ? "Sign out" : "Log in"} onClick={() => void handleAccountAction()} disabled={loading || accountBusy}>{user ? "↗" : "→"}</button></div>
       </div>
     </aside>
-    <section className="app-main-column"><header className="app-topbar"><div className="app-topbar-left"><button className="app-menu-toggle" onClick={() => setSidebarOpen(true)} aria-label="Open navigation"><span>☰</span><small>MENU</small></button><span className="app-breadcrumb">Workspace <i>/</i> <strong>{currentTitle}</strong></span></div><div className="app-topbar-actions"><Link to="/notifications" aria-label="Notifications" className="app-topbar-icon">♧</Link>{user ? <Link to="/profile" className="app-topbar-profile">{profile?.display_name || "My account"}</Link> : <button className="button button-gold" onClick={() => openAuth("join")}>Join Strimmer</button>}</div></header>
+    <section className="app-main-column"><header className="app-topbar"><div className="app-topbar-left"><button className="app-menu-toggle" onClick={() => setSidebarOpen(true)} aria-label="Open navigation"><span>☰</span><small>MENU</small></button><span className="app-breadcrumb">Workspace <i>/</i> <strong>{currentTitle}</strong></span></div><div className="app-topbar-actions"><Link to="/notifications" aria-label="Notifications" className="app-topbar-icon">♧</Link><TourGuide userId={user?.id ?? null} />{user ? <Link to="/profile" className="app-topbar-profile">{profile?.display_name || "My account"}</Link> : <button className="button button-gold" onClick={() => openAuth("join")}>Join Strimmer</button>}</div></header>
       {accountError && <p className="global-error" role="alert">{accountError}</p>}<div className="app-content"><AppRoutes user={user} profile={profile} openAuth={openAuth} /></div><footer className="app-footer"><span>STRIMMER</span><span>{loading ? "Restoring your account…" : "Built by Black Organization"}</span></footer>
     <nav className="app-mobile-dock" aria-label="Quick navigation">
       <NavLink to="/" end className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><span>⌂</span><small>Home</small></NavLink>
