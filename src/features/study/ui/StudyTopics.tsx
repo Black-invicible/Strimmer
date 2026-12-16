@@ -12,7 +12,9 @@ export function StudyTopics({ user, onSignIn }: { user: User | null; onSignIn: (
   const [topic, setTopic] = useState<Topic | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const [reactions, setReactions] = useState<Reaction[]>([]);
-  const [notes, setNotes] = useState<Note[]>([]);\n  const [activeNoteIndex, setActiveNoteIndex] = useState(0);\n  const lastProgressSave = useRef<Record<string, number>>({});
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [activeNoteIndex, setActiveNoteIndex] = useState(0);
+  const lastProgressSave = useRef<Record<string, number>>({});
   const [draft, setDraft] = useState("");
   const [noteTitle, setNoteTitle] = useState("");
   const [noteContent, setNoteContent] = useState("");
@@ -40,7 +42,8 @@ export function StudyTopics({ user, onSignIn }: { user: User | null; onSignIn: (
       ]);
       if (commentError) throw commentError;
       if (reactionError) throw reactionError;
-      if (noteError) throw noteError;\n      if (progressError) throw progressError;
+      if (noteError) throw noteError;
+      if (progressError) throw progressError;
       const ids: string[] = Array.from(new Set<string>((commentRows ?? []).map((row: any) => String(row.author_id))));
       const { data: profiles, error: profileError } = ids.length
         ? await (supabase.from("profiles").select("id,display_name,username") as any).in("id", ids as string[])
@@ -48,13 +51,17 @@ export function StudyTopics({ user, onSignIn }: { user: User | null; onSignIn: (
       if (profileError) throw profileError;
       const names = new Map((profiles ?? []).map((p: any) => [p.id, p.display_name || p.username || "Strimmer member"]));
       setComments((commentRows ?? []).map((row: any) => ({ ...row, author: names.get(row.author_id) || "Strimmer member" })));
-      const progressByNote = new Map((progressRows ?? []).map((row: any) => [row.note_id, row]));\n      const notesWithUrls = await Promise.all(((noteRows ?? []) as Note[]).map(async (note) => {
-        const saved = progressByNote.get(note.id) as any;\n        const withProgress = { ...note, progress_percent: saved?.progress_percent ?? 0, last_position_seconds: saved?.last_position_seconds ?? 0, duration_seconds: saved?.duration_seconds ?? 0, completed_at: saved?.completed_at ?? null };\n        if (!note.media_path) return { ...withProgress, media_url: null };
+      const progressByNote = new Map((progressRows ?? []).map((row: any) => [row.note_id, row]));
+      const notesWithUrls = await Promise.all(((noteRows ?? []) as Note[]).map(async (note) => {
+        const saved = progressByNote.get(note.id) as any;
+        const withProgress = { ...note, progress_percent: saved?.progress_percent ?? 0, last_position_seconds: saved?.last_position_seconds ?? 0, duration_seconds: saved?.duration_seconds ?? 0, completed_at: saved?.completed_at ?? null };
+        if (!note.media_path) return { ...withProgress, media_url: null };
         const { data: signed, error: signedError } = await supabase.storage.from("strimmer-creations").createSignedUrl(note.media_path, 3600);
         if (signedError) return { ...withProgress, media_url: null };
         return { ...withProgress, media_url: signed.signedUrl };
       }));
-      setNotes(notesWithUrls);\n      setActiveNoteIndex((current) => Math.min(current, Math.max(0, notesWithUrls.length - 1)));
+      setNotes(notesWithUrls);
+      setActiveNoteIndex((current) => Math.min(current, Math.max(0, notesWithUrls.length - 1)));
       setReactions(REACTIONS.map((reaction) => {
         const matches = (reactionRows ?? []).filter((row: any) => row.reaction === reaction);
         return { reaction, count: matches.length, mine: Boolean(user && matches.some((row: any) => row.user_id === user.id)) };
