@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_NOTIFICATION_PREFERENCES } from "./notification-service";
+import { DEFAULT_NOTIFICATION_PREFERENCES } from "../domain/preferences";
 
 describe("notification preference defaults", () => {
   it("enables each notification category for a new preference record", () => {
