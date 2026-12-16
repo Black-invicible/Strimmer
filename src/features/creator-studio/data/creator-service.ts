@@ -128,3 +128,99 @@ export async function requestCreatorMarketplacePayout(amount: number): Promise<C
   if (error) throw new Error(error.message);
   return data as CreatorPayoutRequest;
 }
+
+
+export type CreatorAnalyticsPeriod = "7d" | "30d" | "90d" | "all";
+export type CreatorProductPerformance = {
+  creation_id: string;
+  title: string;
+  category: string;
+  orders: number;
+  gross_sales: number;
+  creator_earnings: number;
+  buyers: number;
+};
+export type CreatorDailyPerformance = { day: string; orders: number; gross_sales: number; creator_earnings: number };
+export type CreatorAnalytics = {
+  period: CreatorAnalyticsPeriod;
+  total_orders: number;
+  gross_sales: number;
+  creator_earnings: number;
+  unique_buyers: number;
+  products: CreatorProductPerformance[];
+  daily: CreatorDailyPerformance[];
+  data_limited: boolean;
+};
+
+type AnalyticsOrder = {
+  id: string;
+  creation_id: string;
+  buyer_id: string;
+  amount: number;
+  creator_net: number;
+  paid_at: string | null;
+  created_at: string;
+  creations: { title: string; category: string } | null;
+};
+
+export async function getCreatorAnalytics(creatorId: string, period: CreatorAnalyticsPeriod): Promise<CreatorAnalytics> {
+  const { data, error } = await supabase.from("strimmer_marketplace_orders")
+    .select("id,creation_id,buyer_id,amount,creator_net,paid_at,created_at,creations(title,category)")
+    .eq("seller_id", creatorId).eq("status", "paid").not("paid_at", "is", null)
+    .order("paid_at", { ascending: false }).limit(2000);
+  if (error) throw new Error(error.message);
+
+  const rows = (data ?? []) as unknown as AnalyticsOrder[];
+  const now = Date.now();
+  const windowMs = period === "7d" ? 7 * 86400000 : period === "30d" ? 30 * 86400000 : period === "90d" ? 90 * 86400000 : null;
+  const filtered = rows.filter((row) => {
+    if (!windowMs) return true;
+    const timestamp = new Date(row.paid_at ?? row.created_at).getTime();
+    return Number.isFinite(timestamp) && timestamp >= now - windowMs;
+  });
+
+  const products = new Map<string, CreatorProductPerformance>();
+  const days = new Map<string, CreatorDailyPerformance>();
+  const buyers = new Set<string>();
+  let grossSales = 0;
+  let creatorEarnings = 0;
+  for (const row of filtered) {
+    const amount = Number(row.amount) || 0;
+    const net = Number(row.creator_net) || 0;
+    const date = new Date(row.paid_at ?? row.created_at);
+    const day = date.toISOString().slice(0, 10);
+    grossSales += amount;
+    creatorEarnings += net;
+    buyers.add(row.buyer_id);
+
+    const product = products.get(row.creation_id) ?? {
+      creation_id: row.creation_id,
+      title: row.creations?.title ?? "Deleted creation",
+      category: row.creations?.category ?? "Creation",
+      orders: 0, gross_sales: 0, creator_earnings: 0, buyers: 0,
+    };
+    product.orders += 1;
+    product.gross_sales += amount;
+    product.creator_earnings += net;
+    products.set(row.creation_id, product);
+
+    const daily = days.get(day) ?? { day, orders: 0, gross_sales: 0, creator_earnings: 0 };
+    daily.orders += 1;
+    daily.gross_sales += amount;
+    daily.creator_earnings += net;
+    days.set(day, daily);
+  }
+  for (const product of products.values()) {
+    product.buyers = new Set(filtered.filter((row) => row.creation_id === product.creation_id).map((row) => row.buyer_id)).size;
+  }
+  return {
+    period,
+    total_orders: filtered.length,
+    gross_sales: grossSales,
+    creator_earnings: creatorEarnings,
+    unique_buyers: buyers.size,
+    products: [...products.values()].sort((a, b) => b.creator_earnings - a.creator_earnings),
+    daily: [...days.values()].sort((a, b) => a.day.localeCompare(b.day)).slice(-30),
+    data_limited: rows.length === 2000,
+  };
+}
