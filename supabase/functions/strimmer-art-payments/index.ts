@@ -62,6 +62,18 @@ Deno.serve(async (req: Request) => {
       const verifyRes = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), { headers: { Authorization: "Bearer " + paystackSecret } });
       const verified = await verifyRes.json();
       if (!verifyRes.ok || !verified.status || verified.data?.status !== "success" || verified.data?.reference !== reference) return json({ error: "Payment verification failed." }, 400);
+      if (payload.data?.metadata?.purchase_type === "marketplace") {
+        const orders = await rest("/rest/v1/strimmer_marketplace_orders?provider_reference=eq." + encodeURIComponent(reference) + "&select=id,creation_id,buyer_id,amount,currency,status", {}, true);
+        const order = orders?.[0];
+        if (!order) return json({ error: "Marketplace order not found." }, 404);
+        if (Number(verified.data.amount) !== Math.round(Number(order.amount) * 100) || verified.data.currency !== order.currency) return json({ error: "Verified payment amount or currency does not match this order." }, 409);
+        if (String(payload.data?.metadata?.buyer_id || "") !== order.buyer_id || String(payload.data?.metadata?.creation_id || "") !== order.creation_id) return json({ error: "Marketplace payment metadata does not match the order." }, 409);
+        if (order.status !== "paid") {
+          const now = new Date().toISOString();
+          await rest("/rest/v1/strimmer_marketplace_orders?id=eq." + order.id, { method: "PATCH", body: JSON.stringify({ status: "paid", paid_at: now, updated_at: now }), headers: { Prefer: "return=minimal" } }, true);
+        }
+        return json({ received: true, verified: true, type: "marketplace" });
+      }
       const payments = await rest("/rest/v1/strimmer_art_payments?provider_reference=eq." + encodeURIComponent(reference) + "&select=id,auction_id,amount,currency,status", {}, true);
       const payment = payments?.[0];
       if (!payment) return json({ error: "Payment record not found." }, 404);
@@ -99,6 +111,32 @@ Deno.serve(async (req: Request) => {
         body: JSON.stringify({ user_id: user.id, provider: "paystack", recipient_code: recipient.data.recipient_code, bank_code: bankCode, bank_name: bankName, account_name: resolved.data.account_name, account_last4: accountNumber.slice(-4), currency: "NGN", status: "active", updated_at: new Date().toISOString() }),
       }, true);
       return json({ verified: true, bank_name: bankName, account_name: resolved.data.account_name, account_last4: accountNumber.slice(-4) });
+    }
+    if (payload.action === "initialize_marketplace") {
+      const creationId = String(payload.creation_id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(creationId)) return json({ error: "Select a valid marketplace creation." }, 400);
+      const order = await rest("/rest/v1/rpc/strimmer_create_marketplace_order", {
+        method: "POST", headers: { Authorization: authHeader },
+        body: JSON.stringify({ p_creation_id: creationId })
+      });
+      if (!order?.id || order.buyer_id !== user.id) return json({ error: "Unable to prepare this marketplace purchase." }, 400);
+      if (order.status === "paid") return json({ already_paid: true, order_id: order.id });
+      const reference = "STRIMMER_MARKET_" + order.id.replaceAll("-", "");
+      const initRes = await fetch("https://api.paystack.co/transaction/initialize", {
+        method: "POST", headers: { Authorization: "Bearer " + paystackSecret, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: user.email, amount: Math.round(Number(order.amount) * 100), currency: order.currency,
+          reference, callback_url: "https://strimmer.blackorganization.org",
+          metadata: { purchase_type: "marketplace", marketplace_order_id: order.id, creation_id: order.creation_id, buyer_id: user.id }
+        })
+      });
+      const initialized = await initRes.json();
+      if (!initRes.ok || !initialized.status || !initialized.data?.authorization_url) return json({ error: initialized.message || "Paystack could not initialize checkout." }, 502);
+      await rest("/rest/v1/strimmer_marketplace_orders?id=eq." + order.id, {
+        method: "PATCH", headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ provider: "paystack", provider_reference: reference, checkout_url: initialized.data.authorization_url, status: "processing", updated_at: new Date().toISOString() })
+      }, true);
+      return json({ checkout_url: initialized.data.authorization_url, reference, order_id: order.id });
     }
     if (payload.action !== "initialize" || !payload.auction_id) return json({ error: "Unsupported action." }, 400);
     const payment = await rest("/rest/v1/rpc/strimmer_create_art_payment", { method: "POST", headers: { Authorization: authHeader }, body: JSON.stringify({ p_auction_id: payload.auction_id, p_provider: "paystack" }) });
