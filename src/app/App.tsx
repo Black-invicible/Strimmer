@@ -55,11 +55,12 @@ export function App() {
         <a className="wordmark" href="/" aria-label="Strimmer home">STRIMMER<span>.</span></a>
         <div className="topbar-actions">
           <span className="status-indicator"><i /> {loading ? "Restoring account" : "New platform foundation"}</span>
-          <button className="button button-outline" type="button" onClick={() => { setProfileOpen(false); setCategoriesOpen(false); setPeopleOpen(false); setFeedOpen(true); }}>Community</button>\n          <button className="button button-outline" type="button" onClick={() => { setProfileOpen(false); setCategoriesOpen(false); setFeedOpen(false); setPeopleOpen(true); }}>Discover people</button>
+          <button className="button button-outline" type="button" onClick={() => { setProfileOpen(false); setCategoriesOpen(false); setPeopleOpen(false); setFeedOpen(true); setNotificationsOpen(false); setCreatorStudioOpen(false); }}>Community</button>
+          <button className="button button-outline" type="button" onClick={() => { setProfileOpen(false); setCategoriesOpen(false); setFeedOpen(false); setNotificationsOpen(false); setCreatorStudioOpen(false); setPeopleOpen(true); }}>Discover people</button>
           {user && <button className="button button-outline" type="button" onClick={() => { setPeopleOpen(false); setCategoriesOpen(false); setProfileOpen(false); setFeedOpen(false); setNotificationsOpen(true); setCreatorStudioOpen(false); }}>Notifications</button>}
           {user && <button className="button button-outline" type="button" onClick={() => { setPeopleOpen(false); setCategoriesOpen(false); setProfileOpen(false); setFeedOpen(false); setNotificationsOpen(false); setCreatorStudioOpen(true); }}>Creator Studio</button>}
-          {user && <button className="button button-outline" type="button" onClick={() => { setPeopleOpen(false); setCategoriesOpen(false); setProfileOpen(true); setFeedOpen(false); setNotificationsOpen(false); }}>My profile</button>}
-          {user && <button className="button button-outline" type="button" onClick={() => { setProfileOpen(false); setPeopleOpen(false); setCategoriesOpen(true); }}>Account identities</button>}
+          {user && <button className="button button-outline" type="button" onClick={() => { setPeopleOpen(false); setCategoriesOpen(false); setProfileOpen(true); setFeedOpen(false); setNotificationsOpen(false); setCreatorStudioOpen(false); }}>My profile</button>}
+          {user && <button className="button button-outline" type="button" onClick={() => { setProfileOpen(false); setPeopleOpen(false); setCategoriesOpen(true); setFeedOpen(false); setNotificationsOpen(false); setCreatorStudioOpen(false); }}>Account identities</button>}
           {user && <span className="account-greeting">{profile?.display_name || user.email}</span>}
           <button className="button button-outline" type="button" onClick={() => void handleAccountAction()} disabled={loading || accountBusy}>
             {accountBusy ? "Please wait…" : user ? "Sign out" : "Log in"}
