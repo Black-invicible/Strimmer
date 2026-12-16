@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 import { spawnSync } from "node:child_process";
 
 const root = process.cwd();
-const targets = [join(root, "assets", "js"), join(root, "sw.js")];
+const targets = [join(root, "assets", "js"), join(root, "src"), join(root, "sw.js")];
 const files = [];
 
 async function collect(path) {
