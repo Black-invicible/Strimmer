@@ -5,6 +5,7 @@ create table public.study_courses (
   description text not null default '',
   category text not null default 'General',
   level text not null default 'All levels' check (level in ('Beginner','Intermediate','Advanced','All levels')),
+  lesson_count integer not null default 0 check (lesson_count >= 0),
   estimated_minutes integer not null default 0 check (estimated_minutes >= 0),
   status text not null default 'draft' check (status in ('draft','published','archived')),
   published_at timestamptz,
