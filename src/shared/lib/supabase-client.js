@@ -16,7 +16,7 @@ export const supabase = window.StrimmerSupabase || createClient(
       autoRefreshToken: true,
       detectSessionInUrl: true,
       storage: window.localStorage,
-      storageKey: "strimmer-auth-v1",
+      storageKey: "sb-xtxhbfiuxytlsjzbxmgz-auth-token",
       flowType: "pkce"
     },
     realtime: {
