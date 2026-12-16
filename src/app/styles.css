@@ -210,3 +210,17 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 .social-empty p { color: var(--muted); font-size: .85rem; line-height: 1.6; }
 .social-notice { padding: 11px 13px; border: 1px solid rgba(100,190,130,.3); border-radius: 7px; color: #a9e3b7; background: rgba(40,130,70,.1); font-size: .82rem; }
 @media (max-width: 560px) { .social-feed-page { padding: 28px 18px 65px; } .social-composer { padding: 15px; gap: 10px; } .social-composer-avatar { width: 36px; height: 36px; flex-basis: 36px; } .social-post-card { padding: 16px; } }
+
+
+.social-post-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 17px; padding-top: 13px; border-top: 1px solid var(--line); }
+.social-action { border: 1px solid transparent; border-radius: 7px; padding: 8px 11px; color: var(--muted); background: transparent; font: 500 .78rem "DM Sans",sans-serif; cursor: pointer; }
+.social-action:hover, .social-action.is-active { border-color: rgba(217,182,109,.28); color: var(--gold); background: rgba(217,182,109,.08); }
+.social-action span { margin-left: 4px; font-variant-numeric: tabular-nums; }
+.social-comments { margin-top: 14px; padding: 16px; border-radius: 9px; background: rgba(255,255,255,.025); }
+.social-comments h3 { margin: 0 0 13px; font: 600 .95rem "Space Grotesk",sans-serif; }
+.social-comment { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.social-comment strong { color: #eee4d3; font-size: .8rem; }
+.social-comment p { margin: 5px 0 0; color: #d7d0c5; font-size: .85rem; line-height: 1.5; white-space: pre-wrap; }
+.social-comment-compose { display: flex; gap: 8px; margin-top: 13px; }
+.social-comment-compose input { min-width: 0; flex: 1; padding: 10px 12px; border: 1px solid var(--line); border-radius: 7px; color: white; background: #0d0d12; }
+@media (max-width: 480px) { .social-comment-compose { flex-direction: column; } .social-post-actions { gap: 2px; } .social-action { padding: 8px 7px; } }
