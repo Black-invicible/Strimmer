@@ -163,7 +163,7 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
           </div>
           {analytics.data_limited && <p className="creator-form-note">Showing the latest 2,000 completed marketplace orders. Older orders may not be included.</p>}
         </> : <p className="identity-muted">Loading sales analytics…</p>}
-        <p className="creator-form-note">Figures use completed marketplace payments. Views, downloads and conversion rates are not shown because event tracking is not yet available.</p>
+        <p className="creator-form-note">Sales use completed marketplace payments. Views count distinct browsing sessions; downloads count successful signed-link preparations. Repeat events from the same session are deduplicated for five minutes.</p>
       </section>
       <section className="creator-panel">
         <div className="creator-panel-heading"><div><p className="eyebrow">Create something</p><h2>Upload a creation</h2></div><span className="creator-file-limit">50 MB max</span></div>
