@@ -1,6 +1,6 @@
 import { supabase } from "../../../core/lib/supabase";
 import type { Database } from "../../../core/database.types";
-import type { StrimmerProfile } from "../domain/profile";
+import type { ProfileFormValues, StrimmerProfile } from "../domain/profile";
 import { validateProfile } from "../domain/profile-validation";
 
 export type ProfileUpdate = Pick<
@@ -17,17 +17,6 @@ export type ProfileUpdate = Pick<
   | "updated_at"
 >;
 
-export interface ProfileFormValues {
-  username: string;
-  displayName: string;
-  bio: string;
-  isBusiness: boolean;
-  businessName: string;
-  businessCategory: string;
-  businessDescription: string;
-  businessPhone: string;
-  businessWebsite: string;
-}
 
 
 export async function updateProfile(
