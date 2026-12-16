@@ -77,7 +77,7 @@ export function StudyTopics({ user, onSignIn }: { user: User | null; onSignIn: (
     if (!user) return;
     const safeDuration = Math.max(0, Math.floor(duration || 0));
     const safePosition = Math.max(0, Math.floor(position || 0));
-    const percent = completed ? 100 : safeDuration > 0 ? Math.min(99, Math.floor((safePosition / safeDuration) * 100)) : 0;
+    const percent = completed || note.completed_at ? 100 : safeDuration > 0 ? Math.min(99, Math.floor((safePosition / safeDuration) * 100)) : 0;
     const now = Date.now();
     if (!completed && now - (lastProgressSave.current[note.id] ?? 0) < 5000) return;
     lastProgressSave.current[note.id] = now;
