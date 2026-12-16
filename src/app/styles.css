@@ -100,3 +100,6 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 .profile-save { justify-self: start; min-width: 180px; }
 .profile-empty { margin-top: 35px; color: var(--muted); }
 @media (max-width: 560px) { .profile-page { padding: 28px 18px 65px; } .profile-heading { align-items: flex-start; gap: 14px; } .profile-avatar { width: 62px; height: 62px; flex-basis: 62px; font-size: 1.5rem; } .profile-panel { padding: 19px; } }
+
+.avatar-upload-field input[type="file"] { padding: 10px; font-size: .8rem; }
+.avatar-upload-field input[type="file"]::file-selector-button { margin-right: 12px; padding: 8px 11px; border: 0; border-radius: 5px; color: #17130b; background: var(--gold); font-weight: 700; cursor: pointer; }
