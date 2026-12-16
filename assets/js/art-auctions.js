@@ -4,6 +4,8 @@ const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"
 const money = value => "₦" + Number(value || 0).toLocaleString("en-NG",{maximumFractionDigits:2});
 let auctionRows = [];
 let artworkRows = [];
+let activeAgreement = null;
+let signatureDirty = false;
 
 function auctionToast(message){ if(window.showToast) window.showToast(message); else alert(message); }
 function timeLeft(endsAt){
@@ -36,6 +38,8 @@ function renderAuctions(){
    '<div class="auction-price-row"><div><small>'+(a.highest_bid_amount?"Current highest bid":"Starting price")+'</small><strong>'+money(current)+'</strong></div><div class="auction-time"><small>Time remaining</small><strong>'+timeLeft(a.ends_at)+'</strong></div></div>'+
    (a.status==="live" && window.StrimmerUser ? '<form class="auction-bid-form" data-auction-bid="'+escapeHTML(a.id)+'"><input type="number" name="amount" min="'+(current+0.01)+'" step="0.01" required placeholder="Your bid (NGN)" aria-label="Your bid in naira"><button class="btn btn-gold" type="submit">Place bid</button></form>' :
    a.status==="live" ? '<button class="btn btn-outline full-width" type="button" data-auction-login>Log in to bid</button>' :
+   a.status==="awaiting_payment" && window.StrimmerUser?.id===a.winner_id ? '<button class="btn btn-gold full-width" type="button" data-auction-pay="'+escapeHTML(a.id)+'">Pay winning bid</button>' :
+   a.status==="paid" && a.payment && (window.StrimmerUser?.id===a.payment.buyer_id || window.StrimmerUser?.id===a.payment.seller_id) ? '<button class="btn btn-outline full-width" type="button" data-auction-agreement="'+escapeHTML(a.id)+'">'+(a.agreement?.status==="executed"?"View signed agreement":"Review & sign agreement")+'</button>' :
    '<p class="auction-ended-note">Bidding has closed.</p>')+
    '</div></article>';
  }).join("");
@@ -48,6 +52,19 @@ window.StrimmerRefreshAuctions=async()=>{
   const {data,error}=await supabase().from("strimmer_art_auctions").select("id,creation_id,seller_id,starting_price,currency,starts_at,ends_at,status,highest_bid_amount,winner_id").in("status",["live","ended","awaiting_payment","paid"]).order("ends_at",{ascending:true}).limit(60);
   if(error)throw error;
   const rows=data||[];
+  const auctionIds=rows.map(x=>x.id);
+  let paymentRows=[],agreementRows=[];
+  if(window.StrimmerUser && auctionIds.length){
+   const [payments,agreements]=await Promise.all([
+    supabase().from("strimmer_art_payments").select("id,auction_id,buyer_id,seller_id,status,amount,currency").in("auction_id",auctionIds),
+    supabase().from("strimmer_art_agreements").select("id,auction_id,buyer_id,seller_id,status,copyright_transfer,seller_signed_at,buyer_signed_at").in("auction_id",auctionIds)
+   ]);
+   if(payments.error)throw payments.error;
+   if(agreements.error)throw agreements.error;
+   paymentRows=payments.data||[];agreementRows=agreements.data||[];
+  }
+  const paymentByAuction=new Map(paymentRows.map(x=>[x.auction_id,x]));
+  const agreementByAuction=new Map(agreementRows.map(x=>[x.auction_id,x]));
   const ids=[...new Set(rows.map(x=>x.creation_id))];
   let creations=[];
   if(ids.length){
@@ -59,7 +76,7 @@ window.StrimmerRefreshAuctions=async()=>{
    const art=byId.get(a.creation_id)||{};
    let cover_url=null;
    if(art.cover_image_path){try{const {data}=await supabase().storage.from("strimmer-creations").createSignedUrl(art.cover_image_path,1800);cover_url=data?.signedUrl||null;}catch{}}
-   return {...a,art:{title:art.title,description:art.description,creator:art.profiles?.display_name||art.profiles?.username||"Strimmer artist",cover_url}};
+   return {...a,payment:paymentByAuction.get(a.id)||null,agreement:agreementByAuction.get(a.id)||null,art:{title:art.title,description:art.description,creator:art.profiles?.display_name||art.profiles?.username||"Strimmer artist",cover_url}};
   }));
   renderAuctions();
  }catch(error){console.error("Auction marketplace load failed",error);if(grid)grid.innerHTML='<div class="auction-empty">Auctions could not load. Please refresh and try again.</div>';}
