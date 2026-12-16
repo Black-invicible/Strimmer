@@ -28,7 +28,7 @@ const renderMessageList = createMessageListRenderer({
   renderMedia: renderMessageMedia,
   renderVoice: async message => { const url = await messagingMedia.createSignedUrl("strimmer-voice-notes", message.attachment_path, 3600); return url ? messageVoiceUI.render(url, message.attachment_duration_seconds) : ""; }
 });
-const renderConversationList = createConversationListRenderer({ escapeHtml: esc, initials });
+
 
 function chatOutboxNode(){let n=$("chat-outbox-status");if(!n){n=document.createElement("small");n.id="chat-outbox-status";n.className="chat-outbox-status";$("chat-send-form").insertAdjacentElement("afterend",n);}return n;}
 function updateChatOutboxStatus(){const n=chatOutboxNode();const count=window.StrimmerOutbox?.pending("direct",activeConversation||"").length||0;n.textContent=!navigator.onLine?"Offline · new text messages will be queued":count?count+" message"+(count===1?"":"s")+" waiting to send":"Online · messages synced";n.classList.toggle("is-offline",!navigator.onLine);n.classList.toggle("has-queued",count>0);}
@@ -44,6 +44,7 @@ window.addEventListener("online",()=>{window.StrimmerOutbox?.flush("direct");upd
 window.addEventListener("offline",updateChatOutboxStatus);
 
 const initials = (name) => (String(name||"S").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("")||"S").toUpperCase();
+const renderConversationList = createConversationListRenderer({ escapeHtml: esc, initials });
 const timeAgo = (value) => { const d=Math.max(0,Date.now()-new Date(value).getTime()); const m=Math.floor(d/60000); if(m<1)return "Just now"; if(m<60)return m+"m ago"; const h=Math.floor(m/60); if(h<24)return h+"h ago"; return Math.floor(h/24)+"d ago"; };
 
 
