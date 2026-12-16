@@ -1,0 +1,127 @@
+import { useState, type FormEvent } from "react";
+import { requestPasswordReset, resendSignupConfirmation } from "../data/auth-service";
+import { useAuth } from "../application/AuthProvider";
+
+type AuthMode = "login" | "join";
+
+interface AuthDialogProps {
+  open: boolean;
+  initialMode: AuthMode;
+  onClose(): void;
+}
+
+export function AuthDialog({ open, initialMode, onClose }: AuthDialogProps) {
+  const { signInWithEmail, createAccount } = useAuth();
+  const [mode, setMode] = useState<AuthMode>(initialMode);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  if (!open) return null;
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      if (mode === "login") {
+        await signInWithEmail({ email, password });
+        onClose();
+      } else {
+        const result = await createAccount({ email, password, displayName });
+        if (result.needsEmailConfirmation) {
+          setMessage("Check your inbox and confirm your email address before signing in.");
+        } else {
+          onClose();
+        }
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Authentication failed. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleReset() {
+    if (!email.trim()) {
+      setError("Enter your email address first.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      await requestPasswordReset(email);
+      setMessage("Password reset instructions have been sent if the account exists.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not request a password reset.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleResend() {
+    if (!email.trim()) {
+      setError("Enter your email address first.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      await resendSignupConfirmation(email);
+      setMessage("A new confirmation email has been sent if the account is awaiting verification.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not resend the confirmation email.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="auth-backdrop" role="presentation" onMouseDown={(event) => {
+      if (event.target === event.currentTarget) onClose();
+    }}>
+      <section className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+        <button className="auth-close" type="button" onClick={onClose} aria-label="Close sign in">×</button>
+        <p className="eyebrow">Your creative world</p>
+        <h2 id="auth-title">{mode === "login" ? "Welcome back." : "Join Strimmer."}</h2>
+        <p className="auth-description">Use your existing Strimmer account, or create a new one.</p>
+
+        <div className="auth-tabs" role="tablist" aria-label="Account access">
+          <button type="button" role="tab" aria-selected={mode === "login"} className={mode === "login" ? "active" : ""} onClick={() => { setMode("login"); setError(""); setMessage(""); }}>Log in</button>
+          <button type="button" role="tab" aria-selected={mode === "join"} className={mode === "join" ? "active" : ""} onClick={() => { setMode("join"); setError(""); setMessage(""); }}>Create account</button>
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          {mode === "join" && (
+            <label className="auth-field">
+              <span>Display name</span>
+              <input autoComplete="name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} required minLength={2} maxLength={80} placeholder="How people will know you" />
+            </label>
+          )}
+          <label className="auth-field">
+            <span>Email address</span>
+            <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required placeholder="you@example.com" />
+          </label>
+          <label className="auth-field">
+            <span>Password</span>
+            <input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(event) => setPassword(event.target.value)} required minLength={6} placeholder="At least 6 characters" />
+          </label>
+          {error && <p className="auth-feedback error" role="alert">{error}</p>}
+          {message && <p className="auth-feedback success" role="status">{message}</p>}
+          <button className="button button-gold auth-submit" type="submit" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Log in to Strimmer" : "Create my account"}</button>
+        </form>
+        {mode === "login" && (
+          <div className="auth-utilities">
+            <button type="button" onClick={handleReset} disabled={busy}>Forgot password?</button>
+            <button type="button" onClick={handleResend} disabled={busy}>Resend confirmation</button>
+          </div>
+        )}
+        <p className="auth-privacy">Your account access is secured by Strimmer's Supabase authentication and database permissions.</p>
+      </section>
+    </div>
+  );
+}
