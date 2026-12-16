@@ -27,7 +27,7 @@
     icon:"/assets/icons/strimmer.svg",
     badge:"/assets/icons/strimmer.svg",
     tag:"strimmer-"+item.id,
-    data:{url:item.target_type==="group"?"/#groups":(["conversation","message"].includes(item.target_type)?"/#messages":"/#home-feed")},
+    data:{url:item.target_type==="group"?"/#groups":(["conversation","message"].includes(item.target_type)?"/#messages":(["art-auction","art-payout"].includes(item.target_type)?"/#art-auctions":"/#home-feed"))},
     renotify:false
    });
    else new Notification(item.title||"Strimmer",{body:item.body||"You have a new notification."});
@@ -40,7 +40,7 @@
  const prefIds={private_messages:"pref-private-messages",group_messages:"pref-group-messages",social_activity:"pref-social-activity",account_alerts:"pref-account-alerts"};
  const pushDeviceStatus=$("push-device-status"),pushDeviceList=$("push-device-list"),registerPushButton=$("register-push-device");
  const vapidPublicKey=window.STRIMMER_VAPID_PUBLIC_KEY||"";
- function pushCategory(item){if(["conversation","message"].includes(item?.target_type))return"private_messages";if(item?.target_type==="group")return"group_messages";if(["security","account","auth"].includes(item?.target_type))return"account_alerts";return"social_activity";}
+ function pushCategory(item){if(["conversation","message"].includes(item?.target_type))return"private_messages";if(item?.target_type==="group")return"group_messages";if(["security","account","auth","art-auction","art-payout"].includes(item?.target_type))return"account_alerts";return"social_activity";}
  function syncPreferenceInputs(){for(const [key,id] of Object.entries(prefIds)){const el=$(id);if(el)el.checked=pushPrefs[key];}}
  async function loadPushSettings(){
   const user=window.StrimmerUser;if(!user)return;
@@ -140,6 +140,8 @@
   if(item&&!item.is_read){await db.from("strimmer_notifications").update({is_read:true}).eq("id",item.id);item.is_read=true;render();}
   $("notifications-panel").classList.add("hidden");
   if(item?.target_type==="group")window.StrimmerOpenView?.("groups");
+  else if(item?.target_type==="art-auction")window.StrimmerOpenView?.("art-auctions");
+  else if(item?.target_type==="art-payout")window.StrimmerOpenView?.("art-auctions");
   else if(item?.target_type==="creator-studio")window.StrimmerOpenView?.("creator-studio");
   else if(["conversation","message"].includes(item?.target_type))window.StrimmerOpenView?.("messages");
   else window.StrimmerOpenView?.("home-feed");
