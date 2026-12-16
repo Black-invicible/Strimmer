@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../application/AuthProvider";
 import { getPublicProfile, searchPublicProfiles, setProfileFollow } from "../data/public-profile-service";
 import type { PublicProfileData, PublicProfileSummary } from "../domain/public-profile";
@@ -56,7 +57,7 @@ export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
     }
   }
 
-  async function toggleFollow() {
+  useEffect(() => {\n    const profileId = searchParams.get("profile");\n    if (profileId && profileId !== selectedId) void openProfile(profileId);\n  }, [searchParams]);\n\n  async function toggleFollow() {
     if (!user || !selected?.profile || busyFollow) return;
     setBusyFollow(true);
     setError("");
@@ -77,7 +78,7 @@ export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
 
   return (
     <main className="people-page">
-      <button className="text-button" type="button" onClick={selectedId ? () => { setSelectedId(null); setSelected(null); setError(""); } : onBack}>
+      <button className="text-button" type="button" onClick={selectedId ? () => { setSelectedId(null); setSelected(null); setError(""); setSearchParams({}, { replace: true }); } : onBack}>
         ← {selectedId ? "Back to members" : "Back to Strimmer"}
       </button>
 
