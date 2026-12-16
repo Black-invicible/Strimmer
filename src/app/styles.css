@@ -1137,3 +1137,6 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 .social-audio-player { display:block; width:calc(100% - 28px); margin:14px; }
 .social-creation-file-link { display:inline-flex; margin:12px 0 6px; padding:12px 16px; border:1px solid var(--line); border-radius:10px; color:var(--gold); text-decoration:none; }
 @media(max-width:600px) { .social-story-frame,.social-document-frame { height:68vh; min-height:360px; } }
+
+
+.creator-chapter-manager{grid-column:1/-1;margin-top:1rem;padding:1rem;border:1px solid var(--border-color,rgba(255,255,255,.12));border-radius:14px;background:rgba(255,255,255,.025)}.creator-chapter-manager h4{margin:0 0 .5rem}.marketplace-chapters{margin:1.5rem 0;padding:1rem;border:1px solid var(--border-color,rgba(255,255,255,.14));border-radius:14px}.marketplace-chapters>h3{margin:0 0 .4rem}.marketplace-chapter{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;padding:1rem 0;border-top:1px solid var(--border-color,rgba(255,255,255,.1))}.marketplace-chapter p{margin:.45rem 0;white-space:pre-wrap}.marketplace-chapter small{opacity:.75}@media(max-width:600px){.marketplace-chapter{flex-direction:column}.marketplace-chapter .button{width:100%}}
