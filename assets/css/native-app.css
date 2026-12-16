@@ -79,3 +79,39 @@ body.strimmer-view-active main>[data-view-section].view-hidden{display:none!impo
  .messages-section .messages-status-strip{margin:12px 0 16px;padding:13px 10px}
  .messages-section .messages-status-list{gap:12px}
 }
+
+
+/* Messages screen: conversation-first mobile layout, matching the approved visual reference */
+.messages-section .messages-page-heading{max-width:1050px;margin:0 auto 12px;padding:0 2px}
+.messages-section .messages-page-heading h2{font-size:clamp(25px,4vw,34px);letter-spacing:-.7px}
+.messages-section .messages-page-heading p:not(.my-username){font-size:12px;color:#a9a9b2}
+.messages-section .messages-layout{display:grid;align-items:stretch}
+.messages-section .conversation-search{display:flex;align-items:center;gap:9px;margin:13px 2px 8px;padding:0 14px;height:43px;border:1px solid #ffffff14;border-radius:24px;background:#1a1a20;color:#c9a54f}
+.messages-section .conversation-search>span{font-size:22px;line-height:1}
+.messages-section .conversation-search input{width:100%;min-width:0;border:0!important;outline:0;background:transparent!important;color:#f5f2eb;font-size:12px}
+.messages-section .conversation-search input::placeholder{color:#85858e}
+.messages-section .conversation-item{width:100%;text-align:left;border:0;border-bottom:1px solid #ffffff0b;background:transparent;cursor:pointer}
+.messages-section .conversation-item[hidden]{display:none!important}
+.messages-section .chat-back-button{display:none;flex:0 0 34px;width:34px;height:34px;margin-right:10px;border:1px solid #ffffff20;border-radius:50%;background:#1a1a20;color:#e8bd56;font-size:25px;line-height:1;cursor:pointer}
+.messages-section .chat-heading .social-avatar{flex:0 0 43px;width:43px;height:43px;margin-right:11px}
+.messages-section .chat-heading>span:last-child{display:grid;gap:3px}
+.messages-section .chat-heading>span:last-child small{font-size:10px;color:#9e9ea6}
+@media(max-width:720px){
+ .messages-section{padding:22px 12px 110px}
+ .messages-section .messages-page-heading{margin-bottom:9px}
+ .messages-section .messages-status-strip{margin:10px 0 13px;padding:13px 12px 9px}
+ .messages-section .messages-layout{display:block;min-height:0;border-radius:17px;overflow:hidden}
+ .messages-section .conversation-sidebar{padding:12px 11px 16px;border:0;background:#0e0e13}
+ .messages-section .conversation-search{margin:1px 0 9px}
+ .messages-section .conversation-list{display:grid;gap:0;margin-top:0}
+ .messages-section .conversation-item{padding:12px 5px;border-radius:0}
+ .messages-section .conversation-topline strong{font-size:13px}
+ .messages-section .conversation-preview{font-size:11px}
+ .messages-section .chat-panel{display:none;min-height:calc(100dvh - 190px);border-radius:0}
+ .messages-section.chat-open .conversation-sidebar{display:none}
+ .messages-section.chat-open .chat-panel{display:flex;flex-direction:column;min-height:calc(100dvh - 190px)}
+ .messages-section.chat-open .chat-back-button{display:grid;place-items:center}
+ .messages-section.chat-open .chat-messages{flex:1;max-height:none;min-height:260px;overflow-y:auto}
+ .messages-section.chat-open .chat-history-tools{display:flex}
+ .messages-section .chat-send-form{position:sticky;bottom:0;background:#0b0b10}
+}
