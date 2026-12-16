@@ -74,3 +74,57 @@ export async function deleteCreationDraft(creatorId: string, creation: CreationR
     if (storageError) throw new Error(`Draft deleted, but its file could not be removed: ${storageError.message}`);
   }
 }
+
+
+export type CreatorEarningsSummary = {
+  total_sales: number;
+  creator_earnings: number;
+  platform_fees: number;
+  paid_orders: number;
+  reserved_payouts: number;
+  available_balance: number;
+};
+export type CreatorPayoutProfile = { bank_name: string; account_name: string; account_last4: string; status: string } | null;
+export type CreatorSale = {
+  id: string; amount: number; currency: string; status: string; paid_at: string | null; created_at: string;
+  creation: { title: string; category: string } | null;
+};
+export type CreatorPayoutRequest = {
+  id: string; amount: number; currency: string; status: string; requested_at: string; processed_at: string | null; transfer_status: string | null;
+};
+
+export async function getCreatorEarningsSummary(): Promise<CreatorEarningsSummary> {
+  const { data, error } = await supabase.rpc("strimmer_marketplace_earnings_summary");
+  if (error) throw new Error(error.message);
+  return data?.[0] ?? { total_sales: 0, creator_earnings: 0, platform_fees: 0, paid_orders: 0, reserved_payouts: 0, available_balance: 0 };
+}
+
+export async function getCreatorSales(creatorId: string): Promise<CreatorSale[]> {
+  const { data, error } = await supabase.from("strimmer_marketplace_orders")
+    .select("id,amount,currency,status,paid_at,created_at,creations(title,category)")
+    .eq("seller_id", creatorId).order("created_at", { ascending: false }).limit(10);
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as unknown as Array<CreatorSale & { creations: CreatorSale["creation"] }>)
+    .map(({ creations, ...sale }) => ({ ...sale, creation: creations }));
+}
+
+export async function getCreatorPayoutProfile(creatorId: string): Promise<CreatorPayoutProfile> {
+  const { data, error } = await supabase.from("strimmer_art_payout_profiles")
+    .select("bank_name,account_name,account_last4,status").eq("user_id", creatorId).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function getCreatorPayoutRequests(creatorId: string): Promise<CreatorPayoutRequest[]> {
+  const { data, error } = await supabase.from("strimmer_marketplace_payout_requests")
+    .select("id,amount,currency,status,requested_at,processed_at,transfer_status")
+    .eq("seller_id", creatorId).order("requested_at", { ascending: false }).limit(20);
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+export async function requestCreatorMarketplacePayout(amount: number): Promise<CreatorPayoutRequest> {
+  const { data, error } = await supabase.rpc("strimmer_request_marketplace_payout", { p_amount: amount });
+  if (error) throw new Error(error.message);
+  return data as CreatorPayoutRequest;
+}
