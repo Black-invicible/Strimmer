@@ -103,3 +103,37 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 
 .avatar-upload-field input[type="file"] { padding: 10px; font-size: .8rem; }
 .avatar-upload-field input[type="file"]::file-selector-button { margin-right: 12px; padding: 8px 11px; border: 0; border-radius: 5px; color: #17130b; background: var(--gold); font-weight: 700; cursor: pointer; }
+
+
+.identity-page { max-width: 1040px; min-height: 75vh; margin: 0 auto; padding: 42px 28px 90px; }
+.identity-page-heading { max-width: 720px; margin: 34px 0 28px; }
+.identity-page-heading h1 { margin: 8px 0; font: 600 clamp(2rem,5vw,3.2rem) "Space Grotesk",sans-serif; letter-spacing: -.05em; }
+.identity-page-heading p:last-child { color: var(--muted); line-height: 1.65; }
+.identity-panel { margin: 18px 0; padding: 25px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.identity-panel h2 { margin: 0 0 8px; font: 600 1.2rem "Space Grotesk",sans-serif; }
+.identity-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.identity-panel-heading p { margin: 5px 0 0; color: var(--muted); font-size: .83rem; }
+.identity-muted { color: var(--muted); font-size: .86rem; line-height: 1.6; }
+.identity-application-list { display: grid; gap: 10px; margin-top: 18px; }
+.identity-application { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 15px; border: 1px solid var(--line); border-radius: 8px; background: rgba(0,0,0,.12); }
+.identity-application-copy { display: grid; gap: 5px; }
+.identity-application-copy strong { color: #f0e9dc; }
+.identity-application-copy span, .identity-application-copy small { color: var(--muted); font-size: .78rem; }
+.identity-application-actions { display: flex; align-items: center; gap: 12px; }
+.identity-status { display: inline-flex; align-items: center; padding: 6px 9px; border: 1px solid var(--line); border-radius: 99px; color: #d6cbb5; font-size: .72rem; white-space: nowrap; }
+.identity-status-active { border-color: rgba(100,190,130,.35); color: #a9e3b7; background: rgba(40,130,70,.12); }
+.identity-status-pending { color: #e5c889; background: rgba(190,145,55,.1); }
+.identity-status-rejected, .identity-status-suspended { color: #f0a5a5; background: rgba(170,55,55,.1); }
+.danger-text { color: #f0a5a5; font-size: .78rem; }
+.identity-capability-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-top: 18px; }
+.identity-capability-grid > div { display: grid; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; }
+.identity-capability-grid strong { font-size: .85rem; }
+.identity-capability-grid span { color: var(--muted); font-size: .76rem; }
+.identity-form { max-width: 700px; margin-top: 20px; }
+.identity-form select { width: 100%; padding: 13px 14px; border: 1px solid var(--line); border-radius: 7px; outline: none; color: #fff; background: #0d0d12; font: 400 .9rem "DM Sans",sans-serif; }
+.identity-form select:focus { border-color: var(--gold); }
+.identity-category-description { margin: -8px 0 16px; color: var(--gold); font-size: .8rem; line-height: 1.5; }
+.account-category-badge { display: inline-flex; align-items: center; gap: 5px; width: fit-content; padding: 5px 9px; border: 1px solid rgba(217,182,109,.38); border-radius: 99px; color: #e8d2a2; background: rgba(217,182,109,.09); font-size: .73rem; font-weight: 700; line-height: 1.2; }
+.account-category-badge > span { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; color: #15120c; background: var(--gold); font-size: .62rem; }
+.account-category-badge-compact { padding: 4px 7px; font-size: .68rem; }
+@media (max-width: 620px) { .identity-page { padding: 28px 18px 65px; } .identity-panel { padding: 18px; } .identity-application { align-items: flex-start; flex-direction: column; } .identity-application-actions { width: 100%; justify-content: space-between; } .identity-capability-grid { grid-template-columns: 1fr; } .identity-panel-heading { align-items: flex-start; } }
