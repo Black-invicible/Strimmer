@@ -1,0 +1,20 @@
+{
+  "name": "strimmer-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Strimmer Android and Windows app build",
+  "scripts": {
+    "build:web": "node scripts/prepare-native.mjs",
+    "android:sync": "npm run build:web && cap sync android",
+    "android:add": "cap add android",
+    "desktop:build": "npm run build:web && tauri build"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/cli": "^7.4.3",
+    "@tauri-apps/cli": "^2.5.0"
+  }
+}
