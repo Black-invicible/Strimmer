@@ -4,6 +4,7 @@ import {
   getPurchasedCreationDownloadUrl, initializeMarketplaceCheckout, verifyMarketplacePayment, recordCreationEvent,
 } from "../data/marketplace-service";
 import { filterMarketplaceCreations, formatNaira, MARKETPLACE_CATEGORIES, type MarketplaceCategory, type MarketplaceCreation, type MarketplacePurchase } from "../domain/marketplace";
+import { getCreationChapters, getPaidChapterUrl, initializeChapterCheckout, verifyChapterPayment, type PaidChapter } from "../data/chapter-service";
 
 interface MarketplacePageProps { onBack: () => void; }
 
@@ -31,6 +32,9 @@ export function MarketplacePage({ onBack }: MarketplacePageProps) {
   const [priceFilter, setPriceFilter] = useState<"all" | "free" | "paid">("all");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<MarketplaceCreation | null>(null);
+  const [chapters, setChapters] = useState<PaidChapter[]>([]);
+  const [chaptersLoading, setChaptersLoading] = useState(false);
+  const [chapterBusy, setChapterBusy] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [purchasesOpen, setPurchasesOpen] = useState(false);
@@ -73,7 +77,7 @@ export function MarketplacePage({ onBack }: MarketplacePageProps) {
     return () => { active = false; };
   }, [refreshPurchases]);
 
-  const visible = useMemo(() => filterMarketplaceCreations(items, category, search, priceFilter), [items, category, search, priceFilter]);
+  const visible = useMemo(() => filterMarketplaceCreations(items, category, search, priceFilter), [items, category, search, priceFilter]);\n\n  useEffect(()=>{if(!selected)return;let active=true;setChaptersLoading(true);void getCreationChapters(selected.id).then(rows=>{if(active)setChapters(rows);}).catch((e:unknown)=>{if(active)setError(e instanceof Error?e.message:"Could not load chapters.");}).finally(()=>{if(active)setChaptersLoading(false);});return()=>{active=false;};},[selected?.id]);\n\n  async function buyChapter(chapter:PaidChapter){setChapterBusy(chapter.id);setError("");try{const result=await initializeChapterCheckout(chapter.id);if(result.alreadyPaid){setChapters(await getCreationChapters(selected!.id));return;}if(!result.checkoutUrl)throw new Error("Paystack checkout could not be prepared.");window.location.assign(result.checkoutUrl);}catch(e){setError(e instanceof Error?e.message:"Could not start chapter checkout.");setChapterBusy("");}}\n\n  async function readChapter(chapter:PaidChapter){setChapterBusy(chapter.id);setError("");try{const url=await getPaidChapterUrl(chapter);window.open(url,"_blank","noopener,noreferrer");}catch(e){setError(e instanceof Error?e.message:"Chapter could not be opened.");}finally{setChapterBusy("");}}
 
   async function downloadFree(item: MarketplaceCreation) {
     if (!item.file_path || Number(item.price) !== 0) return;
@@ -164,6 +168,7 @@ export function MarketplacePage({ onBack }: MarketplacePageProps) {
             <h2 id="marketplace-detail-title">{selected.title}</h2>
             <p className="marketplace-detail-creator">Created by {selected.creator.display_name || selected.creator.username || "Strimmer creator"}</p>
             <p>{selected.description || "No description provided."}</p>
+            {(selected.category === "Stories" || selected.category === "Ebooks") && <section className="marketplace-chapters"><h3>Read by chapter</h3><p>Each full chapter costs ₦250. Read the free preview before unlocking.</p>{chaptersLoading ? <p className="identity-muted">Loading chapters…</p> : chapters.length===0 ? <p className="identity-muted">The creator has not uploaded chapters yet.</p> : chapters.map(chapter=><article className="marketplace-chapter" key={chapter.id}><div><strong>Chapter {chapter.chapter_number}: {chapter.title}</strong><p>{chapter.preview_text || "No free preview provided."}</p><small>₦250 · {chapter.purchased?"Purchased":"Locked chapter"}</small></div>{chapter.purchased ? <button className="button button-gold" type="button" disabled={chapterBusy===chapter.id} onClick={()=>void readChapter(chapter)}>{chapterBusy===chapter.id?"Opening…":"Read chapter"}</button> : <button className="button button-gold" type="button" disabled={chapterBusy===chapter.id} onClick={()=>void buyChapter(chapter)}>{chapterBusy===chapter.id?"Preparing…":"Unlock · ₦250"}</button>}</article>)}</section>}
             <div className="marketplace-detail-meta"><span>{selected.file_name || "Digital creation"}</span><strong>{Number(selected.price) === 0 ? "FREE" : formatNaira(Number(selected.price))}</strong></div>
             {Number(selected.price) === 0 ? (
               <button className="button button-gold" type="button" disabled={busy || !selected.file_path} onClick={() => void downloadFree(selected)}>{busy ? "Preparing…" : "Download free creation"}</button>
