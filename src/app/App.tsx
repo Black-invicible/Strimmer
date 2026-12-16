@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { AccountCategoriesPage, AuthDialog, PeopleDirectoryPage, ProfilePage, useAuth } from "../features/identity";
+import { SocialFeedPage } from "../features/social/ui/SocialFeedPage";
 
 const destinations = [
   { label: "Home", detail: "Your community and creative feed" },
@@ -20,7 +21,7 @@ export function App() {
   const [accountError, setAccountError] = useState("");
   const [profileOpen, setProfileOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
-  const [peopleOpen, setPeopleOpen] = useState(false);
+  const [peopleOpen, setPeopleOpen] = useState(false);\n  const [feedOpen, setFeedOpen] = useState(false);
 
   function openAuth(mode: "login" | "join") {
     setAuthMode(mode);
@@ -49,7 +50,7 @@ export function App() {
         <a className="wordmark" href="/" aria-label="Strimmer home">STRIMMER<span>.</span></a>
         <div className="topbar-actions">
           <span className="status-indicator"><i /> {loading ? "Restoring account" : "New platform foundation"}</span>
-          <button className="button button-outline" type="button" onClick={() => { setProfileOpen(false); setCategoriesOpen(false); setPeopleOpen(true); }}>Discover people</button>
+          <button className="button button-outline" type="button" onClick={() => { setProfileOpen(false); setCategoriesOpen(false); setPeopleOpen(false); setFeedOpen(true); }}>Community</button>\n          <button className="button button-outline" type="button" onClick={() => { setProfileOpen(false); setCategoriesOpen(false); setFeedOpen(false); setPeopleOpen(true); }}>Discover people</button>
           {user && <button className="button button-outline" type="button" onClick={() => { setPeopleOpen(false); setCategoriesOpen(false); setProfileOpen(true); }}>My profile</button>}
           {user && <button className="button button-outline" type="button" onClick={() => { setProfileOpen(false); setPeopleOpen(false); setCategoriesOpen(true); }}>Account identities</button>}
           {user && <span className="account-greeting">{profile?.display_name || user.email}</span>}
@@ -62,7 +63,7 @@ export function App() {
 
       {accountError && <p className="global-error" role="alert">{accountError}</p>}
 
-      {profileOpen && user ? <ProfilePage onBack={() => setProfileOpen(false)} /> : categoriesOpen && user ? <AccountCategoriesPage onBack={() => setCategoriesOpen(false)} /> : peopleOpen ? <PeopleDirectoryPage onBack={() => setPeopleOpen(false)} /> : <main>
+      {feedOpen ? <SocialFeedPage user={user} profile={profile} onSignIn={() => openAuth("login")} /> : profileOpen && user ? <ProfilePage onBack={() => setProfileOpen(false)} /> : categoriesOpen && user ? <AccountCategoriesPage onBack={() => setCategoriesOpen(false)} /> : peopleOpen ? <PeopleDirectoryPage onBack={() => setPeopleOpen(false)} /> : <main>
         <section className="hero">
           <p className="eyebrow">A new foundation. One connected creative world.</p>
           <h1>Stories. Art. Sound.<br /><em>One Strimmer.</em></h1>
