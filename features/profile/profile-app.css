@@ -1,0 +1,79 @@
+/* Strimmer Profile — polished native account editor; no data logic changes. */
+#profile-view.strimmer-profile-feature{
+ width:min(100%,900px);margin:0 auto;padding:clamp(14px,3vw,30px);
+ border:1px solid #ffffff12;border-radius:22px;background:linear-gradient(155deg,#151821,#0d0f15 70%);
+ box-shadow:0 20px 60px #0003;box-sizing:border-box;
+}
+#profile-view.strimmer-profile-feature .profile-page-heading{
+ position:relative;margin:0 0 22px;padding:8px 4px 20px;border-bottom:1px solid #ffffff12;
+}
+#profile-view.strimmer-profile-feature .profile-page-heading .eyebrow{
+ color:#e8bd5b;font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
+}
+#profile-view.strimmer-profile-feature .profile-page-heading h2{
+ margin:8px 0 7px;color:#f7f7f8;font-size:clamp(25px,4vw,34px);
+ font-weight:850;letter-spacing:-.045em;
+}
+#profile-view.strimmer-profile-feature .profile-page-heading p{
+ max-width:560px;margin:0;color:#9ba1af;font-size:12px;line-height:1.7;
+}
+#profile-view.strimmer-profile-feature .profile-editor{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px;
+ padding:20px;border:1px solid #ffffff12;border-radius:18px;background:#10131b;
+}
+#profile-view.strimmer-profile-feature .profile-avatar-editor{
+ grid-column:1/-1;display:flex;align-items:center;gap:17px;padding:17px;
+ border:1px solid #e8bd5b25;border-radius:16px;
+ background:linear-gradient(110deg,#e8bd5b10,#ffffff03 65%);
+}
+#profile-view.strimmer-profile-feature .profile-avatar-preview{
+ display:grid;place-items:center;flex:0 0 82px;width:82px;height:82px;overflow:hidden;
+ border:2px solid #e8bd5b;border-radius:25px;background:#25212a;color:#f0c65d;
+ font-size:28px;font-weight:850;box-shadow:0 8px 24px #0005;
+}
+#profile-view.strimmer-profile-feature .profile-avatar-preview img{
+ width:100%;height:100%;object-fit:cover;border-radius:22px;
+}
+#profile-view.strimmer-profile-feature .profile-avatar-editor strong{
+ display:block;color:#f5f5f7;font-size:13px;font-weight:800;
+}
+#profile-view.strimmer-profile-feature .profile-avatar-editor p{
+ margin:5px 0 11px;color:#9298a5;font-size:10px;
+}
+#profile-view.strimmer-profile-feature .profile-avatar-editor .btn{
+ display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 13px;
+ border:1px solid #e8bd5b45;border-radius:11px;color:#e8bd5b;font-size:10px;
+}
+#profile-view.strimmer-profile-feature .field-label{
+ display:grid;gap:8px;color:#dfe1e7;font-size:11px;font-weight:750;
+}
+#profile-view.strimmer-profile-feature .field-label input,
+#profile-view.strimmer-profile-feature .field-label textarea{
+ width:100%;min-width:0;box-sizing:border-box;border:1px solid #ffffff16;border-radius:12px;
+ outline:none;background:#191d27;color:#f6f6f8;padding:12px 13px;font-size:12px;
+ transition:border-color .16s,box-shadow .16s;
+}
+#profile-view.strimmer-profile-feature .field-label input:focus,
+#profile-view.strimmer-profile-feature .field-label textarea:focus{
+ border-color:#e8bd5b99;box-shadow:0 0 0 3px #e8bd5b12;
+}
+#profile-view.strimmer-profile-feature .field-label textarea{resize:vertical;min-height:112px;line-height:1.6}
+#profile-view.strimmer-profile-feature .field-label small{
+ color:#858c9a;font-size:9px;font-weight:500;line-height:1.5;
+}
+#profile-view.strimmer-profile-feature #profile-save{
+ grid-column:1/-1;justify-self:start;min-height:43px;padding:0 22px;border:0;border-radius:13px;
+ background:linear-gradient(145deg,#f1d17a,#c09136);color:#17130a;font-size:11px;font-weight:850;
+ box-shadow:0 8px 22px #d5a53b25;
+}
+@media(max-width:620px){
+ #profile-view.strimmer-profile-feature{padding:15px 12px;border-radius:17px}
+ #profile-view.strimmer-profile-feature .profile-page-heading{padding:4px 2px 16px}
+ #profile-view.strimmer-profile-feature .profile-editor{grid-template-columns:1fr;gap:14px;padding:13px}
+ #profile-view.strimmer-profile-feature .profile-avatar-editor{padding:13px;gap:13px}
+ #profile-view.strimmer-profile-feature .profile-avatar-preview{flex-basis:70px;width:70px;height:70px;border-radius:21px}
+ #profile-view.strimmer-profile-feature #profile-save{width:100%;justify-self:stretch}
+}
+@media(prefers-reduced-motion:reduce){
+ #profile-view.strimmer-profile-feature *{transition:none!important}
+}
