@@ -21,7 +21,7 @@ create table if not exists public.strimmer_art_payout_requests (
  seller_id uuid not null references auth.users(id) on delete restrict,
  amount numeric(14,2) not null check(amount>0),
  currency text not null default 'NGN' check(currency='NGN'),
- status text not null default 'pending_review' check(status in ('pending_review','approved','processing','paid','rejected','failed')),
+ status text not null default 'pending_review' check(status in ('pending_review','approved','processing','paid','rejected','failed','on_hold')),
  admin_note text,
  provider_transfer_code text unique,
  requested_at timestamptz not null default now(),
@@ -89,6 +89,29 @@ begin
  if v_user not in (v_p.seller_id,v_p.buyer_id) then raise exception 'Only the buyer or seller can open this dispute.'; end if;
  if now()>v_p.paid_at+interval '7 days' then raise exception 'The 7-day dispute window has passed.'; end if;
  insert into public.strimmer_art_disputes(auction_id,payment_id,opened_by,seller_id,buyer_id,reason,details) values(p_auction_id,v_p.id,v_user,v_p.seller_id,v_p.buyer_id,p_reason,p_details) returning * into v_d;
+ return v_d;
+exception when unique_violation then raise exception 'A dispute is already open for this auction.';
+end; $$;
+revoke all on function public.strimmer_open_art_dispute(uuid,text,text) from public,anon;
+grant execute on function public.strimmer_open_art_dispute(uuid,text,text) to authenticated;
+
+-- A new dispute holds any seller payout request that has not started processing.
+create or replace function public.strimmer_open_art_dispute(p_auction_id uuid,p_reason text,p_details text)
+returns public.strimmer_art_disputes language plpgsql security definer set search_path=''
+as $$
+declare v_user uuid:=auth.uid(); v_a public.strimmer_art_auctions%rowtype; v_p public.strimmer_art_payments%rowtype; v_d public.strimmer_art_disputes%rowtype;
+begin
+ if v_user is null then raise exception 'Sign in to open a dispute.'; end if;
+ if p_reason not in ('item_not_received','artwork_not_as_described','copyright_or_ownership','payment_or_refund','other') then raise exception 'Choose a valid dispute reason.'; end if;
+ if p_details is null or length(trim(p_details))<20 or length(p_details)>4000 then raise exception 'Please provide at least 20 characters describing the issue.'; end if;
+ select * into v_a from public.strimmer_art_auctions where id=p_auction_id;
+ if not found then raise exception 'Auction not found.'; end if;
+ select * into v_p from public.strimmer_art_payments where auction_id=p_auction_id and status='paid';
+ if not found then raise exception 'A dispute can only be opened for a verified paid auction.'; end if;
+ if v_user not in (v_p.seller_id,v_p.buyer_id) then raise exception 'Only the buyer or seller can open this dispute.'; end if;
+ if now()>v_p.paid_at+interval '7 days' then raise exception 'The 7-day dispute window has passed.'; end if;
+ insert into public.strimmer_art_disputes(auction_id,payment_id,opened_by,seller_id,buyer_id,reason,details) values(p_auction_id,v_p.id,v_user,v_p.seller_id,v_p.buyer_id,p_reason,p_details) returning * into v_d;
+ update public.strimmer_art_payout_requests set status='on_hold',updated_at=now() where seller_id=v_p.seller_id and status in ('pending_review','approved');
  return v_d;
 exception when unique_violation then raise exception 'A dispute is already open for this auction.';
 end; $$;
