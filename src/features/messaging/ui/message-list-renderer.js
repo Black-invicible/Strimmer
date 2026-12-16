@@ -12,7 +12,7 @@ export function createMessageListRenderer({ escapeHtml = value => String(value ?
       const reply = (messages || []).find(row => row.id === message.reply_to_message_id);
       let media = "";
       if (!message.deleted_at && message.message_type === "voice" && message.attachment_path) {
-        media = message.voice_url ? renderVoice(message.voice_url, message.attachment_duration_seconds) : "";
+        media = await renderVoice(message);
       } else if (!message.deleted_at && ["image", "video", "file"].includes(message.message_type) && message.attachment_path) {
         media = await renderMedia(message);
       }
