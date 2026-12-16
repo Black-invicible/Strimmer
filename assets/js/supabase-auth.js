@@ -1,6 +1,6 @@
 // Strimmer Supabase browser authentication and private creator-file storage.
 // Only the project's publishable key is used in this public browser client.
-import { supabase } from "../../src/shared/lib/supabase-client.js";
+import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../../src/shared/lib/supabase-client.js";
 
 window.StrimmerUser = null;
 let sessionSyncVersion = 0;
