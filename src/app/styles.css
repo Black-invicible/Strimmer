@@ -1123,3 +1123,7 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 .status-response-panel form input{min-width:0;flex:1;padding:11px 13px;border:1px solid #ffffff2a;border-radius:22px;color:#fff;background:#08080c;font-size:.78rem}
 .status-response-panel form button{padding:0 15px;border:0;border-radius:22px;color:#17120a;background:#e3c078;font-size:.72rem;font-weight:800}
 @media(max-width:560px){.status-whatsapp-viewer{width:100vw;height:100dvh;min-height:0}.status-whatsapp-backdrop{padding:0}.status-response-panel{padding-bottom:max(14px,env(safe-area-inset-bottom))}}
+
+.status-progress-row span.current{position:relative;overflow:hidden;background:#ffffff55}
+.status-progress-row span.current::after{position:absolute;inset:0;content:"";transform:scaleX(0);transform-origin:left;background:#fff;animation:strimmer-status-progress 5s linear forwards}
+@keyframes strimmer-status-progress{to{transform:scaleX(1)}}
