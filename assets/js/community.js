@@ -45,6 +45,7 @@ function renderPeople(){
  if(!members.length){host.innerHTML='<p class="social-empty">No members found. Try another search.</p>';return;}
  host.innerHTML=members.map(p=>'<article class="people-card" data-member-card="'+p.id+'">'+avatar(p)+'<div class="people-card-copy"><strong>'+safe(p.display_name||p.username||"Strimmer member")+' '+(window.StrimmerIdentityBadge?.(p.id)||"")+'</strong><span>@'+safe(p.username||"member")+'</span><p>'+safe(p.bio||"Creator and member of the Strimmer community.")+'</p><small><i class="presence-dot '+(onlineNow(p.id)?"online":"offline")+'"></i>'+(onlineNow(p.id)?"Online":"Offline")+' · '+p.followers+' follower'+(p.followers===1?"":"s")+'</small></div><div class="people-card-actions"><button type="button" class="btn btn-outline" data-profile="'+p.id+'">View profile</button>'+(memberId()&&p.id!==memberId()?'<button type="button" class="btn btn-gold" data-quick-message="'+p.id+'">Message</button>':"")+'</div></article>').join("");
 }
+window.StrimmerOpenMemberProfile = id => { if(id) showProfile(id); };
 async function showProfile(id){
  const host=byId("people-profile-content");host.innerHTML='<p class="social-empty">Loading profile…</p>';byId("people-profile-modal").showModal();
  try{
@@ -85,6 +86,8 @@ async function showProfile(id){
   });
  }catch(error){host.innerHTML='<p class="social-empty">Could not open this profile. '+safe(error.message)+'</p>';}
 }
+document.addEventListener("click",e=>{const target=e.target.closest("[data-profile-open]");if(!target)return;e.preventDefault();e.stopPropagation();showProfile(target.dataset.profileOpen);},true);
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-profile-open]")){e.preventDefault();e.stopPropagation();showProfile(e.target.dataset.profileOpen);}},true);
 byId("people-directory").addEventListener("click",async e=>{
  const profile=e.target.closest("[data-profile]"),message=e.target.closest("[data-quick-message]");
  if(profile){showProfile(profile.dataset.profile);return;}
