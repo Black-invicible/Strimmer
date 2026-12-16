@@ -46,6 +46,20 @@ Deno.serve(async(req:Request)=>{
   return json({received:true,marketplace_payout:true,transfer_status:verifiedStatus});
  }
  if(eventName!=="charge.success")return json({received:true});
+ if(reference.startsWith("STRIMMER_ART_")){
+  const {data:payment,error:paymentError}=await admin.from("strimmer_art_payments").select("id,auction_id,buyer_id,amount,currency,status").eq("provider_reference",reference).maybeSingle();
+  if(paymentError||!payment)return json({error:"Art auction payment reference not found"},404);
+  if(Math.abs(Number(payment.amount)-amount)>0.01||String(payment.currency).toUpperCase()!==currency)return json({error:"Art auction payment amount or currency mismatch"},400);
+  if(String(data.metadata?.buyer_id||"")!==payment.buyer_id||String(data.metadata?.auction_id||"")!==payment.auction_id||String(data.metadata?.strimmer_payment_id||"")!==payment.id)return json({error:"Art auction payment metadata mismatch"},400);
+  if(payment.status!=="paid"){
+   const now=new Date().toISOString();
+   const {error:updateError}=await admin.from("strimmer_art_payments").update({status:"paid",paid_at:now,updated_at:now}).eq("id",payment.id).in("status",["pending","processing"]);
+   if(updateError)return json({error:"Verified art payment could not be recorded"},500);
+   const {error:auctionError}=await admin.from("strimmer_art_auctions").update({status:"paid",updated_at:now}).eq("id",payment.auction_id);
+   if(auctionError)return json({error:"Payment recorded; auction status reconciliation required"},500);
+  }
+  return json({received:true,art_auction:true});
+ }
  if(reference.startsWith("STRIMMER_MARKET_")){
   const {data:order,error:orderError}=await admin.from("strimmer_marketplace_orders").select("id,creation_id,buyer_id,amount,currency,status").eq("provider_reference",reference).maybeSingle();
   if(orderError||!order)return json({error:"Marketplace order reference not found"},404);
