@@ -99,7 +99,31 @@ as $$
 declare v_user uuid:=auth.uid(); v_g public.strimmer_art_agreements%rowtype; v_result public.strimmer_art_agreements%rowtype;
 begin
  if v_user is null then raise exception 'Sign in to continue.'; end if;
- if p_signature_path is null or p_signature_path !~ ('^'||v_user::text||'/[A-Za-z0-9._-]+$') then raise exception 'Invalid signature file path.'; end if;
+ if p_signature_path is null or p_signature_path !~ ('^'||v_user::text||'/[A-Za-z0-9._-]+ from public.strimmer_art_agreements where id=p_agreement_id for update;
+ if not found then raise exception 'Agreement not found.'; end if;
+ if v_g.status <> 'awaiting_signatures' then raise exception 'This agreement is no longer accepting signatures.'; end if;
+ if v_user=v_g.seller_id then
+  if v_g.seller_signed_at is not null then raise exception 'Seller has already signed.'; end if;
+  update public.strimmer_art_agreements set seller_signed_at=now(),seller_signature_path=p_signature_path,updated_at=now() where id=p_agreement_id;
+ elsif v_user=v_g.buyer_id then
+  if v_g.buyer_signed_at is not null then raise exception 'Buyer has already signed.'; end if;
+  update public.strimmer_art_agreements set buyer_signed_at=now(),buyer_signature_path=p_signature_path,updated_at=now() where id=p_agreement_id;
+ else raise exception 'You are not a party to this agreement.'; end if;
+ update public.strimmer_art_agreements set status='executed',executed_at=now(),updated_at=now() where id=p_agreement_id and seller_signed_at is not null and buyer_signed_at is not null;
+ select * into v_result from public.strimmer_art_agreements where id=p_agreement_id;
+ return v_result;
+end; $$;
+revoke all on function public.strimmer_sign_art_agreement(uuid,text) from public,anon;
+grant execute on function public.strimmer_sign_art_agreement(uuid,text) to authenticated;
+
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values('strimmer-legal','strimmer-legal',false,1048576,array['image/png','image/jpeg']) on conflict(id) do nothing;
+drop policy if exists "Parties upload own agreement signatures" on storage.objects;
+create policy "Parties upload own agreement signatures" on storage.objects for insert to authenticated with check (bucket_id='strimmer-legal' and (storage.foldername(name))[1]=(select auth.uid())::text);
+drop policy if exists "Parties read own agreement signatures" on storage.objects;
+create policy "Parties read own agreement signatures" on storage.objects for select to authenticated using (bucket_id='strimmer-legal' and (storage.foldername(name))[1]=(select auth.uid())::text);
+) then raise exception 'Invalid signature file path.'; end if;
+ if not exists(select 1 from storage.objects where bucket_id='strimmer-legal' and name=p_signature_path) then raise exception 'Upload your signature before signing.'; end if;
  select * into v_g from public.strimmer_art_agreements where id=p_agreement_id for update;
  if not found then raise exception 'Agreement not found.'; end if;
  if v_g.status <> 'awaiting_signatures' then raise exception 'This agreement is no longer accepting signatures.'; end if;
