@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";\nimport { useSearchParams } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../../../core/lib/supabase";
 import { searchPublicProfiles } from "../../identity/data/public-profile-service";
@@ -9,7 +9,7 @@ type Member = { id: string; username: string | null; display_name: string; avata
 
 interface MessagesPageProps { user: User; onBack: () => void; }
 
-export function MessagesPage({ user, onBack }: MessagesPageProps) {
+export function MessagesPage({ user, onBack }: MessagesPageProps) {\n  const [searchParams, setSearchParams] = useSearchParams();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [members, setMembers] = useState<Record<string, Member>>({});
   const [messages, setMessages] = useState<Message[]>([]);
@@ -106,6 +106,22 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
       await loadInbox();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not start this conversation."); }
   }
+
+  useEffect(() => {
+    const targetId = searchParams.get("to");
+    if (!targetId || targetId === user.id) return;
+    let active = true;
+    void supabase.from("profiles").select("id,username,display_name,avatar_url").eq("id", targetId).maybeSingle()
+      .then(({ data, error: profileError }) => {
+        if (!active) return;
+        if (profileError) { setError(profileError.message); return; }
+        if (!data) { setError("This Strimmer profile could not be found."); return; }
+        setMembers((current) => ({ ...current, [targetId]: data as Member }));
+        void openConversation(targetId);
+        setSearchParams({}, { replace: true });
+      });
+    return () => { active = false; };
+  }, [searchParams, user.id]);
 
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
