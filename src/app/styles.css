@@ -375,3 +375,6 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 .creator-audience-kpis article strong { color: #ead6a7; font: 600 clamp(.85rem,2vw,1.15rem) "Space Grotesk",sans-serif; overflow-wrap: anywhere; }
 .creator-audience-panel .creator-analytics-chart { margin-top: 18px; }
 @media (max-width: 700px) { .creator-audience-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+
+.creator-audience-heading-actions { display: flex; align-items: center; gap: 12px; }
+@media (max-width: 520px) { .creator-audience-heading-actions { align-items: flex-end; flex-direction: column; gap: 6px; } }
