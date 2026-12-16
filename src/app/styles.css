@@ -1092,3 +1092,34 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 .social-post-media { display:block; width:100%; max-height:620px; margin:12px 0 4px; border:1px solid var(--line); border-radius:12px; background:#08080b; object-fit:contain; }
 .social-post-media video { max-height:620px; }
 @media(max-width:600px) { .social-post-media { max-height:480px; } .social-media-picker { min-height:38px; } }
+
+/* Full-screen, phone-proportioned status viewer */
+.status-whatsapp-backdrop{position:fixed;z-index:300;inset:0;display:grid;place-items:center;padding:0;background:#050507f5;backdrop-filter:blur(12px)}
+.status-whatsapp-viewer{position:relative;display:flex;flex-direction:column;width:min(100vw,460px);height:min(100dvh,900px);min-height:520px;overflow:hidden;background:#09090d;color:#fff}
+.status-progress-row{position:absolute;z-index:4;top:10px;left:10px;right:10px;display:flex;gap:4px;height:3px}
+.status-progress-row span{flex:1;border-radius:99px;background:#ffffff55}
+.status-progress-row span.done{background:#fff}
+.status-progress-row span.current{background:linear-gradient(90deg,#fff 35%,#ffffff55 35%)}
+.status-whatsapp-header{position:absolute;z-index:3;top:20px;left:0;right:0;display:flex;align-items:center;gap:9px;padding:12px 14px;background:linear-gradient(#0009,transparent)}
+.status-whatsapp-header a{display:flex;align-items:center;gap:8px;min-width:0;color:#fff;text-decoration:none}
+.status-whatsapp-header a img{width:32px;height:32px;border-radius:50%;object-fit:cover}
+.status-whatsapp-header a strong{max-width:190px;overflow:hidden;font-size:.8rem;text-overflow:ellipsis;white-space:nowrap}
+.status-whatsapp-header small{margin-left:auto;color:#ffffffc9;font-size:.65rem}
+.status-whatsapp-header>button{width:32px;height:32px;border:0;color:#fff;background:transparent;font-size:1.7rem}
+.status-whatsapp-stage{position:relative;display:grid;flex:1;min-height:0;place-items:center;background:#050507}
+.status-whatsapp-stage>img,.status-whatsapp-stage>video{width:100%;height:100%;max-height:100%;object-fit:contain}
+.status-nav-hit{position:absolute;z-index:2;top:0;bottom:0;width:28%;border:0;background:transparent}
+.status-nav-hit.previous{left:0}.status-nav-hit.next{right:0}
+.status-whatsapp-caption{position:absolute;right:0;bottom:12px;left:0;margin:0;padding:30px 18px 12px;color:#fff;text-align:center;font-size:.9rem;text-shadow:0 1px 5px #000;background:linear-gradient(transparent,#0009)}
+.status-response-panel{display:grid;gap:8px;padding:10px 12px max(12px,env(safe-area-inset-bottom));border-top:1px solid #ffffff18;background:#101015}
+.status-reaction-row{display:flex;align-items:center;gap:8px}
+.status-reaction-row button{width:36px;height:36px;border:1px solid #ffffff1c;border-radius:50%;background:#ffffff0b;font-size:1.15rem}
+.status-reaction-row button.selected{border-color:#d9b66d;background:#d9b66d24}
+.status-reaction-row small{margin-left:auto;color:#aaa;font-size:.65rem}
+.status-comments-list{display:grid;gap:5px;max-height:88px;overflow:auto}
+.status-comments-list p{margin:0;color:#e8e5e0;font-size:.72rem;overflow-wrap:anywhere}
+.status-comments-list strong{color:#e5c47e}
+.status-response-panel form{display:flex;gap:8px}
+.status-response-panel form input{min-width:0;flex:1;padding:11px 13px;border:1px solid #ffffff2a;border-radius:22px;color:#fff;background:#08080c;font-size:.78rem}
+.status-response-panel form button{padding:0 15px;border:0;border-radius:22px;color:#17120a;background:#e3c078;font-size:.72rem;font-weight:800}
+@media(max-width:560px){.status-whatsapp-viewer{width:100vw;height:100dvh;min-height:0}.status-whatsapp-backdrop{padding:0}.status-response-panel{padding-bottom:max(14px,env(safe-area-inset-bottom))}}
