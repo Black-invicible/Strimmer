@@ -134,8 +134,13 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
         <p>Discover what people across Strimmer are sharing.</p>
       </section>
 
-      <StatusRail user={user} profile={profile} />
-      <section className="social-feed-column" aria-label="Social feed">\n        <StatusRail user={user} profile={profile} />
+      <section className="social-feed-column" aria-label="Social feed">
+        <section className="social-self-profile">
+          <div className="social-self-avatar">{profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : (profile?.display_name || user?.email || "S").slice(0, 1).toUpperCase()}</div>
+          <div className="social-self-copy"><strong>{profile?.display_name || user?.email?.split("@")[0] || "Welcome to Strimmer"}</strong><span>{profile?.username ? "@" + profile.username : user ? "Complete your public profile" : "Browse the creative community"}</span></div>
+          {user ? <Link to="/profile" className="social-self-action">Your profile ↗</Link> : <button type="button" className="social-self-action" onClick={onSignIn}>Sign in</button>}
+        </section>
+        <StatusRail user={user} profile={profile} />
         <form className="social-composer" onSubmit={(event) => void handlePublish(event)}>
           <div className="social-composer-avatar">
             {profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : (profile?.display_name || user?.email || "S").slice(0, 1).toUpperCase()}
