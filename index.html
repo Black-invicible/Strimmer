@@ -160,6 +160,39 @@
         </div>
         <div class="auction-rules"><span>30-day auctions</span><span>Highest valid bid wins</span><span>Secure bid history</span></div>
         <div class="auction-grid" id="auction-grid"><div class="auction-empty">Loading artwork auctions…</div></div>
+        <section class="auction-payout-workspace" id="auction-payout-workspace">
+          <div class="section-heading"><div><span class="eyebrow">Artist earnings</span><h3>Art sales & payouts</h3><p>Set up a verified bank account and request payment for completed art sales.</p></div></div>
+          <div class="auction-payout-summary" id="auction-payout-summary"><span>Available art earnings</span><strong>Sign in to view</strong></div>
+          <div class="auction-payout-columns">
+            <form class="auction-payout-form" id="auction-bank-form">
+              <h4>Verified payout account</h4>
+              <p>Paystack verifies the account. Strimmer stores its recipient reference and only the last four account digits.</p>
+              <label class="field-label">Nigerian bank<select id="auction-bank-select" required><option value="">Loading banks…</option></select></label>
+              <label class="field-label">10-digit account number<input id="auction-bank-account" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" required placeholder="Enter account number"></label>
+              <button class="btn btn-outline full-width" id="auction-bank-submit" type="submit">Verify & save bank account</button>
+              <div id="auction-bank-saved" class="auction-bank-saved">No verified bank account saved yet.</div>
+            </form>
+            <form class="auction-payout-form" id="auction-payout-form">
+              <h4>Request an art-sale payout</h4>
+              <label class="field-label">Amount (NGN)<input id="auction-payout-amount" type="number" min="1" step="0.01" required placeholder="Amount to withdraw"></label>
+              <button class="btn btn-gold full-width" id="auction-payout-submit" type="submit">Request payout</button>
+              <p class="modal-note">Payout requests are reviewed by Strimmer administrators. This form does not send money automatically.</p>
+            </form>
+          </div>
+          <div class="auction-payout-history"><h4>Payout history</h4><div id="auction-payout-list" class="auction-empty">Sign in to see payout requests.</div></div>
+          <div class="auction-dispute-history"><h4>Your auction disputes</h4><div id="auction-dispute-list" class="auction-empty">No dispute records loaded.</div></div>
+        </section>
+        <dialog class="modal" id="auction-dispute-modal">
+          <form class="modal-card" id="auction-dispute-form">
+            <button type="button" class="modal-close" data-dispute-close>×</button>
+            <span class="eyebrow">Buyer & seller protection</span><h2>Open a sale dispute</h2>
+            <p>Explain the issue clearly. A dispute pauses the seller's eligible payout while the case is open.</p>
+            <input type="hidden" id="auction-dispute-auction-id">
+            <label class="field-label">Reason<select id="auction-dispute-reason" required><option value="item_not_received">Artwork not received</option><option value="artwork_not_as_described">Artwork not as described</option><option value="copyright_or_ownership">Copyright or ownership issue</option><option value="payment_or_refund">Payment or refund issue</option><option value="other">Other</option></select></label>
+            <label class="field-label">Details<textarea id="auction-dispute-details" rows="5" minlength="20" maxlength="4000" required placeholder="Describe what happened (at least 20 characters)"></textarea></label>
+            <button class="btn btn-gold full-width" id="auction-dispute-submit" type="submit">Submit dispute</button>
+          </form>
+        </dialog>
         <dialog class="modal" id="auction-create-modal">
           <form class="modal-card" id="auction-create-form">
             <button type="button" class="modal-close" data-auction-close>×</button>
