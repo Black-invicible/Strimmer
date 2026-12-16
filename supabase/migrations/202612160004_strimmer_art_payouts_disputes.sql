@@ -117,3 +117,33 @@ exception when unique_violation then raise exception 'A dispute is already open 
 end; $$;
 revoke all on function public.strimmer_open_art_dispute(uuid,text,text) from public,anon;
 grant execute on function public.strimmer_open_art_dispute(uuid,text,text) to authenticated;
+
+-- Security hardening: use invoker rights for user RPCs and constrain inserts with RLS.
+grant insert on public.strimmer_art_payout_requests to authenticated;
+create policy "Sellers can request own art payouts" on public.strimmer_art_payout_requests for insert to authenticated with check (
+ seller_id=(select auth.uid()) and status='pending_review' and currency='NGN'
+ and exists(select 1 from public.strimmer_art_payout_profiles p where p.user_id=(select auth.uid()) and p.status='active')
+ and not exists(select 1 from public.strimmer_art_disputes d where d.seller_id=(select auth.uid()) and d.status in ('open','under_review'))
+ and amount <= (
+  coalesce((select sum(pay.seller_net) from public.strimmer_art_payments pay join public.strimmer_art_agreements ag on ag.payment_id=pay.id and ag.status='executed' where pay.seller_id=(select auth.uid()) and pay.status='paid'),0)
+  - coalesce((select sum(req.amount) from public.strimmer_art_payout_requests req where req.seller_id=(select auth.uid()) and req.status in ('pending_review','approved','processing','paid','on_hold')),0)
+ )
+);
+grant insert on public.strimmer_art_disputes to authenticated;
+create policy "Auction parties can open own disputes" on public.strimmer_art_disputes for insert to authenticated with check (
+ opened_by=(select auth.uid())
+ and exists(select 1 from public.strimmer_art_payments pay where pay.id=payment_id and pay.auction_id=strimmer_art_disputes.auction_id and pay.status='paid' and pay.seller_id=strimmer_art_disputes.seller_id and pay.buyer_id=strimmer_art_disputes.buyer_id and ((select auth.uid())=pay.seller_id or (select auth.uid())=pay.buyer_id))
+);
+create schema if not exists private;
+revoke all on schema private from public,anon,authenticated;
+create or replace function private.hold_art_payouts_on_dispute()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+begin
+ update public.strimmer_art_payout_requests set status='on_hold',updated_at=now() where seller_id=new.seller_id and status in ('pending_review','approved');
+ return new;
+end; $$;
+revoke all on function private.hold_art_payouts_on_dispute() from public,anon,authenticated;
+create trigger strimmer_hold_art_payouts_on_dispute after insert on public.strimmer_art_disputes for each row execute function private.hold_art_payouts_on_dispute();
+alter function public.strimmer_request_art_payout(numeric) security invoker;
+alter function public.strimmer_open_art_dispute(uuid,text,text) security invoker;
