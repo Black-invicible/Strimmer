@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "Strimmer",
+  "short_name": "Strimmer",
+  "description": "Discover, create, stream and support independent creators.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#09090d",
+  "theme_color": "#09090d",
+  "icons": [
+    { "src": "/assets/icons/strimmer.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
