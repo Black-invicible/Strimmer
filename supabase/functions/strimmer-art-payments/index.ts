@@ -123,9 +123,10 @@ Deno.serve(async (req: Request) => {
       if (!order || order.buyer_id !== user.id) return json({ error: "This payment does not belong to your account." }, 403);
       if (Number(verified.data.amount) !== Math.round(Number(order.amount) * 100) || verified.data.currency !== order.currency) return json({ error: "Verified payment amount or currency does not match this order." }, 409);
       if (String(verified.data?.metadata?.buyer_id || "") !== order.buyer_id || String(verified.data?.metadata?.creation_id || "") !== order.creation_id) return json({ error: "Payment metadata does not match this purchase." }, 409);
+      if (order.status === "failed" || order.status === "refunded") return json({ error: "This order is no longer eligible for payment confirmation." }, 409);
       if (order.status !== "paid") {
         const now = new Date().toISOString();
-        await rest("/rest/v1/strimmer_marketplace_orders?id=eq." + order.id, { method: "PATCH", body: JSON.stringify({ status: "paid", paid_at: now, updated_at: now }), headers: { Prefer: "return=minimal" } }, true);
+        await rest("/rest/v1/strimmer_marketplace_orders?id=eq." + order.id + "&status=in.(pending,processing)", { method: "PATCH", body: JSON.stringify({ status: "paid", paid_at: now, updated_at: now }), headers: { Prefer: "return=minimal" } }, true);
       }
       return json({ verified: true, order_id: order.id });
     }
