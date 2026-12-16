@@ -20,7 +20,7 @@ export async function publishTextPost(authorId: string, body: string) {
   const { data, error } = await supabase
     .from("social_posts")
     .insert({ author_id: authorId, body: body.trim(), visibility: "public" })
-    .select("id, author_id, body, media_path, media_type, visibility, created_at, profiles!social_posts_author_id_fkey(display_name, username, avatar_url)")
+    .select("id, author_id, body, media_path, media_type, visibility, created_at, profiles!social_posts_author_id_fkey(id,display_name, username, avatar_url)")
     .single();
 
   if (error) throw new Error(error.message);
