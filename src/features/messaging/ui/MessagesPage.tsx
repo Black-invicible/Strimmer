@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../../../core/lib/supabase";
 import { searchPublicProfiles } from "../../identity/data/public-profile-service";
@@ -127,9 +127,6 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Your message could not be sent."); }
     finally { setSending(false); }
   }
-
-  const latestByConversation = useMemo(() => new Map<string, Message>(), [messages]);
-  void latestByConversation;
 
   return <main className="messages-page container-fluid">
     <div className="messages-page-heading"><button className="text-button" type="button" onClick={onBack}>← Back to Strimmer</button><p className="eyebrow">Stay connected</p><h1>Messages</h1><p>Your private conversations, in one place.</p></div>
