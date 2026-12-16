@@ -79,8 +79,7 @@ export function MarketplacePage({ onBack }: MarketplacePageProps) {
     if (!item.file_path || Number(item.price) !== 0) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const url = await getFreeCreationDownloadUrl(item.file_path);
-      void recordCreationEvent(item.id, "download").catch(() => undefined);
+      const url = await getFreeCreationDownloadUrl(item.id, item.file_path);
       window.open(url, "_blank", "noopener,noreferrer");
       setNotice("Your free download link is ready.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "The download could not be prepared."); }
@@ -110,8 +109,7 @@ export function MarketplacePage({ onBack }: MarketplacePageProps) {
     if (purchase.status !== "paid" || !creation?.file_path) return;
     setDownloadingId(purchase.id); setError("");
     try {
-      const url = await getPurchasedCreationDownloadUrl(creation.file_path, creation.file_name || "strimmer-download");
-      void recordCreationEvent(creation.id, "download").catch(() => undefined);
+      const url = await getPurchasedCreationDownloadUrl(creation.id, creation.file_path, creation.file_name || "strimmer-download");
       window.open(url, "_blank", "noopener,noreferrer");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "The download could not be prepared."); }
     finally { setDownloadingId(""); }
