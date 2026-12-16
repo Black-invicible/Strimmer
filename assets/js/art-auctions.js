@@ -188,7 +188,6 @@ document.addEventListener("click",async event=>{
  }
  if(event.target.closest("[data-agreement-close]"))agreementDialog?.close();
 });
-$("agreement-agreement-form");
 $("auction-agreement-form")?.addEventListener("submit",async event=>{
  event.preventDefault();
  if(!window.StrimmerUser||!activeAgreement){auctionToast("Sign in to continue.");return;}
