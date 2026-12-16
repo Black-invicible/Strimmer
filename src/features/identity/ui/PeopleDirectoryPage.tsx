@@ -60,7 +60,17 @@ export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
     }
   }
 
-  useEffect(() => {\n    const profileId = searchParams.get("profile");\n    if (profileId && profileId !== selectedId) void openProfile(profileId);\n  }, [searchParams]);\n\n  async function toggleFollow() {
+  useEffect(() => {\n    const profileId = searchParams.get("profile");\n    if (profileId && profileId !== selectedId) void openProfile(profileId);\n  }, [searchParams]);\n\n  useEffect(() => {
+    const profileId = searchParams.get("profile");
+    if (!profileId) return;
+    setSelectedId(profileId);
+    setSelected(null);
+    void getPublicProfile(profileId, user?.id ?? null).then(setSelected).catch((cause) => {
+      setError(cause instanceof Error ? cause.message : "Could not open this profile.");
+    });
+  }, [searchParams, user?.id]);
+
+  async function toggleFollow() {
     if (!user || !selected?.profile || busyFollow) return;
     setBusyFollow(true);
     setError("");
