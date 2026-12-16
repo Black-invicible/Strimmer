@@ -35,7 +35,7 @@ export function StudyTopics({ user, onSignIn }: { user: User | null; onSignIn: (
       const [{ data: commentRows, error: commentError }, { data: reactionRows, error: reactionError }, { data: noteRows, error: noteError }] = await Promise.all([
         (supabase.from("study_topic_comments" as any) as any).select("id,author_id,body,created_at").eq("topic_id", selected.id).order("created_at", { ascending: true }).limit(100),
         (supabase.from("study_topic_reactions" as any) as any).select("user_id,reaction").eq("topic_id", selected.id),
-        (supabase.from("study_topic_notes" as any) as any).select("id,title,content,note_order,created_at").eq("topic_id", selected.id).order("note_order", { ascending: true }),
+        (supabase.from("study_topic_notes" as any) as any).select("id,title,content,note_order,created_at,media_path,media_type,media_file_name").eq("topic_id", selected.id).order("note_order", { ascending: true }),
       ]);
       if (commentError) throw commentError;
       if (reactionError) throw reactionError;
