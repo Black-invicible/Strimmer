@@ -9,7 +9,20 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Ff8LQIe9HsjYVTKBHvUsDQ_10bBoPzk
 
 export const supabase = window.StrimmerSupabase || createClient(
   SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY
+  SUPABASE_PUBLISHABLE_KEY,
+  {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+      storage: window.localStorage,
+      storageKey: "strimmer-auth-v1",
+      flowType: "pkce"
+    },
+    realtime: {
+      params: { eventsPerSecond: 10 }
+    }
+  }
 );
 
 // Preserve the existing global contract used by the legacy feature scripts.
