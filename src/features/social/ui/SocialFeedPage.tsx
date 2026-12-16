@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import type { StrimmerProfile } from "../../identity/domain/profile";
 import { getSocialFeed, publishTextPost } from "../data/social-service";
+import { addPostComment, getPostComments, getPostEngagement, setPostReaction, type PostReaction } from "../data/engagement-service";
 
 type FeedPost = Awaited<ReturnType<typeof getSocialFeed>>[number];
+type FeedComment = Awaited<ReturnType<typeof getPostComments>>[number];
 
 interface SocialFeedPageProps {
   user: User | null;
@@ -25,6 +27,11 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [engagement, setEngagement] = useState<Record<string, { likes: number; loves: number; comments: number; myReaction: PostReaction | null }>>({});
+  const [openComments, setOpenComments] = useState<string | null>(null);
+  const [comments, setComments] = useState<Record<string, FeedComment[]>>({});
+  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+  const [commentBusy, setCommentBusy] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -39,6 +46,62 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
   }, []);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  useEffect(() => {
+    let active = true;
+    void getPostEngagement(posts.map((post) => post.id), user?.id)
+      .then((data) => { if (active) setEngagement(data); })
+      .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : "Engagement could not be loaded."); });
+    return () => { active = false; };
+  }, [posts, user?.id]);
+
+  async function handleReaction(postId: string, reaction: PostReaction) {
+    if (!user) { onSignIn(); return; }
+    const current = engagement[postId]?.myReaction ?? null;
+    const next = current === reaction ? null : reaction;
+    try {
+      await setPostReaction(postId, user.id, next);
+      setEngagement((items) => {
+        const item = items[postId] ?? { likes: 0, loves: 0, comments: 0, myReaction: null };
+        const likes = item.likes - (current === "like" ? 1 : 0) + (next === "like" ? 1 : 0);
+        const loves = item.loves - (current === "love" ? 1 : 0) + (next === "love" ? 1 : 0);
+        return { ...items, [postId]: { ...item, likes, loves, myReaction: next } };
+      });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Your reaction could not be saved.");
+    }
+  }
+
+  async function toggleComments(postId: string) {
+    if (openComments === postId) { setOpenComments(null); return; }
+    setOpenComments(postId);
+    if (comments[postId]) return;
+    try {
+      const rows = await getPostComments(postId);
+      setComments((items) => ({ ...items, [postId]: rows }));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Comments could not be loaded.");
+    }
+  }
+
+  async function handleComment(postId: string) {
+    if (!user) { onSignIn(); return; }
+    const body = commentDrafts[postId] ?? "";
+    setCommentBusy(true);
+    try {
+      const created = await addPostComment(postId, user.id, body);
+      setComments((items) => ({ ...items, [postId]: [...(items[postId] ?? []), created] }));
+      setCommentDrafts((items) => ({ ...items, [postId]: "" }));
+      setEngagement((items) => {
+        const current = items[postId] ?? { likes: 0, loves: 0, comments: 0, myReaction: null };
+        return { ...items, [postId]: { ...current, comments: current.comments + 1 } };
+      });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Your comment could not be published.");
+    } finally {
+      setCommentBusy(false);
+    }
+  }
 
   async function handlePublish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -125,6 +188,27 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                     </div>
                   </div>
                   <p className="social-post-body">{post.body}</p>
+                  <div className="social-post-actions">
+                    <button type="button" className={engagement[post.id]?.myReaction === "like" ? "social-action is-active" : "social-action"} onClick={() => void handleReaction(post.id, "like")}>👍 Like <span>{engagement[post.id]?.likes ?? 0}</span></button>
+                    <button type="button" className={engagement[post.id]?.myReaction === "love" ? "social-action is-active" : "social-action"} onClick={() => void handleReaction(post.id, "love")}>❤️ Love <span>{engagement[post.id]?.loves ?? 0}</span></button>
+                    <button type="button" className="social-action" onClick={() => void toggleComments(post.id)}>💬 Comment <span>{engagement[post.id]?.comments ?? 0}</span></button>
+                  </div>
+                  {openComments === post.id && (
+                    <div className="social-comments">
+                      <h3>Comments</h3>
+                      {(comments[post.id] ?? []).map((comment) => (
+                        <div className="social-comment" key={comment.id}>
+                          <strong>{comment.profiles?.display_name || "Strimmer member"}</strong>
+                          <p>{comment.body}</p>
+                        </div>
+                      ))}
+                      {(comments[post.id] ?? []).length === 0 && <p className="identity-muted">No comments yet. Start the conversation.</p>}
+                      <div className="social-comment-compose">
+                        <input value={commentDrafts[post.id] ?? ""} maxLength={2000} onChange={(event) => setCommentDrafts((items) => ({ ...items, [post.id]: event.target.value }))} placeholder="Write a comment…" />
+                        <button className="button button-gold" type="button" disabled={commentBusy || !(commentDrafts[post.id] ?? "").trim()} onClick={() => void handleComment(post.id)}>{commentBusy ? "Sending…" : "Send"}</button>
+                      </div>
+                    </div>
+                  )}
                 </article>
               );
             })}
