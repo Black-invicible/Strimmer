@@ -5,7 +5,7 @@ import { supabase } from "../../../core/lib/supabase";
 type Topic = { id: string; title: string; description: string; cover_image_url: string | null; category: string; created_at: string; creator_id: string };
 type Comment = { id: string; author_id: string; body: string; created_at: string; author: string };
 type Reaction = { reaction: string; count: number; mine: boolean };
-type Note = { id: string; title: string; content: string; note_order: number; created_at: string };
+type Note = { id: string; title: string; content: string; note_order: number; created_at: string; media_path: string | null; media_type: "video" | "html" | null; media_file_name: string | null; media_url?: string | null };
 const REACTIONS = ["❤️", "🔥", "💡", "👏", "🚀", "💯"];
 
 export function StudyTopics({ user, onSignIn }: { user: User | null; onSignIn: () => void }) {
@@ -16,6 +16,7 @@ export function StudyTopics({ user, onSignIn }: { user: User | null; onSignIn: (
   const [draft, setDraft] = useState("");
   const [noteTitle, setNoteTitle] = useState("");
   const [noteContent, setNoteContent] = useState("");
+  const [noteFile, setNoteFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -46,7 +47,13 @@ export function StudyTopics({ user, onSignIn }: { user: User | null; onSignIn: (
       if (profileError) throw profileError;
       const names = new Map((profiles ?? []).map((p: any) => [p.id, p.display_name || p.username || "Strimmer member"]));
       setComments((commentRows ?? []).map((row: any) => ({ ...row, author: names.get(row.author_id) || "Strimmer member" })));
-      setNotes((noteRows ?? []) as Note[]);
+      const notesWithUrls = await Promise.all(((noteRows ?? []) as Note[]).map(async (note) => {
+        if (!note.media_path) return { ...note, media_url: null };
+        const { data: signed, error: signedError } = await supabase.storage.from("strimmer-creations").createSignedUrl(note.media_path, 3600);
+        if (signedError) return { ...note, media_url: null };
+        return { ...note, media_url: signed.signedUrl };
+      }));
+      setNotes(notesWithUrls);
       setReactions(REACTIONS.map((reaction) => {
         const matches = (reactionRows ?? []).filter((row: any) => row.reaction === reaction);
         return { reaction, count: matches.length, mine: Boolean(user && matches.some((row: any) => row.user_id === user.id)) };
@@ -76,16 +83,44 @@ export function StudyTopics({ user, onSignIn }: { user: User | null; onSignIn: (
   async function publishNote(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!user) { onSignIn(); return; }
-    if (!topic || user.id !== topic.creator_id || !noteTitle.trim() || !noteContent.trim() || busy) return;
+    if (!topic || user.id !== topic.creator_id || !noteTitle.trim() || (!noteContent.trim() && !noteFile) || busy) return;
     setBusy(true); setError(""); setNotice("");
+    let uploadedPath: string | null = null;
     try {
+      let mediaType: "video" | "html" | null = null;
+      if (noteFile) {
+        const isVideo = noteFile.type.startsWith("video/");
+        const isHtml = noteFile.type === "text/html" || /\.html?$/i.test(noteFile.name);
+        if (!isVideo && !isHtml) throw new Error("Choose an MP4, WebM or MOV video, or an HTML slide file.");
+        if (noteFile.size > 50 * 1024 * 1024) throw new Error("Study videos and HTML slides must be 50 MB or smaller.");
+        mediaType = isVideo ? "video" : "html";
+        const extension = (noteFile.name.split(".").pop() || (isVideo ? "mp4" : "html")).toLowerCase().replace(/[^a-z0-9]/g, "");
+        uploadedPath = user.id + "/study/" + topic.id + "/" + crypto.randomUUID() + "." + extension;
+        const { error: uploadError } = await supabase.storage.from("strimmer-creations").upload(uploadedPath, noteFile, {
+          contentType: noteFile.type || (isHtml ? "text/html" : "video/mp4"),
+          upsert: false,
+        });
+        if (uploadError) throw uploadError;
+      }
       const { error: insertError } = await (supabase.from("study_topic_notes" as any) as any).insert({
-        topic_id: topic.id, author_id: user.id, title: noteTitle.trim(), content: noteContent.trim(), note_order: notes.length + 1,
+        topic_id: topic.id,
+        author_id: user.id,
+        title: noteTitle.trim(),
+        content: noteContent.trim() || (mediaType === "video" ? "Video lesson" : "Interactive HTML slides"),
+        note_order: notes.length + 1,
+        media_path: uploadedPath,
+        media_type: mediaType,
+        media_file_name: noteFile?.name ?? null,
       });
       if (insertError) throw insertError;
-      setNoteTitle(""); setNoteContent(""); await refresh(); setNotice("Your learning note is now published.");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Your learning note could not be published."); }
-    finally { setBusy(false); }
+      setNoteTitle(""); setNoteContent(""); setNoteFile(null);
+      const fileInput = document.getElementById("study-note-media") as HTMLInputElement | null;
+      if (fileInput) fileInput.value = "";
+      await refresh(); setNotice("Your lesson has been published.");
+    } catch (cause) {
+      if (uploadedPath) await supabase.storage.from("strimmer-creations").remove([uploadedPath]);
+      setError(cause instanceof Error ? cause.message : "Your lesson could not be published.");
+    } finally { setBusy(false); }
   }
 
   async function toggleReaction(reaction: string) {
@@ -115,8 +150,8 @@ export function StudyTopics({ user, onSignIn }: { user: User | null; onSignIn: (
         <h3>{topic.title}</h3><p className="study-topic-description">{topic.description}</p>
         <div className="study-topic-note-preview"><strong>Our learning journey starts here</strong><p>We will build the notes together, step by step — from what programming means to choosing a first language, writing your first code, solving problems and building real projects.</p></div>
         <section className="study-topic-notes"><div className="study-topic-section-heading"><h4>Learning notes</h4><span>{notes.length} published</span></div>
-          {!notes.length ? <p className="study-topic-empty-comments">The first notes will be added here as we begin the lessons.</p> : <div className="study-topic-note-list">{notes.map((note) => <article className="study-topic-note" key={note.id}><span>NOTE {String(note.note_order).padStart(2,"0")}</span><h5>{note.title}</h5><p>{note.content}</p></article>)}</div>}
-          {user?.id === topic.creator_id && <form className="study-topic-note-form" onSubmit={(event) => void publishNote(event)}><h5>Add learning notes</h5><input required maxLength={180} value={noteTitle} onChange={(event) => setNoteTitle(event.target.value)} placeholder="Note title" /><textarea required maxLength={30000} rows={6} value={noteContent} onChange={(event) => setNoteContent(event.target.value)} placeholder="Write the lesson notes here…" /><button className="button button-gold" type="submit" disabled={busy}>{busy ? "Publishing…" : "Publish note"}</button></form>}
+          {!notes.length ? <p className="study-topic-empty-comments">The first notes will be added here as we begin the lessons.</p> : <div className="study-topic-note-list">{notes.map((note) => <article className="study-topic-note" key={note.id}><span>LESSON {String(note.note_order).padStart(2,"0")}</span><h5>{note.title}</h5>{note.content && <p>{note.content}</p>}{note.media_url && note.media_type === "video" && <video className="study-topic-video" src={note.media_url} controls playsInline preload="metadata" />}{note.media_url && note.media_type === "html" && <div className="study-topic-slides"><div className="study-topic-media-label">INTERACTIVE HTML SLIDES · {note.media_file_name}</div><iframe src={note.media_url} title={note.title + " slides"} loading="lazy" sandbox="allow-scripts allow-same-origin allow-forms" /></div>}{note.media_path && !note.media_url && <p className="study-topic-media-unavailable">Lesson media is currently unavailable. Refresh the page to try again.</p>}</article>)}</div>}
+          {user?.id === topic.creator_id && <form className="study-topic-note-form" onSubmit={(event) => void publishNote(event)}><h5>Add learning notes</h5><input required maxLength={180} value={noteTitle} onChange={(event) => setNoteTitle(event.target.value)} placeholder="Note title" /><textarea maxLength={30000} rows={6} value={noteContent} onChange={(event) => setNoteContent(event.target.value)} placeholder="Write the lesson notes or explanation here (optional when uploading a video or HTML slide file)…" /><label className="study-topic-upload-label" htmlFor="study-note-media">Attach a video lesson or HTML slides (max 50 MB)</label><input id="study-note-media" type="file" accept="video/mp4,video/webm,video/quicktime,.html,.htm,text/html" onChange={(event) => setNoteFile(event.target.files?.[0] ?? null)} /><small>{noteFile ? "Selected: " + noteFile.name : "Supported: MP4, WebM, MOV and HTML files."}</small><button className="button button-gold" type="submit" disabled={busy}>{busy ? "Publishing…" : "Publish lesson"}</button></form>}
         </section>
         <div className="study-topic-reactions" aria-label="Topic reactions">{reactions.map((item) => <button type="button" key={item.reaction} className={item.mine ? "study-topic-reaction is-active" : "study-topic-reaction"} onClick={() => void toggleReaction(item.reaction)} disabled={busy} aria-pressed={item.mine}>{item.reaction}<span>{item.count}</span></button>)}</div>
         <div className="study-topic-comments"><h4>Discussion <span>{comments.length}</span></h4>
