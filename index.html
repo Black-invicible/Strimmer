@@ -149,8 +149,16 @@
           <button class="filter-chip" data-filter="Audio">Audio</button>
           <button class="filter-chip" data-filter="Music">Music</button>
         </div>
+        <div class="marketplace-controls">
+          <label>Sort by <select id="marketplace-sort"><option value="newest">Recently published</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="title">Title A–Z</option></select></label>
+          <span id="marketplace-result-count" aria-live="polite">Discover published creator releases</span>
+        </div>
         <div class="product-grid" id="product-grid" aria-live="polite"></div>
         <div class="empty-state hidden" id="empty-state">No creations match your search. Try another title or category.</div>
+        <section class="storefront-directory" aria-labelledby="storefront-heading">
+          <div class="storefront-heading"><div><span class="eyebrow">Meet the makers</span><h3 id="storefront-heading">Creator storefronts</h3><p>Visit a creator’s public store and explore their published catalogue.</p></div><span id="storefront-count" class="storefront-count">0 stores</span></div>
+          <div class="storefront-grid" id="storefront-grid"><p class="social-empty">Creator stores will appear here.</p></div>
+        </section>
       </section>
 
       <section class="auction-section view-hidden" id="art-auctions" data-view-section="art-auctions">
