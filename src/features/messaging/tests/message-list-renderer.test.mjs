@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createMessageListRenderer } from "../ui/message-list-renderer.js";
+import { createConversationListRenderer } from "../ui/conversation-list-renderer.js";
 import { formatVoiceDuration } from "../ui/message-voice-renderer.js";
 
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -55,4 +56,21 @@ test("formats voice durations safely", () => {
   assert.equal(formatVoiceDuration(0), "0:00");
   assert.equal(formatVoiceDuration(65.9), "1:05");
   assert.equal(formatVoiceDuration(-4), "0:00");
+});
+
+test("renders inbox previews, unread state, active conversation and business marker", () => {
+  const render = createConversationListRenderer({ escapeHtml, initials: value => value.slice(0, 1).toUpperCase() });
+  const html = render({
+    conversations: [{ id: "c1", user_a: "me", user_b: "other" }],
+    profiles: new Map([["other", { id: "other", display_name: "Ada", username: "ada", is_business: true }]]),
+    latestMessages: new Map([["c1", { sender_id: "other", body: "New work", message_type: "text", created_at: "2026-01-01T00:00:00Z" }]]),
+    statusIds: new Set(["other"]), viewerId: "me", activeConversation: "c1"
+  });
+  assert.match(html, /data-conversation="c1"/);
+  assert.match(html, /class="conversation-item active"/);
+  assert.match(html, /Ada/);
+  assert.match(html, /New work/);
+  assert.match(html, /conversation-unread/);
+  assert.match(html, /BUSINESS/);
+  assert.match(html, /has-active-status/);
 });
