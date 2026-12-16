@@ -1,0 +1,38 @@
+name: Build Strimmer Windows Installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "assets/**"
+      - "story.html"
+      - "creator.html"
+      - "package.json"
+      - "src-tauri/**"
+      - "scripts/**"
+      - ".github/workflows/build-windows.yml"
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install app build tools
+        run: npm install
+      - name: Build Strimmer installer
+        run: npm run desktop:build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Strimmer-Windows-Installer
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/msi/*.msi
+          if-no-files-found: error
+          retention-days: 30
