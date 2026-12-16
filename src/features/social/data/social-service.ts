@@ -2,27 +2,48 @@ import { supabase } from "../../../core/lib/supabase";
 import { validatePostBody } from "../domain/post";
 
 const POST_MEDIA_BUCKET = "strimmer-post-media";
+const CREATIONS_BUCKET = "strimmer-creations";
 const MAX_POST_MEDIA_BYTES = 100 * 1024 * 1024;
-
-function withMediaUrl<T extends { media_path: string | null }>(post: T) {
-  return {
-    ...post,
-    media_url: post.media_path
-      ? supabase.storage.from(POST_MEDIA_BUCKET).getPublicUrl(post.media_path).data.publicUrl
-      : null,
-  };
-}
 
 export async function getSocialFeed() {
   const { data, error } = await supabase
     .from("social_posts")
-    .select("id, author_id, body, media_path, media_type, visibility, created_at, profiles!social_posts_author_id_fkey(id, display_name, username, avatar_url)")
+    .select("id, author_id, body, creation_id, media_path, media_type, visibility, created_at, profiles!social_posts_author_id_fkey(id, display_name, username, avatar_url), creations!social_posts_creation_id_fkey(id,title,category,description,file_path,file_name,mime_type,cover_image_path)")
     .eq("visibility", "public")
     .order("created_at", { ascending: false })
     .limit(40);
 
   if (error) throw new Error(error.message);
-  return (data ?? []).map(withMediaUrl);
+
+  return await Promise.all((data ?? []).map(async (post) => {
+    let mediaUrl: string | null = null;
+    let creationUrl: string | null = null;
+    let coverImageUrl: string | null = null;
+
+    // New feed uploads are public image/video objects. Older linked creations
+    // (HTML stories, PDFs, PowerPoints, audio) live in the private creations bucket.
+    if (post.media_path && (post.media_type === "image" || post.media_type === "video")) {
+      mediaUrl = supabase.storage.from(POST_MEDIA_BUCKET).getPublicUrl(post.media_path).data.publicUrl;
+    }
+
+    const creation = post.creations;
+    if (creation?.file_path) {
+      const { data: signed, error: signedError } = await supabase.storage
+        .from(CREATIONS_BUCKET).createSignedUrl(creation.file_path, 3600);
+      if (!signedError) creationUrl = signed.signedUrl;
+    }
+    if (creation?.cover_image_path) {
+      const { data: cover } = await supabase.storage
+        .from(CREATIONS_BUCKET).createSignedUrl(creation.cover_image_path, 3600);
+      coverImageUrl = cover?.signedUrl ?? null;
+    }
+
+    return {
+      ...post,
+      media_url: mediaUrl,
+      creation: creation ? { ...creation, file_url: creationUrl, cover_image_url: coverImageUrl } : null,
+    };
+  }));
 }
 
 export async function publishPost(authorId: string, body: string, file?: File | null) {
@@ -56,12 +77,22 @@ export async function publishPost(authorId: string, body: string, file?: File | 
       media_type: mediaType,
       visibility: "public",
     })
-    .select("id, author_id, body, media_path, media_type, visibility, created_at, profiles!social_posts_author_id_fkey(id, display_name, username, avatar_url)")
+    .select("id, author_id, body, creation_id, media_path, media_type, visibility, created_at, profiles!social_posts_author_id_fkey(id, display_name, username, avatar_url), creations!social_posts_creation_id_fkey(id,title,category,description,file_path,file_name,mime_type,cover_image_path)")
     .single();
 
   if (error) {
     if (mediaPath) await supabase.storage.from(POST_MEDIA_BUCKET).remove([mediaPath]);
     throw new Error(error.message);
   }
-  return withMediaUrl(data);
+  const creation = data.creations;
+  let creationUrl: string | null = null;
+  if (creation?.file_path) {
+    const { data: signed } = await supabase.storage.from(CREATIONS_BUCKET).createSignedUrl(creation.file_path, 3600);
+    creationUrl = signed?.signedUrl ?? null;
+  }
+  return {
+    ...data,
+    media_url: mediaPath ? supabase.storage.from(POST_MEDIA_BUCKET).getPublicUrl(mediaPath).data.publicUrl : null,
+    creation: creation ? { ...creation, file_url: creationUrl, cover_image_url: null } : null,
+  };
 }
