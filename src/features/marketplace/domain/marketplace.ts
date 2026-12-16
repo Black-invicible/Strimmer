@@ -5,6 +5,16 @@ export type MarketplaceCreation = Database["public"]["Tables"]["creations"]["Row
   creator: { id: string; display_name: string; username: string | null; avatar_url: string | null };
 };
 
+export interface MarketplacePurchase {
+  id: string;
+  amount: number;
+  currency: string;
+  status: string;
+  paid_at: string | null;
+  created_at: string;
+  creation: Pick<Database["public"]["Tables"]["creations"]["Row"], "id" | "title" | "category" | "file_path" | "file_name" | "mime_type"> | null;
+}
+
 export const MARKETPLACE_CATEGORIES: MarketplaceCategory[] = ["All", "Ebooks", "Stories", "Art", "Audio", "Music"];
 
 export function filterMarketplaceCreations(
