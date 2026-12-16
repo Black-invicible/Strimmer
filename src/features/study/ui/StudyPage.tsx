@@ -106,7 +106,7 @@ export function StudyPage({ user, onSignIn }: StudyPageProps) {
       <div className="study-hero-copy">
         <p className="eyebrow">STRIMMER STUDY · LEARN AT YOUR PACE</p>
         <h1>Knowledge moves<br /><em>when you do.</em></h1>
-        <p>Explore ebooks and educational stories from Strimmer creators. Pick a resource, learn at your own pace and keep track of what you complete.</p>
+        <p>Explore ebooks, educational stories and creator-led courses from Strimmer creators. Learn at your own pace, enrol in courses and track your progress.</p>
         <div className="study-hero-actions"><a className="button button-gold" href="#study-library">Explore learning library</a><a className="button button-outline" href="/creator-studio">Publish a resource</a></div>
       </div>
       <div className="study-hero-symbol" aria-hidden="true"><span>✧</span><i>STUDY</i><b>01</b></div>
@@ -143,6 +143,6 @@ export function StudyPage({ user, onSignIn }: StudyPageProps) {
       })}</div>}
     </section>
     <StudyCourses user={user} onSignIn={onSignIn} />
-    <p className="study-note">Progress is saved to your Strimmer account. Completion is self-reported; opening a file does not automatically measure how much you've read. Full creator-led courses, lessons and class enrolment are planned as a later Study release.</p>
+    <p className="study-note">Resource completion is self-reported; opening a file does not automatically measure how much you've read. Creator-led courses now support lesson outlines, free enrolment and saved lesson completion. Paid courses, quizzes and certificates are future upgrades.</p>
   </main>;
 }
