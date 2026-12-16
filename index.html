@@ -1,21 +1,21 @@
 <!doctype html>
 <html lang="en">
 <head>
+
+  <!-- ============================================================
+       META: basic, SEO, social previews
+       ============================================================ -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#09090d">
   <meta name="application-name" content="Strimmer">
   <meta name="author" content="Strimmer — Black Organization">
+  <meta name="description" content="Strimmer is a creator marketplace and creative community to discover, read and publish ebooks and stories, explore digital art, stream audio and music, and support independent creators.">
+  <meta name="keywords" content="Strimmer, creator marketplace, independent creators, ebooks, online stories, digital books, art marketplace, music streaming, audio streaming, African creators, publish ebooks, sell digital art, creative community">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-  <meta name="keywords" content="Strimmer, creator marketplace, independent creators, ebooks, online stories, digital books, art marketplace, music streaming, audio streaming, African creators, publish ebooks, sell digital art, creative community">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <link rel="canonical" href="https://strimmer.blackorganization.org/">
-  <link rel="sitemap" type="application/xml" href="https://strimmer.blackorganization.org/sitemap.xml">
-  <link rel="icon" href="/assets/icons/strimmer.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/assets/icons/strimmer.svg">
-  <link rel="manifest" href="/manifest.webmanifest">
-  <meta name="description" content="Strimmer is a creator marketplace and creative community to discover, read and publish ebooks and stories, explore digital art, stream audio and music, and support independent creators.">
+
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Strimmer">
   <meta property="og:title" content="Strimmer — Discover Stories, Art, Music & Independent Creators">
@@ -23,11 +23,32 @@
   <meta property="og:url" content="https://strimmer.blackorganization.org/">
   <meta property="og:image" content="https://strimmer.blackorganization.org/assets/icons/strimmer.svg">
   <meta property="og:image:alt" content="Strimmer creator marketplace logo">
+
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Strimmer — Stories. Art. Sound.">
   <meta name="twitter:description" content="Discover, publish and support independent creators. Explore ebooks, stories, art, audio and music on Strimmer.">
   <meta name="twitter:image" content="https://strimmer.blackorganization.org/assets/icons/strimmer.svg">
+
+  <!-- ============================================================
+       LINKS: canonical, icons, manifest, fonts, styles
+       ============================================================ -->
   <title>Strimmer — Discover Stories, Art, Music & Independent Creators</title>
+  <link rel="canonical" href="https://strimmer.blackorganization.org/">
+  <link rel="sitemap" type="application/xml" href="https://strimmer.blackorganization.org/sitemap.xml">
+  <link rel="icon" href="/assets/icons/strimmer.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/icons/strimmer.svg">
+  <link rel="manifest" href="/manifest.webmanifest">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/native-app.css">
+
+  <!-- ============================================================
+       STRUCTURED DATA (JSON-LD)
+       ============================================================ -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -38,48 +59,82 @@
     ]
   }
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/styles.css">
-  <link rel="stylesheet" href="assets/css/native-app.css">
+
   <!-- Messages contact picker and dedicated messaging view -->
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <a class="brand" href="#" aria-label="Strimmer home"><img src="/assets/icons/strimmer.svg" alt="" class="brand-icon">STRIMMER<span>.</span><small>THE CREATOR MARKETPLACE</small></a>
-      <nav class="main-nav" aria-label="Main navigation">
-        <a class="active" href="#home-feed">Home</a>
-        <a href="#discover-hub">Discover</a>
-        <a href="#watch-hub">Watch</a>
-        <a href="#study-hub">Study</a>
-        <a href="#discover">Marketplace</a>
-        <a href="#profile-view">Profile</a>
-      </nav>
-      <div class="top-actions"><div class="strimmer-live-clock" id="strimmer-live-clock" role="timer" aria-label="Current local time"><span class="clock-symbol">◷</span><span><strong id="strimmer-clock-time">--:--:--</strong><small id="strimmer-clock-date">Local time</small></span></div>
-        <button class="btn btn-outline native-install-link" id="strimmer-install-open" type="button">Get the app</button><button class="btn btn-gold native-create-link" id="strimmer-create-nav" type="button">＋ Create</button><button class="icon-btn" id="search-focus" aria-label="Focus search">⌕</button>
-        <button class="icon-btn notification-bell" id="notifications-toggle" aria-label="Notifications">♢<span id="notification-count" class="notification-count hidden">0</span></button>
-        
-        <button class="btn btn-outline" id="login-btn">Log in</button>
-        <button class="btn btn-gold" id="join-btn">Join Strimmer</button>
-        <button class="avatar" id="profile-btn" aria-label="Open profile">S</button>
-      </div>
-    </header>
-    <aside id="notifications-panel" class="notifications-panel hidden" aria-label="Notifications"><div class="notifications-heading"><strong>Notifications</strong><div class="notifications-heading-actions"><button type="button" id="notifications-read-all">Mark all read</button><button type="button" id="notifications-close" class="panel-close-btn" aria-label="Close notifications" title="Close">×</button></div></div><div class="browser-notification-controls">
- <button type="button" id="enable-browser-notifications" class="btn btn-outline">Enable browser alerts</button>
- <small id="browser-notification-status">Get alerts when Strimmer is open in another tab or running in the background.</small>
- <strong>Notification preferences</strong>
- <label><input type="checkbox" id="pref-private-messages" checked> Private messages</label>
- <label><input type="checkbox" id="pref-group-messages" checked> Group messages</label>
- <label><input type="checkbox" id="pref-social-activity" checked> Likes, comments and follows</label>
- <label><input type="checkbox" id="pref-account-alerts" checked> Account and security alerts</label>
- <button type="button" id="register-push-device" class="btn btn-outline">Register this device for push</button>
- <small id="push-device-status">Push delivery setup is being prepared.</small>
- <div id="push-device-list"></div>
- </div><div id="notifications-list"><p class="social-empty">Sign in to view notifications.</p></div></aside>
+<div class="app-shell">
 
-    <main>
+  <!-- ============================================================
+       HEADER: brand, navigation, top actions
+       ============================================================ -->
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Strimmer home">
+      <img src="/assets/icons/strimmer.svg" alt="" class="brand-icon">STRIMMER<span>.</span><small>THE CREATOR MARKETPLACE</small>
+    </a>
+
+    <nav class="main-nav" aria-label="Main navigation">
+      <a class="active" href="#home-feed">Home</a>
+      <a href="#discover-hub">Discover</a>
+      <a href="#watch-hub">Watch</a>
+      <a href="#study-hub">Study</a>
+      <a href="#discover">Marketplace</a>
+      <a href="#profile-view">Profile</a>
+    </nav>
+
+    <div class="top-actions">
+      <div class="strimmer-live-clock" id="strimmer-live-clock" role="timer" aria-label="Current local time">
+        <span class="clock-symbol">◷</span>
+        <span><strong id="strimmer-clock-time">--:--:--</strong><small id="strimmer-clock-date">Local time</small></span>
+      </div>
+      <button class="btn btn-outline native-install-link" id="strimmer-install-open" type="button">Get the app</button>
+      <button class="btn btn-gold native-create-link" id="strimmer-create-nav" type="button">＋ Create</button>
+      <button class="icon-btn" id="search-focus" aria-label="Focus search">⌕</button>
+      <button class="icon-btn notification-bell" id="notifications-toggle" aria-label="Notifications">♢<span id="notification-count" class="notification-count hidden">0</span></button>
+      <button class="btn btn-outline" id="login-btn">Log in</button>
+      <button class="btn btn-gold" id="join-btn">Join Strimmer</button>
+      <button class="avatar" id="profile-btn" aria-label="Open profile">S</button>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       NOTIFICATIONS PANEL (slide-out)
+       ============================================================ -->
+  <aside id="notifications-panel" class="notifications-panel hidden" aria-label="Notifications">
+    <div class="notifications-heading">
+      <strong>Notifications</strong>
+      <div class="notifications-heading-actions">
+        <button type="button" id="notifications-read-all">Mark all read</button>
+        <button type="button" id="notifications-close" class="panel-close-btn" aria-label="Close notifications" title="Close">×</button>
+      </div>
+    </div>
+
+    <div class="browser-notification-controls">
+      <button type="button" id="enable-browser-notifications" class="btn btn-outline">Enable browser alerts</button>
+      <small id="browser-notification-status">Get alerts when Strimmer is open in another tab or running in the background.</small>
+
+      <strong>Notification preferences</strong>
+      <label><input type="checkbox" id="pref-private-messages" checked> Private messages</label>
+      <label><input type="checkbox" id="pref-group-messages" checked> Group messages</label>
+      <label><input type="checkbox" id="pref-social-activity" checked> Likes, comments and follows</label>
+      <label><input type="checkbox" id="pref-account-alerts" checked> Account and security alerts</label>
+
+      <button type="button" id="register-push-device" class="btn btn-outline">Register this device for push</button>
+      <small id="push-device-status">Push delivery setup is being prepared.</small>
+      <div id="push-device-list"></div>
+    </div>
+
+    <div id="notifications-list"><p class="social-empty">Sign in to view notifications.</p></div>
+  </aside>
+
+  <main>
+
+    <!-- ============================================================
+         SECTION 1: HOME
+         Hero, highlights, and the community feed
+         ============================================================ -->
+    <div class="group-home">
+
       <section class="hero">
         <div class="hero-copy">
           <span class="eyebrow">A home for independent creativity</span>
@@ -92,7 +147,8 @@
           <div class="hero-proof"><span class="proof-dot"></span> A new world for stories, art and sound.</div>
         </div>
         <div class="hero-art" aria-hidden="true">
-          <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+          <div class="orbit orbit-one"></div>
+          <div class="orbit orbit-two"></div>
           <div class="hero-tile tile-back"><span>✦</span><small>ART / 001</small></div>
           <div class="hero-tile tile-front"><span>STRM</span><small>CREATE WITHOUT LIMITS</small></div>
           <div class="hero-tile tile-side"><span>♫</span><small>SOUND</small></div>
@@ -105,9 +161,64 @@
         <div><strong>Discover more</strong><span>Find your next favourite</span></div>
       </section>
 
-      
+      <section id="home-feed" class="social-section" data-view-section="home-feed">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">The community</span>
+            <h2>Your creative feed</h2>
+            <p>Discover new work, share your thoughts and support creators.</p>
+          </div>
+        </div>
+
+        <section class="strimmer-statuses" aria-label="Member statuses">
+          <div class="status-heading">
+            <div>
+              <span class="eyebrow">15-hour moments</span>
+              <h3>Statuses</h3>
+              <p>Photos and videos disappear after 15 hours.</p>
+            </div>
+            <label class="btn btn-gold status-upload-label" for="status-file">＋ Add status</label>
+            <input id="status-file" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime">
+          </div>
+          <div id="status-list" class="status-list"><p class="social-empty">Sign in to view statuses.</p></div>
+          <input id="status-caption" class="status-caption-input" maxlength="500" placeholder="Add a caption (optional)…" aria-label="Status caption">
+        </section>
+
+        <dialog id="status-viewer" class="status-viewer">
+          <button type="button" class="modal-close" id="status-viewer-close" aria-label="Close status">×</button>
+          <div id="status-viewer-content"></div>
+        </dialog>
+
+        <form id="social-compose" class="social-compose">
+          <textarea id="social-post-text" maxlength="5000" placeholder="Share something with the Strimmer community..." required></textarea>
+          <div class="social-compose-bottom">
+            <span>Published creations also appear here automatically.</span>
+            <button class="btn btn-gold" type="submit">Publish post</button>
+          </div>
+        </form>
+
+        <div class="feed-toolbar">
+          <strong>Community posts</strong>
+          <button type="button" id="feed-refresh">Refresh feed ↻</button>
+        </div>
+        <div id="social-feed" class="social-feed"><div class="social-empty">Loading the community feed…</div></div>
+      </section>
+    </div>
+
+    <!-- ============================================================
+         SECTION 2: EXPLORE
+         Discover hub, watch, study, marketplace and auctions
+         ============================================================ -->
+    <div class="group-explore">
+
       <section id="discover-hub" class="strimmer-hub-section" data-view-section="discover-hub">
-        <div class="section-heading"><div><span class="eyebrow">Explore Strimmer</span><h2>Discover your next world</h2><p>Find people, communities, businesses, creators and original work across one connected platform.</p></div></div>
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">Explore Strimmer</span>
+            <h2>Discover your next world</h2>
+            <p>Find people, communities, businesses, creators and original work across one connected platform.</p>
+          </div>
+        </div>
         <div class="strimmer-hub-grid">
           <a class="strimmer-hub-card" href="#people"><span>♙</span><strong>People & Creators</strong><small>Discover members, follow creators and connect.</small></a>
           <a class="strimmer-hub-card" href="#groups"><span>◉</span><strong>Communities</strong><small>Find groups and join conversations.</small></a>
@@ -117,8 +228,15 @@
           <a class="strimmer-hub-card" href="#account-identities"><span>＋</span><strong>Account Identity</strong><small>Apply for a Study, Business, Religion or Creator identity.</small></a>
         </div>
       </section>
+
       <section id="watch-hub" class="strimmer-hub-section" data-view-section="watch-hub">
-        <div class="section-heading"><div><span class="eyebrow">Strimmer Watch</span><h2>Watch, listen and experience</h2><p>A dedicated home for visual stories and live creative experiences.</p></div></div>
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">Strimmer Watch</span>
+            <h2>Watch, listen and experience</h2>
+            <p>A dedicated home for visual stories and live creative experiences.</p>
+          </div>
+        </div>
         <div class="strimmer-hub-grid">
           <article class="strimmer-hub-card"><span>▶</span><strong>Shorts</strong><small>Short-form video publishing and discovery.</small><em>In development</em></article>
           <article class="strimmer-hub-card"><span>▣</span><strong>Short Dramas</strong><small>Original episodic and short-form productions.</small><em>In development</em></article>
@@ -126,63 +244,43 @@
           <article class="strimmer-hub-card"><span>◉</span><strong>Live Studio</strong><small>Creator livestreaming and audience interaction.</small><em>In development</em></article>
         </div>
       </section>
+
       <section id="study-hub" class="strimmer-hub-section" data-view-section="study-hub">
-        <div class="section-heading"><div><span class="eyebrow">Strimmer Study</span><h2>Learning for every stage</h2><p>Learning spaces organised by age group, with courses, resources and live classes planned as connected learning tools.</p></div></div>
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">Strimmer Study</span>
+            <h2>Learning for every stage</h2>
+            <p>Learning spaces organised by age group, with courses, resources and live classes planned as connected learning tools.</p>
+          </div>
+        </div>
         <div class="strimmer-study-grid">
           <article class="strimmer-study-card"><strong>Kids</strong><span>5–12 years</span></article>
           <article class="strimmer-study-card"><strong>Teenagers</strong><span>13–18 years</span></article>
           <article class="strimmer-study-card"><strong>Youth</strong><span>19–21 years</span></article>
           <article class="strimmer-study-card"><strong>Adults</strong><span>22+ years</span></article>
         </div>
-        <div class="strimmer-hub-note"><strong>Study tools roadmap</strong><p>Courses, learning materials, assessments, certificates and host-your-own Live Class are planned for this department. The account identity application is available now.</p><a class="btn btn-outline" href="#account-identities">Apply for a Study identity</a></div>
-      </section>
-      <section id="home-feed" class="social-section" data-view-section="home-feed">
-        <div class="section-heading"><div><span class="eyebrow">The community</span><h2>Your creative feed</h2><p>Discover new work, share your thoughts and support creators.</p></div></div>
-        <section class="strimmer-statuses" aria-label="Member statuses">
-          <div class="status-heading"><div><span class="eyebrow">15-hour moments</span><h3>Statuses</h3><p>Photos and videos disappear after 15 hours.</p></div><label class="btn btn-gold status-upload-label" for="status-file">＋ Add status</label><input id="status-file" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"></div>
-          <div id="status-list" class="status-list"><p class="social-empty">Sign in to view statuses.</p></div>
-          <input id="status-caption" class="status-caption-input" maxlength="500" placeholder="Add a caption (optional)…" aria-label="Status caption">
-        </section>
-        <dialog id="status-viewer" class="status-viewer"><button type="button" class="modal-close" id="status-viewer-close" aria-label="Close status">×</button><div id="status-viewer-content"></div></dialog>
-        <form id="social-compose" class="social-compose">
-          <textarea id="social-post-text" maxlength="5000" placeholder="Share something with the Strimmer community..." required></textarea>
-          <div class="social-compose-bottom"><span>Published creations also appear here automatically.</span><button class="btn btn-gold" type="submit">Publish post</button></div>
-        </form>
-        <div class="feed-toolbar"><strong>Community posts</strong><button type="button" id="feed-refresh">Refresh feed ↻</button></div>
-        <div id="social-feed" class="social-feed"><div class="social-empty">Loading the community feed…</div></div>
-      </section>
-      <section id="people" class="social-section people-section" data-view-section="people"><div class="section-heading"><div><span class="eyebrow">The Strimmer community</span><h2>Discover people</h2><p>Find creators and members, explore their work, follow them and start conversations.</p></div></div><div class="people-toolbar"><input id="people-search" type="search" placeholder="Search names, usernames or bios…" autocomplete="off"><select id="people-sort" aria-label="Sort members"><option value="newest">Newest members</option><option value="name">Name A–Z</option><option value="followers">Most followed</option></select><button class="btn btn-outline" id="blocked-members-btn" type="button">Blocked members</button></div><div id="people-directory" class="people-grid"><p class="social-empty">Loading Strimmer members…</p></div><button class="btn btn-outline people-more hidden" id="people-load-more" type="button">Load more members</button></section>
-      <dialog class="modal" id="blocked-members-modal"><div class="modal-card"><button type="button" class="modal-close" id="blocked-members-close">×</button><span class="eyebrow">Your privacy controls</span><h2>Blocked members</h2><div id="blocked-members-list"><p class="social-empty">Loading…</p></div></div></dialog>
-      <dialog class="modal people-profile-modal" id="people-profile-modal"><div class="modal-card"><button type="button" class="modal-close" id="people-profile-close" aria-label="Close">×</button><div id="people-profile-content"></div></div></dialog>
-      <section id="groups" class="social-section groups-section" data-view-section="groups"><div class="section-heading"><div><span class="eyebrow">Build your circle</span><h2>Strimmer Groups</h2><p>Create a community around a genre, interest, project or creative movement.</p></div><button class="btn btn-gold" id="group-create-open" type="button">＋ Create group</button></div><div class="groups-layout"><aside class="groups-directory"><div class="feed-toolbar"><strong>Discover groups</strong><button id="groups-refresh" type="button">Refresh ↻</button></div><div id="groups-list"><p class="social-empty">Log in to discover groups.</p></div></aside><section class="group-chat"><div id="group-chat-heading" class="chat-heading">Choose a group</div><div id="group-management-panel" class="group-management-panel"></div><div class="chat-history-tools"><input id="group-history-search" type="search" placeholder="Search this group…" aria-label="Search this group" disabled><button type="button" id="group-saved-toggle" disabled>★ Saved</button></div><div id="group-saved-panel" class="chat-saved-panel hidden"></div><div id="group-chat-messages" class="chat-messages"><p class="social-empty">Join a group to take part in its conversations.</p></div><small id="group-typing-indicator" class="chat-typing-indicator" aria-live="polite"></small><div class="chat-tools"><button type="button" id="group-sticker-toggle" class="chat-sticker-toggle" disabled>😊 Stickers</button><div id="group-sticker-picker" class="chat-sticker-picker hidden"><button type="button" data-group-sticker="❤️">❤️</button><button type="button" data-group-sticker="😂">😂</button><button type="button" data-group-sticker="😍">😍</button><button type="button" data-group-sticker="🔥">🔥</button><button type="button" data-group-sticker="👏">👏</button><button type="button" data-group-sticker="🎉">🎉</button><button type="button" data-group-sticker="🥹">🥹</button><button type="button" data-group-sticker="🙏">🙏</button><button type="button" data-group-sticker="💯">💯</button><button type="button" data-group-sticker="✨">✨</button><button type="button" data-group-sticker="🌹">🌹</button><button type="button" data-group-sticker="🫶">🫶</button></div><div id="group-reaction-picker" class="chat-reaction-picker hidden"><span>React to message</span><button type="button" data-group-reaction="❤️">❤️</button><button type="button" data-group-reaction="😂">😂</button><button type="button" data-group-reaction="😮">😮</button><button type="button" data-group-reaction="😢">😢</button><button type="button" data-group-reaction="👏">👏</button><button type="button" data-group-reaction="🔥">🔥</button><button type="button" data-group-reaction="👍">👍</button><button type="button" data-group-reaction="😍">😍</button><button type="button" data-group-reaction="🎉">🎉</button><button type="button" data-group-reaction="🙏">🙏</button><button type="button" data-group-reaction="💯">💯</button></div></div><form id="group-message-form" class="chat-send-form"><input id="group-message-input" placeholder="Write to this group…" maxlength="3000" disabled><button class="btn btn-outline" id="group-voice-record-start" type="button" disabled>🎙 Voice</button><button class="btn btn-outline hidden" id="group-voice-record-stop" type="button">Stop</button><label class="chat-attachment-button" id="group-attachment-button" title="Attach a picture, video or document">📎<input id="group-attachment-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.rtf" hidden></label><button class="btn btn-gold" type="submit" disabled>Send</button></form><small id="group-voice-record-status" class="voice-record-status" aria-live="polite"></small><small id="group-upload-status" class="chat-upload-status" aria-live="polite"></small></section></div></section>
-      <dialog class="modal" id="group-create-modal"><form class="modal-card" id="group-create-form"><button type="button" class="modal-close" data-close-dialog="group-create-modal">×</button><span class="eyebrow">Start a community</span><h2>Create a group</h2><label class="field-label">Group name<input id="group-name" maxlength="60" minlength="3" required placeholder="e.g. African Storytellers"></label><label class="field-label">Description<textarea id="group-description" maxlength="500" rows="4" placeholder="What is this group about?"></textarea></label><button class="btn btn-gold full-width" type="submit">Create group</button></form></dialog>
-      <section id="messages" class="social-section messages-section" data-view-section="messages">
-        <button class="messages-new-chat-fab" type="button" id="messages-new-chat" aria-label="Start a new chat" title="New chat">＋</button>
-        <div class="messages-layout">
-          <aside class="conversation-sidebar">
-            <label class="conversation-search"><span aria-hidden="true">⌕</span><input id="conversation-search-input" type="search" placeholder="Search conversations" autocomplete="off" aria-label="Search conversations"></label><div id="conversation-list" class="conversation-list"><p class="social-empty">Log in to see your conversations.</p></div>
-          </aside>
-          <section class="chat-panel"><div id="chat-heading" class="chat-heading">Choose a conversation</div><div class="chat-history-tools"><input id="chat-history-search" type="search" placeholder="Search this conversation…" aria-label="Search this conversation" disabled><button type="button" id="chat-saved-toggle" disabled>★ Saved</button></div><div id="chat-saved-panel" class="chat-saved-panel hidden"></div><div id="chat-messages" class="chat-messages"><p class="social-empty">Your private messages will appear here.</p></div><small id="chat-typing-indicator" class="chat-typing-indicator" aria-live="polite"></small><div class="chat-tools"><button type="button" id="chat-sticker-toggle" class="chat-sticker-toggle" disabled>😊 Stickers</button><div id="chat-sticker-picker" class="chat-sticker-picker hidden"><button type="button" data-sticker="❤️">❤️</button><button type="button" data-sticker="😂">😂</button><button type="button" data-sticker="😍">😍</button><button type="button" data-sticker="🔥">🔥</button><button type="button" data-sticker="👏">👏</button><button type="button" data-sticker="🎉">🎉</button><button type="button" data-sticker="🥹">🥹</button><button type="button" data-sticker="🙏">🙏</button><button type="button" data-sticker="💯">💯</button><button type="button" data-sticker="✨">✨</button><button type="button" data-sticker="🌹">🌹</button><button type="button" data-sticker="🫶">🫶</button></div><div id="chat-reaction-picker" class="chat-reaction-picker hidden"><span>React to message</span><button type="button" data-message-reaction="❤️">❤️</button><button type="button" data-message-reaction="😂">😂</button><button type="button" data-message-reaction="😮">😮</button><button type="button" data-message-reaction="😢">😢</button><button type="button" data-message-reaction="👏">👏</button><button type="button" data-message-reaction="🔥">🔥</button><button type="button" data-message-reaction="👍">👍</button><button type="button" data-message-reaction="😍">😍</button><button type="button" data-message-reaction="🎉">🎉</button><button type="button" data-message-reaction="🙏">🙏</button><button type="button" data-message-reaction="💯">💯</button></div></div><form id="chat-send-form" class="chat-send-form"><input id="chat-message-input" placeholder="Write a message…" maxlength="5000" disabled><button class="btn btn-outline voice-record-btn" id="voice-record-start" type="button" disabled aria-label="Record voice note">🎙 Voice</button><button class="btn btn-outline voice-record-stop hidden" id="voice-record-stop" type="button">Stop</button><label class="chat-attachment-button" id="chat-attachment-button" title="Attach a picture, video or document">📎<input id="chat-attachment-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.rtf" hidden></label><button class="btn btn-gold" type="submit" disabled>Send</button></form><small id="voice-record-status" class="voice-record-status" aria-live="polite"></small><small id="chat-upload-status" class="chat-upload-status" aria-live="polite"></small></section>
+        <div class="strimmer-hub-note">
+          <strong>Study tools roadmap</strong>
+          <p>Courses, learning materials, assessments, certificates and host-your-own Live Class are planned for this department. The account identity application is available now.</p>
+          <a class="btn btn-outline" href="#account-identities">Apply for a Study identity</a>
         </div>
       </section>
-<dialog class="modal messages-contacts-modal" id="messages-contacts-modal" aria-labelledby="messages-contacts-title">
- <div class="modal-card">
-  <button type="button" class="modal-close" id="messages-contacts-close" aria-label="Close">×</button>
-  <span class="eyebrow">Start a conversation</span><h2 id="messages-contacts-title">New message</h2>
-  <p>Find someone on Strimmer or invite a contact to join.</p>
-  <button class="btn btn-outline full-width" type="button" id="messages-pick-contacts">♙ Choose from my contacts</button>
-  <small class="modal-note" id="messages-contacts-status">Your address book is only accessed when you tap the button.</small>
-  <label class="field-label">Find Strimmer members<input id="messages-member-search" type="search" placeholder="Search name or username"></label>
-  <div id="messages-member-results" class="messages-member-results"><p class="social-empty">Search for a Strimmer member.</p></div>
-  <div id="messages-device-contacts" class="messages-device-contacts"></div>
- </div>
-</dialog>
+
       <section id="discover" class="market-section" data-view-section="discover">
         <div class="section-heading">
-          <div><span class="eyebrow">The marketplace</span><h2>Explore the universe</h2><p>Find something worth reading, seeing or hearing.</p></div>
+          <div>
+            <span class="eyebrow">The marketplace</span>
+            <h2>Explore the universe</h2>
+            <p>Find something worth reading, seeing or hearing.</p>
+          </div>
           <label class="search-box"><span>⌕</span><input id="search-input" type="search" placeholder="Search titles, creators..." autocomplete="off"></label>
         </div>
-        <div class="auction-launch-strip"><div><strong>Strimmer Art Auctions</strong><span>Bid on original artwork from independent creators.</span></div><button class="btn btn-gold" type="button" data-open-auctions>Explore auctions ↗</button></div>
+
+        <div class="auction-launch-strip">
+          <div><strong>Strimmer Art Auctions</strong><span>Bid on original artwork from independent creators.</span></div>
+          <button class="btn btn-gold" type="button" data-open-auctions>Explore auctions ↗</button>
+        </div>
+
         <div class="filters" id="categories" role="group" aria-label="Filter by category">
           <button class="filter-chip active" data-filter="All">For you</button>
           <button class="filter-chip" data-filter="Ebooks">Ebooks</button>
@@ -191,151 +289,460 @@
           <button class="filter-chip" data-filter="Audio">Audio</button>
           <button class="filter-chip" data-filter="Music">Music</button>
         </div>
+
         <div class="marketplace-controls">
-          <label>Sort by <select id="marketplace-sort"><option value="newest">Recently published</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="title">Title A–Z</option></select></label>
-          <span id="marketplace-result-count" aria-live="polite">Discover published creator releases</span><button class="btn btn-outline marketplace-purchases-open" id="marketplace-purchases-open" type="button">My purchases</button><button class="btn btn-outline marketplace-creator-open" id="marketplace-creator-open" type="button">Creator earnings</button>
+          <label>Sort by
+            <select id="marketplace-sort">
+              <option value="newest">Recently published</option>
+              <option value="price-low">Price: low to high</option>
+              <option value="price-high">Price: high to low</option>
+              <option value="title">Title A–Z</option>
+            </select>
+          </label>
+          <span id="marketplace-result-count" aria-live="polite">Discover published creator releases</span>
+          <button class="btn btn-outline marketplace-purchases-open" id="marketplace-purchases-open" type="button">My purchases</button>
+          <button class="btn btn-outline marketplace-creator-open" id="marketplace-creator-open" type="button">Creator earnings</button>
         </div>
+
         <div class="product-grid" id="product-grid" aria-live="polite"></div>
         <div class="empty-state hidden" id="empty-state">No creations match your search. Try another title or category.</div>
+
         <section class="storefront-directory" aria-labelledby="storefront-heading">
-          <div class="storefront-heading"><div><span class="eyebrow">Meet the makers</span><h3 id="storefront-heading">Creator storefronts</h3><p>Visit a creator’s public store and explore their published catalogue.</p></div><span id="storefront-count" class="storefront-count">0 stores</span></div>
+          <div class="storefront-heading">
+            <div>
+              <span class="eyebrow">Meet the makers</span>
+              <h3 id="storefront-heading">Creator storefronts</h3>
+              <p>Visit a creator’s public store and explore their published catalogue.</p>
+            </div>
+            <span id="storefront-count" class="storefront-count">0 stores</span>
+          </div>
           <div class="storefront-grid" id="storefront-grid"><p class="social-empty">Creator stores will appear here.</p></div>
         </section>
       </section>
 
       <section class="auction-section view-hidden" id="art-auctions" data-view-section="art-auctions">
         <div class="section-heading auction-heading">
-          <div><span class="eyebrow">Strimmer Bid Live / Offline</span><h2>Original art. Real bids.</h2><p>Discover original artwork and compete fairly for the pieces you love.</p></div>
+          <div>
+            <span class="eyebrow">Strimmer Bid Live / Offline</span>
+            <h2>Original art. Real bids.</h2>
+            <p>Discover original artwork and compete fairly for the pieces you love.</p>
+          </div>
           <button class="btn btn-gold" id="auction-create-open" type="button">＋ List artwork</button>
         </div>
+
         <div class="auction-rules"><span>30-day auctions</span><span>Highest valid bid wins</span><span>Secure bid history</span></div>
         <div class="auction-grid" id="auction-grid"><div class="auction-empty">Loading artwork auctions…</div></div>
+
         <section class="auction-payout-workspace" id="auction-payout-workspace">
-          <div class="section-heading"><div><span class="eyebrow">Artist earnings</span><h3>Art sales & payouts</h3><p>Set up a verified bank account and request payment for completed art sales.</p></div></div>
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">Artist earnings</span>
+              <h3>Art sales & payouts</h3>
+              <p>Set up a verified bank account and request payment for completed art sales.</p>
+            </div>
+          </div>
+
           <div class="auction-payout-summary" id="auction-payout-summary"><span>Available art earnings</span><strong>Sign in to view</strong></div>
+
           <div class="auction-payout-columns">
             <form class="auction-payout-form" id="auction-bank-form">
               <h4>Verified payout account</h4>
               <p>Paystack verifies the account. Strimmer stores its recipient reference and only the last four account digits.</p>
-              <label class="field-label">Nigerian bank<select id="auction-bank-select" required><option value="">Loading banks…</option></select></label>
-              <label class="field-label">10-digit account number<input id="auction-bank-account" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" required placeholder="Enter account number"></label>
+              <label class="field-label">Nigerian bank
+                <select id="auction-bank-select" required><option value="">Loading banks…</option></select>
+              </label>
+              <label class="field-label">10-digit account number
+                <input id="auction-bank-account" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" required placeholder="Enter account number">
+              </label>
               <button class="btn btn-outline full-width" id="auction-bank-submit" type="submit">Verify & save bank account</button>
               <div id="auction-bank-saved" class="auction-bank-saved">No verified bank account saved yet.</div>
             </form>
+
             <form class="auction-payout-form" id="auction-payout-form">
               <h4>Request an art-sale payout</h4>
-              <label class="field-label">Amount (NGN)<input id="auction-payout-amount" type="number" min="1" step="0.01" required placeholder="Amount to withdraw"></label>
+              <label class="field-label">Amount (NGN)
+                <input id="auction-payout-amount" type="number" min="1" step="0.01" required placeholder="Amount to withdraw">
+              </label>
               <button class="btn btn-gold full-width" id="auction-payout-submit" type="submit">Request payout</button>
               <p class="modal-note">Payout requests are reviewed by Strimmer administrators. This form does not send money automatically.</p>
             </form>
           </div>
+
           <div class="auction-payout-history"><h4>Payout history</h4><div id="auction-payout-list" class="auction-empty">Sign in to see payout requests.</div></div>
           <div class="auction-payout-history"><h4>Art-sale transaction history</h4><div id="auction-transaction-list" class="auction-empty">Sign in to view art transactions.</div></div>
           <div class="auction-dispute-history"><h4>Your auction disputes</h4><div id="auction-dispute-list" class="auction-empty">No dispute records loaded.</div></div>
         </section>
-        <dialog class="modal" id="auction-dispute-modal">
-          <form class="modal-card" id="auction-dispute-form">
-            <button type="button" class="modal-close" data-dispute-close>×</button>
-            <span class="eyebrow">Buyer & seller protection</span><h2>Open a sale dispute</h2>
-            <p>Explain the issue clearly. A dispute pauses the seller's eligible payout while the case is open.</p>
-            <input type="hidden" id="auction-dispute-auction-id">
-            <label class="field-label">Reason<select id="auction-dispute-reason" required><option value="item_not_received">Artwork not received</option><option value="artwork_not_as_described">Artwork not as described</option><option value="copyright_or_ownership">Copyright or ownership issue</option><option value="payment_or_refund">Payment or refund issue</option><option value="other">Other</option></select></label>
-            <label class="field-label">Details<textarea id="auction-dispute-details" rows="5" minlength="20" maxlength="4000" required placeholder="Describe what happened (at least 20 characters)"></textarea></label>
-            <button class="btn btn-gold full-width" id="auction-dispute-submit" type="submit">Submit dispute</button>
-          </form>
-        </dialog>
-        <dialog class="modal" id="auction-create-modal">
-          <form class="modal-card" id="auction-create-form">
-            <button type="button" class="modal-close" data-auction-close>×</button>
-            <span class="eyebrow">Artist workspace</span><h2>List your artwork</h2>
-            <p>Only your approved, published Art creations can be listed.</p>
-            <label class="field-label">Choose artwork<select id="auction-artwork-select" required><option value="">Loading your artwork…</option></select></label>
-            <label class="field-label">Starting price (NGN)<input id="auction-start-price" type="number" min="1" step="0.01" required placeholder="e.g. 25000"></label>
-            <p class="modal-note">The auction runs for 30 days. Listing does not transfer copyright. Any transfer requires a separate agreement signed by both parties after payment.</p>
-            <button class="btn btn-gold full-width" id="auction-create-submit" type="submit">Create 30-day auction</button>
-          </form>
-        </dialog>
-        <dialog class="modal" id="auction-agreement-modal">
-          <form class="modal-card agreement-modal-card" id="auction-agreement-form">
-            <button type="button" class="modal-close" data-agreement-close>×</button>
-            <span class="eyebrow">Strimmer legal documents</span><h2>Artwork sale agreement</h2>
-            <p id="agreement-status" class="modal-note">Both buyer and seller must review and sign this agreement.</p>
-            <label class="agreement-transfer-option"><input id="agreement-copyright" type="checkbox"><span><strong>Transfer copyright to the buyer</strong><small>Leave unchecked if the sale transfers the artwork only and the creator retains copyright. Only select this after both parties understand and agree to the assignment.</small></span></label>
-            <div id="agreement-copy" class="agreement-copy">The agreement will be prepared after verified payment.</div>
-            <button type="button" class="btn btn-outline full-width" id="agreement-download" disabled>Download agreement copy</button>
-            <label class="field-label">Your signature</label>
-            <canvas id="agreement-signature-pad" width="900" height="260" aria-label="Draw your signature here"></canvas>
-            <div class="agreement-pad-actions"><button type="button" class="btn btn-outline" id="agreement-clear">Clear signature</button><button type="submit" class="btn btn-gold" id="agreement-sign-submit">Sign agreement</button></div>
-            <p class="modal-note">Your signature image is stored privately. The agreement becomes executed only after both parties sign. This template is not legal advice.</p>
-          </form>
-        </dialog>
+      </section>
+    </div>
+
+    <!-- ============================================================
+         SECTION 3: COMMUNITY
+         People, groups and messages
+         ============================================================ -->
+    <div class="group-community">
+
+      <section id="people" class="social-section people-section" data-view-section="people">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">The Strimmer community</span>
+            <h2>Discover people</h2>
+            <p>Find creators and members, explore their work, follow them and start conversations.</p>
+          </div>
+        </div>
+        <div class="people-toolbar">
+          <input id="people-search" type="search" placeholder="Search names, usernames or bios…" autocomplete="off">
+          <select id="people-sort" aria-label="Sort members">
+            <option value="newest">Newest members</option>
+            <option value="name">Name A–Z</option>
+            <option value="followers">Most followed</option>
+          </select>
+          <button class="btn btn-outline" id="blocked-members-btn" type="button">Blocked members</button>
+        </div>
+        <div id="people-directory" class="people-grid"><p class="social-empty">Loading Strimmer members…</p></div>
+        <button class="btn btn-outline people-more hidden" id="people-load-more" type="button">Load more members</button>
+      </section>
+
+      <section id="groups" class="social-section groups-section" data-view-section="groups">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">Build your circle</span>
+            <h2>Strimmer Groups</h2>
+            <p>Create a community around a genre, interest, project or creative movement.</p>
+          </div>
+          <button class="btn btn-gold" id="group-create-open" type="button">＋ Create group</button>
+        </div>
+
+        <div class="groups-layout">
+          <aside class="groups-directory">
+            <div class="feed-toolbar"><strong>Discover groups</strong><button id="groups-refresh" type="button">Refresh ↻</button></div>
+            <div id="groups-list"><p class="social-empty">Log in to discover groups.</p></div>
+          </aside>
+
+          <section class="group-chat">
+            <div id="group-chat-heading" class="chat-heading">Choose a group</div>
+            <div id="group-management-panel" class="group-management-panel"></div>
+
+            <div class="chat-history-tools">
+              <input id="group-history-search" type="search" placeholder="Search this group…" aria-label="Search this group" disabled>
+              <button type="button" id="group-saved-toggle" disabled>★ Saved</button>
+            </div>
+            <div id="group-saved-panel" class="chat-saved-panel hidden"></div>
+
+            <div id="group-chat-messages" class="chat-messages"><p class="social-empty">Join a group to take part in its conversations.</p></div>
+            <small id="group-typing-indicator" class="chat-typing-indicator" aria-live="polite"></small>
+
+            <div class="chat-tools">
+              <button type="button" id="group-sticker-toggle" class="chat-sticker-toggle" disabled>😊 Stickers</button>
+              <div id="group-sticker-picker" class="chat-sticker-picker hidden">
+                <button type="button" data-group-sticker="❤️">❤️</button>
+                <button type="button" data-group-sticker="😂">😂</button>
+                <button type="button" data-group-sticker="😍">😍</button>
+                <button type="button" data-group-sticker="🔥">🔥</button>
+                <button type="button" data-group-sticker="👏">👏</button>
+                <button type="button" data-group-sticker="🎉">🎉</button>
+                <button type="button" data-group-sticker="🥹">🥹</button>
+                <button type="button" data-group-sticker="🙏">🙏</button>
+                <button type="button" data-group-sticker="💯">💯</button>
+                <button type="button" data-group-sticker="✨">✨</button>
+                <button type="button" data-group-sticker="🌹">🌹</button>
+                <button type="button" data-group-sticker="🫶">🫶</button>
+              </div>
+              <div id="group-reaction-picker" class="chat-reaction-picker hidden">
+                <span>React to message</span>
+                <button type="button" data-group-reaction="❤️">❤️</button>
+                <button type="button" data-group-reaction="😂">😂</button>
+                <button type="button" data-group-reaction="😮">😮</button>
+                <button type="button" data-group-reaction="😢">😢</button>
+                <button type="button" data-group-reaction="👏">👏</button>
+                <button type="button" data-group-reaction="🔥">🔥</button>
+                <button type="button" data-group-reaction="👍">👍</button>
+                <button type="button" data-group-reaction="😍">😍</button>
+                <button type="button" data-group-reaction="🎉">🎉</button>
+                <button type="button" data-group-reaction="🙏">🙏</button>
+                <button type="button" data-group-reaction="💯">💯</button>
+              </div>
+            </div>
+
+            <form id="group-message-form" class="chat-send-form">
+              <input id="group-message-input" placeholder="Write to this group…" maxlength="3000" disabled>
+              <button class="btn btn-outline" id="group-voice-record-start" type="button" disabled>🎙 Voice</button>
+              <button class="btn btn-outline hidden" id="group-voice-record-stop" type="button">Stop</button>
+              <label class="chat-attachment-button" id="group-attachment-button" title="Attach a picture, video or document">📎
+                <input id="group-attachment-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.rtf" hidden>
+              </label>
+              <button class="btn btn-gold" type="submit" disabled>Send</button>
+            </form>
+            <small id="group-voice-record-status" class="voice-record-status" aria-live="polite"></small>
+            <small id="group-upload-status" class="chat-upload-status" aria-live="polite"></small>
+          </section>
+        </div>
+      </section>
+
+      <section id="messages" class="social-section messages-section" data-view-section="messages">
+        <button class="messages-new-chat-fab" type="button" id="messages-new-chat" aria-label="Start a new chat" title="New chat">＋</button>
+
+        <div class="messages-layout">
+          <aside class="conversation-sidebar">
+            <label class="conversation-search">
+              <span aria-hidden="true">⌕</span>
+              <input id="conversation-search-input" type="search" placeholder="Search conversations" autocomplete="off" aria-label="Search conversations">
+            </label>
+            <div id="conversation-list" class="conversation-list"><p class="social-empty">Log in to see your conversations.</p></div>
+          </aside>
+
+          <section class="chat-panel">
+            <div id="chat-heading" class="chat-heading">Choose a conversation</div>
+
+            <div class="chat-history-tools">
+              <input id="chat-history-search" type="search" placeholder="Search this conversation…" aria-label="Search this conversation" disabled>
+              <button type="button" id="chat-saved-toggle" disabled>★ Saved</button>
+            </div>
+            <div id="chat-saved-panel" class="chat-saved-panel hidden"></div>
+
+            <div id="chat-messages" class="chat-messages"><p class="social-empty">Your private messages will appear here.</p></div>
+            <small id="chat-typing-indicator" class="chat-typing-indicator" aria-live="polite"></small>
+
+            <div class="chat-tools">
+              <button type="button" id="chat-sticker-toggle" class="chat-sticker-toggle" disabled>😊 Stickers</button>
+              <div id="chat-sticker-picker" class="chat-sticker-picker hidden">
+                <button type="button" data-sticker="❤️">❤️</button>
+                <button type="button" data-sticker="😂">😂</button>
+                <button type="button" data-sticker="😍">😍</button>
+                <button type="button" data-sticker="🔥">🔥</button>
+                <button type="button" data-sticker="👏">👏</button>
+                <button type="button" data-sticker="🎉">🎉</button>
+                <button type="button" data-sticker="🥹">🥹</button>
+                <button type="button" data-sticker="🙏">🙏</button>
+                <button type="button" data-sticker="💯">💯</button>
+                <button type="button" data-sticker="✨">✨</button>
+                <button type="button" data-sticker="🌹">🌹</button>
+                <button type="button" data-sticker="🫶">🫶</button>
+              </div>
+              <div id="chat-reaction-picker" class="chat-reaction-picker hidden">
+                <span>React to message</span>
+                <button type="button" data-message-reaction="❤️">❤️</button>
+                <button type="button" data-message-reaction="😂">😂</button>
+                <button type="button" data-message-reaction="😮">😮</button>
+                <button type="button" data-message-reaction="😢">😢</button>
+                <button type="button" data-message-reaction="👏">👏</button>
+                <button type="button" data-message-reaction="🔥">🔥</button>
+                <button type="button" data-message-reaction="👍">👍</button>
+                <button type="button" data-message-reaction="😍">😍</button>
+                <button type="button" data-message-reaction="🎉">🎉</button>
+                <button type="button" data-message-reaction="🙏">🙏</button>
+                <button type="button" data-message-reaction="💯">💯</button>
+              </div>
+            </div>
+
+            <form id="chat-send-form" class="chat-send-form">
+              <input id="chat-message-input" placeholder="Write a message…" maxlength="5000" disabled>
+              <button class="btn btn-outline voice-record-btn" id="voice-record-start" type="button" disabled aria-label="Record voice note">🎙 Voice</button>
+              <button class="btn btn-outline voice-record-stop hidden" id="voice-record-stop" type="button">Stop</button>
+              <label class="chat-attachment-button" id="chat-attachment-button" title="Attach a picture, video or document">📎
+                <input id="chat-attachment-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.rtf" hidden>
+              </label>
+              <button class="btn btn-gold" type="submit" disabled>Send</button>
+            </form>
+            <small id="voice-record-status" class="voice-record-status" aria-live="polite"></small>
+            <small id="chat-upload-status" class="chat-upload-status" aria-live="polite"></small>
+          </section>
+        </div>
+      </section>
+    </div>
+
+    <!-- ============================================================
+         SECTION 4: CREATOR
+         Creator banner, studio and profile
+         ============================================================ -->
+    <div class="group-creator">
+
+      <section class="creator-banner" id="creators">
+        <div>
+          <span class="eyebrow">Your creativity deserves a stage</span>
+          <h2>Make it. Publish it. Let the world discover it.</h2>
+          <p>Build your creator presence and bring your work to an audience that values originality.</p>
+        </div>
+        <button class="btn btn-gold" id="publish-btn">Become a creator <span>↗</span></button>
       </section>
 
       <section class="studio-section hidden" id="creator-studio" data-view-section="creator-studio">
         <div class="section-heading studio-heading">
-          <div><span class="eyebrow">Your workspace</span><h2>Creator Studio</h2><p>Manage your creations and drafts from your Strimmer account.</p></div>
+          <div>
+            <span class="eyebrow">Your workspace</span>
+            <h2>Creator Studio</h2>
+            <p>Manage your creations and drafts from your Strimmer account.</p>
+          </div>
           <button class="btn btn-gold" id="studio-new">＋ New creation</button>
         </div>
+
         <section class="payout-panel" id="creator-payouts">
-          <div class="payout-panel-heading"><div><span class="eyebrow">Creator earnings</span><h3>Your Stream balance</h3><p>Request a manual payout of confirmed gifts. Requests are reviewed by Black Organization.</p></div></div>
+          <div class="payout-panel-heading">
+            <div>
+              <span class="eyebrow">Creator earnings</span>
+              <h3>Your Stream balance</h3>
+              <p>Request a manual payout of confirmed gifts. Requests are reviewed by Black Organization.</p>
+            </div>
+          </div>
           <div id="payout-balances" class="payout-balances"><div class="payout-empty">Sign in to view your confirmed earnings.</div></div>
+
           <div class="payout-request-layout">
             <form id="creator-payout-form" class="payout-form">
               <h4>Request a payout</h4>
-              <label>Currency<select id="payout-currency"><option value="NGN">Nigerian Naira (NGN)</option><option value="USD">US Dollar (USD)</option></select></label>
-              <label>Amount<input id="payout-amount" type="number" min="1" step="0.01" placeholder="Enter amount" required></label>
-              <label>Bank name<input id="payout-bank" maxlength="100" placeholder="Bank name" required></label>
-              <label>Account name<input id="payout-account-name" maxlength="120" placeholder="Name on account" required></label>
-              <label>Account number<input id="payout-account-number" inputmode="numeric" maxlength="20" placeholder="Bank account number" required></label>
-              <label>Bank code <span class="payout-optional">(optional)</span><input id="payout-bank-code" maxlength="20" placeholder="If known"></label>
+              <label>Currency
+                <select id="payout-currency"><option value="NGN">Nigerian Naira (NGN)</option><option value="USD">US Dollar (USD)</option></select>
+              </label>
+              <label>Amount <input id="payout-amount" type="number" min="1" step="0.01" placeholder="Enter amount" required></label>
+              <label>Bank name <input id="payout-bank" maxlength="100" placeholder="Bank name" required></label>
+              <label>Account name <input id="payout-account-name" maxlength="120" placeholder="Name on account" required></label>
+              <label>Account number <input id="payout-account-number" inputmode="numeric" maxlength="20" placeholder="Bank account number" required></label>
+              <label>Bank code <span class="payout-optional">(optional)</span> <input id="payout-bank-code" maxlength="20" placeholder="If known"></label>
               <button class="btn btn-gold" id="payout-submit" type="submit">Submit payout request</button>
               <small>Submitting a request does not transfer money. Black Organization reviews and processes payouts manually. Your bank details are only available to authorized payout administrators.</small>
             </form>
-            <div class="payout-history"><h4>Your payout history</h4><div id="creator-payout-history"><div class="payout-empty">Your payout requests will appear here.</div></div></div>
+            <div class="payout-history">
+              <h4>Your payout history</h4>
+              <div id="creator-payout-history"><div class="payout-empty">Your payout requests will appear here.</div></div>
+            </div>
           </div>
         </section>
+
         <section class="admin-analytics-panel hidden" id="admin-analytics-panel" aria-label="Strimmer administrator analytics">
-  <div class="admin-analytics-heading"><div><span class="eyebrow">BLACK ORGANIZATION · PRIVATE ADMIN</span><h3>Strimmer Control Centre</h3><p>Live account directory, usage overview and platform activity. Only your authorized admin account can access this data.</p></div><button class="btn btn-outline" id="admin-analytics-refresh" type="button">Refresh data</button></div>
-  <div class="admin-analytics-tabs"><button class="active" data-admin-tab="overview">Overview</button><button data-admin-tab="users">All users</button></div>
-  <div id="admin-overview-view"><div class="admin-metric-grid" id="admin-metric-grid"><div class="payout-empty">Loading analytics…</div></div><div class="admin-analytics-block"><h4>Activity · Last 30 days</h4><div id="admin-activity-summary" class="admin-activity-summary"></div><div id="admin-daily-activity" class="admin-daily-activity"></div></div></div>
-  <div id="admin-users-view" class="hidden"><div class="admin-users-toolbar"><input id="admin-user-search" type="search" placeholder="Search name, username or email"><span id="admin-user-count">Loading users…</span></div><div class="admin-user-table-wrap"><table class="admin-user-table"><thead><tr><th>User</th><th>Email</th><th>Signed up</th><th>Last active</th><th>Verification</th><th>Account control</th></tr></thead><tbody id="admin-user-rows"><tr><td colspan="6">Loading user directory…</td></tr></tbody></table></div><div class="admin-users-pagination"><button class="btn btn-outline" id="admin-users-prev" disabled>Previous</button><span id="admin-users-page">Page 1</span><button class="btn btn-outline" id="admin-users-next">Next</button></div></div>
-  <div class="admin-analytics-block"><h4>Creator submissions · Review queue</h4><p>Approve work before it appears in the public marketplace.</p><div id="admin-review-queue"><div class="payout-empty">Loading review queue…</div></div></div>
-</section>
+          <div class="admin-analytics-heading">
+            <div>
+              <span class="eyebrow">BLACK ORGANIZATION · PRIVATE ADMIN</span>
+              <h3>Strimmer Control Centre</h3>
+              <p>Live account directory, usage overview and platform activity. Only your authorized admin account can access this data.</p>
+            </div>
+            <button class="btn btn-outline" id="admin-analytics-refresh" type="button">Refresh data</button>
+          </div>
+
+          <div class="admin-analytics-tabs">
+            <button class="active" data-admin-tab="overview">Overview</button>
+            <button data-admin-tab="users">All users</button>
+          </div>
+
+          <div id="admin-overview-view">
+            <div class="admin-metric-grid" id="admin-metric-grid"><div class="payout-empty">Loading analytics…</div></div>
+            <div class="admin-analytics-block">
+              <h4>Activity · Last 30 days</h4>
+              <div id="admin-activity-summary" class="admin-activity-summary"></div>
+              <div id="admin-daily-activity" class="admin-daily-activity"></div>
+            </div>
+          </div>
+
+          <div id="admin-users-view" class="hidden">
+            <div class="admin-users-toolbar">
+              <input id="admin-user-search" type="search" placeholder="Search name, username or email">
+              <span id="admin-user-count">Loading users…</span>
+            </div>
+            <div class="admin-user-table-wrap">
+              <table class="admin-user-table">
+                <thead>
+                  <tr><th>User</th><th>Email</th><th>Signed up</th><th>Last active</th><th>Verification</th><th>Account control</th></tr>
+                </thead>
+                <tbody id="admin-user-rows"><tr><td colspan="6">Loading user directory…</td></tr></tbody>
+              </table>
+            </div>
+            <div class="admin-users-pagination">
+              <button class="btn btn-outline" id="admin-users-prev" disabled>Previous</button>
+              <span id="admin-users-page">Page 1</span>
+              <button class="btn btn-outline" id="admin-users-next">Next</button>
+            </div>
+          </div>
+
+          <div class="admin-analytics-block">
+            <h4>Creator submissions · Review queue</h4>
+            <p>Approve work before it appears in the public marketplace.</p>
+            <div id="admin-review-queue"><div class="payout-empty">Loading review queue…</div></div>
+          </div>
+        </section>
+
         <section class="payout-panel admin-payout-panel hidden" id="admin-payout-panel">
-          <div class="payout-panel-heading"><div><span class="eyebrow">Black Organization · Restricted</span><h3>Administrator payout desk</h3><p>Review requests and update payout progress. Only authorized administrator accounts can access this desk.</p></div><button class="btn btn-outline" id="admin-payout-refresh" type="button">Refresh</button></div>
+          <div class="payout-panel-heading">
+            <div>
+              <span class="eyebrow">Black Organization · Restricted</span>
+              <h3>Administrator payout desk</h3>
+              <p>Review requests and update payout progress. Only authorized administrator accounts can access this desk.</p>
+            </div>
+            <button class="btn btn-outline" id="admin-payout-refresh" type="button">Refresh</button>
+          </div>
           <div id="admin-payout-summary" class="payout-balances"></div>
-          <div class="admin-payout-toolbar"><label>Filter<select id="admin-payout-filter"><option value="all">All requests</option><option value="requested">Requested</option><option value="approved">Approved</option><option value="processing">Processing</option><option value="paid">Paid</option><option value="rejected">Rejected</option></select></label></div>
+          <div class="admin-payout-toolbar">
+            <label>Filter
+              <select id="admin-payout-filter">
+                <option value="all">All requests</option>
+                <option value="requested">Requested</option>
+                <option value="approved">Approved</option>
+                <option value="processing">Processing</option>
+                <option value="paid">Paid</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </label>
+          </div>
           <div id="admin-payout-list"><div class="payout-empty">Loading administrator queue…</div></div>
         </section>
+
         <div class="studio-stats">
           <article><span>Saved drafts</span><strong id="studio-draft-count">0</strong></article>
           <article><span>Published creations</span><strong id="studio-published-count">0</strong><small>Visible in the marketplace</small></article>
           <article><span>Stream earnings</span><strong id="studio-earnings">₦0</strong><small id="studio-earnings-note">Confirmed gifts after gateway fees</small></article>
         </div>
+
         <div class="studio-list-heading"><h3>Your creations</h3><span>Cloud account workspace</span></div>
         <div id="studio-drafts" class="studio-drafts"></div>
-        <div id="studio-empty" class="studio-empty">No drafts yet. Start with your first creation.</div><div class="studio-list-heading"><h3>Reading bookmarks</h3><span>Saved on this device</span></div><div id="studio-bookmarks" class="studio-drafts"></div><div id="studio-bookmarks-empty" class="studio-empty">Your saved reading bookmarks will appear here.</div>
+        <div id="studio-empty" class="studio-empty">No drafts yet. Start with your first creation.</div>
+
+        <div class="studio-list-heading"><h3>Reading bookmarks</h3><span>Saved on this device</span></div>
+        <div id="studio-bookmarks" class="studio-drafts"></div>
+        <div id="studio-bookmarks-empty" class="studio-empty">Your saved reading bookmarks will appear here.</div>
+
         <p class="studio-disclaimer">Sign in to manage your cloud drafts. Your private uploads are accessible only to your account.</p>
       </section>
 
       <section class="profile-section hidden" id="profile-view" data-view-section="profile">
-  <div class="profile-page-heading"><span class="eyebrow">Your identity on Strimmer</span><h2>Your profile</h2><p>Make your creator profile yours. Your public details help people discover and connect with you.</p></div>
-  <form id="profile-form" class="profile-editor">
-    <div class="profile-avatar-editor"><div id="profile-avatar-preview" class="profile-avatar-preview">S</div><div><strong>Profile photo</strong><p>JPG, PNG, WEBP or GIF · Max 3 MB</p><label class="btn btn-outline" for="profile-avatar-file">Upload photo</label><input id="profile-avatar-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="visually-hidden"></div></div>
-    <label class="field-label">Display name<input id="profile-display-name" maxlength="60" required placeholder="Your name"></label>
-    <label class="field-label">Username<input id="profile-username" maxlength="24" pattern="[A-Za-z0-9_]+" required placeholder="your_username"><small>Letters, numbers and underscores only.</small></label>
-    <label class="field-label">Bio<textarea id="profile-bio" rows="4" maxlength="240" placeholder="Tell the Strimmer community about yourself..."></textarea><small><span id="profile-bio-count">0</span>/240 characters</small></label>
-    <button class="btn btn-gold" type="submit" id="profile-save">Save profile</button>
-  </form>
-</section>
-
-      <section class="creator-banner" id="creators">
-        <div><span class="eyebrow">Your creativity deserves a stage</span><h2>Make it. Publish it. Let the world discover it.</h2><p>Build your creator presence and bring your work to an audience that values originality.</p></div>
-        <button class="btn btn-gold" id="publish-btn">Become a creator <span>↗</span></button>
+        <div class="profile-page-heading">
+          <span class="eyebrow">Your identity on Strimmer</span>
+          <h2>Your profile</h2>
+          <p>Make your creator profile yours. Your public details help people discover and connect with you.</p>
+        </div>
+        <form id="profile-form" class="profile-editor">
+          <div class="profile-avatar-editor">
+            <div id="profile-avatar-preview" class="profile-avatar-preview">S</div>
+            <div>
+              <strong>Profile photo</strong>
+              <p>JPG, PNG, WEBP or GIF · Max 3 MB</p>
+              <label class="btn btn-outline" for="profile-avatar-file">Upload photo</label>
+              <input id="profile-avatar-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="visually-hidden">
+            </div>
+          </div>
+          <label class="field-label">Display name <input id="profile-display-name" maxlength="60" required placeholder="Your name"></label>
+          <label class="field-label">Username
+            <input id="profile-username" maxlength="24" pattern="[A-Za-z0-9_]+" required placeholder="your_username">
+            <small>Letters, numbers and underscores only.</small>
+          </label>
+          <label class="field-label">Bio
+            <textarea id="profile-bio" rows="4" maxlength="240" placeholder="Tell the Strimmer community about yourself..."></textarea>
+            <small><span id="profile-bio-count">0</span>/240 characters</small>
+          </label>
+          <button class="btn btn-gold" type="submit" id="profile-save">Save profile</button>
+        </form>
       </section>
-      
+    </div>
+
+    <!-- ============================================================
+         SECTION 5: ACCOUNT & TOOLS
+         Account categories, tools and settings
+         ============================================================ -->
+    <div class="group-account">
+
       <section id="account-identities" class="social-section utility-section view-hidden" data-view-section="account-identities">
-        <div class="section-heading"><div><span class="eyebrow">Your identity on Strimmer</span><h2>Account categories</h2><p>Apply for a specialist identity. Approved categories can display a badge beside your name across Strimmer's shared feed.</p></div></div>
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">Your identity on Strimmer</span>
+            <h2>Account categories</h2>
+            <p>Apply for a specialist identity. Approved categories can display a badge beside your name across Strimmer's shared feed.</p>
+          </div>
+        </div>
         <div class="settings-layout">
           <section class="settings-card">
             <h3>Apply for an account category</h3>
@@ -354,22 +761,38 @@
                     <option value="business_uprising">Uprising Business — registered business</option>
                   </optgroup>
                   <optgroup label="Other identities">
-                    <option value="religion">Religion</option><option value="artist">Artist</option>
-                    <option value="creator">Creator</option><option value="organization">Organization</option>
+                    <option value="religion">Religion</option>
+                    <option value="artist">Artist</option>
+                    <option value="creator">Creator</option>
+                    <option value="organization">Organization</option>
                   </optgroup>
                 </select>
               </label>
-              <label class="field-label">Occupation or area of activity<input id="account-category-occupation" maxlength="100" placeholder="e.g. fashion design, teaching, ministry"></label>
-              <label class="field-label">Tell us about this account<textarea id="account-category-description" maxlength="1000" rows="4" placeholder="Describe your work, organization or intended use."></textarea></label>
+              <label class="field-label">Occupation or area of activity
+                <input id="account-category-occupation" maxlength="100" placeholder="e.g. fashion design, teaching, ministry">
+              </label>
+              <label class="field-label">Tell us about this account
+                <textarea id="account-category-description" maxlength="1000" rows="4" placeholder="Describe your work, organization or intended use."></textarea>
+              </label>
               <p class="settings-note">Business and organization applications may require additional evidence or registration details during review. Applying does not automatically verify a business or grant a badge.</p>
               <button class="btn btn-gold" id="account-category-submit" type="submit">Submit application</button>
             </form>
           </section>
-          <section class="settings-card"><div class="feed-toolbar"><h3>Your applications</h3><button type="button" id="account-category-refresh">Refresh ↻</button></div><div id="account-category-status"><p class="social-empty">Sign in to view your applications.</p></div></section>
+          <section class="settings-card">
+            <div class="feed-toolbar"><h3>Your applications</h3><button type="button" id="account-category-refresh">Refresh ↻</button></div>
+            <div id="account-category-status"><p class="social-empty">Sign in to view your applications.</p></div>
+          </section>
         </div>
       </section>
+
       <section id="tools" class="social-section utility-section view-hidden" data-view-section="tools">
-        <div class="section-heading"><div><span class="eyebrow">Your Strimmer workspace</span><h2>Tools</h2><p>Useful features, creator utilities and business tools in one place.</p></div></div>
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">Your Strimmer workspace</span>
+            <h2>Tools</h2>
+            <p>Useful features, creator utilities and business tools in one place.</p>
+          </div>
+        </div>
         <div class="utility-grid">
           <button class="utility-card" type="button" data-tool-view="account-identities"><span>◈</span><strong>Account categories</strong><small>Apply for Study, Business, Religion and other identity badges.</small></button>
           <button class="utility-card" type="button" data-tool-view="creator-studio"><span>✦</span><strong>Creator Studio</strong><small>Publish and manage your stories, ebooks, art and audio.</small></button>
@@ -387,165 +810,100 @@
           <button class="utility-card" type="button" id="share-my-link-btn"><span>✦</span><strong>My invite link</strong><small>Share your personal invite link.</small></button>
           <button class="utility-card" type="button" id="tool-about-open"><span>ⓘ</span><strong>About Strimmer</strong><small>Learn about the platform and its community.</small></button>
         </div>
-        <div class="business-directory-panel"><div class="feed-toolbar"><strong>Discover businesses</strong><button type="button" id="business-directory-refresh">Refresh ↻</button></div><div id="business-directory-list"><p class="social-empty">Load businesses to discover business profiles.</p></div></div>
-      </section>
-      <button type="button" id="install-app-btn" class="visually-hidden" aria-hidden="true" tabindex="-1"></button><button type="button" id="strimmer-tour-open" class="visually-hidden" aria-hidden="true" tabindex="-1"></button>
-      <section id="settings" class="social-section utility-section view-hidden" data-view-section="settings">
-        <div class="section-heading"><div><span class="eyebrow">Personalise your account</span><h2>Settings</h2><p>Manage your Strimmer account, appearance, notifications and privacy.</p></div></div>
-        <div class="settings-layout">
-          <section class="settings-card"><h3>Account</h3><p id="settings-account-email">Sign in to manage your account.</p><button class="btn btn-outline" id="settings-profile-open" type="button">Edit profile</button><button class="btn btn-outline" id="settings-signout" type="button">Sign out</button></section>
-          <section class="settings-card"><h3>Notifications & sound</h3><label class="field-label">Incoming message tone<select id="settings-tone"><option value="classic">Classic</option><option value="bell">Bell</option><option value="digital">Digital</option><option value="soft">Soft</option><option value="off">Off</option></select></label></section>
-          <section class="settings-card"><h3>Appearance</h3><label class="field-label">Display density<select id="settings-density"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label><label class="field-label">Text size<select id="settings-text-size"><option value="normal">Normal</option><option value="large">Large</option></select></label><label class="settings-toggle"><input type="checkbox" id="settings-reduced-motion"> Reduce animations</label></section>
-          <section class="settings-card"><h3>Privacy & safety</h3><button class="btn btn-outline" id="settings-blocked-members" type="button">Manage blocked members</button><p class="settings-note">Review and manage accounts you have blocked.</p></section>
-          <section class="settings-card"><h3>Business profile</h3><p>Turn your account into a business presence. Customers can discover you and start a business chat.</p><form id="business-profile-form"><label class="settings-toggle"><input type="checkbox" id="business-enabled"> Enable business profile</label><label class="field-label">Business name<input id="business-name" maxlength="100" placeholder="Your business name"></label><label class="field-label">Category<input id="business-category" maxlength="80" placeholder="e.g. Fashion, Design, Technology"></label><label class="field-label">Business description<textarea id="business-description" rows="3" maxlength="500" placeholder="What does your business offer?"></textarea></label><label class="field-label">Business phone<input id="business-phone" type="tel" maxlength="30" placeholder="+234…"></label><label class="field-label">Website<input id="business-website" type="url" maxlength="200" placeholder="https://example.com"></label><button class="btn btn-gold" type="submit" id="business-profile-save">Save business profile</button></form></section>
-          <section class="settings-card"><h3>App & help</h3><button class="btn btn-outline" id="settings-install-app" type="button">Install Strimmer</button><button class="btn btn-outline" id="settings-tour-open" type="button">Take the app tour</button><button class="btn btn-outline" id="settings-about-open" type="button">About Strimmer</button><button class="btn btn-outline" id="settings-feedback-open" type="button">Feedback & support</button><p class="settings-note">Settings such as tone, display density and reduced motion are saved on this device.</p></section>
+        <div class="business-directory-panel">
+          <div class="feed-toolbar"><strong>Discover businesses</strong><button type="button" id="business-directory-refresh">Refresh ↻</button></div>
+          <div id="business-directory-list"><p class="social-empty">Load businesses to discover business profiles.</p></div>
         </div>
       </section>
-    </main>
 
-    <nav class="mobile-app-nav" id="mobile-app-nav" aria-label="App navigation"><button class="active" data-view="home-feed">⌂<span>Home</span></button><button data-view="discover">⌕<span>Explore</span></button><button data-view="groups">♧<span>Groups</span></button><button data-view="messages">▤<span>Messages</span></button><button data-view="tools">⚒<span>Tools</span></button><button data-view="settings">⚙<span>Settings</span></button></nav>
-  <footer class="footer">
-      <a class="brand" href="#"><img src="/assets/icons/strimmer.svg" alt="" class="brand-icon">STRIMMER<span>.</span><small>THE CREATOR MARKETPLACE</small></a>
-      <p>Stories. Art. Audio. Music. One creative world.</p>
-      <span class="footer-credit">Strimmer is developed by Black Organization and its companies.</span>
-      <span>© <span id="year"></span> Strimmer. All rights reserved.</span>
-    </footer>
-  </div>
+      <button type="button" id="install-app-btn" class="visually-hidden" aria-hidden="true" tabindex="-1"></button>
+      <button type="button" id="strimmer-tour-open" class="visually-hidden" aria-hidden="true" tabindex="-1"></button>
 
-  <dialog class="modal" id="auth-modal">
-    <form id="auth-form" method="post" class="modal-card">
-      <button type="button" class="modal-close" aria-label="Close">×</button>
-      <span class="eyebrow">Your creative world starts here</span>
-      <h2 id="modal-title">Join Strimmer</h2>
-      <p id="modal-description">Create an account to follow creators and publish your work.</p>
-      <label class="field-label">Email address<input id="auth-email" type="email" placeholder="you@example.com" autocomplete="email" required></label>
-      <label class="field-label">Password<input id="auth-password" type="password" placeholder="At least 8 characters" minlength="8" autocomplete="current-password" required></label>
-      <button class="btn btn-gold full-width" id="auth-submit" type="submit">Continue</button>
-      <button class="btn btn-outline full-width" id="auth-resend" type="button">Resend verification email</button>
-      <small class="modal-note">Secure account access powered by Strimmer’s Supabase backend.</small>
-    </form>
-  </dialog>
+      <section id="settings" class="social-section utility-section view-hidden" data-view-section="settings">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">Personalise your account</span>
+            <h2>Settings</h2>
+            <p>Manage your Strimmer account, appearance, notifications and privacy.</p>
+          </div>
+        </div>
+        <div class="settings-layout">
+          <section class="settings-card">
+            <h3>Account</h3>
+            <p id="settings-account-email">Sign in to manage your account.</p>
+            <button class="btn btn-outline" id="settings-profile-open" type="button">Edit profile</button>
+            <button class="btn btn-outline" id="settings-signout" type="button">Sign out</button>
+          </section>
 
-  <dialog class="modal" id="publish-modal">
-    <form method="dialog" class="modal-card publish-card">
-      <button type="button" class="modal-close" aria-label="Close">×</button>
-      <span class="eyebrow">Creator studio · Preview</span>
-      <h2>Publish your creation</h2>
-      <p>Add your ebook, interactive HTML story, PowerPoint story, artwork or audio. Save it as a draft or publish it to the marketplace.</p>
-      <label class="field-label">Creation title<input id="creation-title" placeholder="Give your work a title" required></label>
-      <label class="field-label">Category<select id="creation-category"><option>Ebooks</option><option>Stories</option><option>Art</option><option>Audio</option><option>Music</option></select></label>
-      <label class="field-label">Short description<textarea id="creation-description" rows="3" placeholder="Tell people what makes it special"></textarea></label>
-      <label class="field-label">Price (₦)<input id="creation-price" type="number" min="0" placeholder="0 for free"></label>
-      <div class="upload-panel">
-        <div class="upload-panel-heading"><strong>1. Attach your creation</strong><span>Maximum file size: 50 MB</span></div>
-        <label class="upload-dropzone" for="creation-file"><span class="upload-symbol">＋</span><strong>Select a file</strong><small>HTML stories, PDF, EPUB, PowerPoint, images, MP3, WAV and more</small></label>
-        <input id="creation-file" class="visually-hidden" type="file" accept=".html,.htm,.pdf,.epub,.doc,.docx,.ppt,.pptx,.txt,.rtf,.jpg,.jpeg,.png,.webp,.gif,.svg,.mp3,.wav,.m4a,.aac,.ogg,.flac,.mp4,.webm">
-        <div id="upload-file-info" class="upload-file-info hidden" aria-live="polite"></div>
-        <small class="modal-note">Your original work is stored privately until it is approved.</small>
-      </div>
-      <div class="upload-panel cover-upload-panel">
-        <div class="upload-panel-heading"><strong>2. Add your cover artwork</strong><span>Required for review · Max 8 MB</span></div>
-        <label class="upload-dropzone" for="creation-cover"><span class="upload-symbol">✦</span><strong>Choose cover art</strong><small>JPG, PNG or WebP · Use a clear image that represents your work</small></label>
-        <input id="creation-cover" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
-        <div id="cover-file-info" class="upload-file-info hidden" aria-live="polite"></div>
-        <small class="modal-note">After you submit, your work appears in Creator Studio as “Under review”. It enters the public marketplace only after approval.</small>
-      </div>
-      <div class="publish-actions"><button class="btn btn-outline full-width" id="save-draft" type="button">Save draft</button><button class="btn btn-gold full-width" id="publish-creation" type="button">Submit for review</button></div>
-      <small class="modal-note">Review protects creators and readers. Only approved work is published publicly.</small>
-    </form>
-  </dialog>
+          <section class="settings-card">
+            <h3>Notifications & sound</h3>
+            <label class="field-label">Incoming message tone
+              <select id="settings-tone">
+                <option value="classic">Classic</option>
+                <option value="bell">Bell</option>
+                <option value="digital">Digital</option>
+                <option value="soft">Soft</option>
+                <option value="off">Off</option>
+              </select>
+            </label>
+          </section>
 
-  <dialog class="modal reader-modal" id="reader-modal"><div class="modal-card reader-card"><div class="reader-top-actions"><button type="button" class="reader-fullscreen-toggle" id="reader-fullscreen" aria-label="View full screen" title="View full screen">⛶ Full screen</button><button type="button" class="reader-exit-fullscreen hidden" id="reader-exit-fullscreen" aria-label="Exit full screen" title="Return to normal preview">×</button><button type="button" class="modal-close" id="reader-close" aria-label="Close reader" title="Close reader">×</button></div><span class="eyebrow">Strimmer reader</span><h2 id="reader-title">Your story</h2><p id="reader-note" class="reader-note"></p><div class="reader-zoom-controls" aria-label="Story zoom controls"><button type="button" id="reader-zoom-out" aria-label="Zoom out" title="Zoom out (−)">−</button><input type="range" id="reader-zoom-range" min="10" max="100" step="5" value="100" aria-label="Zoom level"><strong id="reader-zoom-label">100%</strong><button type="button" id="reader-zoom-in" aria-label="Zoom in" title="Zoom in (+)">+</button><button type="button" id="reader-zoom-reset" title="Reset zoom (0)">Reset</button><small>Shortcuts: + / − / 0</small></div><div id="reader-progress-panel" class="reader-progress hidden"><div><span>Reading progress</span><strong id="reader-progress-label">0%</strong></div><progress id="reader-progress" max="100" value="0"></progress><button type="button" class="btn btn-outline" id="reader-bookmark">Save bookmark</button></div><iframe id="html-story-frame" title="HTML story" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe><pptx-viewer class="hidden" id="pptx-story-viewer" mode="slideshow" transition="slide"></pptx-viewer><div id="presentation-open" class="hidden"><p>PowerPoint files are supported as presentations. Open the file in PowerPoint or another compatible presentation app to view its slides and animations.</p><a id="presentation-download" class="btn btn-gold" target="_blank" rel="noopener">Open / download presentation</a></div></div></dialog>
-  <dialog class="modal marketplace-purchases-modal" id="marketplace-purchases-modal">
-    <div class="modal-card">
-      <button type="button" class="modal-close" id="marketplace-purchases-close" aria-label="Close">×</button>
-      <span class="eyebrow">Your digital library</span>
-      <h2>My purchases</h2>
-      <p>Paid and verified downloads stay available here in your Strimmer account.</p>
-      <div id="marketplace-purchases-list" class="marketplace-purchases-list"><p class="social-empty">Sign in to load your purchases.</p></div>
-    </div>
-  </dialog>
-  <dialog class="modal marketplace-creator-modal" id="marketplace-creator-modal">
-    <div class="modal-card">
-      <button type="button" class="modal-close" id="marketplace-creator-close" aria-label="Close">×</button>
-      <span class="eyebrow">Creator workspace</span><h2>Marketplace earnings</h2>
-      <p>Your earnings are calculated from verified Marketplace payments. Creator share is 90%; Strimmer's platform fee is 10%.</p>
-      <div class="marketplace-creator-stats" id="marketplace-creator-stats"><p class="social-empty">Open this panel to load your earnings.</p></div>
-      <p class="market-creator-order-count" id="marketplace-creator-order-count">0 verified sales</p>
-      <section class="market-creator-section"><h3>Payout account</h3><div class="market-creator-bank" id="marketplace-creator-bank">Checking your payout account…</div></section>
-      <section class="market-creator-section"><h3>Request a payout</h3><p id="marketplace-payout-available">Available balance: ₦0.00</p>
-        <form id="marketplace-payout-form"><label class="field-label">Amount (NGN)<input id="marketplace-payout-amount" type="number" min="1" step="0.01" required placeholder="Enter amount"></label><button class="btn btn-gold full-width" id="marketplace-payout-submit" type="submit">Request payout</button></form>
-        <small class="modal-note">Requests are reviewed by Strimmer. This dashboard does not transfer money automatically.</small>
+          <section class="settings-card">
+            <h3>Appearance</h3>
+            <label class="field-label">Display density
+              <select id="settings-density"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select>
+            </label>
+            <label class="field-label">Text size
+              <select id="settings-text-size"><option value="normal">Normal</option><option value="large">Large</option></select>
+            </label>
+            <label class="settings-toggle"><input type="checkbox" id="settings-reduced-motion"> Reduce animations</label>
+          </section>
+
+          <section class="settings-card">
+            <h3>Privacy & safety</h3>
+            <button class="btn btn-outline" id="settings-blocked-members" type="button">Manage blocked members</button>
+            <p class="settings-note">Review and manage accounts you have blocked.</p>
+          </section>
+
+          <section class="settings-card">
+            <h3>Business profile</h3>
+            <p>Turn your account into a business presence. Customers can discover you and start a business chat.</p>
+            <form id="business-profile-form">
+              <label class="settings-toggle"><input type="checkbox" id="business-enabled"> Enable business profile</label>
+              <label class="field-label">Business name <input id="business-name" maxlength="100" placeholder="Your business name"></label>
+              <label class="field-label">Category <input id="business-category" maxlength="80" placeholder="e.g. Fashion, Design, Technology"></label>
+              <label class="field-label">Business description <textarea id="business-description" rows="3" maxlength="500" placeholder="What does your business offer?"></textarea></label>
+              <label class="field-label">Business phone <input id="business-phone" type="tel" maxlength="30" placeholder="+234…"></label>
+              <label class="field-label">Website <input id="business-website" type="url" maxlength="200" placeholder="https://example.com"></label>
+              <button class="btn btn-gold" type="submit" id="business-profile-save">Save business profile</button>
+            </form>
+          </section>
+
+          <section class="settings-card">
+            <h3>App & help</h3>
+            <button class="btn btn-outline" id="settings-install-app" type="button">Install Strimmer</button>
+            <button class="btn btn-outline" id="settings-tour-open" type="button">Take the app tour</button>
+            <button class="btn btn-outline" id="settings-about-open" type="button">About Strimmer</button>
+            <button class="btn btn-outline" id="settings-feedback-open" type="button">Feedback & support</button>
+            <p class="settings-note">Settings such as tone, display density and reduced motion are saved on this device.</p>
+          </section>
+        </div>
       </section>
-      <section class="market-creator-section"><h3>Verified sales</h3><div id="marketplace-creator-sales"><p class="social-empty">Loading…</p></div></section>
-      <section class="market-creator-section"><h3>Payout history</h3><div id="marketplace-creator-payouts"><p class="social-empty">Loading…</p></div></section>
     </div>
-  </dialog>
-  <dialog class="modal detail-modal" id="detail-modal"><div class="modal-card"><button type="button" class="modal-close" id="detail-close" aria-label="Close">×</button><div class="detail-cover" id="detail-cover"><span id="detail-word"></span></div><span class="eyebrow" id="detail-category"></span><h2 id="detail-title"></h2><p class="detail-creator" id="detail-creator"></p><p class="detail-description" id="detail-description"></p><div class="detail-bottom"><strong class="price" id="detail-price"></strong><span class="card-meta" id="detail-likes"></span></div><div class="detail-actions"><button class="btn btn-gold" id="detail-gift">Send a gift ✦</button><button class="btn btn-outline" id="detail-like">♡ Like</button></div><small class="modal-note">Preview interaction only. Secure purchases, gifts and payouts will be activated with the backend.</small></div></dialog>
-  <section class="audio-player hidden" id="audio-player" aria-label="Strimmer audio player">
-    <audio id="strimmer-audio" preload="metadata"></audio>
-    <div class="player-track"><div class="player-art" id="player-art">♫</div><div class="player-track-copy"><strong id="player-title">Nothing playing</strong><span id="player-creator">Choose a track from the marketplace</span></div></div>
-    <div class="player-main"><div class="player-controls"><button type="button" id="player-shuffle" aria-label="Shuffle" title="Shuffle">⤨</button><button type="button" id="player-previous" aria-label="Previous track" title="Previous">|◀</button><button type="button" class="player-toggle" id="player-toggle" aria-label="Play" title="Play">▶</button><button type="button" id="player-next" aria-label="Next track" title="Next">▶|</button><button type="button" id="player-repeat" aria-label="Repeat" title="Repeat">↻</button></div>
-      <div class="player-timeline"><span id="player-current-time">0:00</span><input id="player-seek" type="range" min="0" max="1000" value="0" aria-label="Seek track"><span id="player-duration">0:00</span></div></div>
-    <div class="player-extra"><label aria-label="Volume">◖<input id="player-volume" type="range" min="0" max="1" step="0.01" value="0.8"></label><button type="button" id="player-queue-toggle" aria-expanded="false">Queue</button><button type="button" id="player-close" aria-label="Close player">×</button></div>
-    <div class="player-queue hidden" id="player-queue" aria-label="Up next"></div>
-  </section>
 
-  <dialog class="modal stream-modal" id="stream-modal">
-    <button class="modal-close" type="button" aria-label="Close">×</button>
-    <span class="eyebrow">Support a creator</span><h2>Send a Stream gift</h2>
-    <p id="stream-recipient-label">Your gift helps this creator keep creating.</p>
-    <form id="stream-gift-form">
-      <label for="stream-amount">Gift amount</label><div class="stream-amount-wrap"><span id="stream-currency-symbol">₦</span><input id="stream-amount" type="number" min="100" step="1" value="100" required></div>
-      <div class="stream-presets"><button type="button" data-stream-amount="100">₦100</button><button type="button" data-stream-amount="200">₦200</button><button type="button" data-stream-amount="500">₦500</button><button type="button" data-stream-amount="1000">₦1,000</button><button type="button" data-stream-amount="2000">₦2,000</button></div>
-      <label for="stream-currency">Currency</label><select id="stream-currency"><option value="NGN">Nigerian Naira (NGN)</option><option value="USD">US Dollar (USD)</option></select>
-      <p class="stream-note">Stream is a voluntary gift, not a purchase. Payment is processed securely by Paystack.</p>
-      <button class="btn btn-gold" id="stream-pay-button" type="submit">Continue to secure payment</button>
-    </form>
-  </dialog>
-  <dialog class="strimmer-tour-dialog" id="strimmer-tour-dialog" aria-labelledby="strimmer-tour-title">
-    <div class="strimmer-tour-card">
-      <div class="strimmer-tour-top"><span class="eyebrow">WELCOME TO STRIMMER</span><button type="button" id="strimmer-tour-close" aria-label="Close tour">×</button></div>
-      <div class="strimmer-tour-progress"><span id="strimmer-tour-step-label">Step 1 of 8</span><div><i id="strimmer-tour-progress-bar"></i></div></div>
-      <div class="strimmer-tour-icon" id="strimmer-tour-icon">⌂</div>
-      <h2 id="strimmer-tour-title">Your creative home</h2>
-      <p id="strimmer-tour-description">Find your way around Strimmer.</p>
-      <div class="strimmer-tour-tip" id="strimmer-tour-tip"></div>
-      <div class="strimmer-tour-actions"><button type="button" class="btn btn-outline" id="strimmer-tour-skip">Skip tour</button><div><button type="button" class="btn btn-outline" id="strimmer-tour-back">Back</button><button type="button" class="btn btn-gold" id="strimmer-tour-next">Next</button></div></div>
-    </div>
-  </dialog>
+  </main>
 
-  <dialog class="modal about-strimmer-dialog" id="about-strimmer" aria-labelledby="about-strimmer-title">
-    <div class="modal-card about-strimmer-card">
-      <button type="button" class="modal-close" id="about-strimmer-close" aria-label="Close About Strimmer">×</button>
-      <span class="eyebrow">OUR STORY · OUR COMMUNITY</span>
-      <h2 id="about-strimmer-title">About Strimmer</h2>
-      <p class="about-strimmer-lead">Strimmer is a home for stories, art, sound and the people who create them. It brings creators and audiences together in one digital space to discover original work, share ideas, build communities and support creativity.</p>
-      <div class="about-strimmer-banner"><strong>STRIMMER</strong><span>DISCOVER · CREATE · CONNECT · SUPPORT</span></div>
-      <h3>Why Strimmer exists</h3>
-      <p>Creative work deserves a place to be seen, heard, read and appreciated. Strimmer is being built to make it easier for independent creators, writers, artists and musicians to present their work, reach an audience and grow a community around what they make.</p>
-      <h3>What you can do on Strimmer</h3>
-      <div class="about-feature-grid">
-        <article><b>📚 Read and discover</b><p>Explore ebooks, written stories and digital presentations. Open supported story files in the in-app reader, including a full-screen reading view.</p></article>
-        <article><b>🎨 Explore creative work</b><p>Discover visual art and other digital creations, browse categories and find work from independent creators.</p></article>
-        <article><b>🎧 Listen and stream</b><p>Explore audio and music releases and use the in-app audio player for supported tracks.</p></article>
-        <article><b>✍️ Publish your work</b><p>Creator Studio lets creators prepare a title, description, category, price, original file and cover artwork, save drafts and submit work for review.</p></article>
-        <article><b>💬 Connect with people</b><p>Discover member profiles, follow creators, start private conversations, react to messages and participate in community discussions.</p></article>
-        <article><b>🌍 Build communities</b><p>Find groups around interests and creative projects, join conversations or create a group of your own.</p></article>
-        <article><b>❤️ Share and support</b><p>Share Strimmer, invite others with your personal link, share public work and use Stream gifts to show voluntary support where available.</p></article>
-        <article><b>🔔 Stay in the loop</b><p>Receive in-app notifications about conversations, community activity and updates to your creator submissions.</p></article>
-      </div>
-      <h3>Made for creators and audiences</h3>
-      <p>Strimmer is for writers, storytellers, designers, visual artists, musicians, audio creators, readers, listeners and curious people who want to discover something new. You can join as an audience member, create and publish, or do both.</p>
-      <h3>Our approach</h3>
-      <p>We want creativity to be discoverable, communities to be welcoming and creators to have more ways to share their work. Published submissions go through a review process before appearing in the public marketplace. Use the report and block controls where available, and never share passwords or sensitive account information in public posts or messages.</p>
-      <h3>Who is behind Strimmer?</h3>
-      <p>Strimmer is a digital product under <strong>Black Organization</strong>, built around a simple belief: creativity should have room to grow, and good work should have a place to find its audience.</p>
-      <div class="about-strimmer-launch"><span>OFFICIAL LAUNCH DATE</span><strong>15 DECEMBER 2026</strong><small>Built for the next generation of independent creativity.</small></div>
-      <p class="about-strimmer-foot">Strimmer is growing. Features and availability may evolve as the platform develops. Thank you for being part of the journey.</p>
-      <button type="button" class="btn btn-gold full-width" id="about-strimmer-done">Back to Strimmer</button>
-    </div>
-  </dialog>
+  <!-- ============================================================
+       NAVIGATION (mobile + bottom bar)
+       ============================================================ -->
+  <nav class="mobile-app-nav" id="mobile-app-nav" aria-label="App navigation">
+    <button class="active" data-view="home-feed">⌂<span>Home</span></button>
+    <button data-view="discover">⌕<span>Explore</span></button>
+    <button data-view="groups">♧<span>Groups</span></button>
+    <button data-view="messages">▤<span>Messages</span></button>
+    <button data-view="tools">⚒<span>Tools</span></button>
+    <button data-view="settings">⚙<span>Settings</span></button>
+  </nav>
 
   <nav class="native-bottom-nav" aria-label="App navigation">
     <a class="active" href="#home-feed"><span>⌂</span><small>Home</small></a>
@@ -555,40 +913,471 @@
     <a href="#watch-hub"><span>▶</span><small>Watch</small></a>
     <a href="#profile-view"><span>◉</span><small>Profile</small></a>
   </nav>
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <button class="feedback-fab" id="feedback-open" type="button" aria-label="Send feedback">✦ <span>Feedback</span></button>
-  <aside class="feedback-nudge hidden" id="feedback-nudge" aria-live="polite"><button type="button" id="feedback-nudge-close" aria-label="Dismiss">×</button><strong>Help shape Strimmer</strong><p>Have an idea or spotted a problem? Tell us.</p><button class="btn btn-gold" id="feedback-nudge-open" type="button">Share feedback</button></aside>
-  <dialog class="modal" id="feedback-modal"><form class="modal-card" id="feedback-form"><button type="button" class="modal-close" data-close-dialog="feedback-modal">×</button><span class="eyebrow">Your voice matters</span><h2>Help us improve Strimmer</h2><p>Suggest a feature, report a bug or tell us about an issue you are facing.</p><label class="field-label">What is this about?<select id="feedback-category"><option value="suggestion">Feature suggestion</option><option value="bug">Bug / something is broken</option><option value="problem">Problem I am facing</option><option value="other">Other feedback</option></select></label><label class="field-label">Your feedback<textarea id="feedback-message" maxlength="3000" minlength="8" rows="5" required placeholder="Tell us what happened or what you would like us to add…"></textarea></label><button class="btn btn-gold full-width" type="submit">Send feedback</button><small class="modal-note">Please do not include passwords, bank details or other sensitive information.</small></form></dialog>
-  <script src="https://unpkg.com/@meshesha/pptxjs/dist/pptxjs.umd.js"></script>
-  <script src="assets/js/sharing.js"></script>
-  <script src="assets/js/app.js"></script>
-  <script src="assets/js/onboarding-tour.js"></script>
-  <script src="assets/js/details.js"></script>
-  <script src="assets/js/creator-studio.js"></script>
-  <script src="assets/js/publishing.js"></script>
-  <script src="assets/js/upload.js"></script>
-  <script src="assets/js/player.js"></script>
-  <script type="module" src="assets/js/supabase-auth.js"></script>
-  <script src="assets/js/offline-messaging.js"></script>
-  <script type="module" src="assets/js/social.js"></script>
-  <script type="module" src="assets/js/notifications.js"></script>
-  <script type="module" src="assets/js/community.js"></script>
-  <script type="module" src="assets/js/groups.js"></script>
-  <script type="module" src="assets/js/feedback.js"></script>
-  <script type="module" src="assets/js/feedback-admin.js"></script>
-  <script type="module" src="assets/js/payout-dashboard.js"></script>
-  <script type="module" src="assets/js/profile.js"></script>
-  <script type="module" src="assets/js/account-categories.js"></script>
-  <script type="module" src="assets/js/art-auctions.js"></script>
-  <script type="module" src="assets/js/marketplace-checkout.js"></script>
-  <script type="module" src="assets/js/marketplace-creator-dashboard.js"></script>
-  <script type="module" src="assets/js/admin-analytics.js"></script>
-  <script type="module" src="assets/js/admin-art-auctions.js"></script>
-  <script type="module" src="assets/js/admin-marketplace-payouts.js"></script>
-  <script type="module" src="assets/js/settings.js"></script>
-  <script src="assets/js/about-clock.js"></script>
-  <script src="assets/js/device-layout.js"></script>
-  <script src="assets/js/pwa.js"></script>
-  <script src="assets/js/native-shell.js"></script>
+
+  <!-- ============================================================
+       FOOTER
+       ============================================================ -->
+  <footer class="footer">
+    <a class="brand" href="#">
+      <img src="/assets/icons/strimmer.svg" alt="" class="brand-icon">STRIMMER<span>.</span><small>THE CREATOR MARKETPLACE</small>
+    </a>
+    <p>Stories. Art. Audio. Music. One creative world.</p>
+    <span class="footer-credit">Strimmer is developed by Black Organization and its companies.</span>
+    <span>© <span id="year"></span> Strimmer. All rights reserved.</span>
+  </footer>
+
+</div>
+
+<!-- ============================================================
+     FLOATING WIDGETS
+     ============================================================ -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<button class="feedback-fab" id="feedback-open" type="button" aria-label="Send feedback">✦ <span>Feedback</span></button>
+<aside class="feedback-nudge hidden" id="feedback-nudge" aria-live="polite">
+  <button type="button" id="feedback-nudge-close" aria-label="Dismiss">×</button>
+  <strong>Help shape Strimmer</strong>
+  <p>Have an idea or spotted a problem? Tell us.</p>
+  <button class="btn btn-gold" id="feedback-nudge-open" type="button">Share feedback</button>
+</aside>
+
+<!-- ============================================================
+     MODALS & DIALOGS
+     ============================================================ -->
+
+<!-- Authentication -->
+<dialog class="modal" id="auth-modal">
+  <form id="auth-form" method="post" class="modal-card">
+    <button type="button" class="modal-close" aria-label="Close">×</button>
+    <span class="eyebrow">Your creative world starts here</span>
+    <h2 id="modal-title">Join Strimmer</h2>
+    <p id="modal-description">Create an account to follow creators and publish your work.</p>
+    <label class="field-label">Email address <input id="auth-email" type="email" placeholder="you@example.com" autocomplete="email" required></label>
+    <label class="field-label">Password <input id="auth-password" type="password" placeholder="At least 8 characters" minlength="8" autocomplete="current-password" required></label>
+    <button class="btn btn-gold full-width" id="auth-submit" type="submit">Continue</button>
+    <button class="btn btn-outline full-width" id="auth-resend" type="button">Resend verification email</button>
+    <small class="modal-note">Secure account access powered by Strimmer’s Supabase backend.</small>
+  </form>
+</dialog>
+
+<!-- Creator: publish a creation -->
+<dialog class="modal" id="publish-modal">
+  <form method="dialog" class="modal-card publish-card">
+    <button type="button" class="modal-close" aria-label="Close">×</button>
+    <span class="eyebrow">Creator studio · Preview</span>
+    <h2>Publish your creation</h2>
+    <p>Add your ebook, interactive HTML story, PowerPoint story, artwork or audio. Save it as a draft or publish it to the marketplace.</p>
+    <label class="field-label">Creation title <input id="creation-title" placeholder="Give your work a title" required></label>
+    <label class="field-label">Category
+      <select id="creation-category"><option>Ebooks</option><option>Stories</option><option>Art</option><option>Audio</option><option>Music</option></select>
+    </label>
+    <label class="field-label">Short description <textarea id="creation-description" rows="3" placeholder="Tell people what makes it special"></textarea></label>
+    <label class="field-label">Price (₦) <input id="creation-price" type="number" min="0" placeholder="0 for free"></label>
+
+    <div class="upload-panel">
+      <div class="upload-panel-heading"><strong>1. Attach your creation</strong><span>Maximum file size: 50 MB</span></div>
+      <label class="upload-dropzone" for="creation-file">
+        <span class="upload-symbol">＋</span><strong>Select a file</strong>
+        <small>HTML stories, PDF, EPUB, PowerPoint, images, MP3, WAV and more</small>
+      </label>
+      <input id="creation-file" class="visually-hidden" type="file" accept=".html,.htm,.pdf,.epub,.doc,.docx,.ppt,.pptx,.txt,.rtf,.jpg,.jpeg,.png,.webp,.gif,.svg,.mp3,.wav,.m4a,.aac,.ogg,.flac,.mp4,.webm">
+      <div id="upload-file-info" class="upload-file-info hidden" aria-live="polite"></div>
+      <small class="modal-note">Your original work is stored privately until it is approved.</small>
+    </div>
+
+    <div class="upload-panel cover-upload-panel">
+      <div class="upload-panel-heading"><strong>2. Add your cover artwork</strong><span>Required for review · Max 8 MB</span></div>
+      <label class="upload-dropzone" for="creation-cover">
+        <span class="upload-symbol">✦</span><strong>Choose cover art</strong>
+        <small>JPG, PNG or WebP · Use a clear image that represents your work</small>
+      </label>
+      <input id="creation-cover" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+      <div id="cover-file-info" class="upload-file-info hidden" aria-live="polite"></div>
+      <small class="modal-note">After you submit, your work appears in Creator Studio as “Under review”. It enters the public marketplace only after approval.</small>
+    </div>
+
+    <div class="publish-actions">
+      <button class="btn btn-outline full-width" id="save-draft" type="button">Save draft</button>
+      <button class="btn btn-gold full-width" id="publish-creation" type="button">Submit for review</button>
+    </div>
+    <small class="modal-note">Review protects creators and readers. Only approved work is published publicly.</small>
+  </form>
+</dialog>
+
+<!-- Members -->
+<dialog class="modal" id="blocked-members-modal">
+  <div class="modal-card">
+    <button type="button" class="modal-close" id="blocked-members-close">×</button>
+    <span class="eyebrow">Your privacy controls</span>
+    <h2>Blocked members</h2>
+    <div id="blocked-members-list"><p class="social-empty">Loading…</p></div>
+  </div>
+</dialog>
+
+<dialog class="modal people-profile-modal" id="people-profile-modal">
+  <div class="modal-card">
+    <button type="button" class="modal-close" id="people-profile-close" aria-label="Close">×</button>
+    <div id="people-profile-content"></div>
+  </div>
+</dialog>
+
+<dialog class="modal" id="group-create-modal">
+  <form class="modal-card" id="group-create-form">
+    <button type="button" class="modal-close" data-close-dialog="group-create-modal">×</button>
+    <span class="eyebrow">Start a community</span>
+    <h2>Create a group</h2>
+    <label class="field-label">Group name <input id="group-name" maxlength="60" minlength="3" required placeholder="e.g. African Storytellers"></label>
+    <label class="field-label">Description <textarea id="group-description" maxlength="500" rows="4" placeholder="What is this group about?"></textarea></label>
+    <button class="btn btn-gold full-width" type="submit">Create group</button>
+  </form>
+</dialog>
+
+<dialog class="modal messages-contacts-modal" id="messages-contacts-modal" aria-labelledby="messages-contacts-title">
+  <div class="modal-card">
+    <button type="button" class="modal-close" id="messages-contacts-close" aria-label="Close">×</button>
+    <span class="eyebrow">Start a conversation</span>
+    <h2 id="messages-contacts-title">New message</h2>
+    <p>Find someone on Strimmer or invite a contact to join.</p>
+    <button class="btn btn-outline full-width" type="button" id="messages-pick-contacts">♙ Choose from my contacts</button>
+    <small class="modal-note" id="messages-contacts-status">Your address book is only accessed when you tap the button.</small>
+    <label class="field-label">Find Strimmer members <input id="messages-member-search" type="search" placeholder="Search name or username"></label>
+    <div id="messages-member-results" class="messages-member-results"><p class="social-empty">Search for a Strimmer member.</p></div>
+    <div id="messages-device-contacts" class="messages-device-contacts"></div>
+  </div>
+</dialog>
+
+<!-- Auctions -->
+<dialog class="modal" id="auction-dispute-modal">
+  <form class="modal-card" id="auction-dispute-form">
+    <button type="button" class="modal-close" data-dispute-close>×</button>
+    <span class="eyebrow">Buyer & seller protection</span>
+    <h2>Open a sale dispute</h2>
+    <p>Explain the issue clearly. A dispute pauses the seller's eligible payout while the case is open.</p>
+    <input type="hidden" id="auction-dispute-auction-id">
+    <label class="field-label">Reason
+      <select id="auction-dispute-reason" required>
+        <option value="item_not_received">Artwork not received</option>
+        <option value="artwork_not_as_described">Artwork not as described</option>
+        <option value="copyright_or_ownership">Copyright or ownership issue</option>
+        <option value="payment_or_refund">Payment or refund issue</option>
+        <option value="other">Other</option>
+      </select>
+    </label>
+    <label class="field-label">Details <textarea id="auction-dispute-details" rows="5" minlength="20" maxlength="4000" required placeholder="Describe what happened (at least 20 characters)"></textarea></label>
+    <button class="btn btn-gold full-width" id="auction-dispute-submit" type="submit">Submit dispute</button>
+  </form>
+</dialog>
+
+<dialog class="modal" id="auction-create-modal">
+  <form class="modal-card" id="auction-create-form">
+    <button type="button" class="modal-close" data-auction-close>×</button>
+    <span class="eyebrow">Artist workspace</span>
+    <h2>List your artwork</h2>
+    <p>Only your approved, published Art creations can be listed.</p>
+    <label class="field-label">Choose artwork <select id="auction-artwork-select" required><option value="">Loading your artwork…</option></select></label>
+    <label class="field-label">Starting price (NGN) <input id="auction-start-price" type="number" min="1" step="0.01" required placeholder="e.g. 25000"></label>
+    <p class="modal-note">The auction runs for 30 days. Listing does not transfer copyright. Any transfer requires a separate agreement signed by both parties after payment.</p>
+    <button class="btn btn-gold full-width" id="auction-create-submit" type="submit">Create 30-day auction</button>
+  </form>
+</dialog>
+
+<dialog class="modal" id="auction-agreement-modal">
+  <form class="modal-card agreement-modal-card" id="auction-agreement-form">
+    <button type="button" class="modal-close" data-agreement-close>×</button>
+    <span class="eyebrow">Strimmer legal documents</span>
+    <h2>Artwork sale agreement</h2>
+    <p id="agreement-status" class="modal-note">Both buyer and seller must review and sign this agreement.</p>
+    <label class="agreement-transfer-option">
+      <input id="agreement-copyright" type="checkbox">
+      <span>
+        <strong>Transfer copyright to the buyer</strong>
+        <small>Leave unchecked if the sale transfers the artwork only and the creator retains copyright. Only select this after both parties understand and agree to the assignment.</small>
+      </span>
+    </label>
+    <div id="agreement-copy" class="agreement-copy">The agreement will be prepared after verified payment.</div>
+    <button type="button" class="btn btn-outline full-width" id="agreement-download" disabled>Download agreement copy</button>
+    <label class="field-label">Your signature</label>
+    <canvas id="agreement-signature-pad" width="900" height="260" aria-label="Draw your signature here"></canvas>
+    <div class="agreement-pad-actions">
+      <button type="button" class="btn btn-outline" id="agreement-clear">Clear signature</button>
+      <button type="submit" class="btn btn-gold" id="agreement-sign-submit">Sign agreement</button>
+    </div>
+    <p class="modal-note">Your signature image is stored privately. The agreement becomes executed only after both parties sign. This template is not legal advice.</p>
+  </form>
+</dialog>
+
+<dialog class="modal marketplace-purchases-modal" id="marketplace-purchases-modal">
+  <div class="modal-card">
+    <button type="button" class="modal-close" id="marketplace-purchases-close" aria-label="Close">×</button>
+    <span class="eyebrow">Your digital library</span>
+    <h2>My purchases</h2>
+    <p>Paid and verified downloads stay available here in your Strimmer account.</p>
+    <div id="marketplace-purchases-list" class="marketplace-purchases-list"><p class="social-empty">Sign in to load your purchases.</p></div>
+  </div>
+</dialog>
+
+<dialog class="modal marketplace-creator-modal" id="marketplace-creator-modal">
+  <div class="modal-card">
+    <button type="button" class="modal-close" id="marketplace-creator-close" aria-label="Close">×</button>
+    <span class="eyebrow">Creator workspace</span>
+    <h2>Marketplace earnings</h2>
+    <p>Your earnings are calculated from verified Marketplace payments. Creator share is 90%; Strimmer's platform fee is 10%.</p>
+    <div class="marketplace-creator-stats" id="marketplace-creator-stats"><p class="social-empty">Open this panel to load your earnings.</p></div>
+    <p class="market-creator-order-count" id="marketplace-creator-order-count">0 verified sales</p>
+
+    <section class="market-creator-section">
+      <h3>Payout account</h3>
+      <div class="market-creator-bank" id="marketplace-creator-bank">Checking your payout account…</div>
+    </section>
+
+    <section class="market-creator-section">
+      <h3>Request a payout</h3>
+      <p id="marketplace-payout-available">Available balance: ₦0.00</p>
+      <form id="marketplace-payout-form">
+        <label class="field-label">Amount (NGN) <input id="marketplace-payout-amount" type="number" min="1" step="0.01" required placeholder="Enter amount"></label>
+        <button class="btn btn-gold full-width" id="marketplace-payout-submit" type="submit">Request payout</button>
+      </form>
+      <small class="modal-note">Requests are reviewed by Strimmer. This dashboard does not transfer money automatically.</small>
+    </section>
+
+    <section class="market-creator-section"><h3>Verified sales</h3><div id="marketplace-creator-sales"><p class="social-empty">Loading…</p></div></section>
+    <section class="market-creator-section"><h3>Payout history</h3><div id="marketplace-creator-payouts"><p class="social-empty">Loading…</p></div></section>
+  </div>
+</dialog>
+
+<dialog class="modal detail-modal" id="detail-modal">
+  <div class="modal-card">
+    <button type="button" class="modal-close" id="detail-close" aria-label="Close">×</button>
+    <div class="detail-cover" id="detail-cover"><span id="detail-word"></span></div>
+    <span class="eyebrow" id="detail-category"></span>
+    <h2 id="detail-title"></h2>
+    <p class="detail-creator" id="detail-creator"></p>
+    <p class="detail-description" id="detail-description"></p>
+    <div class="detail-bottom"><strong class="price" id="detail-price"></strong><span class="card-meta" id="detail-likes"></span></div>
+    <div class="detail-actions">
+      <button class="btn btn-gold" id="detail-gift">Send a gift ✦</button>
+      <button class="btn btn-outline" id="detail-like">♡ Like</button>
+    </div>
+    <small class="modal-note">Preview interaction only. Secure purchases, gifts and payouts will be activated with the backend.</small>
+  </div>
+</dialog>
+
+<!-- Reader -->
+<dialog class="modal reader-modal" id="reader-modal">
+  <div class="modal-card reader-card">
+    <div class="reader-top-actions">
+      <button type="button" class="reader-fullscreen-toggle" id="reader-fullscreen" aria-label="View full screen" title="View full screen">⛶ Full screen</button>
+      <button type="button" class="reader-exit-fullscreen hidden" id="reader-exit-fullscreen" aria-label="Exit full screen" title="Return to normal preview">×</button>
+      <button type="button" class="modal-close" id="reader-close" aria-label="Close reader" title="Close reader">×</button>
+    </div>
+    <span class="eyebrow">Strimmer reader</span>
+    <h2 id="reader-title">Your story</h2>
+    <p id="reader-note" class="reader-note"></p>
+
+    <div class="reader-zoom-controls" aria-label="Story zoom controls">
+      <button type="button" id="reader-zoom-out" aria-label="Zoom out" title="Zoom out (−)">−</button>
+      <input type="range" id="reader-zoom-range" min="10" max="100" step="5" value="100" aria-label="Zoom level">
+      <strong id="reader-zoom-label">100%</strong>
+      <button type="button" id="reader-zoom-in" aria-label="Zoom in" title="Zoom in (+)">+</button>
+      <button type="button" id="reader-zoom-reset" title="Reset zoom (0)">Reset</button>
+      <small>Shortcuts: + / − / 0</small>
+    </div>
+
+    <div id="reader-progress-panel" class="reader-progress hidden">
+      <div><span>Reading progress</span><strong id="reader-progress-label">0%</strong></div>
+      <progress id="reader-progress" max="100" value="0"></progress>
+      <button type="button" class="btn btn-outline" id="reader-bookmark">Save bookmark</button>
+    </div>
+
+    <iframe id="html-story-frame" title="HTML story" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe>
+    <pptx-viewer class="hidden" id="pptx-story-viewer" mode="slideshow" transition="slide"></pptx-viewer>
+    <div id="presentation-open" class="hidden">
+      <p>PowerPoint files are supported as presentations. Open the file in PowerPoint or another compatible presentation app to view its slides and animations.</p>
+      <a id="presentation-download" class="btn btn-gold" target="_blank" rel="noopener">Open / download presentation</a>
+    </div>
+  </div>
+</dialog>
+
+<!-- Stream gifts -->
+<dialog class="modal stream-modal" id="stream-modal">
+  <button class="modal-close" type="button" aria-label="Close">×</button>
+  <span class="eyebrow">Support a creator</span>
+  <h2>Send a Stream gift</h2>
+  <p id="stream-recipient-label">Your gift helps this creator keep creating.</p>
+  <form id="stream-gift-form">
+    <label for="stream-amount">Gift amount</label>
+    <div class="stream-amount-wrap">
+      <span id="stream-currency-symbol">₦</span>
+      <input id="stream-amount" type="number" min="100" step="1" value="100" required>
+    </div>
+    <div class="stream-presets">
+      <button type="button" data-stream-amount="100">₦100</button>
+      <button type="button" data-stream-amount="200">₦200</button>
+      <button type="button" data-stream-amount="500">₦500</button>
+      <button type="button" data-stream-amount="1000">₦1,000</button>
+      <button type="button" data-stream-amount="2000">₦2,000</button>
+    </div>
+    <label for="stream-currency">Currency</label>
+    <select id="stream-currency"><option value="NGN">Nigerian Naira (NGN)</option><option value="USD">US Dollar (USD)</option></select>
+    <p class="stream-note">Stream is a voluntary gift, not a purchase. Payment is processed securely by Paystack.</p>
+    <button class="btn btn-gold" id="stream-pay-button" type="submit">Continue to secure payment</button>
+  </form>
+</dialog>
+
+<!-- Feedback -->
+<dialog class="modal" id="feedback-modal">
+  <form class="modal-card" id="feedback-form">
+    <button type="button" class="modal-close" data-close-dialog="feedback-modal">×</button>
+    <span class="eyebrow">Your voice matters</span>
+    <h2>Help us improve Strimmer</h2>
+    <p>Suggest a feature, report a bug or tell us about an issue you are facing.</p>
+    <label class="field-label">What is this about?
+      <select id="feedback-category">
+        <option value="suggestion">Feature suggestion</option>
+        <option value="bug">Bug / something is broken</option>
+        <option value="problem">Problem I am facing</option>
+        <option value="other">Other feedback</option>
+      </select>
+    </label>
+    <label class="field-label">Your feedback <textarea id="feedback-message" maxlength="3000" minlength="8" rows="5" required placeholder="Tell us what happened or what you would like us to add…"></textarea></label>
+    <button class="btn btn-gold full-width" type="submit">Send feedback</button>
+    <small class="modal-note">Please do not include passwords, bank details or other sensitive information.</small>
+  </form>
+</dialog>
+
+<!-- Creator-studio dialogs -->
+<dialog id="notifications-dummy-guard" class="hidden" aria-hidden="true"></dialog>
+
+<!-- Onboarding and About -->
+<dialog class="strimmer-tour-dialog" id="strimmer-tour-dialog" aria-labelledby="strimmer-tour-title">
+  <div class="strimmer-tour-card">
+    <div class="strimmer-tour-top">
+      <span class="eyebrow">WELCOME TO STRIMMER</span>
+      <button type="button" id="strimmer-tour-close" aria-label="Close tour">×</button>
+    </div>
+    <div class="strimmer-tour-progress">
+      <span id="strimmer-tour-step-label">Step 1 of 8</span>
+      <div><i id="strimmer-tour-progress-bar"></i></div>
+    </div>
+    <div class="strimmer-tour-icon" id="strimmer-tour-icon">⌂</div>
+    <h2 id="strimmer-tour-title">Your creative home</h2>
+    <p id="strimmer-tour-description">Find your way around Strimmer.</p>
+    <div class="strimmer-tour-tip" id="strimmer-tour-tip"></div>
+    <div class="strimmer-tour-actions">
+      <button type="button" class="btn btn-outline" id="strimmer-tour-skip">Skip tour</button>
+      <div>
+        <button type="button" class="btn btn-outline" id="strimmer-tour-back">Back</button>
+        <button type="button" class="btn btn-gold" id="strimmer-tour-next">Next</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="modal about-strimmer-dialog" id="about-strimmer" aria-labelledby="about-strimmer-title">
+  <div class="modal-card about-strimmer-card">
+    <button type="button" class="modal-close" id="about-strimmer-close" aria-label="Close About Strimmer">×</button>
+    <span class="eyebrow">OUR STORY · OUR COMMUNITY</span>
+    <h2 id="about-strimmer-title">About Strimmer</h2>
+    <p class="about-strimmer-lead">Strimmer is a home for stories, art, sound and the people who create them. It brings creators and audiences together in one digital space to discover original work, share ideas, build communities and support creativity.</p>
+    <div class="about-strimmer-banner"><strong>STRIMMER</strong><span>DISCOVER · CREATE · CONNECT · SUPPORT</span></div>
+
+    <h3>Why Strimmer exists</h3>
+    <p>Creative work deserves a place to be seen, heard, read and appreciated. Strimmer is being built to make it easier for independent creators, writers, artists and musicians to present their work, reach an audience and grow a community around what they make.</p>
+
+    <h3>What you can do on Strimmer</h3>
+    <div class="about-feature-grid">
+      <article><b>📚 Read and discover</b><p>Explore ebooks, written stories and digital presentations. Open supported story files in the in-app reader, including a full-screen reading view.</p></article>
+      <article><b>🎨 Explore creative work</b><p>Discover visual art and other digital creations, browse categories and find work from independent creators.</p></article>
+      <article><b>🎧 Listen and stream</b><p>Explore audio and music releases and use the in-app audio player for supported tracks.</p></article>
+      <article><b>✍️ Publish your work</b><p>Creator Studio lets creators prepare a title, description, category, price, original file and cover artwork, save drafts and submit work for review.</p></article>
+      <article><b>💬 Connect with people</b><p>Discover member profiles, follow creators, start private conversations, react to messages and participate in community discussions.</p></article>
+      <article><b>🌍 Build communities</b><p>Find groups around interests and creative projects, join conversations or create a group of your own.</p></article>
+      <article><b>❤️ Share and support</b><p>Share Strimmer, invite others with your personal link, share public work and use Stream gifts to show voluntary support where available.</p></article>
+      <article><b>🔔 Stay in the loop</b><p>Receive in-app notifications about conversations, community activity and updates to your creator submissions.</p></article>
+    </div>
+
+    <h3>Made for creators and audiences</h3>
+    <p>Strimmer is for writers, storytellers, designers, visual artists, musicians, audio creators, readers, listeners and curious people who want to discover something new. You can join as an audience member, create and publish, or do both.</p>
+
+    <h3>Our approach</h3>
+    <p>We want creativity to be discoverable, communities to be welcoming and creators to have more ways to share their work. Published submissions go through a review process before appearing in the public marketplace. Use the report and block controls where available, and never share passwords or sensitive account information in public posts or messages.</p>
+
+    <h3>Who is behind Strimmer?</h3>
+    <p>Strimmer is a digital product under <strong>Black Organization</strong>, built around a simple belief: creativity should have room to grow, and good work should have a place to find its audience.</p>
+
+    <div class="about-strimmer-launch"><span>OFFICIAL LAUNCH DATE</span><strong>15 DECEMBER 2026</strong><small>Built for the next generation of independent creativity.</small></div>
+    <p class="about-strimmer-foot">Strimmer is growing. Features and availability may evolve as the platform develops. Thank you for being part of the journey.</p>
+    <button type="button" class="btn btn-gold full-width" id="about-strimmer-done">Back to Strimmer</button>
+  </div>
+</dialog>
+
+<!-- Audio player (persistent) -->
+<section class="audio-player hidden" id="audio-player" aria-label="Strimmer audio player">
+  <audio id="strimmer-audio" preload="metadata"></audio>
+  <div class="player-track">
+    <div class="player-art" id="player-art">♫</div>
+    <div class="player-track-copy"><strong id="player-title">Nothing playing</strong><span id="player-creator">Choose a track from the marketplace</span></div>
+  </div>
+  <div class="player-main">
+    <div class="player-controls">
+      <button type="button" id="player-shuffle" aria-label="Shuffle" title="Shuffle">⤨</button>
+      <button type="button" id="player-previous" aria-label="Previous track" title="Previous">|◀</button>
+      <button type="button" class="player-toggle" id="player-toggle" aria-label="Play" title="Play">▶</button>
+      <button type="button" id="player-next" aria-label="Next track" title="Next">▶|</button>
+      <button type="button" id="player-repeat" aria-label="Repeat" title="Repeat">↻</button>
+    </div>
+    <div class="player-timeline">
+      <span id="player-current-time">0:00</span>
+      <input id="player-seek" type="range" min="0" max="1000" value="0" aria-label="Seek track">
+      <span id="player-duration">0:00</span>
+    </div>
+  </div>
+  <div class="player-extra">
+    <label aria-label="Volume">◖<input id="player-volume" type="range" min="0" max="1" step="0.01" value="0.8"></label>
+    <button type="button" id="player-queue-toggle" aria-expanded="false">Queue</button>
+    <button type="button" id="player-close" aria-label="Close player">×</button>
+  </div>
+  <div class="player-queue hidden" id="player-queue" aria-label="Up next"></div>
+</section>
+
+<!-- Hidden helper controls used by scripts -->
+<div class="hidden" aria-hidden="true">
+  <button type="button" id="hero-publish-helper" tabindex="-1"></button>
+</div>
+
+<!-- ============================================================
+     SCRIPTS
+     Order is preserved from the original page. Do not reorder.
+     ============================================================ -->
+<script src="https://unpkg.com/@meshesha/pptxjs/dist/pptxjs.umd.js"></script>
+<script src="assets/js/sharing.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/onboarding-tour.js"></script>
+<script src="assets/js/details.js"></script>
+<script src="assets/js/creator-studio.js"></script>
+<script src="assets/js/publishing.js"></script>
+<script src="assets/js/upload.js"></script>
+<script src="assets/js/player.js"></script>
+<script type="module" src="assets/js/supabase-auth.js"></script>
+<script src="assets/js/offline-messaging.js"></script>
+<script type="module" src="assets/js/social.js"></script>
+<script type="module" src="assets/js/notifications.js"></script>
+<script type="module" src="assets/js/community.js"></script>
+<script type="module" src="assets/js/groups.js"></script>
+<script type="module" src="assets/js/feedback.js"></script>
+<script type="module" src="assets/js/feedback-admin.js"></script>
+<script type="module" src="assets/js/payout-dashboard.js"></script>
+<script type="module" src="assets/js/profile.js"></script>
+<script type="module" src="assets/js/account-categories.js"></script>
+<script type="module" src="assets/js/art-auctions.js"></script>
+<script type="module" src="assets/js/marketplace-checkout.js"></script>
+<script type="module" src="assets/js/marketplace-creator-dashboard.js"></script>
+<script type="module" src="assets/js/admin-analytics.js"></script>
+<script type="module" src="assets/js/admin-art-auctions.js"></script>
+<script type="module" src="assets/js/admin-marketplace-payouts.js"></script>
+<script type="module" src="assets/js/settings.js"></script>
+<script src="assets/js/about-clock.js"></script>
+<script src="assets/js/device-layout.js"></script>
+<script src="assets/js/pwa.js"></script>
+<script src="assets/js/native-shell.js"></script>
 </body>
 </html>
