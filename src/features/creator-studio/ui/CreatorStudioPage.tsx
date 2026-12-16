@@ -85,6 +85,27 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
       {error && <p className="global-error" role="alert">{error}</p>}
       {notice && <p className="social-notice" role="status">{notice}</p>}
 
+      <section className="creator-panel creator-earnings-panel">
+        <div className="creator-panel-heading"><div><p className="eyebrow">Your marketplace performance</p><h2>Creator earnings</h2></div><span className="creator-file-limit">NGN · Naira</span></div>
+        {earnings && <div className="creator-earnings-grid">
+          <article><span>Total sales</span><strong>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:2}).format(earnings.total_sales)}</strong></article>
+          <article><span>Your earnings</span><strong>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:2}).format(earnings.creator_earnings)}</strong></article>
+          <article><span>Available balance</span><strong>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:2}).format(earnings.available_balance)}</strong></article>
+          <article><span>Paid orders</span><strong>{earnings.paid_orders.toLocaleString("en-NG")}</strong></article>
+        </div>}
+        <div className="creator-payout-account">
+          <div><strong>Bank payout account</strong><p>{payoutProfile?.status === "active" ? `${payoutProfile.bank_name} · ****${payoutProfile.account_last4} · ${payoutProfile.account_name}` : "No active verified payout account found."}</p></div>
+          <span className={payoutProfile?.status === "active" ? "creator-status is-live" : "creator-status"}>{payoutProfile?.status === "active" ? "Verified" : "Setup required"}</span>
+        </div>
+        <div className="creator-payout-request">
+          <label>Request payout (₦)<input type="number" min="0.01" step="0.01" max={earnings?.available_balance ?? 0} value={payoutAmount} onChange={(event) => setPayoutAmount(event.target.value)} placeholder="Enter amount" /></label>
+          <button className="button button-gold" type="button" disabled={payoutBusy || !payoutProfile || payoutProfile.status !== "active" || !earnings || earnings.available_balance <= 0} onClick={() => void submitPayout()}>{payoutBusy ? "Submitting…" : "Request payout"}</button>
+        </div>
+        {!payoutProfile || payoutProfile.status !== "active" ? <p className="creator-form-note">Set up and verify your Nigerian bank account in the existing Art Auction payout settings before requesting a Marketplace payout.</p> : <p className="creator-form-note">Payout requests are reviewed before transfers are sent. Available balance is calculated securely by Strimmer.</p>}
+        {sales.length > 0 && <div className="creator-sales-list"><h3>Recent sales</h3>{sales.map((sale) => <div className="creator-sale-row" key={sale.id}><span><strong>{sale.creation?.title || "Digital creation"}</strong><small>{sale.creation?.category || "Creation"} · {sale.paid_at ? new Date(sale.paid_at).toLocaleDateString() : sale.status}</small></span><strong>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:2}).format(sale.amount)}</strong></div>)}</div>}
+        {payoutRequests.length > 0 && <div className="creator-sales-list"><h3>Payout history</h3>{payoutRequests.map((request) => <div className="creator-sale-row" key={request.id}><span><strong>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:2}).format(request.amount)}</strong><small>{new Date(request.requested_at).toLocaleDateString()}</small></span><span className="creator-status">{request.status.replaceAll("_"," ")}</span></div>)}</div>}
+      </section>
+
       <section className="creator-panel">
         <div className="creator-panel-heading"><div><p className="eyebrow">Create something</p><h2>Upload a creation</h2></div><span className="creator-file-limit">50 MB max</span></div>
         <form className="creator-form" onSubmit={(event) => { event.preventDefault(); void submit(false); }}>
