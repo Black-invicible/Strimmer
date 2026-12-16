@@ -538,3 +538,23 @@ body.strimmer-large-text{font-size:1.08em}body.strimmer-large-text p,body.strimm
 .marketplace-purchase-status{font-size:10px;color:var(--gold);text-transform:uppercase;letter-spacing:.06em}
 .marketplace-download{flex:0 0 auto;text-decoration:none}
 @media(max-width:560px){.marketplace-purchase-row{align-items:flex-start;flex-direction:column}.marketplace-download{width:100%}.marketplace-controls{align-items:flex-start}}
+
+/* Build 11 — Marketplace creator earnings and payout dashboard */
+.marketplace-creator-modal .modal-card{width:min(760px,calc(100vw - 24px));max-height:90vh;overflow:auto}
+.marketplace-creator-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}
+.market-creator-stat{display:grid;gap:6px;padding:15px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.market-creator-stat small,.market-creator-row small{font-size:10px;color:var(--muted)}
+.market-creator-stat strong{font:600 19px 'Space Grotesk';color:var(--gold);overflow-wrap:anywhere}
+.market-creator-order-count{font-size:11px;color:var(--muted)}
+.market-creator-section{margin:22px 0;padding-top:16px;border-top:1px solid var(--line)}
+.market-creator-section h3{font:600 15px 'Space Grotesk';margin:0 0 12px}
+.market-creator-bank{display:grid;gap:5px;padding:13px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:11px}
+.market-creator-bank span{color:var(--muted)}
+.market-creator-section form{display:grid;gap:10px}
+.market-creator-section form input{display:block;width:100%;margin-top:7px;padding:11px;border:1px solid var(--line);border-radius:9px;background:#111015;color:var(--text)}
+.market-creator-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:11px}
+.market-creator-row>div{display:grid;gap:4px;min-width:0}
+.market-creator-row>div:last-child{text-align:right}
+.market-creator-row strong{overflow-wrap:anywhere}
+.market-creator-status{font-size:10px;color:var(--gold);text-transform:capitalize}
+@media(max-width:560px){.marketplace-creator-stats{grid-template-columns:1fr}.market-creator-row{align-items:flex-start}.market-creator-row>div:last-child{text-align:right;max-width:48%}}
