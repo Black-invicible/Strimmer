@@ -165,3 +165,5 @@ body.strimmer-view-active main>[data-view-section].view-hidden{display:none!impo
  .messages-section.chat-open .chat-messages{flex:1;min-height:0;max-height:none}
  .messages-section .messages-new-chat-fab{right:18px;bottom:calc(82px + env(safe-area-inset-bottom));width:58px;height:58px;font-size:35px}
 }
+
+/* Contact picker and full-screen messaging layout finalized. */
