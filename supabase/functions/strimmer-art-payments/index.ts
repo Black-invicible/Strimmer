@@ -67,7 +67,7 @@ Deno.serve(async (req: Request) => {
         const order = orders?.[0];
         if (!order) return json({ error: "Marketplace order not found." }, 404);
         if (Number(verified.data.amount) !== Math.round(Number(order.amount) * 100) || verified.data.currency !== order.currency) return json({ error: "Verified payment amount or currency does not match this order." }, 409);
-        if (String(payload.data?.metadata?.buyer_id || "") !== order.buyer_id || String(payload.data?.metadata?.creation_id || "") !== order.creation_id) return json({ error: "Marketplace payment metadata does not match the order." }, 409);
+        if (String(verified.data?.metadata?.buyer_id || "") !== order.buyer_id || String(verified.data?.metadata?.creation_id || "") !== order.creation_id) return json({ error: "Marketplace payment metadata does not match the order." }, 409);
         if (order.status !== "paid") {
           const now = new Date().toISOString();
           await rest("/rest/v1/strimmer_marketplace_orders?id=eq." + order.id, { method: "PATCH", body: JSON.stringify({ status: "paid", paid_at: now, updated_at: now }), headers: { Prefer: "return=minimal" } }, true);
@@ -111,6 +111,23 @@ Deno.serve(async (req: Request) => {
         body: JSON.stringify({ user_id: user.id, provider: "paystack", recipient_code: recipient.data.recipient_code, bank_code: bankCode, bank_name: bankName, account_name: resolved.data.account_name, account_last4: accountNumber.slice(-4), currency: "NGN", status: "active", updated_at: new Date().toISOString() }),
       }, true);
       return json({ verified: true, bank_name: bankName, account_name: resolved.data.account_name, account_last4: accountNumber.slice(-4) });
+    }
+    if (payload.action === "verify_marketplace") {
+      const reference = String(payload.reference || "");
+      if (!/^STRIMMER_MARKET_[0-9a-f]{32}$/i.test(reference)) return json({ error: "Invalid marketplace payment reference." }, 400);
+      const verifyRes = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), { headers: { Authorization: "Bearer " + paystackSecret } });
+      const verified = await verifyRes.json();
+      if (!verifyRes.ok || !verified.status || verified.data?.status !== "success" || verified.data?.reference !== reference) return json({ error: "Payment is not yet confirmed by Paystack." }, 409);
+      const orders = await rest("/rest/v1/strimmer_marketplace_orders?provider_reference=eq." + encodeURIComponent(reference) + "&select=id,creation_id,buyer_id,amount,currency,status", {}, true);
+      const order = orders?.[0];
+      if (!order || order.buyer_id !== user.id) return json({ error: "This payment does not belong to your account." }, 403);
+      if (Number(verified.data.amount) !== Math.round(Number(order.amount) * 100) || verified.data.currency !== order.currency) return json({ error: "Verified payment amount or currency does not match this order." }, 409);
+      if (String(verified.data?.metadata?.buyer_id || "") !== order.buyer_id || String(verified.data?.metadata?.creation_id || "") !== order.creation_id) return json({ error: "Payment metadata does not match this purchase." }, 409);
+      if (order.status !== "paid") {
+        const now = new Date().toISOString();
+        await rest("/rest/v1/strimmer_marketplace_orders?id=eq." + order.id, { method: "PATCH", body: JSON.stringify({ status: "paid", paid_at: now, updated_at: now }), headers: { Prefer: "return=minimal" } }, true);
+      }
+      return json({ verified: true, order_id: order.id });
     }
     if (payload.action === "initialize_marketplace") {
       const creationId = String(payload.creation_id || "");
