@@ -91,9 +91,9 @@ Deno.serve(async (req: Request) => {
     const user = await rest("/auth/v1/user", { headers: { Authorization: authHeader } });
     if (!user?.id || !user?.email) return json({ error: "A verified account email is required for checkout." }, 401);
     if (payload.action === "setup_payout_account") {
-      const accountNumber = String(payload.account_number || "").replace(/\\s/g, "");
+      const accountNumber = String(payload.account_number || "").replace(/\s/g, "");
       const bankCode = String(payload.bank_code || "");
-      if (!/^\\d{10}$/.test(accountNumber) || !/^\\d{2,10}$/.test(bankCode)) return json({ error: "Enter a valid 10-digit Nigerian account number and select a bank." }, 400);
+      if (!/^\d{10}$/.test(accountNumber) || !/^\d{2,10}$/.test(bankCode)) return json({ error: "Enter a valid 10-digit Nigerian account number and select a bank." }, 400);
       const resolveResponse = await fetch("https://api.paystack.co/bank/resolve?account_number=" + encodeURIComponent(accountNumber) + "&bank_code=" + encodeURIComponent(bankCode), { headers: { Authorization: "Bearer " + paystackSecret } });
       const resolved = await resolveResponse.json();
       if (!resolveResponse.ok || !resolved.status || !resolved.data?.account_name) return json({ error: resolved.message || "We could not verify that bank account." }, 400);
@@ -129,6 +129,25 @@ Deno.serve(async (req: Request) => {
         await rest("/rest/v1/strimmer_marketplace_orders?id=eq." + order.id + "&status=in.(pending,processing)", { method: "PATCH", body: JSON.stringify({ status: "paid", paid_at: now, updated_at: now }), headers: { Prefer: "return=minimal" } }, true);
       }
       return json({ verified: true, order_id: order.id });
+    }
+    if (payload.action === "verify_art") {
+      const reference = String(payload.reference || "");
+      if (!/^STRIMMER_ART_[0-9a-f]{32}$/i.test(reference)) return json({ error: "Invalid art-auction payment reference." }, 400);
+      const payments = await rest("/rest/v1/strimmer_art_payments?provider_reference=eq." + encodeURIComponent(reference) + "&select=id,auction_id,buyer_id,amount,currency,status", {}, true);
+      const payment = payments?.[0];
+      if (!payment || payment.buyer_id !== user.id) return json({ error: "This payment does not belong to your account." }, 403);
+      if (payment.status === "failed" || payment.status === "refunded") return json({ error: "This payment is no longer eligible for confirmation." }, 409);
+      const verifyRes = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), { headers: { Authorization: "Bearer " + paystackSecret } });
+      const verified = await verifyRes.json();
+      if (!verifyRes.ok || !verified.status || verified.data?.status !== "success" || verified.data?.reference !== reference) return json({ error: "Payment is not yet confirmed by Paystack." }, 409);
+      if (Number(verified.data.amount) !== Math.round(Number(payment.amount) * 100) || String(verified.data.currency).toUpperCase() !== String(payment.currency).toUpperCase()) return json({ error: "Verified payment amount or currency does not match this auction." }, 409);
+      if (String(verified.data?.metadata?.buyer_id || "") !== payment.buyer_id || String(verified.data?.metadata?.auction_id || "") !== payment.auction_id || String(verified.data?.metadata?.strimmer_payment_id || "") !== payment.id) return json({ error: "Payment metadata does not match this auction." }, 409);
+      if (payment.status !== "paid") {
+        const now = new Date().toISOString();
+        await rest("/rest/v1/strimmer_art_payments?id=eq." + payment.id + "&status=in.(pending,processing)", { method: "PATCH", body: JSON.stringify({ status: "paid", paid_at: now, updated_at: now }), headers: { Prefer: "return=minimal" } }, true);
+        await rest("/rest/v1/strimmer_art_auctions?id=eq." + payment.auction_id, { method: "PATCH", body: JSON.stringify({ status: "paid", updated_at: now }), headers: { Prefer: "return=minimal" } }, true);
+      }
+      return json({ verified: true, payment_id: payment.id, auction_id: payment.auction_id });
     }
     if (payload.action === "initialize_marketplace") {
       const creationId = String(payload.creation_id || "");
