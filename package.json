@@ -10,7 +10,7 @@
     "dev": "vite --config vite.config.ts",
     "build": "npm run typecheck && vite build --config vite.config.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run src/features/identity src/features/social src/features/notifications src/features/creator-studio src/features/marketplace",
+    "test": "vitest run src/features/identity src/features/social src/features/notifications src/features/creator-studio src/features/marketplace && npm run test:messaging",
     "test:watch": "vitest",
     "build:web": "npm run build",
     "android:sync": "npm run build && cap sync android",
@@ -18,7 +18,8 @@
     "desktop:build": "npm run build && tauri build",
     "ios:add": "cap add ios",
     "ios:sync": "npm run build && cap sync ios",
-    "native:sync": "npm run build && cap sync"
+    "native:sync": "npm run build && cap sync",
+    "test:messaging": "node --test src/features/messaging/tests/*.test.mjs"
   },
   "dependencies": {
     "@capacitor/core": "^7.4.3",
