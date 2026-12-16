@@ -21,10 +21,10 @@ function updateChatOutboxStatus(){const n=chatOutboxNode();const count=window.St
 async function sendDirectMessage(payload,conversationId=activeConversation){
  const ready={...payload,client_message_id:payload.client_message_id||crypto.randomUUID()};
  if(!navigator.onLine){await window.StrimmerOutbox.enqueue("direct",conversationId,ready);updateChatOutboxStatus();return "queued";}
- try{const {error}=await supabase.from("direct_messages").upsert(ready,{onConflict:"client_message_id",ignoreDuplicates:true});if(error)throw error;updateChatOutboxStatus();return "sent";}
+ try{await messaging.sendMessageRecord(ready);updateChatOutboxStatus();return "sent";}
  catch(error){if(window.StrimmerOutbox?.isTransient(error)){await window.StrimmerOutbox.enqueue("direct",conversationId,ready);updateChatOutboxStatus();return "queued";}throw error;}
 }
-window.StrimmerOutbox?.register("direct",async item=>{const {error}=await supabase.from("direct_messages").upsert(item.payload,{onConflict:"client_message_id",ignoreDuplicates:true});if(error)throw error;});
+window.StrimmerOutbox?.register("direct",async item=>{await messaging.sendMessageRecord(item.payload);});
 window.addEventListener("strimmer:outbox-updated",()=>{updateChatOutboxStatus();if(activeConversation)loadMessages();});
 window.addEventListener("online",()=>{window.StrimmerOutbox?.flush("direct");updateChatOutboxStatus();});
 window.addEventListener("offline",updateChatOutboxStatus);
@@ -167,11 +167,10 @@ async function openConversation(conv,other){
 }
 async function loadMessages(searchTerm="",focusId=null){
  const host=$("chat-messages");if(!activeConversation)return;
- let q=supabase.from("direct_messages").select("*").eq("conversation_id",activeConversation).order("created_at",{ascending:true}).limit(150);
- if(searchTerm)q=q.ilike("body","%"+searchTerm+"%");
- const {data,error}=await q;
- if(error){host.innerHTML='<p class="social-empty">'+esc(error.message)+'</p>';return;}
- if(focusId&&!(data||[]).some(m=>m.id===focusId)){const {data:focus}=await supabase.from("direct_messages").select("*").eq("id",focusId).eq("conversation_id",activeConversation).maybeSingle();if(focus)data.push(focus);data.sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));}
+ let data;
+ try{data=await messaging.listMessages(activeConversation,searchTerm);}
+ catch(error){host.innerHTML='<p class="social-empty">'+esc(error.message)+'</p>';return;}
+ if(focusId&&!(data||[]).some(m=>m.id===focusId)){const focus=await messaging.getMessage(focusId,activeConversation);if(focus)data.push(focus);data.sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));}
  const incoming=(data||[]).filter(m=>m.sender_id!==window.StrimmerUser.id);
  if(incoming.length){const now=new Date().toISOString();const delivered=incoming.filter(m=>!m.delivered_at).map(m=>m.id);if(delivered.length){const result=await supabase.from("direct_messages").update({delivered_at:now}).in("id",delivered);if(result.error)console.warn("Could not mark messages delivered:",result.error.message);}if(document.visibilityState==="visible"){const unread=incoming.filter(m=>!m.read_at).map(m=>m.id);if(unread.length){const result=await supabase.from("direct_messages").update({read_at:now}).in("id",unread);if(result.error)console.warn("Could not mark messages read:",result.error.message);}}}
  const hiddenMessageIds=new Set(JSON.parse(localStorage.getItem("strimmer-hidden-messages")||"[]"));
