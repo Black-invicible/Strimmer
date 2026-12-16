@@ -152,6 +152,26 @@
         <div class="empty-state hidden" id="empty-state">No creations match your search. Try another title or category.</div>
       </section>
 
+      <section class="auction-section view-hidden" id="art-auctions" data-view-section="art-auctions">
+        <div class="section-heading auction-heading">
+          <div><span class="eyebrow">Strimmer Bid Live / Offline</span><h2>Original art. Real bids.</h2><p>Discover original artwork and compete fairly for the pieces you love.</p></div>
+          <button class="btn btn-gold" id="auction-create-open" type="button">＋ List artwork</button>
+        </div>
+        <div class="auction-rules"><span>30-day auctions</span><span>Highest valid bid wins</span><span>Secure bid history</span></div>
+        <div class="auction-grid" id="auction-grid"><div class="auction-empty">Loading artwork auctions…</div></div>
+        <dialog class="modal" id="auction-create-modal">
+          <form class="modal-card" id="auction-create-form">
+            <button type="button" class="modal-close" data-auction-close>×</button>
+            <span class="eyebrow">Artist workspace</span><h2>List your artwork</h2>
+            <p>Only your approved, published Art creations can be listed.</p>
+            <label class="field-label">Choose artwork<select id="auction-artwork-select" required><option value="">Loading your artwork…</option></select></label>
+            <label class="field-label">Starting price (NGN)<input id="auction-start-price" type="number" min="1" step="0.01" required placeholder="e.g. 25000"></label>
+            <p class="modal-note">The auction runs for 30 days. Listing does not transfer copyright. Any transfer requires a separate agreement signed by both parties after payment.</p>
+            <button class="btn btn-gold full-width" id="auction-create-submit" type="submit">Create 30-day auction</button>
+          </form>
+        </dialog>
+      </section>
+
       <section class="studio-section hidden" id="creator-studio" data-view-section="creator-studio">
         <div class="section-heading studio-heading">
           <div><span class="eyebrow">Your workspace</span><h2>Creator Studio</h2><p>Manage your creations and drafts from your Strimmer account.</p></div>
@@ -427,6 +447,7 @@
   <script type="module" src="assets/js/payout-dashboard.js"></script>
   <script type="module" src="assets/js/profile.js"></script>
   <script type="module" src="assets/js/account-categories.js"></script>
+  <script type="module" src="assets/js/art-auctions.js"></script>
   <script type="module" src="assets/js/admin-analytics.js"></script>
   <script type="module" src="assets/js/settings.js"></script>
   <script src="assets/js/about-clock.js"></script>
