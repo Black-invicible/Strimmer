@@ -137,16 +137,6 @@ $("stream-gift-form").addEventListener("submit",async e=>{
  }catch(error){toast(error.message||"Could not start your Stream payment.");}
  finally{button.disabled=false;button.textContent="Continue to secure payment";}
 });
-async function startConversation(username){
- if(!signedIn())throw Error("Log in to send private messages.");
- const {data:other,error}=await supabase.from("profiles").select("id,username,display_name,avatar_url,is_business,business_name,business_category").eq("username",username.replace(/^@/,"")).maybeSingle();
- if(error)throw error;if(!other)throw Error("No Strimmer account found with that username.");if(other.id===window.StrimmerUser.id)throw Error("You cannot message yourself.");
- const [a,b]=[window.StrimmerUser.id,other.id].sort();
- let {data:conv,error:convError}=await supabase.from("direct_conversations").select("*").eq("user_a",a).eq("user_b",b).maybeSingle();
- if(!conv&&convError)throw convError;
- if(!conv){const made=await supabase.from("direct_conversations").insert({user_a:a,user_b:b}).select().single();if(made.error&&made.error.code!=="23505")throw made.error;if(made.data)conv=made.data;else{const again=await supabase.from("direct_conversations").select("*").eq("user_a",a).eq("user_b",b).single();if(again.error)throw again.error;conv=again.data;}}
- await openConversation(conv,other);await loadConversations();
-}
 async function loadConversations(){
  const host=$("conversation-list");if(!signedIn()){host.innerHTML='<p class="social-empty">Log in to see your conversations.</p>';return;}
  try{const uid=window.StrimmerUser.id;const {data:me}=await supabase.from("profiles").select("username").eq("id",uid).maybeSingle();if($("my-username"))$("my-username").textContent=me?.username?"Your username: @"+me.username:"";const {data,error}=await supabase.from("direct_conversations").select("*").or("user_a.eq."+uid+",user_b.eq."+uid).order("last_message_at",{ascending:false});if(error)throw error;
@@ -232,7 +222,7 @@ $("chat-saved-panel")?.addEventListener("click",async e=>{const b=e.target.close
 $("chat-messages").addEventListener("dblclick",async e=>{const bubble=e.target.closest("[data-message-id]");if(!bubble)return;try{await reactToChatMessage(bubble.dataset.messageId,"❤️");}catch(err){toast(err.message||"Reaction could not be added.");}});
 $("chat-messages").addEventListener("contextmenu",e=>{const bubble=e.target.closest("[data-message-id]");if(!bubble)return;e.preventDefault();activeReactionMessageId=bubble.dataset.messageId;$("chat-reaction-picker").classList.remove("hidden");});
 $("chat-reaction-picker").addEventListener("click",async e=>{const b=e.target.closest("[data-message-reaction]");if(!b||!activeReactionMessageId)return;try{await reactToChatMessage(activeReactionMessageId,b.dataset.messageReaction);}catch(err){toast(err.message||"Reaction could not be added.");}});
-$("new-conversation-form").addEventListener("submit",async e=>{e.preventDefault();try{await startConversation($("message-username").value.trim());$("message-username").value="";}catch(error){toast(error.message||"Could not open conversation.");}});
+
 $("conversation-search-input")?.addEventListener("input",e=>{const term=e.target.value.trim().toLowerCase();$("conversation-list").querySelectorAll("[data-conversation]").forEach(row=>{row.hidden=!row.textContent.toLowerCase().includes(term);});});
  $("chat-heading").addEventListener("click",e=>{if(e.target.closest("#chat-back-button"))$("messages").classList.remove("chat-open");});
  $("conversation-list").addEventListener("click",async e=>{const b=e.target.closest("[data-conversation]");if(!b)return;try{const {data:conv,error}=await supabase.from("direct_conversations").select("*").eq("id",b.dataset.conversation).single();if(error)throw error;const {data:other,error:profileError}=await supabase.from("profiles").select("id,username,display_name,avatar_url,is_business,business_name,business_category").eq("id",b.dataset.other).single();if(profileError)throw profileError;await openConversation(conv,other);}catch(error){toast(error.message||"Could not open chat.");}});
@@ -316,3 +306,68 @@ window.StrimmerStartConversationWithProfile = async function(other){
  window.StrimmerOpenView?.("messages");
  document.getElementById("messages")?.scrollIntoView({behavior:"smooth"});
 };
+
+
+// Dedicated Messages contact picker and invitation flow.
+const contactsDialog=$("messages-contacts-modal");
+function showContactPicker(){if(!signedIn()){toast("Log in to start a conversation.");return;}contactsDialog?.showModal();}
+$("messages-new-chat")?.addEventListener("click",showContactPicker);
+$("messages-contacts-close")?.addEventListener("click",()=>contactsDialog?.close());
+$("messages-pick-contacts")?.addEventListener("click",async()=>{
+ const status=$("messages-contacts-status"),host=$("messages-device-contacts");
+ if(!("contacts" in navigator)||typeof navigator.contacts?.select!=="function"){
+  status.textContent="Contact access is not supported by this browser. Search Strimmer members above, or invite someone using their phone number from your contacts app.";
+  return;
+ }
+ try{
+  status.textContent="Choose contacts to check or invite.";
+  const picked=await navigator.contacts.select(["name","tel","email"],{multiple:true});
+  if(!picked.length){status.textContent="No contacts selected.";return;}
+  host.innerHTML=picked.map((c,i)=>{
+   const name=(c.name||[])[0]||"Contact";
+   const phone=(c.tel||[])[0]||"";
+   const email=(c.email||[])[0]||"";
+   return '<article class="messages-device-contact"><span class="messages-contact-avatar">'+esc(initials(name))+'</span><span class="messages-contact-copy"><strong>'+esc(name)+'</strong><small>'+esc(phone||email||"Contact")+'</small></span><button type="button" class="btn btn-outline" data-invite-contact="'+i+'">Invite</button></article>';
+  }).join("");
+  host._selectedContacts=picked;
+  status.textContent=picked.length+" contact"+(picked.length===1?"":"s")+" selected. Contacts are not uploaded to Strimmer.";
+ }catch(error){if(error.name!=="AbortError")status.textContent="Could not open contacts. You can search for a Strimmer member instead.";}
+});
+$("messages-device-contacts")?.addEventListener("click",async e=>{
+ const button=e.target.closest("[data-invite-contact]");if(!button)return;
+ const contact=$("messages-device-contacts")._selectedContacts?.[Number(button.dataset.inviteContact)];if(!contact)return;
+ const name=(contact.name||[])[0]||"there";
+ const inviteUrl="https://strimmer.blackorganization.org/";
+ const message="Hi "+name+"! Join me on Strimmer to connect and chat: "+inviteUrl;
+ const phone=(contact.tel||[])[0]||"";
+ try{
+  if(navigator.share)await navigator.share({title:"Join me on Strimmer",text:message,url:inviteUrl});
+  else if(phone)window.location.href="sms:"+encodeURIComponent(phone)+"?body="+encodeURIComponent(message);
+  else {await navigator.clipboard.writeText(message);toast("Invitation copied. Share it with your contact.");}
+ }catch(error){if(error.name!=="AbortError")toast("Could not share the invitation.");}
+});
+let memberSearchTimer=null;
+$("messages-member-search")?.addEventListener("input",()=>{
+ clearTimeout(memberSearchTimer);
+ const term=$("messages-member-search").value.trim();
+ const host=$("messages-member-results");
+ if(term.length<2){host.innerHTML='<p class="social-empty">Enter at least 2 characters to search.</p>';return;}
+ memberSearchTimer=setTimeout(async()=>{
+  if(!signedIn())return;
+  host.innerHTML='<p class="social-empty">Searching Strimmer…</p>';
+  try{
+   const safe=term.replace(/[,%()]/g," ").trim();
+   const {data,error}=await supabase.from("profiles").select("id,username,display_name,avatar_url,is_business,business_name,business_category").or("username.ilike.%"+safe+"%,display_name.ilike.%"+safe+"%").neq("id",window.StrimmerUser.id).limit(20);
+   if(error)throw error;
+   if(!data?.length){host.innerHTML='<p class="social-empty">No Strimmer member found. Choose a contact above and invite them.</p>';return;}
+   host.innerHTML=data.map(p=>'<button type="button" class="messages-member-result" data-member-id="'+esc(p.id)+'"><span class="messages-contact-avatar">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(p.display_name||p.username)))+'</span><span><strong>'+esc(p.display_name||p.username)+'</strong><small>@'+esc(p.username||"member")+'</small></span><b>Message</b></button>').join("");
+   host._members=new Map(data.map(p=>[p.id,p]));
+  }catch(error){host.innerHTML='<p class="social-empty">'+esc(error.message||"Member search failed.")+'</p>';}
+ },250);
+});
+$("messages-member-results")?.addEventListener("click",async e=>{
+ const row=e.target.closest("[data-member-id]");if(!row)return;
+ const other=$("messages-member-results")._members?.get(row.dataset.memberId);if(!other)return;
+ try{await window.StrimmerStartConversationWithProfile(other);contactsDialog?.close();$("messages-member-search").value="";$("messages-member-results").innerHTML='<p class="social-empty">Search for a Strimmer member.</p>';}
+ catch(error){toast(error.message||"Could not open conversation.");}
+});
