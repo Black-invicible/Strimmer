@@ -7,6 +7,7 @@ The messaging feature owns the direct-message data and private-media operations 
 - `data/messaging-service.js` — conversations, inbox, message history, idempotent sending, receipts, reactions, saved messages, edits, deletion and pinning.
 - `data/messaging-media-service.js` — private attachment and voice-note uploads, signed media URLs and cleanup.
 - `ui/message-media-renderer.js` — presentation of private image, video and document attachments.
+- `ui/message-voice-renderer.js` — voice-note player markup, playback, seeking and duration formatting.
 - `styles/messages-app.css` — active, production Messages interface styling.
 - `index.js` — public feature exports.
 - `ui/`, `domain/`, `assets/`, `tests/` — expand as the remaining interface and domain logic are migrated.
