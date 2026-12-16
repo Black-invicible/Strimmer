@@ -9,7 +9,8 @@ const creations = [
  {id:8,title:"After the Rain",creator:"Sol Collective",category:"Music",price:2200,likes:89,word:"AFTER RAIN",style:"linear-gradient(140deg,#385b80,#191c35)",label:"JUST DROPPED"}
 ];
 let activeFilter = "All";
-let searchTerm = "";\nlet sortMode = "newest";
+let searchTerm = "";
+let sortMode = "newest";
 const liked = new Set();
 const loved = new Set();
 let liveCreations = [];
@@ -84,7 +85,8 @@ function renderStorefronts(source){
  if(count)count.textContent=stores.length+" store"+(stores.length===1?"":"s");
  target.innerHTML=stores.length?stores.slice(0,12).map(store=>'<a class="storefront-card" href="/creator.html?username='+encodeURIComponent(store.username)+'"><span class="storefront-avatar">'+escapeHTML(store.name.slice(0,1).toUpperCase())+'</span><span class="storefront-card-copy"><strong>'+escapeHTML(store.name)+'</strong><small>@'+escapeHTML(store.username)+'</small><small>'+store.items+' published release'+(store.items===1?"":"s")+' · '+escapeHTML([...store.categories].slice(0,3).join(", "))+'</small></span><span class="storefront-arrow">↗</span></a>').join(""):'<p class="social-empty">Creator storefronts appear here when creators publish approved work.</p>';
 }
-\nfunction escapeHTML(value){return String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));}
+
+function escapeHTML(value){return String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));}
 
 document.querySelectorAll(".filter-chip").forEach(button=>{
  button.addEventListener("click",()=>{
