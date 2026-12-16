@@ -5,6 +5,16 @@ import type { MarketplaceCreation } from "../domain/marketplace";
 type CreationRow = Database["public"]["Tables"]["creations"]["Row"];
 type ProfileRow = Database["public"]["Tables"]["profiles"]["Row"];
 
+export interface MarketplacePurchase {
+  id: string;
+  amount: number;
+  currency: string;
+  status: string;
+  paid_at: string | null;
+  created_at: string;
+  creation: Pick<CreationRow, "id" | "title" | "category" | "file_path" | "file_name" | "mime_type"> | null;
+}
+
 export async function getPublishedMarketplaceCreations(): Promise<MarketplaceCreation[]> {
   const { data, error } = await supabase
     .from("creations")
@@ -33,6 +43,53 @@ export async function getPublishedMarketplaceCreations(): Promise<MarketplaceCre
 
 export async function getFreeCreationDownloadUrl(filePath: string): Promise<string> {
   const { data, error } = await supabase.storage.from("strimmer-creations").createSignedUrl(filePath, 60);
+  if (error) throw new Error(error.message);
+  return data.signedUrl;
+}
+
+export async function initializeMarketplaceCheckout(creationId: string): Promise<{ checkoutUrl?: string; alreadyPaid?: boolean; orderId?: string }> {
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw new Error(sessionError.message);
+  if (!sessionData.session) throw new Error("Sign in before purchasing a creation.");
+
+  const { data, error } = await supabase.functions.invoke("strimmer-art-payments", {
+    body: { action: "initialize_marketplace", creation_id: creationId },
+  });
+  if (error) throw new Error(error.message);
+  if (data?.error) throw new Error(String(data.error));
+  if (data?.already_paid) return { alreadyPaid: true, orderId: data.order_id };
+  if (!data?.checkout_url) throw new Error("Paystack did not return a checkout link.");
+  return { checkoutUrl: String(data.checkout_url), orderId: data.order_id ? String(data.order_id) : undefined };
+}
+
+export async function verifyMarketplacePayment(reference: string): Promise<{ verified: boolean; orderId?: string }> {
+  const { data, error } = await supabase.functions.invoke("strimmer-art-payments", {
+    body: { action: "verify_marketplace", reference },
+  });
+  if (error) throw new Error(error.message);
+  if (data?.error) throw new Error(String(data.error));
+  if (!data?.verified) throw new Error("Paystack has not confirmed this payment yet.");
+  return { verified: true, orderId: data.order_id ? String(data.order_id) : undefined };
+}
+
+export async function getMyMarketplacePurchases(): Promise<MarketplacePurchase[]> {
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw new Error(sessionError.message);
+  if (!sessionData.session) throw new Error("Sign in to view your purchases.");
+  const { data, error } = await supabase
+    .from("strimmer_marketplace_orders")
+    .select("id,amount,currency,status,paid_at,created_at,creations(id,title,category,file_path,file_name,mime_type)")
+    .eq("buyer_id", sessionData.session.user.id)
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as unknown as Array<MarketplacePurchase & { creations: MarketplacePurchase["creation"] }>)
+    .map(({ creations, ...order }) => ({ ...order, creation: creations }));
+}
+
+export async function getPurchasedCreationDownloadUrl(filePath: string, fileName: string): Promise<string> {
+  const { data, error } = await supabase.storage.from("strimmer-creations")
+    .createSignedUrl(filePath, 300, { download: fileName || true });
   if (error) throw new Error(error.message);
   return data.signedUrl;
 }
