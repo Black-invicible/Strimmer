@@ -3,6 +3,14 @@ import type { Database } from "../../../core/database.types";
 import { validateCreationDraft, type CreationDraftInput, type CreationReviewStatus } from "../domain/creation";
 
 const CREATIONS_BUCKET = "strimmer-creations";
+const MIME_BY_EXTENSION: Record<string, string> = {
+  epub: "application/epub+zip", pdf: "application/pdf", doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  txt: "text/plain", rtf: "text/rtf", html: "text/html", ppt: "application/vnd.ms-powerpoint",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", svg: "image/svg+xml",
+  mp3: "audio/mpeg", ogg: "audio/ogg", wav: "audio/wav", aac: "audio/aac", flac: "audio/flac", m4a: "audio/mp4",
+};
 type CreationRow = Database["public"]["Tables"]["creations"]["Row"];
 
 export async function getMyCreations(creatorId: string): Promise<CreationRow[]> {
@@ -44,7 +52,7 @@ export async function createCreationDraft(
     file_path: path,
     file_name: input.file.name,
     file_size: input.file.size,
-    mime_type: input.file.type || null,
+    mime_type: mimeType,
   };
 
   const { data, error } = await supabase.from("creations").insert(insert).select("*").single();
