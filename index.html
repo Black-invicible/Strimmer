@@ -151,7 +151,7 @@
         </div>
         <div class="marketplace-controls">
           <label>Sort by <select id="marketplace-sort"><option value="newest">Recently published</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="title">Title A–Z</option></select></label>
-          <span id="marketplace-result-count" aria-live="polite">Discover published creator releases</span><button class="btn btn-outline marketplace-purchases-open" id="marketplace-purchases-open" type="button">My purchases</button>
+          <span id="marketplace-result-count" aria-live="polite">Discover published creator releases</span><button class="btn btn-outline marketplace-purchases-open" id="marketplace-purchases-open" type="button">My purchases</button><button class="btn btn-outline marketplace-creator-open" id="marketplace-creator-open" type="button">Creator earnings</button>
         </div>
         <div class="product-grid" id="product-grid" aria-live="polite"></div>
         <div class="empty-state hidden" id="empty-state">No creations match your search. Try another title or category.</div>
@@ -423,6 +423,22 @@
       <div id="marketplace-purchases-list" class="marketplace-purchases-list"><p class="social-empty">Sign in to load your purchases.</p></div>
     </div>
   </dialog>
+  <dialog class="modal marketplace-creator-modal" id="marketplace-creator-modal">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="marketplace-creator-close" aria-label="Close">×</button>
+      <span class="eyebrow">Creator workspace</span><h2>Marketplace earnings</h2>
+      <p>Your earnings are calculated from verified Marketplace payments. Creator share is 90%; Strimmer's platform fee is 10%.</p>
+      <div class="marketplace-creator-stats" id="marketplace-creator-stats"><p class="social-empty">Open this panel to load your earnings.</p></div>
+      <p class="market-creator-order-count" id="marketplace-creator-order-count">0 verified sales</p>
+      <section class="market-creator-section"><h3>Payout account</h3><div class="market-creator-bank" id="marketplace-creator-bank">Checking your payout account…</div></section>
+      <section class="market-creator-section"><h3>Request a payout</h3><p id="marketplace-payout-available">Available balance: ₦0.00</p>
+        <form id="marketplace-payout-form"><label class="field-label">Amount (NGN)<input id="marketplace-payout-amount" type="number" min="1" step="0.01" required placeholder="Enter amount"></label><button class="btn btn-gold full-width" id="marketplace-payout-submit" type="submit">Request payout</button></form>
+        <small class="modal-note">Requests are reviewed by Strimmer. This dashboard does not transfer money automatically.</small>
+      </section>
+      <section class="market-creator-section"><h3>Verified sales</h3><div id="marketplace-creator-sales"><p class="social-empty">Loading…</p></div></section>
+      <section class="market-creator-section"><h3>Payout history</h3><div id="marketplace-creator-payouts"><p class="social-empty">Loading…</p></div></section>
+    </div>
+  </dialog>
   <dialog class="modal detail-modal" id="detail-modal"><div class="modal-card"><button type="button" class="modal-close" id="detail-close" aria-label="Close">×</button><div class="detail-cover" id="detail-cover"><span id="detail-word"></span></div><span class="eyebrow" id="detail-category"></span><h2 id="detail-title"></h2><p class="detail-creator" id="detail-creator"></p><p class="detail-description" id="detail-description"></p><div class="detail-bottom"><strong class="price" id="detail-price"></strong><span class="card-meta" id="detail-likes"></span></div><div class="detail-actions"><button class="btn btn-gold" id="detail-gift">Send a gift ✦</button><button class="btn btn-outline" id="detail-like">♡ Like</button></div><small class="modal-note">Preview interaction only. Secure purchases, gifts and payouts will be activated with the backend.</small></div></dialog>
   <section class="audio-player hidden" id="audio-player" aria-label="Strimmer audio player">
     <audio id="strimmer-audio" preload="metadata"></audio>
@@ -515,6 +531,7 @@
   <script type="module" src="assets/js/account-categories.js"></script>
   <script type="module" src="assets/js/art-auctions.js"></script>
   <script type="module" src="assets/js/marketplace-checkout.js"></script>
+  <script type="module" src="assets/js/marketplace-creator-dashboard.js"></script>
   <script type="module" src="assets/js/admin-analytics.js"></script>
   <script type="module" src="assets/js/admin-art-auctions.js"></script>
   <script type="module" src="assets/js/settings.js"></script>
