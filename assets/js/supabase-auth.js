@@ -3,6 +3,7 @@
 import { supabase } from "../../src/shared/lib/supabase-client.js";
 
 window.StrimmerUser = null;
+let sessionSyncVersion = 0;
 
 // Global realtime presence: a member is online while their Supabase Realtime
 // connection is active. Presence automatically expires when the connection drops.
@@ -70,6 +71,7 @@ function notify(message) {
 }
 
 async function syncSession(session) {
+  const syncVersion = ++sessionSyncVersion;
   window.StrimmerUser = session?.user || null;
   document.body.classList.toggle("signed-in-mode", Boolean(session?.user));
   loginButton.textContent = session?.user ? "Sign out" : "Log in";
@@ -77,10 +79,12 @@ async function syncSession(session) {
   if (!session?.user) {
     window.StrimmerProfile = null;
     await syncStrimmerPresence(null, null);
+    if (syncVersion !== sessionSyncVersion) return;
     window.dispatchEvent(new CustomEvent("strimmer:session", { detail: { user: null } }));
     return;
   }
   const { data: currentProfile } = await supabase.from("profiles").select("username,display_name,avatar_url,bio").eq("id", session.user.id).maybeSingle();
+  if (syncVersion !== sessionSyncVersion) return;
   const emailBase = (session.user.email || "member").split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 20) || "member";
   const username = currentProfile?.username || session.user.user_metadata?.username || (emailBase + "_" + session.user.id.slice(0, 5));
   const { error } = await supabase.from("profiles").upsert({
@@ -91,9 +95,12 @@ async function syncSession(session) {
     updated_at: new Date().toISOString()
   }, { onConflict: "id" });
   if (error) console.error("Profile sync failed:", error.message);
+  if (syncVersion !== sessionSyncVersion) return;
   const { data: profile } = await supabase.from("profiles").select("id,username,display_name,avatar_url,bio").eq("id",session.user.id).maybeSingle();
+  if (syncVersion !== sessionSyncVersion) return;
   window.StrimmerProfile = profile || null;
   await syncStrimmerPresence(session.user, profile || null);
+  if (syncVersion !== sessionSyncVersion) return;
   window.StrimmerRefreshProfileHeader?.(profile || null);
   window.dispatchEvent(new CustomEvent("strimmer:session", { detail: { user: session.user, profile: profile || null } }));
 }
