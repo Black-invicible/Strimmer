@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { useSearchParams } from "react-router-dom";\nimport { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../../../core/lib/supabase";
 import { searchPublicProfiles } from "../../identity/data/public-profile-service";
