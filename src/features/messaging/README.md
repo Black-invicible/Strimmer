@@ -10,6 +10,7 @@ The messaging feature owns the direct-message data and private-media operations 
 - `ui/message-voice-renderer.js` — voice-note player markup, playback, seeking and duration formatting.
 - `ui/message-list-renderer.js` — asynchronous message timeline rendering, including replies, reactions, saved state, receipts and message actions.
 - `ui/conversation-list-renderer.js` — inbox conversation rows, previews, unread indicators and member profile links.
+- `ui/message-actions-controller.js` — message action menus, reply, reaction gestures, forwarding, editing, deletion, pinning and saved/hidden message controls.
 - `tests/message-list-renderer.test.mjs` — isolated renderer and duration tests.
 - `styles/messages-app.css` — active, production Messages interface styling.
 - `index.js` — public feature exports.
