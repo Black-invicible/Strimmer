@@ -21,7 +21,8 @@ export function App() {
   const [accountError, setAccountError] = useState("");
   const [profileOpen, setProfileOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
-  const [peopleOpen, setPeopleOpen] = useState(false);\n  const [feedOpen, setFeedOpen] = useState(false);
+  const [peopleOpen, setPeopleOpen] = useState(false);
+  const [feedOpen, setFeedOpen] = useState(false);
 
   function openAuth(mode: "login" | "join") {
     setAuthMode(mode);
