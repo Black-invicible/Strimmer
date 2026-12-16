@@ -8,25 +8,25 @@ const remaining=expiry=>Math.max(0,new Date(expiry).getTime()-Date.now());
 const timeLeft=expiry=>{const ms=remaining(expiry),h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000);return h+"h "+m+"m left";};
 let statusRows=[];
 async function loadStatuses(){
- const host=$("status-list");if(!host)return;
- if(!user()?.id){host.innerHTML='<p class="social-empty">Log in to view and post statuses.</p>';return;}
+ const hosts=[$("status-list"),$("messages-status-list")].filter(Boolean);if(!hosts.length)return;
+ if(!user()?.id){hosts.forEach(host=>host.innerHTML='<p class="social-empty">Log in to view and post statuses.</p>');return;}
  try{
   const {data,error}=await db.from("strimmer_statuses").select("id,user_id,media_path,media_type,caption,created_at,expires_at").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(150);
   if(error)throw error;
   statusRows=data||[];
-  if(!statusRows.length){host.innerHTML='<p class="social-empty">No active statuses yet. Share the first moment.</p>';return;}
+  if(!statusRows.length){hosts.forEach(host=>host.innerHTML='<p class="social-empty">No active statuses yet. Share the first moment.</p>');return;}
   const ids=[...new Set(statusRows.map(s=>s.user_id))];
   const {data:profiles,error:profileError}=await db.from("profiles").select("id,username,display_name,avatar_url").in("id",ids);
   if(profileError)throw profileError;
   const people=new Map((profiles||[]).map(p=>[p.id,p]));
   const grouped=new Map();
   statusRows.forEach(s=>{if(!grouped.has(s.user_id))grouped.set(s.user_id,[]);grouped.get(s.user_id).push(s);});
-  host.innerHTML=[...grouped.entries()].map(([uid,items])=>{
+  const markup=[...grouped.entries()].map(([uid,items])=>{
    const p=people.get(uid)||{},name=p.display_name||p.username||"Strimmer member";
    return '<button type="button" class="status-person" data-status-user="'+esc(uid)+'"><span class="status-ring">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':'<span>'+esc(initials(name))+'</span>')+'</span><strong>'+esc(uid===user().id?"Your status":name)+'</strong><small>'+items.length+' update'+(items.length===1?"":"s")+'</small></button>';
   }).join("");
-  host.querySelectorAll("[data-status-user]").forEach(b=>b.addEventListener("click",()=>openStatus(b.dataset.statusUser,people)));
- }catch(error){host.innerHTML='<p class="social-empty">Could not load statuses: '+esc(error.message)+'</p>';}
+  hosts.forEach(host=>{host.innerHTML=markup;host.querySelectorAll("[data-status-user]").forEach(b=>b.addEventListener("click",()=>openStatus(b.dataset.statusUser,people)));});
+ }catch(error){hosts.forEach(host=>host.innerHTML='<p class="social-empty">Could not load statuses: '+esc(error.message)+'</p>');}
 }
 async function openStatus(uid,people){
  const list=statusRows.filter(s=>s.user_id===uid&&remaining(s.expires_at)>0);
