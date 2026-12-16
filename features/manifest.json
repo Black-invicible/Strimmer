@@ -239,14 +239,15 @@
       "mount": "creator dialogs and dashboard",
       "html": "index.html (legacy)",
       "css": [
-        "assets/css/styles.css"
+        "assets/css/styles.css",
+        "features/creator-studio/creator-studio.css"
       ],
       "js": [
         "assets/js/creator-studio.js",
         "assets/js/publishing.js",
         "assets/js/upload.js"
       ],
-      "status": "legacy-active"
+      "status": "legacy-active-with-feature-style"
     },
     {
       "id": "story",
