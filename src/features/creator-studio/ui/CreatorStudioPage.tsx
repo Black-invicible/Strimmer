@@ -4,6 +4,7 @@ import { createCreationDraft, deleteCreationDraft, getMyCreations, getCreatorEar
 import { CREATION_CATEGORIES, formatFileSize, type CreationCategory } from "../domain/creation";
 import type { Database } from "../../../core/database.types";
 import { ChapterManager } from "./ChapterManager";
+import { supabase } from "../../../core/lib/supabase";
 
 type CreationRow = Database["public"]["Tables"]["creations"]["Row"];
 
@@ -101,6 +102,15 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
     } finally {
       setPayoutBusy(false);
     }
+  }
+
+  async function toggleChapterSales(item: CreationRow) {
+    const next = !item.chapter_sale_enabled;
+    setError(""); setNotice("");
+    const { error: updateError } = await supabase.from("creations").update({ chapter_sale_enabled: next }).eq("id", item.id).eq("creator_id", user.id);
+    if (updateError) { setError(updateError.message); return; }
+    setCreations((current) => current.map((entry) => entry.id === item.id ? { ...entry, chapter_sale_enabled: next } : entry));
+    setNotice(next ? "Chapter sales enabled. Readers can unlock uploaded chapters individually; the original full file is no longer available to readers." : "Chapter sales disabled. The original creation listing is available again under its normal price.");
   }
 
   async function removeDraft(item: CreationRow) {
@@ -229,6 +239,7 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
             <article className="creator-library-item" key={item.id}>
               <div className="creator-library-main"><span className="creator-category">{item.category}</span><h3>{item.title}</h3><p>{item.description || item.file_name || "No description added."}</p><small>{item.file_name ?? "No file"} · {item.file_size ? formatFileSize(item.file_size) : "—"} · ₦{Number(item.price).toLocaleString("en-NG")}</small></div>
               <div className="creator-library-side"><span className={item.review_status === "approved" && item.status === "published" ? "creator-status is-live" : "creator-status"}>{statusLabel(item)}</span>{item.status === "draft" && <button className="text-button danger-text" type="button" onClick={() => void removeDraft(item)}>Delete draft</button>}</div>
+              {(item.category === "Stories" || item.category === "Ebooks") && <div className="creator-chapter-sales-control"><div><strong>Sell by chapter</strong><p>Each chapter is ₦250. Readers see the preview first. The complete original file is hidden while this is enabled.</p></div><button className={item.chapter_sale_enabled ? "button button-gold" : "button button-outline"} type="button" onClick={() => void toggleChapterSales(item)}>{item.chapter_sale_enabled ? "Chapter sales enabled · Turn off" : "Enable chapter sales"}</button></div>}
               {(item.category === "Stories" || item.category === "Ebooks") && <ChapterManager creatorId={user.id} creationId={item.id} />}
             </article>
           ))}</div>
