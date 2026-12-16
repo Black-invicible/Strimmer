@@ -31,3 +31,8 @@
 .study-topic-video-progress>div i{display:block;height:100%;background:#e6b82d;border-radius:inherit;transition:width .2s ease}
 .study-topic-completed-label{display:inline-flex;margin-top:.8rem;color:#73d6a1;font-size:.85rem;font-weight:700}
 @media(max-width:480px){.study-topic-lesson-nav{gap:.35rem;padding:.55rem}.study-topic-lesson-nav .button{padding:.55rem .65rem;font-size:.78rem}.study-topic-lesson-nav>span{font-size:.72rem}}
+
+.study-course-lesson-nav{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:1rem;padding:.75rem;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:14px}
+.study-course-lesson-nav span{font-size:.8rem;color:var(--muted,#aab0bd);white-space:nowrap}
+.study-course-lesson-actions{display:flex;flex-wrap:wrap;gap:.65rem;margin-top:1.2rem}
+@media(max-width:520px){.study-course-lesson-nav{gap:.35rem;padding:.55rem}.study-course-lesson-nav .button{padding:.55rem .6rem;font-size:.76rem}.study-course-lesson-nav span{font-size:.7rem}}
