@@ -18,7 +18,7 @@ export interface MarketplacePurchase {
 export async function getPublishedMarketplaceCreations(): Promise<MarketplaceCreation[]> {
   const { data, error } = await supabase
     .from("creations")
-    .select("id,creator_id,title,category,description,price,status,file_path,file_name,file_size,mime_type,created_at,updated_at,cover_image_path,cover_image_name,review_status")
+    .select("id,creator_id,title,category,description,price,status,file_path,file_name,file_size,mime_type,created_at,updated_at,cover_image_path,cover_image_name,review_status,chapter_sale_enabled")
     .eq("status", "published")
     .eq("review_status", "approved")
     .order("created_at", { ascending: false })
