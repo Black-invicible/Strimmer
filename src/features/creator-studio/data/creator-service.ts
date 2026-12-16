@@ -34,10 +34,12 @@ export async function createCreationDraft(
   const creationId = crypto.randomUUID();
   const safeName = input.file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(-100);
   const path = `${creatorId}/${creationId}/${safeName || "creation-file"}`;
+  const extension = input.file.name.split(".").pop()?.toLowerCase() ?? "";
+  const mimeType = input.file.type || MIME_BY_EXTENSION[extension];
 
   const { error: uploadError } = await supabase.storage
     .from(CREATIONS_BUCKET)
-    .upload(path, input.file, { contentType: input.file.type || "application/octet-stream", cacheControl: "3600", upsert: false });
+    .upload(path, input.file, { contentType: mimeType, cacheControl: "3600", upsert: false });
   if (uploadError) throw new Error(uploadError.message);
 
   const insert: Database["public"]["Tables"]["creations"]["Insert"] = {
