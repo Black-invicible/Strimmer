@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import type { StrimmerProfile } from "../../identity/domain/profile";
 import { getSocialFeed, publishTextPost } from "../data/social-service";
@@ -20,7 +21,7 @@ function formatPostDate(value: string) {
   }).format(new Date(value));
 }
 
-export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps) {
+export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps) {\n  const navigate = useNavigate();
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [body, setBody] = useState("");
   const [loading, setLoading] = useState(true);
@@ -179,13 +180,16 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
               return (
                 <article className="social-post-card" key={post.id}>
                   <div className="social-post-author">
-                    <div className="social-post-avatar">
-                      {author?.avatar_url ? <img src={author.avatar_url} alt="" /> : (author?.display_name || "S").slice(0, 1).toUpperCase()}
-                    </div>
-                    <div>
-                      <strong>{author?.display_name || "Strimmer member"}</strong>
-                      <span>{author?.username ? `@${author.username}` : "Community member"} · <time dateTime={post.created_at}>{formatPostDate(post.created_at)}</time></span>
-                    </div>
+                    <button className="social-post-author-link" type="button" onClick={() => author?.id && navigate(`/discover?profile=${author.id}`)} aria-label={`View ${author?.display_name || "member"} profile`}>
+                      <span className="social-post-avatar">
+                        {author?.avatar_url ? <img src={author.avatar_url} alt="" /> : (author?.display_name || "S").slice(0, 1).toUpperCase()}
+                      </span>
+                      <span className="social-post-author-copy">
+                        <strong>{author?.display_name || "Strimmer member"}</strong>
+                        <span>{author?.username ? `@${author.username}` : "Community member"} · <time dateTime={post.created_at}>{formatPostDate(post.created_at)}</time></span>
+                      </span>
+                    </button>
+                    {user && author?.id && author.id !== user.id && <button className="social-message-link" type="button" onClick={() => navigate(`/messages?to=${author.id}`)}>Message</button>}
                   </div>
                   <p className="social-post-body">{post.body}</p>
                   <div className="social-post-actions">
