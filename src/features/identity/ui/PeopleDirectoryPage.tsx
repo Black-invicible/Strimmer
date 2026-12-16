@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../application/AuthProvider";
 import { getPublicProfile, searchPublicProfiles, setProfileFollow } from "../data/public-profile-service";
 import type { PublicProfileData, PublicProfileSummary } from "../domain/public-profile";
@@ -60,7 +59,7 @@ export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
     }
   }
 
-  useEffect(() => {\n    const profileId = searchParams.get("profile");\n    if (profileId && profileId !== selectedId) void openProfile(profileId);\n  }, [searchParams]);\n\n  useEffect(() => {
+  useEffect(() => {
     const profileId = searchParams.get("profile");
     if (!profileId) return;
     setSelectedId(profileId);
@@ -119,6 +118,11 @@ export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
               {user && user.id !== selected.profile.id && (
                 <button className={selected.isFollowing ? "button button-outline" : "button button-gold"} type="button" onClick={() => void toggleFollow()} disabled={busyFollow}>
                   {busyFollow ? "Please wait…" : selected.isFollowing ? "Following · Unfollow" : "＋ Follow"}
+                </button>
+              )}
+              {user && user.id !== selected.profile.id && (
+                <button className="button button-outline" type="button" onClick={() => window.location.assign(`/messages?to=${selected.profile!.id}`)}>
+                  Message
                 </button>
               )}
               <section className="public-profile-section">
