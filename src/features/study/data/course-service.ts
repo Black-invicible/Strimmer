@@ -8,6 +8,7 @@ export interface StudyCourse {
   category: string;
   level: "Beginner" | "Intermediate" | "Advanced" | "All levels";
   estimated_minutes: number;
+  lesson_count: number;
   status: "draft" | "published" | "archived";
   published_at: string | null;
   created_at: string;
@@ -38,7 +39,7 @@ export interface NewStudyCourse {
 }
 
 export async function getStudyCourses(userId?: string): Promise<StudyCourse[]> {
-  let query = supabase.from("study_courses").select("id,creator_id,title,description,category,level,estimated_minutes,status,published_at,created_at");
+  let query = supabase.from("study_courses").select("id,creator_id,title,description,category,level,estimated_minutes,lesson_count,status,published_at,created_at");
   query = userId
     ? query.or(`status.eq.published,creator_id.eq.${userId}`)
     : query.eq("status", "published");
@@ -48,12 +49,8 @@ export async function getStudyCourses(userId?: string): Promise<StudyCourse[]> {
 
   const courseIds = courses.map((course) => course.id);
   const creatorIds = [...new Set(courses.map((course) => course.creator_id))];
-  const [{ data: profiles, error: profilesError }, { data: lessons, error: lessonsError }] = await Promise.all([
-    supabase.from("profiles").select("id,display_name,username").in("id", creatorIds),
-    supabase.from("study_course_lessons").select("id,course_id").in("course_id", courseIds),
-  ]);
+  const { data: profiles, error: profilesError } = await supabase.from("profiles").select("id,display_name,username").in("id", creatorIds);
   if (profilesError) throw new Error(profilesError.message);
-  if (lessonsError) throw new Error(lessonsError.message);
 
   let enrollments: Array<{ course_id: string }> = [];
   let completed: Array<{ course_id: string }> = [];
@@ -68,9 +65,7 @@ export async function getStudyCourses(userId?: string): Promise<StudyCourse[]> {
     completed = completedRows ?? [];
   }
   const profileById = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
-  const lessonCounts = new Map<string, number>();
   const completedCounts = new Map<string, number>();
-  for (const lesson of lessons ?? []) lessonCounts.set(lesson.course_id, (lessonCounts.get(lesson.course_id) ?? 0) + 1);
   for (const item of completed) completedCounts.set(item.course_id, (completedCounts.get(item.course_id) ?? 0) + 1);
   const enrolledIds = new Set(enrollments.map((item) => item.course_id));
   return courses.map((course) => {
@@ -82,7 +77,7 @@ export async function getStudyCourses(userId?: string): Promise<StudyCourse[]> {
       creator: { display_name: creator?.display_name ?? "Strimmer creator", username: creator?.username ?? null },
       enrolled: enrolledIds.has(course.id),
       completed_lessons: completedCounts.get(course.id) ?? 0,
-      total_lessons: lessonCounts.get(course.id) ?? 0,
+      total_lessons: course.lesson_count,
     };
   });
 }
@@ -97,6 +92,7 @@ export async function createAndPublishStudyCourse(userId: string, input: NewStud
     category: input.category.trim() || "General",
     level: input.level,
     estimated_minutes: input.estimated_minutes,
+    lesson_count: input.lessons.length,
     status: "draft",
     updated_at: now,
   }).select("id").single();
