@@ -69,3 +69,52 @@ begin
 end; $$;
 revoke all on function public.strimmer_admin_reassign_expired_art_auction(uuid) from public,anon;
 grant execute on function public.strimmer_admin_reassign_expired_art_auction(uuid) to authenticated;
+
+
+-- Only seller-favouring resolution releases a held payout. Buyer-favouring or closed cases remain held pending manual refund review.
+create or replace function public.strimmer_admin_resolve_art_dispute(p_dispute_id uuid,p_status text,p_resolution_note text)
+returns public.strimmer_art_disputes language plpgsql security invoker set search_path=''
+as $$
+declare v_d public.strimmer_art_disputes%rowtype; v_admin uuid:=auth.uid();
+begin
+ if v_admin is null or not exists(select 1 from public.strimmer_admin_users au where au.user_id=v_admin) then raise exception 'Administrator access required.'; end if;
+ if p_status not in ('under_review','resolved_buyer','resolved_seller','closed') then raise exception 'Choose a valid dispute decision.'; end if;
+ if p_resolution_note is null or length(trim(p_resolution_note))<5 or length(p_resolution_note)>2000 then raise exception 'Add a resolution note of at least 5 characters.'; end if;
+ select * into v_d from public.strimmer_art_disputes where id=p_dispute_id for update;
+ if not found then raise exception 'Dispute not found.'; end if;
+ if v_d.status not in ('open','under_review') then raise exception 'This dispute has already been resolved.'; end if;
+ update public.strimmer_art_disputes set status=p_status,resolution_note=left(trim(p_resolution_note),2000),updated_at=now(),resolved_at=case when p_status in ('resolved_buyer','resolved_seller','closed') then now() else null end where id=p_dispute_id returning * into v_d;
+ if p_status='resolved_seller' then update public.strimmer_art_payout_requests set status='pending_review',updated_at=now(),admin_note=concat_ws(E'\\n',nullif(admin_note,''),'Dispute ',v_d.id,' resolved in seller favour.') where seller_id=v_d.seller_id and status='on_hold'; end if;
+ return v_d;
+end; $$;
+revoke all on function public.strimmer_admin_resolve_art_dispute(uuid,text,text) from public,anon;
+grant execute on function public.strimmer_admin_resolve_art_dispute(uuid,text,text) to authenticated;
+
+create or replace function public.strimmer_request_art_payout(p_amount numeric)
+returns public.strimmer_art_payout_requests language plpgsql security invoker set search_path=''
+as $$
+declare v_user uuid:=auth.uid(); v_available numeric(14,2); v_request public.strimmer_art_payout_requests%rowtype;
+begin
+ if v_user is null then raise exception 'Sign in to request a payout.'; end if;
+ if p_amount is null or p_amount<=0 then raise exception 'Enter a valid payout amount.'; end if;
+ if not exists(select 1 from public.strimmer_art_payout_profiles p where p.user_id=v_user and p.status='active') then raise exception 'Set up and verify your bank payout account first.'; end if;
+ if exists(select 1 from public.strimmer_art_disputes d where d.seller_id=v_user and d.status in ('open','under_review','resolved_buyer','closed')) then raise exception 'A sale dispute still requires resolution or refund review. Payout requests are paused.'; end if;
+ select coalesce(sum(p.seller_net),0) into v_available from public.strimmer_art_payments p join public.strimmer_art_agreements a on a.payment_id=p.id and a.status='executed' where p.seller_id=v_user and p.status='paid';
+ select v_available-coalesce(sum(amount),0) into v_available from public.strimmer_art_payout_requests where seller_id=v_user and status in ('pending_review','approved','processing','paid','on_hold');
+ if p_amount>v_available then raise exception 'Requested amount is higher than your available art earnings.'; end if;
+ insert into public.strimmer_art_payout_requests(seller_id,amount,currency) values(v_user,round(p_amount,2),'NGN') returning * into v_request;
+ return v_request;
+end; $$;
+revoke all on function public.strimmer_request_art_payout(numeric) from public,anon;
+grant execute on function public.strimmer_request_art_payout(numeric) to authenticated;
+
+drop policy if exists "Sellers can request own art payouts" on public.strimmer_art_payout_requests;
+create policy "Sellers can request own art payouts" on public.strimmer_art_payout_requests for insert to authenticated with check (
+ seller_id=(select auth.uid()) and status='pending_review' and currency='NGN'
+ and exists(select 1 from public.strimmer_art_payout_profiles p where p.user_id=(select auth.uid()) and p.status='active')
+ and not exists(select 1 from public.strimmer_art_disputes d where d.seller_id=(select auth.uid()) and d.status in ('open','under_review','resolved_buyer','closed'))
+ and amount <= (
+  coalesce((select sum(pay.seller_net) from public.strimmer_art_payments pay join public.strimmer_art_agreements ag on ag.payment_id=pay.id and ag.status='executed' where pay.seller_id=(select auth.uid()) and pay.status='paid'),0)
+  - coalesce((select sum(req.amount) from public.strimmer_art_payout_requests req where req.seller_id=(select auth.uid()) and req.status in ('pending_review','approved','processing','paid','on_hold')),0)
+ )
+);
