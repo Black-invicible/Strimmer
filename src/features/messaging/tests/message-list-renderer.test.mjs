@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createMessageListRenderer } from "../ui/message-list-renderer.js";
 import { createConversationListRenderer } from "../ui/conversation-list-renderer.js";
 import { formatVoiceDuration } from "../ui/message-voice-renderer.js";
+import { createMessageActionsController } from "../ui/message-actions-controller.js";
 
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -73,4 +74,44 @@ test("renders inbox previews, unread state, active conversation and business mar
   assert.match(html, /conversation-unread/);
   assert.match(html, /BUSINESS/);
   assert.match(html, /has-active-status/);
+});
+
+test("message action controller delegates saved-message actions to the messaging service", async () => {
+  const listeners = new Map();
+  const host = {
+    addEventListener: (name, callback) => listeners.set(name, callback),
+    querySelectorAll: () => []
+  };
+  const calls = [];
+  const messaging = {
+    getMessage: async (id, conversationId) => ({ id, conversation_id: conversationId, sender_id: "me", message_type: "text", body: "Hello" }),
+    toggleSavedMessage: async (...args) => calls.push(args)
+  };
+  let refreshed = 0;
+  createMessageActionsController({
+    host, messaging, getConversationId: () => "conversation-1",
+    getViewerId: () => "me", loadMessages: async () => { refreshed += 1; }
+  });
+  const button = { dataset: { id: "message-1", chatAction: "star" } };
+  await listeners.get("click")({ target: { closest: selector => selector === "[data-chat-action]" ? button : null } });
+  assert.deepEqual(calls, [["me", "message-1", "conversation-1"]]);
+  assert.equal(refreshed, 1);
+});
+
+test("message action controller sends selected messages to the reply callback", async () => {
+  const listeners = new Map();
+  const host = {
+    addEventListener: (name, callback) => listeners.set(name, callback),
+    querySelectorAll: () => []
+  };
+  const message = { id: "message-2", conversation_id: "conversation-2", body: "Reply target" };
+  let replied = null;
+  const messaging = { getMessage: async () => message };
+  createMessageActionsController({
+    host, messaging, getConversationId: () => "conversation-2",
+    getViewerId: () => "me", onReply: value => { replied = value; }
+  });
+  const button = { dataset: { id: "message-2", chatAction: "reply" } };
+  await listeners.get("click")({ target: { closest: selector => selector === "[data-chat-action]" ? button : null } });
+  assert.equal(replied, message);
 });
