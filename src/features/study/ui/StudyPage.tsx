@@ -5,6 +5,8 @@ import type { MarketplaceCreation } from "../../marketplace/domain/marketplace";
 import { beginStudyResource, completeStudyResource, getMyStudyProgress, getStudyResourceUrl } from "../data/study-service";
 import { filterStudyResources, getStudySummary, type StudyFilter, type StudyProgress } from "../domain/study";
 import { StudyCourses } from "./StudyCourses";
+import { StudyTopics } from "./StudyTopics";
+import "./study-topics.css";
 
 interface StudyPageProps {
   user: User | null;
@@ -111,6 +113,8 @@ export function StudyPage({ user, onSignIn }: StudyPageProps) {
       </div>
       <div className="study-hero-symbol" aria-hidden="true"><span>✧</span><i>STUDY</i><b>01</b></div>
     </section>
+
+    <StudyTopics user={user} onSignIn={onSignIn} />
 
     <section className="study-stats" aria-label="Your learning progress">
       <article><span className="study-stat-icon">▤</span><div><strong>{summary.started}</strong><small>Resources started</small></div></article>
