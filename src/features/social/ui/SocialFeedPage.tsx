@@ -22,7 +22,7 @@ function formatPostDate(value: string) {
   }).format(new Date(value));
 }
 
-export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps) {\n  const navigate = useNavigate();
+export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps) {
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [body, setBody] = useState("");
   const [loading, setLoading] = useState(true);
@@ -129,9 +129,9 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
   return (
     <main className="social-feed-page">
       <section className="social-feed-heading">
-        <p className="eyebrow">The community</p>
-        <h1>Your world. Your voice.</h1>
-        <p>Discover what people across Strimmer are sharing.</p>
+        <p className="eyebrow">YOUR COMMUNITY</p>
+        <h1>Home</h1>
+        <p>See what your people are sharing. Share your own moment.</p>
       </section>
 
       <section className="social-feed-column" aria-label="Social feed">
