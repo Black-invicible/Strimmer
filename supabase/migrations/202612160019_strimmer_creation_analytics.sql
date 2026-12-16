@@ -20,8 +20,7 @@ for insert to anon, authenticated
 with check (
   event_name = any (array[
     'page_view','app_open','feed_view','explore_view','messages_view',
-    'creator_studio_view','profile_view','search','publish_click','sign_in','sign_up',
-    'creation_view','creation_download'
+    'creator_studio_view','profile_view','search','publish_click','sign_in','sign_up'
   ]::text[])
   and length(coalesce(page_path, '')) <= 300
   and jsonb_typeof(metadata) = 'object'
