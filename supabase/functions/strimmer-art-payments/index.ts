@@ -47,6 +47,12 @@ Deno.serve(async (req: Request) => {
   const signature = req.headers.get("x-paystack-signature") || "";
   try {
     const payload = JSON.parse(rawBody);
+    if (payload.action === "banks") {
+      const banksResponse = await fetch("https://api.paystack.co/bank?country=nigeria&perPage=100", { headers: { Authorization: "Bearer " + paystackSecret } });
+      const banksData = await banksResponse.json();
+      if (!banksResponse.ok || !banksData.status) return json({ error: "Could not load supported banks." }, 502);
+      return json({ banks: (banksData.data || []).map((b: any) => ({ name: b.name, code: b.code, slug: b.slug })) });
+    }
     if (signature) {
       const expected = await hmacSha512(paystackSecret, rawBody);
       if (!safeEqual(signature, expected)) return json({ error: "Invalid webhook signature." }, 401);
@@ -72,6 +78,28 @@ Deno.serve(async (req: Request) => {
     if (!authHeader.startsWith("Bearer ")) return json({ error: "Sign in to continue." }, 401);
     const user = await rest("/auth/v1/user", { headers: { Authorization: authHeader } });
     if (!user?.id || !user?.email) return json({ error: "A verified account email is required for checkout." }, 401);
+    if (payload.action === "setup_payout_account") {
+      const accountNumber = String(payload.account_number || "").replace(/\\s/g, "");
+      const bankCode = String(payload.bank_code || "");
+      if (!/^\\d{10}$/.test(accountNumber) || !/^\\d{2,10}$/.test(bankCode)) return json({ error: "Enter a valid 10-digit Nigerian account number and select a bank." }, 400);
+      const resolveResponse = await fetch("https://api.paystack.co/bank/resolve?account_number=" + encodeURIComponent(accountNumber) + "&bank_code=" + encodeURIComponent(bankCode), { headers: { Authorization: "Bearer " + paystackSecret } });
+      const resolved = await resolveResponse.json();
+      if (!resolveResponse.ok || !resolved.status || !resolved.data?.account_name) return json({ error: resolved.message || "We could not verify that bank account." }, 400);
+      const recipientResponse = await fetch("https://api.paystack.co/transferrecipient", {
+        method: "POST", headers: { Authorization: "Bearer " + paystackSecret, "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "nuban", name: resolved.data.account_name, account_number: accountNumber, bank_code: bankCode, currency: "NGN" }),
+      });
+      const recipient = await recipientResponse.json();
+      if (!recipientResponse.ok || !recipient.status || !recipient.data?.recipient_code) return json({ error: recipient.message || "Could not register this payout account." }, 502);
+      const banksResponse = await fetch("https://api.paystack.co/bank?country=nigeria&perPage=100", { headers: { Authorization: "Bearer " + paystackSecret } });
+      const banksData = await banksResponse.json();
+      const bankName = (banksData.data || []).find((b: any) => String(b.code) === bankCode)?.name || "Verified Nigerian bank";
+      await rest("/rest/v1/strimmer_art_payout_profiles?on_conflict=user_id", {
+        method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+        body: JSON.stringify({ user_id: user.id, provider: "paystack", recipient_code: recipient.data.recipient_code, bank_code: bankCode, bank_name: bankName, account_name: resolved.data.account_name, account_last4: accountNumber.slice(-4), currency: "NGN", status: "active", updated_at: new Date().toISOString() }),
+      }, true);
+      return json({ verified: true, bank_name: bankName, account_name: resolved.data.account_name, account_last4: accountNumber.slice(-4) });
+    }
     if (payload.action !== "initialize" || !payload.auction_id) return json({ error: "Unsupported action." }, 400);
     const payment = await rest("/rest/v1/rpc/strimmer_create_art_payment", { method: "POST", headers: { Authorization: authHeader }, body: JSON.stringify({ p_auction_id: payload.auction_id, p_provider: "paystack" }) });
     if (!payment?.id || payment.buyer_id !== user.id) return json({ error: "Unable to prepare this auction payment." }, 400);
