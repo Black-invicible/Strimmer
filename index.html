@@ -609,6 +609,48 @@
           </div>
         </section>
 
+
+        <section class="payout-panel creator-audience-panel" id="creator-audience-insights" aria-label="Creator audience insights">
+          <div class="payout-panel-heading creator-audience-heading">
+            <div>
+              <span class="eyebrow">Your community · live data</span>
+              <h3>Audience insights</h3>
+              <p>Understand follower growth and how people engage with your public posts.</p>
+            </div>
+            <div class="creator-audience-controls">
+              <label class="visually-hidden" for="creator-audience-period">Analytics period</label>
+              <select id="creator-audience-period" aria-label="Analytics period">
+                <option value="7d">Last 7 days</option>
+                <option value="30d" selected>Last 30 days</option>
+                <option value="90d">Last 90 days</option>
+              </select>
+              <button class="btn btn-outline" id="creator-audience-refresh" type="button">Refresh</button>
+            </div>
+          </div>
+          <div id="creator-audience-status" class="creator-audience-status" role="status">Sign in to view your audience insights.</div>
+          <div id="creator-audience-content" class="hidden">
+            <div class="creator-audience-metrics">
+              <article><span>Current followers</span><strong id="audience-total-followers">—</strong></article>
+              <article><span>New active follows</span><strong id="audience-new-followers">—</strong></article>
+              <article><span>Engaged people</span><strong id="audience-engaged">—</strong></article>
+              <article><span>Public posts</span><strong id="audience-posts">—</strong></article>
+              <article><span>Reactions</span><strong id="audience-reactions">—</strong></article>
+              <article><span>Comments</span><strong id="audience-comments">—</strong></article>
+            </div>
+            <div class="creator-audience-chart-panel">
+              <h4>Follower activity</h4>
+              <p>New follows created in this period that are still active.</p>
+              <div class="creator-audience-chart-scroll"><div id="audience-follow-chart" class="creator-audience-chart"></div></div>
+            </div>
+            <div class="creator-audience-chart-panel">
+              <h4>Audience engagement</h4>
+              <p>Reactions and comments on your public posts, by day.</p>
+              <div class="creator-audience-chart-scroll"><div id="audience-engagement-chart" class="creator-audience-chart"></div></div>
+            </div>
+            <p class="creator-audience-footnote">Engaged people are unique accounts that reacted to or commented on your public posts. Historical follow figures count currently active relationships; past unfollows are not available in the follow history.</p>
+          </div>
+        </section>
+
         <section class="admin-analytics-panel hidden" id="admin-analytics-panel" aria-label="Strimmer administrator analytics">
           <div class="admin-analytics-heading">
             <div>
@@ -1391,6 +1433,7 @@
 <script type="module" src="assets/js/art-auctions.js"></script>
 <script type="module" src="assets/js/marketplace-checkout.js"></script>
 <script type="module" src="assets/js/marketplace-creator-dashboard.js"></script>
+<script type="module" src="assets/js/creator-audience-insights.js"></script>
 <script type="module" src="assets/js/admin-analytics.js"></script>
 <script type="module" src="assets/js/admin-art-auctions.js"></script>
 <script type="module" src="assets/js/admin-marketplace-payouts.js"></script>
