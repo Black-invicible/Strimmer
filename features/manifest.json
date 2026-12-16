@@ -226,13 +226,14 @@
       "mount": "#feedback-modal",
       "html": "index.html (legacy)",
       "css": [
-        "assets/css/styles.css"
+        "assets/css/styles.css",
+        "features/feedback/feedback.css"
       ],
       "js": [
         "assets/js/feedback.js",
         "assets/js/feedback-admin.js"
       ],
-      "status": "legacy-active"
+      "status": "legacy-active-with-feature-style"
     },
     {
       "id": "creator-studio",
