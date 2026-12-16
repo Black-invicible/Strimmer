@@ -137,3 +137,46 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 .account-category-badge > span { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; color: #15120c; background: var(--gold); font-size: .62rem; }
 .account-category-badge-compact { padding: 4px 7px; font-size: .68rem; }
 @media (max-width: 620px) { .identity-page { padding: 28px 18px 65px; } .identity-panel { padding: 18px; } .identity-application { align-items: flex-start; flex-direction: column; } .identity-application-actions { width: 100%; justify-content: space-between; } .identity-capability-grid { grid-template-columns: 1fr; } .identity-panel-heading { align-items: flex-start; } }
+
+
+.people-page { max-width: 1120px; min-height: 75vh; margin: 0 auto; padding: 42px 28px 90px; }
+.people-page-heading { max-width: 700px; margin: 34px 0 28px; }
+.people-page-heading h1, .public-profile-heading h1 { margin: 8px 0; font: 600 clamp(2rem,5vw,3.2rem) "Space Grotesk",sans-serif; letter-spacing: -.05em; }
+.people-page-heading p:last-child, .public-profile-heading > p:last-child { color: var(--muted); line-height: 1.6; }
+.people-search-field { display: grid; gap: 8px; max-width: 640px; margin: 24px 0; color: #e8e2d7; font-size: .82rem; font-weight: 600; }
+.people-search-field input { width: 100%; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; outline: none; color: #fff; background: #0d0d12; font: 400 .95rem "DM Sans",sans-serif; }
+.people-search-field input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(217,182,109,.1); }
+.people-directory-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
+.people-directory-card { display: flex; flex-direction: column; min-width: 0; padding: 19px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); }
+.people-member-main { display: flex; align-items: center; gap: 12px; padding: 0; border: 0; text-align: left; color: inherit; background: transparent; cursor: pointer; }
+.people-member-avatar { display: grid; place-items: center; width: 48px; height: 48px; flex: 0 0 48px; overflow: hidden; border: 1px solid rgba(217,182,109,.35); border-radius: 50%; color: #18130b; background: var(--gold); font: 700 1.15rem "Space Grotesk",sans-serif; }
+.people-member-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.people-member-copy { display: grid; gap: 4px; min-width: 0; }
+.people-member-copy strong { overflow: hidden; color: #f3ead9; text-overflow: ellipsis; white-space: nowrap; }
+.people-member-copy small { color: var(--muted); font-size: .76rem; }
+.people-directory-card > p { display: -webkit-box; min-height: 3.9em; margin: 15px 0; overflow: hidden; color: var(--muted); font-size: .82rem; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.people-member-badges, .public-profile-badges { display: flex; flex-wrap: wrap; gap: 6px; min-height: 24px; }
+.people-view-button { width: 100%; margin-top: auto; }
+.public-profile-view { margin-top: 34px; }
+.public-profile-header { display: flex; align-items: center; gap: 22px; }
+.public-profile-avatar { display: grid; place-items: center; width: 104px; height: 104px; flex: 0 0 104px; overflow: hidden; border: 1px solid rgba(217,182,109,.4); border-radius: 50%; color: #17130b; background: var(--gold); font: 700 2.5rem "Space Grotesk",sans-serif; }
+.public-profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.public-profile-heading h1 { font-size: clamp(1.8rem,4vw,2.8rem); }
+.public-profile-heading > p { margin: 0 0 10px; color: var(--muted); }
+.public-profile-bio { max-width: 760px; margin: 25px 0; color: #ded7ca; line-height: 1.7; white-space: pre-wrap; }
+.public-profile-stats { display: flex; gap: 12px; margin: 24px 0; }
+.public-profile-stats > div { display: grid; gap: 4px; min-width: 112px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.public-profile-stats strong { font: 600 1.35rem "Space Grotesk",sans-serif; }
+.public-profile-stats span { color: var(--muted); font-size: .76rem; }
+.public-profile-section { margin: 34px 0; }
+.public-profile-section h2 { margin-bottom: 14px; font: 600 1.3rem "Space Grotesk",sans-serif; }
+.public-creation-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.public-creation-card, .public-post-card { padding: 17px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
+.public-creation-card > span { color: var(--gold); font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; }
+.public-creation-card h3 { margin: 9px 0; font-size: 1rem; }
+.public-creation-card p, .public-post-card p { color: var(--muted); font-size: .83rem; line-height: 1.6; white-space: pre-wrap; }
+.public-creation-card > strong { color: #ead6a7; font-size: .85rem; }
+.public-post-list { display: grid; gap: 10px; }
+.public-post-card time { color: #89858a; font-size: .72rem; }
+@media (max-width: 850px) { .people-directory-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .public-creation-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 560px) { .people-page { padding: 28px 18px 65px; } .people-directory-grid, .public-creation-grid { grid-template-columns: 1fr; } .public-profile-header { align-items: flex-start; gap: 14px; } .public-profile-avatar { width: 70px; height: 70px; flex-basis: 70px; font-size: 1.7rem; } .public-profile-stats { gap: 7px; } .public-profile-stats > div { min-width: 0; flex: 1; padding: 12px 9px; } }
