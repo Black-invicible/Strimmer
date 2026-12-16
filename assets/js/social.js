@@ -2,9 +2,11 @@
 import { searchProfiles } from "../../src/features/identity/identity-service.js";
 import { createMessagingService } from "../../src/features/messaging/data/messaging-service.js";
 import { createMessagingMediaService } from "../../src/features/messaging/data/messaging-media-service.js";
+import { createMessageMediaRenderer } from "../../src/features/messaging/ui/message-media-renderer.js";
 const supabase = window.StrimmerSupabase;
 const messaging = createMessagingService(supabase);
 const messagingMedia = createMessagingMediaService(supabase);
+const renderMessageMedia = createMessageMediaRenderer({ mediaService: messagingMedia, escapeHtml: esc });
 const $ = (id) => document.getElementById(id);
 let activeGift = null;
 let activeConversation = null;
@@ -41,16 +43,7 @@ async function uploadChatMedia(client,file,path,statusId){
  if(status)status.textContent="Uploading "+file.name+"…";
  return messagingMedia.uploadAttachment(file,path);
 }
-async function chatMediaMarkup(client,message){
- if(!message.attachment_path)return "";
- let signedUrl;
- try{signedUrl=await messagingMedia.createSignedUrl("strimmer-chat-media",message.attachment_path,3600);}catch{return '<div class="chat-attachment-missing">Attachment unavailable</div>';}
- if(!signedUrl)return '<div class="chat-attachment-missing">Attachment unavailable</div>';
- const url=esc(signedUrl),name=esc(message.attachment_name||"Attachment"),mime=message.attachment_type||"";
- if(message.message_type==="image")return '<a class="chat-attachment-image" href="'+url+'" target="_blank" rel="noopener"><img src="'+url+'" alt="'+name+'" loading="lazy"></a><small class="chat-attachment-name">'+name+'</small>';
- if(message.message_type==="video")return '<video class="chat-attachment-video" controls preload="metadata" src="'+url+'"></video><small class="chat-attachment-name">'+name+'</small>';
- return '<a class="chat-attachment-file" href="'+url+'" target="_blank" rel="noopener" download="'+name+'"><span>📄</span><span><strong>'+name+'</strong><small>'+esc(mime||"Document")+'</small></span><span>↓</span></a>';
-}
+
 
 const formatVoiceDuration = seconds => { const n=Math.max(0,Math.floor(Number(seconds)||0)); return Math.floor(n/60)+":"+String(n%60).padStart(2,"0"); };
 function voicePlayerMarkup(url,seconds){return '<div class="voice-note-player" data-voice-player><button type="button" data-voice-play aria-label="Play voice note">▶</button><span data-voice-current>0:00</span><input type="range" data-voice-seek min="0" max="100" value="0" aria-label="Voice note progress"><span data-voice-duration>'+formatVoiceDuration(seconds)+'</span><audio preload="metadata" src="'+esc(url)+'"></audio></div>';}
@@ -177,7 +170,7 @@ async function loadMessages(searchTerm="",focusId=null){
  const starredIds=new Set((stars||[]).map(x=>x.message_id));
  host.innerHTML=(await Promise.all(visibleMessages.map(async m=>{
 const rs=(reactions||[]).filter(r=>r.message_id===m.id),grouped=[...new Set(rs.map(r=>r.reaction))].map(x=>'<span class="chat-reaction-pill">'+x+' '+rs.filter(r=>r.reaction===x).length+'</span>').join(""),mine=m.sender_id===window.StrimmerUser.id,sticker=m.message_type==="sticker",reply=visibleMessages.find(x=>x.id===m.reply_to_message_id);let media="";
-if(!m.deleted_at&&m.message_type==="voice"&&m.attachment_path){const signedUrl=await messagingMedia.createSignedUrl("strimmer-voice-notes",m.attachment_path,3600);if(signedUrl)media=voicePlayerMarkup(signedUrl,m.attachment_duration_seconds);}else if(!m.deleted_at&&["image","video","file"].includes(m.message_type)&&m.attachment_path)media=await chatMediaMarkup(supabase,m);
+if(!m.deleted_at&&m.message_type==="voice"&&m.attachment_path){const signedUrl=await messagingMedia.createSignedUrl("strimmer-voice-notes",m.attachment_path,3600);if(signedUrl)media=voicePlayerMarkup(signedUrl,m.attachment_duration_seconds);}else if(!m.deleted_at&&["image","video","file"].includes(m.message_type)&&m.attachment_path)media=await renderMessageMedia(m);
 const body=m.deleted_at?'<em class="message-deleted">This message was deleted</em>':(m.message_type==="voice"?'<span class="voice-note-label">🎙 Voice message</span>'+media:(["image","video","file"].includes(m.message_type)?media:(sticker?'<span class="chat-sticker-art">'+esc(m.body)+'</span>':esc(m.body))));
 const quote=reply?'<div class="message-reply-quote">↪ '+esc(reply.deleted_at?"Deleted message":reply.body.slice(0,120))+'</div>':"";
 const actions='<div class="message-action-wrap"><button class="message-more-button" type="button" data-chat-action="menu" data-id="'+m.id+'" aria-label="Message options" aria-expanded="false">⌄</button><div class="message-action-row hidden" data-message-menu="'+m.id+'"><button data-chat-action="reply" data-id="'+m.id+'">↩ Reply</button><button data-chat-action="react" data-id="'+m.id+'">☺ React</button><button data-chat-action="forward" data-id="'+m.id+'">⇢ Forward</button><button data-chat-action="copy" data-id="'+m.id+'">▢ Copy</button>'+(mine&&!m.deleted_at&&["text","sticker"].includes(m.message_type)?'<button data-chat-action="edit" data-id="'+m.id+'">✎ Edit</button><button data-chat-action="delete" data-id="'+m.id+'">⌫ Delete for everyone</button>':"")+'<button data-chat-action="pin" data-id="'+m.id+'">'+(m.pinned_at?"📌 Unpin":"📌 Pin")+'</button><button data-chat-action="hide" data-id="'+m.id+'">◌ Hide for me</button></div></div>';
