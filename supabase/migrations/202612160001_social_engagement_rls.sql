@@ -1,4 +1,19 @@
 -- Strimmer social engagement security
+-- Replace the existing broad/legacy policies before adding the follower-aware rules.
+drop policy if exists "public posts are readable" on public.social_posts;
+drop policy if exists "users create own posts" on public.social_posts;
+drop policy if exists "authors update own posts" on public.social_posts;
+drop policy if exists "authors delete own posts" on public.social_posts;
+
+drop policy if exists "comments readable on visible posts" on public.post_comments;
+drop policy if exists "users comment as self" on public.post_comments;
+drop policy if exists "authors delete own comments" on public.post_comments;
+
+drop policy if exists "reactions readable" on public.post_reactions;
+drop policy if exists "users react as self" on public.post_reactions;
+drop policy if exists "users change own reaction" on public.post_reactions;
+drop policy if exists "users remove own reaction" on public.post_reactions;
+
 -- Apply only after review. This migration is committed to the TypeScript rebuild branch;
 -- it has NOT been executed against the live database.
 
