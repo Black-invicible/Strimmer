@@ -17,7 +17,7 @@ Deno.serve(async(req:Request)=>{
  let event:any;try{event=JSON.parse(new TextDecoder().decode(raw));}catch{return json({error:"Invalid JSON"},400);}
  const eventName=String(event.event||"");if(!["charge.success","transfer.success","transfer.failed","transfer.reversed"].includes(eventName))return json({received:true});
  const data=event.data||{},reference=String(data.reference||""),amount=Number(data.amount)/100,currency=String(data.currency||"").toUpperCase();
- if(!reference||data.status!=="success"||!Number.isFinite(amount)||amount<=0)return json({received:true});
+ if(!reference||!Number.isFinite(amount)||amount<=0||(eventName==="charge.success"&&data.status!=="success"))return json({received:true});
  const secretKey=keyFromEnv("SUPABASE_SECRET_KEYS","SUPABASE_SERVICE_ROLE_KEY");if(!secretKey)return json({error:"Supabase server key is not configured"},500);
  const admin=createClient(Deno.env.get("SUPABASE_URL")!,secretKey);
  if(eventName.startsWith("transfer.")){
