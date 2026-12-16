@@ -273,7 +273,7 @@ async function loadArtPayoutWorkspace(){
   if(error)throw error;eligibleIds=(data||[]).map(a=>a.payment_id);
  }
  const gross=paymentRows.filter(p=>eligibleIds.includes(p.id)).reduce((n,p)=>n+Number(p.seller_net||0),0);
- const committed=(requests.data||[]).filter(x=>["pending_review","approved","processing","paid"].includes(x.status)).reduce((n,x)=>n+Number(x.amount||0),0);
+ const committed=(requests.data||[]).filter(x=>["pending_review","approved","processing","paid","on_hold"].includes(x.status)).reduce((n,x)=>n+Number(x.amount||0),0);
  const available=Math.max(0,gross-committed);
  summary.innerHTML='<span>Available art earnings</span><strong>'+money(available)+'</strong><small>After executed agreements and existing payout requests</small>';
  $("auction-bank-saved").textContent=profile.data?.status==="active" ? "Verified: "+profile.data.bank_name+" · "+profile.data.account_name+" · ****"+profile.data.account_last4 : "No verified bank account saved yet.";
