@@ -4,8 +4,8 @@
 // database access must still be protected by Supabase Row Level Security.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const SUPABASE_URL = "https://xtxhbfiuxytlsjzbxmgz.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Ff8LQIe9HsjYVTKBHvUsDQ_10bBoPzk";
+export const SUPABASE_URL = "https://xtxhbfiuxytlsjzbxmgz.supabase.co";
+export const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Ff8LQIe9HsjYVTKBHvUsDQ_10bBoPzk";
 
 export const supabase = window.StrimmerSupabase || createClient(
   SUPABASE_URL,
