@@ -22,14 +22,30 @@ export async function beginStudyResource(creationId: string): Promise<void> {
   if (sessionError) throw new Error(sessionError.message);
   const user = sessionData.session?.user;
   if (!user) throw new Error("Sign in to save your learning progress.");
+  const now = new Date().toISOString();
+  const { data: existing, error: lookupError } = await supabase
+    .from("study_progress")
+    .select("status")
+    .eq("user_id", user.id)
+    .eq("creation_id", creationId)
+    .maybeSingle();
+  if (lookupError) throw new Error(lookupError.message);
+  if (existing?.status === "completed") {
+    const { error } = await supabase.from("study_progress")
+      .update({ last_opened_at: now, updated_at: now })
+      .eq("user_id", user.id)
+      .eq("creation_id", creationId);
+    if (error) throw new Error(error.message);
+    return;
+  }
   const { error } = await supabase.from("study_progress").upsert({
     user_id: user.id,
     creation_id: creationId,
     status: "in_progress",
     progress_percent: 0,
-    last_opened_at: new Date().toISOString(),
+    last_opened_at: now,
     completed_at: null,
-    updated_at: new Date().toISOString(),
+    updated_at: now,
   }, { onConflict: "user_id,creation_id" });
   if (error) throw new Error(error.message);
 }
