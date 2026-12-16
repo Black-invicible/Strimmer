@@ -11,7 +11,7 @@ import { WatchPage } from "../features/watch/ui/WatchPage";
 import { StudyPage } from "../features/study/ui/StudyPage";
 
 const navGroups = [
-  { title: "Workspace", items: [{ path: "/", label: "Home", icon: "⌂" }, { path: "/feed", label: "Community", icon: "◉" }, { path: "/discover", label: "Discover", icon: "⌕" }] },
+  { title: "Workspace", items: [{ path: "/", label: "Home", icon: "⌂" }, { path: "/discover", label: "Discover", icon: "⌕" }] },
   { title: "Create & explore", items: [{ path: "/watch", label: "Listen & Watch", icon: "▷" }, { path: "/study", label: "Study", icon: "▤" }, { path: "/marketplace", label: "Marketplace", icon: "◇" }, { path: "/auctions", label: "Auctions", icon: "♢" }, { path: "/creator-studio", label: "Creator Studio", icon: "✦" }] },
   { title: "Connect", items: [{ path: "/messages", label: "Messages", icon: "✉" }, { path: "/notifications", label: "Notifications", icon: "♧" }] },
 ];
@@ -54,8 +54,8 @@ function SettingsPage({ user }: { user: User | null }) {
 function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: ReturnType<typeof useAuth>["profile"]; openAuth: (mode: "login" | "join") => void }) {
   const navigate = useNavigate();
   return <Routes>
-    <Route path="/" element={<HomePage user={user} onJoin={() => openAuth("join")} />} />
-    <Route path="/feed" element={<SocialFeedPage user={user} profile={profile} onSignIn={() => openAuth("login")} />} />
+    <Route path="/" element={<SocialFeedPage user={user} profile={profile} onSignIn={() => openAuth("login")} />} />
+    <Route path="/feed" element={<Navigate to="/" replace />} />
     <Route path="/discover" element={<PeopleDirectoryPage onBack={() => navigate("/")} />} />
     <Route path="/marketplace" element={<MarketplacePage onBack={() => navigate("/")} />} />
     <Route path="/creator-studio" element={user ? <CreatorStudioPage user={user} onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
@@ -99,7 +99,7 @@ export function App() {
         <div className="app-sidebar-user"><div className="app-user-avatar">{(profile?.display_name?.[0] || user?.email?.[0] || "S").toUpperCase()}</div><div className="app-user-copy"><strong>{profile?.display_name || (user ? user.email : "Guest")}</strong><small>{user ? "Strimmer account" : "Explore as guest"}</small></div><button title={user ? "Sign out" : "Log in"} onClick={() => void handleAccountAction()} disabled={loading || accountBusy}>{user ? "↗" : "→"}</button></div>
       </div>
     </aside>
-    <section className="app-main-column"><header className="app-topbar"><div className="app-topbar-left"><button className="app-menu-toggle" onClick={() => setSidebarOpen(true)} aria-label="Open navigation">☰</button><span className="app-breadcrumb">Workspace <i>/</i> <strong>{currentTitle}</strong></span></div><div className="app-topbar-actions"><Link to="/notifications" aria-label="Notifications" className="app-topbar-icon">♧</Link>{user ? <Link to="/profile" className="app-topbar-profile">{profile?.display_name || "My account"}</Link> : <button className="button button-gold" onClick={() => openAuth("join")}>Join Strimmer</button>}</div></header>
+    <section className="app-main-column"><header className="app-topbar"><div className="app-topbar-left"><button className="app-menu-toggle" onClick={() => setSidebarOpen(true)} aria-label="Open navigation"><span>☰</span><small>MENU</small></button><span className="app-breadcrumb">Workspace <i>/</i> <strong>{currentTitle}</strong></span></div><div className="app-topbar-actions"><Link to="/notifications" aria-label="Notifications" className="app-topbar-icon">♧</Link>{user ? <Link to="/profile" className="app-topbar-profile">{profile?.display_name || "My account"}</Link> : <button className="button button-gold" onClick={() => openAuth("join")}>Join Strimmer</button>}</div></header>
       {accountError && <p className="global-error" role="alert">{accountError}</p>}<div className="app-content"><AppRoutes user={user} profile={profile} openAuth={openAuth} /></div><footer className="app-footer"><span>STRIMMER</span><span>{loading ? "Restoring your account…" : "Built by Black Organization"}</span></footer>
     </section>
     <AuthDialog open={authOpen} initialMode={authMode} onClose={() => setAuthOpen(false)} />
