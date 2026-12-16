@@ -41,9 +41,10 @@ export async function getPublishedMarketplaceCreations(): Promise<MarketplaceCre
   });
 }
 
-export async function getFreeCreationDownloadUrl(filePath: string): Promise<string> {
+export async function getFreeCreationDownloadUrl(creationId: string, filePath: string): Promise<string> {
   const { data, error } = await supabase.storage.from("strimmer-creations").createSignedUrl(filePath, 60);
   if (error) throw new Error(error.message);
+  try { await recordCreationEvent(creationId, "creation_download"); } catch { /* Tracking must never block a valid free download. */ }
   return data.signedUrl;
 }
 
@@ -87,10 +88,11 @@ export async function getMyMarketplacePurchases(): Promise<MarketplacePurchase[]
     .map(({ creations, ...order }) => ({ ...order, creation: creations }));
 }
 
-export async function getPurchasedCreationDownloadUrl(filePath: string, fileName: string): Promise<string> {
+export async function getPurchasedCreationDownloadUrl(creationId: string, filePath: string, fileName: string): Promise<string> {
   const { data, error } = await supabase.storage.from("strimmer-creations")
     .createSignedUrl(filePath, 300, { download: fileName || true });
   if (error) throw new Error(error.message);
+  try { await recordCreationEvent(creationId, "creation_download"); } catch { /* Tracking must never block a verified purchase download. */ }
   return data.signedUrl;
 }
 
@@ -108,6 +110,15 @@ export async function recordCreationEvent(creationId: string, eventType: "view" 
     p_creation_id: creationId,
     p_event_type: eventType,
     p_session_id: getAnalyticsSessionId(),
+  });
+  if (error) throw new Error(error.message);
+}
+
+
+export async function recordCreationEvent(creationId: string, eventName: "creation_view" | "creation_download"): Promise<void> {
+  const { error } = await supabase.rpc("strimmer_record_creation_event", {
+    p_creation_id: creationId,
+    p_event_name: eventName,
   });
   if (error) throw new Error(error.message);
 }
