@@ -6,6 +6,7 @@ let auctionRows = [];
 let artworkRows = [];
 let activeAgreement = null;
 let signatureDirty = false;
+let disputeTargetAuction = null;
 
 function auctionToast(message){ if(window.showToast) window.showToast(message); else alert(message); }
 function timeLeft(endsAt){
@@ -39,7 +40,7 @@ function renderAuctions(){
    (a.status==="live" && window.StrimmerUser ? '<form class="auction-bid-form" data-auction-bid="'+escapeHTML(a.id)+'"><input type="number" name="amount" min="'+(current+0.01)+'" step="0.01" required placeholder="Your bid (NGN)" aria-label="Your bid in naira"><button class="btn btn-gold" type="submit">Place bid</button></form>' :
    a.status==="live" ? '<button class="btn btn-outline full-width" type="button" data-auction-login>Log in to bid</button>' :
    a.status==="awaiting_payment" && window.StrimmerUser?.id===a.winner_id ? '<button class="btn btn-gold full-width" type="button" data-auction-pay="'+escapeHTML(a.id)+'">Pay winning bid</button>' :
-   a.status==="paid" && a.payment && (window.StrimmerUser?.id===a.payment.buyer_id || window.StrimmerUser?.id===a.payment.seller_id) ? '<button class="btn btn-outline full-width" type="button" data-auction-agreement="'+escapeHTML(a.id)+'">'+(a.agreement?.status==="executed"?"View signed agreement":"Review & sign agreement")+'</button>' :
+   a.status==="paid" && a.payment && (window.StrimmerUser?.id===a.payment.buyer_id || window.StrimmerUser?.id===a.payment.seller_id) ? '<div class="auction-card-actions"><button class="btn btn-outline full-width" type="button" data-auction-agreement="'+escapeHTML(a.id)+'">'+(a.agreement?.status==="executed"?"View signed agreement":"Review & sign agreement")+'</button>'+(a.dispute?'<p class="auction-dispute-status">Dispute: '+escapeHTML(a.dispute.status.replaceAll("_"," "))+'</p>':'<button class="btn btn-outline full-width" type="button" data-auction-dispute="'+escapeHTML(a.id)+'">Report a problem</button>')+'</div>' :
    '<p class="auction-ended-note">Bidding has closed.</p>')+
    '</div></article>';
  }).join("");
@@ -53,18 +54,21 @@ window.StrimmerRefreshAuctions=async()=>{
   if(error)throw error;
   const rows=data||[];
   const auctionIds=rows.map(x=>x.id);
-  let paymentRows=[],agreementRows=[];
+  let paymentRows=[],agreementRows=[],disputeRows=[];
   if(window.StrimmerUser && auctionIds.length){
-   const [payments,agreements]=await Promise.all([
+   const [payments,agreements,disputes]=await Promise.all([
     supabase().from("strimmer_art_payments").select("id,auction_id,buyer_id,seller_id,status,amount,currency").in("auction_id",auctionIds),
-    supabase().from("strimmer_art_agreements").select("id,auction_id,buyer_id,seller_id,status,copyright_transfer,seller_signed_at,buyer_signed_at").in("auction_id",auctionIds)
+    supabase().from("strimmer_art_agreements").select("id,auction_id,buyer_id,seller_id,status,copyright_transfer,seller_signed_at,buyer_signed_at").in("auction_id",auctionIds),
+    supabase().from("strimmer_art_disputes").select("id,auction_id,status,reason,opened_by").in("auction_id",auctionIds)
    ]);
    if(payments.error)throw payments.error;
    if(agreements.error)throw agreements.error;
-   paymentRows=payments.data||[];agreementRows=agreements.data||[];
+   if(disputes.error)throw disputes.error;
+   paymentRows=payments.data||[];agreementRows=agreements.data||[];disputeRows=disputes.data||[];
   }
   const paymentByAuction=new Map(paymentRows.map(x=>[x.auction_id,x]));
   const agreementByAuction=new Map(agreementRows.map(x=>[x.auction_id,x]));
+  const disputeByAuction=new Map(disputeRows.map(x=>[x.auction_id,x]));
   const ids=[...new Set(rows.map(x=>x.creation_id))];
   let creations=[];
   if(ids.length){
@@ -76,9 +80,10 @@ window.StrimmerRefreshAuctions=async()=>{
    const art=byId.get(a.creation_id)||{};
    let cover_url=null;
    if(art.cover_image_path){try{const {data}=await supabase().storage.from("strimmer-creations").createSignedUrl(art.cover_image_path,1800);cover_url=data?.signedUrl||null;}catch{}}
-   return {...a,payment:paymentByAuction.get(a.id)||null,agreement:agreementByAuction.get(a.id)||null,art:{title:art.title,description:art.description,creator:art.profiles?.display_name||art.profiles?.username||"Strimmer artist",cover_url}};
+   return {...a,payment:paymentByAuction.get(a.id)||null,agreement:agreementByAuction.get(a.id)||null,dispute:disputeByAuction.get(a.id)||null,art:{title:art.title,description:art.description,creator:art.profiles?.display_name||art.profiles?.username||"Strimmer artist",cover_url}};
   }));
   renderAuctions();
+  await loadArtPayoutWorkspace();
  }catch(error){console.error("Auction marketplace load failed",error);if(grid)grid.innerHTML='<div class="auction-empty">Auctions could not load. Please refresh and try again.</div>';}
 };
 document.addEventListener("click",event=>{
@@ -238,4 +243,94 @@ $("agreement-download")?.addEventListener("click",async()=>{
   const link=document.createElement("a");link.href=url;link.download="Strimmer-Art-Agreement-"+data.id+".html";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
  }catch(error){auctionToast(error.message||"Could not prepare agreement copy.");}
  finally{button.disabled=false;button.textContent="Download agreement copy";}
+});
+
+
+async function loadAuctionBanks(){
+ const select=$("auction-bank-select");if(!select)return;
+ try{
+  const {data,error}=await supabase().functions.invoke("strimmer-art-payments",{body:{action:"banks"}});
+  if(error)throw error;
+  const banks=data?.banks||[];
+  select.innerHTML='<option value="">Select your bank</option>'+banks.map(b=>'<option value="'+escapeHTML(b.code)+'">'+escapeHTML(b.name)+'</option>').join("");
+ }catch(error){select.innerHTML='<option value="">Bank list unavailable — refresh later</option>';console.warn("Could not load Paystack banks",error);}
+}
+async function loadArtPayoutWorkspace(){
+ const summary=$("auction-payout-summary");if(!summary)return;
+ if(!window.StrimmerUser){summary.innerHTML='<span>Available art earnings</span><strong>Sign in to view</strong>';return;}
+ const userId=window.StrimmerUser.id;
+ const [profile,payments,requests,disputes]=await Promise.all([
+  supabase().from("strimmer_art_payout_profiles").select("bank_name,account_name,account_last4,status").eq("user_id",userId).maybeSingle(),
+  supabase().from("strimmer_art_payments").select("id,seller_net,paid_at").eq("seller_id",userId).eq("status","paid"),
+  supabase().from("strimmer_art_payout_requests").select("id,amount,currency,status,requested_at,admin_note").eq("seller_id",userId).order("requested_at",{ascending:false}).limit(20),
+  supabase().from("strimmer_art_disputes").select("id,auction_id,reason,status,created_at").or("seller_id.eq."+userId+",buyer_id.eq."+userId).order("created_at",{ascending:false}).limit(20)
+ ]);
+ for(const x of [profile,payments,requests,disputes])if(x.error)throw x.error;
+ const paymentRows=payments.data||[];
+ let eligibleIds=[];
+ if(paymentRows.length){
+  const {data,error}=await supabase().from("strimmer_art_agreements").select("payment_id").eq("seller_id",userId).eq("status","executed").in("payment_id",paymentRows.map(p=>p.id));
+  if(error)throw error;eligibleIds=(data||[]).map(a=>a.payment_id);
+ }
+ const gross=paymentRows.filter(p=>eligibleIds.includes(p.id)).reduce((n,p)=>n+Number(p.seller_net||0),0);
+ const committed=(requests.data||[]).filter(x=>["pending_review","approved","processing","paid"].includes(x.status)).reduce((n,x)=>n+Number(x.amount||0),0);
+ const available=Math.max(0,gross-committed);
+ summary.innerHTML='<span>Available art earnings</span><strong>'+money(available)+'</strong><small>After executed agreements and existing payout requests</small>';
+ $("auction-bank-saved").textContent=profile.data?.status==="active" ? "Verified: "+profile.data.bank_name+" · "+profile.data.account_name+" · ****"+profile.data.account_last4 : "No verified bank account saved yet.";
+ $("auction-payout-amount").max=available.toFixed(2);
+ $("auction-payout-list").innerHTML=(requests.data||[]).length?(requests.data||[]).map(x=>'<div class="auction-history-row"><span><strong>'+money(x.amount)+'</strong><small>'+new Date(x.requested_at).toLocaleString()+'</small></span><span class="auction-status-pill">'+escapeHTML(x.status.replaceAll("_"," "))+'</span></div>').join(""):'<div class="auction-empty">No payout requests yet.</div>';
+ $("auction-dispute-list").innerHTML=(disputes.data||[]).length?(disputes.data||[]).map(x=>'<div class="auction-history-row"><span><strong>'+escapeHTML(x.reason.replaceAll("_"," "))+'</strong><small>'+new Date(x.created_at).toLocaleString()+'</small></span><span class="auction-status-pill">'+escapeHTML(x.status.replaceAll("_"," "))+'</span></div>').join(""):'<div class="auction-empty">No dispute cases yet.</div>';
+}
+loadAuctionBanks();
+$("auction-bank-form")?.addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(!window.StrimmerUser){window.StrimmerHandleAccountClick?.();return;}
+ const button=$("auction-bank-submit");button.disabled=true;button.textContent="Verifying account…";
+ try{
+  const {data,error}=await supabase().functions.invoke("strimmer-art-payments",{body:{action:"setup_payout_account",bank_code:$("auction-bank-select").value,account_number:$("auction-bank-account").value}});
+  if(error)throw error;
+  if(!data?.verified)throw new Error(data?.error||"Bank account could not be verified.");
+  $("auction-bank-account").value="";
+  auctionToast("Bank account verified and saved: "+data.bank_name+" · ****"+data.account_last4);
+  await loadArtPayoutWorkspace();
+ }catch(error){auctionToast(error.message||"Could not verify bank account.");}
+ finally{button.disabled=false;button.textContent="Verify & save bank account";}
+});
+$("auction-payout-form")?.addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(!window.StrimmerUser){window.StrimmerHandleAccountClick?.();return;}
+ const amount=Number($("auction-payout-amount").value);
+ const button=$("auction-payout-submit");button.disabled=true;button.textContent="Submitting request…";
+ try{
+  const {data,error}=await supabase().rpc("strimmer_request_art_payout",{p_amount:amount});
+  if(error)throw error;
+  $("auction-payout-amount").value="";
+  auctionToast("Payout request submitted for administrator review.");
+  await loadArtPayoutWorkspace();
+ }catch(error){auctionToast(error.message||"Could not submit payout request.");}
+ finally{button.disabled=false;button.textContent="Request payout";}
+});
+document.addEventListener("click",event=>{
+ const dispute=event.target.closest("[data-auction-dispute]");
+ if(dispute){
+  if(!window.StrimmerUser){window.StrimmerHandleAccountClick?.();return;}
+  disputeTargetAuction=dispute.dataset.auctionDispute;
+  $("auction-dispute-auction-id").value=disputeTargetAuction;
+  $("auction-dispute-modal")?.showModal();
+ }
+ if(event.target.closest("[data-dispute-close]"))$("auction-dispute-modal")?.close();
+});
+$("auction-dispute-form")?.addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(!window.StrimmerUser){window.StrimmerHandleAccountClick?.();return;}
+ const button=$("auction-dispute-submit");button.disabled=true;button.textContent="Submitting case…";
+ try{
+  const {data,error}=await supabase().rpc("strimmer_open_art_dispute",{p_auction_id:$("auction-dispute-auction-id").value,p_reason:$("auction-dispute-reason").value,p_details:$("auction-dispute-details").value.trim()});
+  if(error)throw error;
+  $("auction-dispute-details").value="";
+  $("auction-dispute-modal")?.close();
+  auctionToast("Dispute opened. The case is now awaiting review.");
+  await window.StrimmerRefreshAuctions();
+ }catch(error){auctionToast(error.message||"Could not open dispute.");}
+ finally{button.disabled=false;button.textContent="Submit dispute";}
 });
