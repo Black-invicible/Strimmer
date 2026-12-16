@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../application/AuthProvider";
 import { getPublicProfile, searchPublicProfiles, setProfileFollow } from "../data/public-profile-service";
 import type { PublicProfileData, PublicProfileSummary } from "../domain/public-profile";
@@ -16,6 +17,7 @@ interface DirectoryMember extends PublicProfileSummary {
 
 export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState("");
   const [members, setMembers] = useState<DirectoryMember[]>([]);
   const [selected, setSelected] = useState<PublicProfileData | null>(null);
@@ -47,6 +49,7 @@ export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
   }, [loadMembers, search]);
 
   async function openProfile(memberId: string) {
+    setSearchParams({ profile: memberId });
     setSelectedId(memberId);
     setSelected(null);
     try {
