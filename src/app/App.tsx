@@ -3,6 +3,7 @@ import { AccountCategoriesPage, AuthDialog, PeopleDirectoryPage, ProfilePage, us
 import { SocialFeedPage } from "../features/social/ui/SocialFeedPage";
 import { NotificationCenterPage } from "../features/notifications/ui/NotificationCenterPage";
 import { CreatorStudioPage } from "../features/creator-studio/ui/CreatorStudioPage";
+import { MarketplacePage } from "../features/marketplace/ui/MarketplacePage";
 
 const destinations = [
   { label: "Home", detail: "Your community and creative feed" },
@@ -27,6 +28,7 @@ export function App() {
   const [feedOpen, setFeedOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [creatorStudioOpen, setCreatorStudioOpen] = useState(false);
+  const [marketplaceOpen, setMarketplaceOpen] = useState(false);
 
   function openAuth(mode: "login" | "join") {
     setAuthMode(mode);
@@ -55,12 +57,13 @@ export function App() {
         <a className="wordmark" href="/" aria-label="Strimmer home">STRIMMER<span>.</span></a>
         <div className="topbar-actions">
           <span className="status-indicator"><i /> {loading ? "Restoring account" : "New platform foundation"}</span>
-          <button className="button button-outline" type="button" onClick={() => { setProfileOpen(false); setCategoriesOpen(false); setPeopleOpen(false); setFeedOpen(true); setNotificationsOpen(false); setCreatorStudioOpen(false); }}>Community</button>
-          <button className="button button-outline" type="button" onClick={() => { setProfileOpen(false); setCategoriesOpen(false); setFeedOpen(false); setNotificationsOpen(false); setCreatorStudioOpen(false); setPeopleOpen(true); }}>Discover people</button>
-          {user && <button className="button button-outline" type="button" onClick={() => { setPeopleOpen(false); setCategoriesOpen(false); setProfileOpen(false); setFeedOpen(false); setNotificationsOpen(true); setCreatorStudioOpen(false); }}>Notifications</button>}
-          {user && <button className="button button-outline" type="button" onClick={() => { setPeopleOpen(false); setCategoriesOpen(false); setProfileOpen(false); setFeedOpen(false); setNotificationsOpen(false); setCreatorStudioOpen(true); }}>Creator Studio</button>}
-          {user && <button className="button button-outline" type="button" onClick={() => { setPeopleOpen(false); setCategoriesOpen(false); setProfileOpen(true); setFeedOpen(false); setNotificationsOpen(false); setCreatorStudioOpen(false); }}>My profile</button>}
-          {user && <button className="button button-outline" type="button" onClick={() => { setProfileOpen(false); setPeopleOpen(false); setCategoriesOpen(true); setFeedOpen(false); setNotificationsOpen(false); setCreatorStudioOpen(false); }}>Account identities</button>}
+          <button className="button button-outline" type="button" onClick={() => { setProfileOpen(false); setCategoriesOpen(false); setPeopleOpen(false); setFeedOpen(true); setNotificationsOpen(false); setCreatorStudioOpen(false); setMarketplaceOpen(false); }}>Community</button>
+          <button className="button button-outline" type="button" onClick={() => { setProfileOpen(false); setCategoriesOpen(false); setPeopleOpen(false); setFeedOpen(false); setNotificationsOpen(false); setCreatorStudioOpen(false); setMarketplaceOpen(true); }}>Marketplace</button>
+          <button className="button button-outline" type="button" onClick={() => { setProfileOpen(false); setCategoriesOpen(false); setFeedOpen(false); setNotificationsOpen(false); setCreatorStudioOpen(false); setMarketplaceOpen(false); setPeopleOpen(true); }}>Discover people</button>
+          {user && <button className="button button-outline" type="button" onClick={() => { setPeopleOpen(false); setCategoriesOpen(false); setProfileOpen(false); setFeedOpen(false); setNotificationsOpen(true); setCreatorStudioOpen(false); setMarketplaceOpen(false); }}>Notifications</button>}
+          {user && <button className="button button-outline" type="button" onClick={() => { setPeopleOpen(false); setCategoriesOpen(false); setProfileOpen(false); setFeedOpen(false); setNotificationsOpen(false); setCreatorStudioOpen(true); setMarketplaceOpen(false); }}>Creator Studio</button>}
+          {user && <button className="button button-outline" type="button" onClick={() => { setPeopleOpen(false); setCategoriesOpen(false); setProfileOpen(true); setFeedOpen(false); setNotificationsOpen(false); setCreatorStudioOpen(false); setMarketplaceOpen(false); }}>My profile</button>}
+          {user && <button className="button button-outline" type="button" onClick={() => { setProfileOpen(false); setPeopleOpen(false); setCategoriesOpen(true); setFeedOpen(false); setNotificationsOpen(false); setCreatorStudioOpen(false); setMarketplaceOpen(false); }}>Account identities</button>}
           {user && <span className="account-greeting">{profile?.display_name || user.email}</span>}
           <button className="button button-outline" type="button" onClick={() => void handleAccountAction()} disabled={loading || accountBusy}>
             {accountBusy ? "Please wait…" : user ? "Sign out" : "Log in"}
@@ -71,7 +74,7 @@ export function App() {
 
       {accountError && <p className="global-error" role="alert">{accountError}</p>}
 
-      {creatorStudioOpen && user ? <CreatorStudioPage user={user} onBack={() => setCreatorStudioOpen(false)} /> : notificationsOpen && user ? <NotificationCenterPage user={user} onBack={() => setNotificationsOpen(false)} /> : feedOpen ? <SocialFeedPage user={user} profile={profile} onSignIn={() => openAuth("login")} /> : profileOpen && user ? <ProfilePage onBack={() => setProfileOpen(false)} /> : categoriesOpen && user ? <AccountCategoriesPage onBack={() => setCategoriesOpen(false)} /> : peopleOpen ? <PeopleDirectoryPage onBack={() => setPeopleOpen(false)} /> : <main>
+      {marketplaceOpen ? <MarketplacePage onBack={() => setMarketplaceOpen(false)} /> : creatorStudioOpen && user ? <CreatorStudioPage user={user} onBack={() => setCreatorStudioOpen(false)} /> : notificationsOpen && user ? <NotificationCenterPage user={user} onBack={() => setNotificationsOpen(false)} /> : feedOpen ? <SocialFeedPage user={user} profile={profile} onSignIn={() => openAuth("login")} /> : profileOpen && user ? <ProfilePage onBack={() => setProfileOpen(false)} /> : categoriesOpen && user ? <AccountCategoriesPage onBack={() => setCategoriesOpen(false)} /> : peopleOpen ? <PeopleDirectoryPage onBack={() => setPeopleOpen(false)} /> : <main>
         <section className="hero">
           <p className="eyebrow">A new foundation. One connected creative world.</p>
           <h1>Stories. Art. Sound.<br /><em>One Strimmer.</em></h1>
