@@ -35,7 +35,7 @@ export async function createCreationDraft(
   const safeName = input.file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(-100);
   const path = `${creatorId}/${creationId}/${safeName || "creation-file"}`;
   const extension = input.file.name.split(".").pop()?.toLowerCase() ?? "";
-  const mimeType = input.file.type || MIME_BY_EXTENSION[extension];
+  const mimeType = MIME_BY_EXTENSION[extension];
 
   const { error: uploadError } = await supabase.storage
     .from(CREATIONS_BUCKET)
