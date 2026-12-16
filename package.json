@@ -4,7 +4,7 @@
   "private": true,
   "description": "Strimmer Android and Windows app build",
   "scripts": {
-    "build:web": "npm run check:js && node scripts/prepare-native.mjs",
+    "build:web": "npm run check:js && npm run test:messaging && node scripts/prepare-native.mjs",
     "android:sync": "npm run build:web && cap sync android",
     "android:add": "cap add android",
     "desktop:build": "npm run build:web && tauri build",
