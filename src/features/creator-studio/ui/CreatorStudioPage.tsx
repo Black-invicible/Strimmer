@@ -19,7 +19,9 @@ function statusLabel(item: CreationRow) {
 export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
   const [creations, setCreations] = useState<CreationRow[]>([]);
   const [earnings, setEarnings] = useState<CreatorEarningsSummary | null>(null);
-  const [sales, setSales] = useState<CreatorSale[]>([]);\n  const [analytics, setAnalytics] = useState<CreatorAnalytics | null>(null);\n  const [analyticsPeriod, setAnalyticsPeriod] = useState<CreatorAnalyticsPeriod>("30d");
+  const [sales, setSales] = useState<CreatorSale[]>([]);
+  const [analytics, setAnalytics] = useState<CreatorAnalytics | null>(null);
+  const [analyticsPeriod, setAnalyticsPeriod] = useState<CreatorAnalyticsPeriod>("30d");
   const [payoutProfile, setPayoutProfile] = useState<CreatorPayoutProfile>(null);
   const [payoutRequests, setPayoutRequests] = useState<CreatorPayoutRequest[]>([]);
   const [payoutAmount, setPayoutAmount] = useState("");
@@ -40,13 +42,14 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
     try {
       const [myCreations, summary, recentSales, bankProfile, requests, analyticsResult] = await Promise.all([
         getMyCreations(user.id), getCreatorEarningsSummary(), getCreatorSales(user.id),
-        getCreatorPayoutProfile(user.id), getCreatorPayoutRequests(user.id),
+        getCreatorPayoutProfile(user.id), getCreatorPayoutRequests(user.id), getCreatorAnalytics(user.id, analyticsPeriod),
       ]);
       setCreations(myCreations);
       setEarnings(summary);
       setSales(recentSales);
       setPayoutProfile(bankProfile);
-      setPayoutRequests(requests);\n      setAnalytics(analyticsResult);
+      setPayoutRequests(requests);
+      setAnalytics(analyticsResult);
     }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Your creations could not be loaded."); }
     finally { setLoading(false); }
@@ -137,6 +140,31 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
         {payoutRequests.length > 0 && <div className="creator-sales-list"><h3>Payout history</h3>{payoutRequests.map((request) => <div className="creator-sale-row" key={request.id}><span><strong>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:2}).format(request.amount)}</strong><small>{new Date(request.requested_at).toLocaleDateString()}</small></span><span className="creator-status">{request.status.replaceAll("_"," ")}</span></div>)}</div>}
       </section>
 
+      <section className="creator-panel creator-analytics-panel">
+        <div className="creator-panel-heading"><div><p className="eyebrow">Understand what is selling</p><h2>Sales analytics</h2></div><span className="creator-file-limit">Verified payments</span></div>
+        <div className="creator-analytics-periods" role="group" aria-label="Analytics date range">
+          {(["7d", "30d", "90d", "all"] as CreatorAnalyticsPeriod[]).map((period) => <button key={period} type="button" className={analyticsPeriod === period ? "creator-analytics-period is-active" : "creator-analytics-period"} onClick={() => setAnalyticsPeriod(period)}>{period === "all" ? "All time" : period === "7d" ? "7 days" : period === "30d" ? "30 days" : "90 days"}</button>)}
+        </div>
+        {analytics ? <>
+          <div className="creator-analytics-kpis">
+            <article><span>Paid orders</span><strong>{analytics.total_orders.toLocaleString("en-NG")}</strong></article>
+            <article><span>Gross sales</span><strong>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(analytics.gross_sales)}</strong></article>
+            <article><span>Your earnings</span><strong>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(analytics.creator_earnings)}</strong></article>
+            <article><span>Unique buyers</span><strong>{analytics.unique_buyers.toLocaleString("en-NG")}</strong></article>
+          </div>
+          <div className="creator-analytics-chart"><h3>Daily sales activity</h3>
+            {analytics.daily.length === 0 ? <p className="creator-form-note">No completed sales in this period yet.</p> : <div className="creator-chart-bars">{analytics.daily.map((day) => {
+              const maximum = Math.max(...analytics.daily.map((item) => item.gross_sales), 1);
+              return <div className="creator-chart-column" key={day.day} title={`${day.day}: ₦${day.gross_sales.toLocaleString("en-NG")} · ${day.orders} orders`}><div className="creator-chart-bar" style={{ height: `${Math.max(5, day.gross_sales / maximum * 100)}%` }} /><small>{new Date(day.day + "T00:00:00").toLocaleDateString("en-NG",{day:"numeric",month:"short"})}</small></div>;
+            })}</div>}
+          </div>
+          <div className="creator-sales-list creator-product-performance"><h3>Product performance</h3>
+            {analytics.products.length === 0 ? <p className="creator-form-note">Your creations will appear here after their first completed sale.</p> : analytics.products.map((product) => <div className="creator-sale-row" key={product.creation_id}><span><strong>{product.title}</strong><small>{product.category} · {product.orders} {product.orders === 1 ? "order" : "orders"} · {product.buyers} buyers</small></span><span className="creator-product-revenue"><strong>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(product.creator_earnings)}</strong><small>Creator earnings</small></span></div>)}
+          </div>
+          {analytics.data_limited && <p className="creator-form-note">Showing the latest 2,000 completed marketplace orders. Older orders may not be included.</p>}
+        </> : <p className="identity-muted">Loading sales analytics…</p>}
+        <p className="creator-form-note">Figures use completed marketplace payments. Views, downloads and conversion rates are not shown because event tracking is not yet available.</p>
+      </section>
       <section className="creator-panel">
         <div className="creator-panel-heading"><div><p className="eyebrow">Create something</p><h2>Upload a creation</h2></div><span className="creator-file-limit">50 MB max</span></div>
         <form className="creator-form" onSubmit={(event) => { event.preventDefault(); void submit(false); }}>
