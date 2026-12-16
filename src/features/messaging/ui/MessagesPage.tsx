@@ -11,7 +11,6 @@ type Member = { id: string; username: string | null; display_name: string; avata
 interface MessagesPageProps { user: User; onBack: () => void; }
 
 export function MessagesPage({ user, onBack }: MessagesPageProps) {
-  const [searchParams, setSearchParams] = useSearchParams();\n  const [searchParams, setSearchParams] = useSearchParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedPeer = searchParams.get("to");
   const [conversations, setConversations] = useState<Conversation[]>([]);
