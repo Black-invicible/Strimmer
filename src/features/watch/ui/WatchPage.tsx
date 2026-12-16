@@ -94,7 +94,7 @@ export function WatchPage() {
         return <article className={isPlaying ? "watch-track-card is-playing" : "watch-track-card"} key={item.id}>
           <div className="watch-track-art"><span>{item.category === "Music" ? "♫" : "◖"}</span><small>{mediaLabel(item)}</small></div>
           <div className="watch-track-copy"><span className="watch-track-category">{item.category}</span><h3>{item.title}</h3><p>{item.description || "An original creation from the Strimmer community."}</p><span className="watch-track-creator">By {item.creator.display_name || item.creator.username || "Strimmer creator"}</span></div>
-          <div className="watch-track-actions"><strong>{paid ? "PAID ACCESS" : "FREE TO PLAY"}</strong><button className="button button-gold" type="button" disabled={busyId === item.id} onClick={() => void play(item)}>{busyId === item.id ? "Preparing…" : isPlaying ? "Reload stream" : paid ? "View in Marketplace" : "▶ Play"}</button>{paid && <Link className="text-button" to="/marketplace">Purchase in Marketplace ↗</Link>}</div>
+          <div className="watch-track-actions"><strong>{paid ? "PAID ACCESS" : "FREE TO PLAY"}</strong>{paid ? <Link className="button button-gold" to="/marketplace">Explore in Marketplace ↗</Link> : <button className="button button-gold" type="button" disabled={busyId === item.id} onClick={() => void play(item)}>{busyId === item.id ? "Preparing…" : isPlaying ? "Reload stream" : "▶ Play"}</button>}</div>
         </article>;
       })}</div>}
     </section>
