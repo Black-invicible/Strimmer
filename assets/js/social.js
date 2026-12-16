@@ -5,6 +5,7 @@ import { createMessagingMediaService } from "../../src/features/messaging/data/m
 import { createMessageMediaRenderer } from "../../src/features/messaging/ui/message-media-renderer.js";
 import { createMessageVoiceRenderer, formatVoiceDuration } from "../../src/features/messaging/ui/message-voice-renderer.js";
 import { createMessageListRenderer } from "../../src/features/messaging/ui/message-list-renderer.js";
+import { createConversationListRenderer } from "../../src/features/messaging/ui/conversation-list-renderer.js";
 const supabase = window.StrimmerSupabase;
 const messaging = createMessagingService(supabase);
 const messagingMedia = createMessagingMediaService(supabase);
@@ -27,6 +28,7 @@ const renderMessageList = createMessageListRenderer({
   renderMedia: renderMessageMedia,
   renderVoice: async message => { const url = await messagingMedia.createSignedUrl("strimmer-voice-notes", message.attachment_path, 3600); return url ? messageVoiceUI.render(url, message.attachment_duration_seconds) : ""; }
 });
+const renderConversationList = createConversationListRenderer({ escapeHtml: esc, initials });
 
 function chatOutboxNode(){let n=$("chat-outbox-status");if(!n){n=document.createElement("small");n.id="chat-outbox-status";n.className="chat-outbox-status";$("chat-send-form").insertAdjacentElement("afterend",n);}return n;}
 function updateChatOutboxStatus(){const n=chatOutboxNode();const count=window.StrimmerOutbox?.pending("direct",activeConversation||"").length||0;n.textContent=!navigator.onLine?"Offline · new text messages will be queued":count?count+" message"+(count===1?"":"s")+" waiting to send":"Online · messages synced";n.classList.toggle("is-offline",!navigator.onLine);n.classList.toggle("has-queued",count>0);}
@@ -140,15 +142,10 @@ async function loadConversations(){
   const ids=[...map.keys()];
   const statuses=await supabase.from("strimmer_statuses").select("user_id").in("user_id",ids).gt("expires_at",new Date().toISOString());
   const statusIds=new Set((statuses.data||[]).map(x=>x.user_id));
-  host.innerHTML=data.map(c=>{
-   const other=map.get(c.user_a===uid?c.user_b:c.user_a)||{},last=latest.get(c.id);
-   const name=other.display_name||other.username||"Member";
-   const avatar=other.avatar_url?'<img src="'+esc(other.avatar_url)+'" alt="">':esc(initials(name));
-   const preview=last?(last.message_type==="voice"?"🎙 Voice message":last.message_type==="image"?"▧ Photo":last.message_type==="video"?"▶ Video":last.message_type==="file"?"📎 Attachment":last.body||"New message"):"Start your conversation";
-   const time=last?new Date(last.created_at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"";
-   const unread=last&&last.sender_id!==uid&&!last.read_at;
-   return '<button class="conversation-item '+(activeConversation===c.id?"active":"")+'" data-conversation="'+c.id+'" data-other="'+other.id+'"><span class="conversation-avatar-wrap '+(statusIds.has(other.id)?"has-active-status":"")+'" data-profile-open="'+other.id+'" role="button" tabindex="0" aria-label="Open '+esc(name)+' profile"><span class="conversation-avatar">'+avatar+'</span><i class="conversation-online-dot"></i></span><span class="conversation-copy"><span class="conversation-topline"><strong data-profile-open="'+other.id+'" role="link" tabindex="0">'+esc(name)+'</strong><time>'+esc(time)+'</time></span><span class="conversation-bottomline"><span class="conversation-preview">'+esc(preview)+'</span>'+(unread?'<b class="conversation-unread">1</b>':"")+'</span>'+(other.is_business?'<small class="business-chat-label">BUSINESS</small>':"")+'</span></button>';
-  }).join("");
+  host.innerHTML=renderConversationList({
+   conversations:data, profiles:map, latestMessages:latest, statusIds,
+   viewerId:uid, activeConversation
+  });
  }catch(error){host.innerHTML='<p class="social-empty">'+esc(error.message)+'</p>';}
 }
 async function openConversation(conv,other){
