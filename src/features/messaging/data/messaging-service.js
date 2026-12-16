@@ -50,6 +50,13 @@ export function createMessagingService(db) {
     return (await data(query)) || [];
   }
 
+  async function getMessagesByIds(messageIds) {
+    if (!messageIds?.length) return [];
+    return (await data(db.from("direct_messages")
+      .select("id,body,message_type,deleted_at,created_at")
+      .in("id", messageIds))) || [];
+  }
+
   async function getMessage(messageId, conversationId) {
     if (!messageId || !conversationId) return null;
     return data(db.from("direct_messages").select("*").eq("id", messageId)
@@ -133,7 +140,7 @@ export function createMessagingService(db) {
   }
 
   return Object.freeze({
-    getOrCreateConversation, getInbox, listMessages, getMessage, sendMessageRecord,
+    getOrCreateConversation, getInbox, listMessages, getMessage, getMessagesByIds, sendMessageRecord,
     markDelivered, markRead, getReactions, getStars, toggleReaction, listSavedMessages,
     toggleSavedMessage, editMessage, deleteMessage, togglePin
   });
