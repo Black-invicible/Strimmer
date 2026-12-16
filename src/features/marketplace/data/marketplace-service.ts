@@ -12,7 +12,7 @@ export interface MarketplacePurchase {
   status: string;
   paid_at: string | null;
   created_at: string;
-  creation: Pick<CreationRow, "id" | "title" | "category" | "file_path" | "file_name" | "mime_type"> | null;
+  creation: Pick<CreationRow, "id" | "title" | "category" | "file_path" | "file_name" | "mime_type" | "chapter_sale_enabled"> | null;
 }
 
 export async function getPublishedMarketplaceCreations(): Promise<MarketplaceCreation[]> {
