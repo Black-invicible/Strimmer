@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   getFreeCreationDownloadUrl, getMyMarketplacePurchases, getPublishedMarketplaceCreations,
-  getPurchasedCreationDownloadUrl, initializeMarketplaceCheckout, verifyMarketplacePayment,
+  getPurchasedCreationDownloadUrl, initializeMarketplaceCheckout, verifyMarketplacePayment, recordCreationEvent,
 } from "../data/marketplace-service";
 import { filterMarketplaceCreations, formatNaira, MARKETPLACE_CATEGORIES, type MarketplaceCategory, type MarketplaceCreation, type MarketplacePurchase } from "../domain/marketplace";
 
@@ -80,6 +80,7 @@ export function MarketplacePage({ onBack }: MarketplacePageProps) {
     setBusy(true); setError(""); setNotice("");
     try {
       const url = await getFreeCreationDownloadUrl(item.file_path);
+      await recordCreationEvent(item.id, "download");
       window.open(url, "_blank", "noopener,noreferrer");
       setNotice("Your free download link is ready.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "The download could not be prepared."); }
@@ -110,6 +111,7 @@ export function MarketplacePage({ onBack }: MarketplacePageProps) {
     setDownloadingId(purchase.id); setError("");
     try {
       const url = await getPurchasedCreationDownloadUrl(creation.file_path, creation.file_name || "strimmer-download");
+      await recordCreationEvent(creation.id, "download");
       window.open(url, "_blank", "noopener,noreferrer");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "The download could not be prepared."); }
     finally { setDownloadingId(""); }
@@ -152,7 +154,7 @@ export function MarketplacePage({ onBack }: MarketplacePageProps) {
         <div className="marketplace-empty"><h2>No creations found yet.</h2><p>Try another search or category. New approved publications will appear here.</p></div>
       ) : (
         <section className="marketplace-grid" aria-label="Published creations">
-          {visible.map((item) => <CreationCard key={item.id} item={item} onOpen={() => setSelected(item)} />)}
+          {visible.map((item) => <CreationCard key={item.id} item={item} onOpen={() => { setSelected(item); void recordCreationEvent(item.id, "view").catch(() => undefined); }} />)}
         </section>
       )}
 
