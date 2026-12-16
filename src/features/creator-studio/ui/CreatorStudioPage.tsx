@@ -43,7 +43,7 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
     try {
       const [myCreations, summary, recentSales, bankProfile, requests, analyticsResult, audienceResult] = await Promise.all([
         getMyCreations(user.id), getCreatorEarningsSummary(), getCreatorSales(user.id),
-        getCreatorPayoutProfile(user.id), getCreatorPayoutRequests(user.id), getCreatorAnalytics(user.id, analyticsPeriod), getCreatorAudienceInsights(analyticsPeriod),
+        getCreatorPayoutProfile(user.id), getCreatorPayoutRequests(user.id), getCreatorAnalytics(user.id, analyticsPeriod), getCreatorAudienceInsights(analyticsPeriod === "all" ? "90d" : analyticsPeriod),
       ]);
       setCreations(myCreations);
       setEarnings(summary);
@@ -61,7 +61,7 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
 
   useEffect(() => {
     const interval = window.setInterval(() => {
-      void getCreatorAudienceInsights(analyticsPeriod).then(setAudience).catch(() => undefined);
+      void getCreatorAudienceInsights(analyticsPeriod === "all" ? "90d" : analyticsPeriod).then(setAudience).catch(() => undefined);
     }, 60_000);
     return () => window.clearInterval(interval);
   }, [analyticsPeriod]);
@@ -180,11 +180,11 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
         {audience ? <>
           <div className="creator-audience-kpis">
             <article><span>Current followers</span><strong>{audience.total_followers.toLocaleString("en-NG")}</strong></article>
-            <article><span>New followers · {analyticsPeriod}</span><strong>{audience.new_followers.toLocaleString("en-NG")}</strong></article>
-            <article><span>Engaged people · {analyticsPeriod}</span><strong>{audience.engaged_audience.toLocaleString("en-NG")}</strong></article>
-            <article><span>Public posts · {analyticsPeriod}</span><strong>{audience.public_posts.toLocaleString("en-NG")}</strong></article>
-            <article><span>Reactions · {analyticsPeriod}</span><strong>{audience.reactions.toLocaleString("en-NG")}</strong></article>
-            <article><span>Comments · {analyticsPeriod}</span><strong>{audience.comments.toLocaleString("en-NG")}</strong></article>
+            <article><span>New followers · {analyticsPeriod === "all" ? "90 days" : analyticsPeriod}</span><strong>{audience.new_followers.toLocaleString("en-NG")}</strong></article>
+            <article><span>Engaged people · {analyticsPeriod === "all" ? "90 days" : analyticsPeriod}</span><strong>{audience.engaged_audience.toLocaleString("en-NG")}</strong></article>
+            <article><span>Public posts · {analyticsPeriod === "all" ? "90 days" : analyticsPeriod}</span><strong>{audience.public_posts.toLocaleString("en-NG")}</strong></article>
+            <article><span>Reactions · {analyticsPeriod === "all" ? "90 days" : analyticsPeriod}</span><strong>{audience.reactions.toLocaleString("en-NG")}</strong></article>
+            <article><span>Comments · {analyticsPeriod === "all" ? "90 days" : analyticsPeriod}</span><strong>{audience.comments.toLocaleString("en-NG")}</strong></article>
           </div>
           <div className="creator-analytics-chart"><h3>Follower growth · active follows added</h3>
             {audience.daily.every((day) => day.follows === 0) ? <p className="creator-form-note">No new active follows recorded in this period.</p> : <div className="creator-chart-bars">{audience.daily.map((day) => {
