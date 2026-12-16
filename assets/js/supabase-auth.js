@@ -1,12 +1,7 @@
 // Strimmer Supabase browser authentication and private creator-file storage.
 // Only the project's publishable key is used in this public browser client.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { supabase } from "../../src/shared/lib/supabase-client.js";
 
-const SUPABASE_URL = "https://xtxhbfiuxytlsjzbxmgz.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Ff8LQIe9HsjYVTKBHvUsDQ_10bBoPzk";
-const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-
-window.StrimmerSupabase = supabase;
 window.StrimmerUser = null;
 
 // Global realtime presence: a member is online while their Supabase Realtime

@@ -45,6 +45,22 @@
 
   <link rel="stylesheet" href="assets/css/base.css?v=1">\n  <link rel="stylesheet" href="assets/css/styles.css?v=2">
   <link rel="stylesheet" href="assets/css/native-app.css">
+  <link rel="stylesheet" href="assets/css/app-experience.css">
+  <link rel="stylesheet" href="features/home/home.css">
+  <link rel="stylesheet" href="features/discover/discover.css">
+  <link rel="stylesheet" href="features/watch/watch.css">\n  <link rel="stylesheet" href="features/study/study.css">\n  <link rel="stylesheet" href="features/marketplace/marketplace.css">
+    <link rel="stylesheet" href="features/messages/messages-app.css">
+    <link rel="stylesheet" href="features/profile/profile-app.css">
+  <link rel="stylesheet" href="src/features/identity/identity-profile.css">
+  <link rel="stylesheet" href="features/groups/groups-app.css">
+  <link rel="stylesheet" href="features/settings/settings-app.css">
+  <link rel="stylesheet" href="features/creator-studio/creator-studio.css">
+  <link rel="stylesheet" href="features/notifications/notifications.css">
+  <link rel="stylesheet" href="features/feedback/feedback.css">
+  <link rel="stylesheet" href="features/account/account.css">
+  <link rel="stylesheet" href="features/search/search.css">
+  <link rel="stylesheet" href="features/app-polish/app-polish.css">
+  <link rel="stylesheet" href="features/create/create.css">
 
   <!-- ============================================================
        STRUCTURED DATA (JSON-LD)
@@ -100,7 +116,7 @@
   <!-- ============================================================
        NOTIFICATIONS PANEL (slide-out)
        ============================================================ -->
-  <aside id="notifications-panel" class="notifications-panel hidden" aria-label="Notifications">
+  <aside id="notifications-panel" class="notifications-panel hidden strimmer-notifications-feature" aria-label="Notifications">
     <div class="notifications-heading">
       <strong>Notifications</strong>
       <div class="notifications-heading-actions">
@@ -211,7 +227,7 @@
          ============================================================ -->
     <div class="group-explore">
 
-      <section id="discover-hub" class="strimmer-hub-section" data-view-section="discover-hub">
+      <section id="discover-hub" class="strimmer-hub-section strimmer-discover-feature" data-view-section="discover-hub">
         <div class="section-heading">
           <div>
             <span class="eyebrow">Explore Strimmer</span>
@@ -229,13 +245,9 @@
         </div>
       </section>
 
-      <section id="watch-hub" class="strimmer-hub-section" data-view-section="watch-hub">
+      <section id="watch-hub" class="strimmer-hub-section strimmer-watch-feature" data-view-section="watch-hub">
         <div class="section-heading">
-          <div>
-            <span class="eyebrow">Strimmer Watch</span>
-            <h2>Watch, listen and experience</h2>
-            <p>A dedicated home for visual stories and live creative experiences.</p>
-          </div>
+          <div><h2>Watch</h2></div>
         </div>
         <div class="strimmer-hub-grid">
           <article class="strimmer-hub-card"><span>▶</span><strong>Shorts</strong><small>Short-form video publishing and discovery.</small><em>In development</em></article>
@@ -245,28 +257,19 @@
         </div>
       </section>
 
-      <section id="study-hub" class="strimmer-hub-section" data-view-section="study-hub">
-        <div class="section-heading">
-          <div>
-            <span class="eyebrow">Strimmer Study</span>
-            <h2>Learning for every stage</h2>
-            <p>Learning spaces organised by age group, with courses, resources and live classes planned as connected learning tools.</p>
-          </div>
-        </div>
+      <section id="study-hub" class="strimmer-hub-section strimmer-study-feature" data-view-section="study-hub">
+        <div class="study-intro"><div class="study-intro-copy"><span class="study-kicker">Strimmer Study</span><h2>Knowledge grows with you.</h2><p>A learning space designed for every stage of life. Choose your learning path and discover the tools being developed for your journey.</p></div><div class="study-emblem" aria-hidden="true">✦</div></div>
+        <div class="study-path-heading"><div><h3>Choose your learning path</h3><p>Age groups help organise learning experiences and content.</p></div></div>
         <div class="strimmer-study-grid">
-          <article class="strimmer-study-card"><strong>Kids</strong><span>5–12 years</span></article>
-          <article class="strimmer-study-card"><strong>Teenagers</strong><span>13–18 years</span></article>
-          <article class="strimmer-study-card"><strong>Youth</strong><span>19–21 years</span></article>
-          <article class="strimmer-study-card"><strong>Adults</strong><span>22+ years</span></article>
+          <article class="strimmer-study-card" style="--study-accent:#f0c56d;--study-accent-bg:rgba(240,197,109,.13);--study-card:#292319"><div><span class="study-card-symbol" aria-hidden="true">✧</span><div class="study-age">AGES 5–12</div></div><div><strong>Kids</strong><span class="study-card-note">A bright, guided foundation for curious young minds.</span></div></article>
+          <article class="strimmer-study-card" style="--study-accent:#78b9ed;--study-accent-bg:rgba(120,185,237,.13);--study-card:#1c2732"><div><span class="study-card-symbol" aria-hidden="true">⌁</span><div class="study-age">AGES 13–18</div></div><div><strong>Teenagers</strong><span class="study-card-note">Build confidence, skills and a stronger academic path.</span></div></article>
+          <article class="strimmer-study-card" style="--study-accent:#9bdbad;--study-accent-bg:rgba(155,219,173,.13);--study-card:#1d2a24"><div><span class="study-card-symbol" aria-hidden="true">↗</span><div class="study-age">AGES 19–21</div></div><div><strong>Youth</strong><span class="study-card-note">Develop practical skills and prepare for bigger opportunities.</span></div></article>
+          <article class="strimmer-study-card" style="--study-accent:#c2a6f5;--study-accent-bg:rgba(194,166,245,.13);--study-card:#282235"><div><span class="study-card-symbol" aria-hidden="true">◈</span><div class="study-age">AGES 22+</div></div><div><strong>Adults</strong><span class="study-card-note">Keep learning, specialise and advance your goals.</span></div></article>
         </div>
-        <div class="strimmer-hub-note">
-          <strong>Study tools roadmap</strong>
-          <p>Courses, learning materials, assessments, certificates and host-your-own Live Class are planned for this department. The account identity application is available now.</p>
-          <a class="btn btn-outline" href="#account-identities">Apply for a Study identity</a>
-        </div>
+        <div class="study-roadmap"><div><h3>Tools for your next chapter</h3><p>These learning tools are on the Study roadmap. They are not yet active learning services.</p><a class="btn btn-outline study-identity-link" href="#account-identities">Apply for a Study identity</a></div><div class="study-tools" aria-label="Planned Study tools"><span>Courses</span><span>Learning materials</span><span>Live classes</span><span>Assessments</span><span>Certificates</span></div></div>
       </section>
 
-      <section id="discover" class="market-section" data-view-section="discover">
+      <section id="discover" class="market-section strimmer-marketplace-feature" data-view-section="discover">
         <div class="section-heading">
           <div>
             <span class="eyebrow">The marketplace</span>
@@ -402,7 +405,7 @@
         <button class="btn btn-outline people-more hidden" id="people-load-more" type="button">Load more members</button>
       </section>
 
-      <section id="groups" class="social-section groups-section" data-view-section="groups">
+      <section id="groups" class="social-section groups-section strimmer-groups-feature" data-view-section="groups">
         <div class="section-heading">
           <div>
             <span class="eyebrow">Build your circle</span>
@@ -478,7 +481,7 @@
         </div>
       </section>
 
-      <section id="messages" class="social-section messages-section" data-view-section="messages">
+      <section id="messages" class="social-section messages-section strimmer-messages-feature" data-view-section="messages">
         <button class="messages-new-chat-fab" type="button" id="messages-new-chat" aria-label="Start a new chat" title="New chat">＋</button>
 
         <div class="messages-layout">
@@ -565,7 +568,7 @@
         <button class="btn btn-gold" id="publish-btn">Become a creator <span>↗</span></button>
       </section>
 
-      <section class="studio-section hidden" id="creator-studio" data-view-section="creator-studio">
+      <section class="studio-section hidden strimmer-creator-feature" id="creator-studio" data-view-section="creator-studio">
         <div class="section-heading studio-heading">
           <div>
             <span class="eyebrow">Your workspace</span>
@@ -699,7 +702,7 @@
         <p class="studio-disclaimer">Sign in to manage your cloud drafts. Your private uploads are accessible only to your account.</p>
       </section>
 
-      <section class="profile-section hidden" id="profile-view" data-view-section="profile">
+      <section class="profile-section hidden" id="profile-view" class="profile-section hidden strimmer-profile-feature" data-view-section="profile">
         <div class="profile-page-heading">
           <span class="eyebrow">Your identity on Strimmer</span>
           <h2>Your profile</h2>
@@ -819,7 +822,7 @@
       <button type="button" id="install-app-btn" class="visually-hidden" aria-hidden="true" tabindex="-1"></button>
       <button type="button" id="strimmer-tour-open" class="visually-hidden" aria-hidden="true" tabindex="-1"></button>
 
-      <section id="settings" class="social-section utility-section view-hidden" data-view-section="settings">
+      <section id="settings" class="social-section utility-section view-hidden strimmer-settings-feature" data-view-section="settings">
         <div class="section-heading">
           <div>
             <span class="eyebrow">Personalise your account</span>
@@ -945,7 +948,7 @@
      ============================================================ -->
 
 <!-- Authentication -->
-<dialog class="modal" id="auth-modal">
+<dialog class="modal strimmer-account-feature" id="auth-modal">
   <form id="auth-form" method="post" class="modal-card">
     <button type="button" class="modal-close" aria-label="Close">×</button>
     <span class="eyebrow">Your creative world starts here</span>
@@ -959,6 +962,23 @@
   </form>
 </dialog>
 
+
+<!-- Native create sheet -->
+<dialog id="create-sheet" class="create-sheet-dialog" aria-label="Create something">
+  <div class="create-sheet-card">
+    <div class="create-sheet-heading"><div><span class="create-sheet-kicker">STRIMMER</span><h2>Create</h2></div><button type="button" class="create-sheet-close" data-create-close aria-label="Close">×</button></div>
+    <div class="create-sheet-grid">
+      <button type="button" class="create-action" data-create-kind="Post"><span>✎</span><strong>Post</strong><small>Share an update</small></button>
+      <button type="button" class="create-action" data-create-kind="Stories"><span>▤</span><strong>Story / Ebook</strong><small>Publish written work</small></button>
+      <button type="button" class="create-action" data-create-kind="Art"><span>◇</span><strong>Artwork</strong><small>Publish visual art</small></button>
+      <button type="button" class="create-action" data-create-kind="Music"><span>♫</span><strong>Music</strong><small>Release a track</small></button>
+      <button type="button" class="create-action" data-create-kind="Audio"><span>◖</span><strong>Audio</strong><small>Publish audio</small></button>
+      <button type="button" class="create-action" data-create-kind="Video"><span>▶</span><strong>Video</strong><small>Upload a video</small></button>
+    </div>
+    <button type="button" class="create-studio-link" data-create-studio>Open Creator Studio <span>↗</span></button>
+  </div>
+</dialog>
+
 <!-- Creator: publish a creation -->
 <dialog class="modal" id="publish-modal">
   <form method="dialog" class="modal-card publish-card">
@@ -968,7 +988,7 @@
     <p>Add your ebook, interactive HTML story, PowerPoint story, artwork or audio. Save it as a draft or publish it to the marketplace.</p>
     <label class="field-label">Creation title <input id="creation-title" placeholder="Give your work a title" required></label>
     <label class="field-label">Category
-      <select id="creation-category"><option>Ebooks</option><option>Stories</option><option>Art</option><option>Audio</option><option>Music</option></select>
+      <select id="creation-category"><option>Ebooks</option><option>Stories</option><option>Art</option><option>Audio</option><option>Music</option><option>Video</option></select>
     </label>
     <label class="field-label">Short description <textarea id="creation-description" rows="3" placeholder="Tell people what makes it special"></textarea></label>
     <label class="field-label">Price (₦) <input id="creation-price" type="number" min="0" placeholder="0 for free"></label>
@@ -1224,7 +1244,7 @@
 </dialog>
 
 <!-- Feedback -->
-<dialog class="modal" id="feedback-modal">
+<dialog class="modal strimmer-feedback-feature" id="feedback-modal">
   <form class="modal-card" id="feedback-form">
     <button type="button" class="modal-close" data-close-dialog="feedback-modal">×</button>
     <span class="eyebrow">Your voice matters</span>

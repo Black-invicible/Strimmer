@@ -1,0 +1,304 @@
+{
+  "version": 1,
+  "architecture": "feature-first",
+  "status": "migration-in-progress",
+  "entry": "index.html",
+  "rules": [
+    "Each feature owns its markup, styles, and behavior in features/<feature>/.",
+    "Shared navigation, authentication, Supabase client, notifications, and common UI belong in shared/ and must not be copied into features.",
+    "Feature CSS must be scoped beneath a feature root class; do not add broad body, button, input, or section selectors in feature styles.",
+    "Feature JavaScript must expose one init(root, services) entry point and must not run before its HTML is mounted.",
+    "Keep data access and security policies in Supabase; never put secret keys in browser code.",
+    "Do not remove a legacy file until all its responsibilities have been migrated and tested."
+  ],
+  "features": [
+    {
+      "id": "home",
+      "name": "Home feed",
+      "mount": "#home-feed",
+      "html": "index.html (legacy)",
+      "css": [
+        "assets/css/base.css",
+        "assets/css/styles.css",
+        "assets/css/native-app.css",
+        "features/home/home.css"
+      ],
+      "js": [
+        "assets/js/app.js",
+        "assets/js/social.js",
+        "assets/js/statuses.js"
+      ],
+      "status": "legacy-active-with-feature-style"
+    },
+    {
+      "id": "discover",
+      "name": "Discover",
+      "mount": "#discover-hub",
+      "html": "index.html (legacy)",
+      "css": [
+        "assets/css/base.css",
+        "assets/css/styles.css",
+        "features/discover/discover.css"
+      ],
+      "js": [
+        "assets/js/app.js",
+        "assets/js/social.js"
+      ],
+      "status": "legacy-active-with-feature-style"
+    },
+    {
+      "id": "watch",
+      "name": "Watch and player",
+      "mount": "#watch-hub",
+      "html": "index.html (legacy)",
+      "css": [
+        "assets/css/styles.css",
+        "features/watch/watch.css"
+      ],
+      "js": [
+        "assets/js/player.js"
+      ],
+      "status": "legacy-active-with-feature-style"
+    },
+    {
+      "id": "study",
+      "name": "Study",
+      "mount": "#study-hub",
+      "html": "index.html (legacy)",
+      "css": [
+        "assets/css/base.css",
+        "assets/css/styles.css",
+        "features/study/study.css"
+      ],
+      "js": [],
+      "status": "legacy-active-with-feature-style"
+    },
+    {
+      "id": "marketplace",
+      "name": "Marketplace",
+      "mount": "#discover",
+      "html": "index.html (legacy)",
+      "css": [
+        "assets/css/styles.css",
+        "features/marketplace/marketplace.css"
+      ],
+      "js": [
+        "assets/js/details.js",
+        "assets/js/creator-studio.js",
+        "assets/js/publishing.js",
+        "assets/js/upload.js",
+        "assets/js/marketplace-checkout.js",
+        "assets/js/marketplace-creator-dashboard.js"
+      ],
+      "status": "legacy-active-with-feature-style"
+    },
+    {
+      "id": "messages",
+      "name": "Messages",
+      "mount": "#messages",
+      "html": "index.html (legacy)",
+      "css": [
+        "assets/css/native-app.css",
+        "features/messages/messages-app.css"
+      ],
+      "js": [
+        "assets/js/social.js"
+      ],
+      "status": "legacy-active-with-feature-style"
+    },
+    {
+      "id": "groups",
+      "name": "Groups",
+      "mount": "#groups",
+      "html": "index.html (legacy)",
+      "css": [
+        "assets/css/styles.css",
+        "features/groups/groups-app.css"
+      ],
+      "js": [
+        "assets/js/groups.js"
+      ],
+      "status": "legacy-active-with-feature-style"
+    },
+    {
+      "id": "community",
+      "name": "Community",
+      "mount": "community sections",
+      "html": "index.html (legacy)",
+      "css": [
+        "assets/css/styles.css"
+      ],
+      "js": [
+        "assets/js/community.js",
+        "assets/js/notifications.js"
+      ],
+      "status": "legacy-active"
+    },
+    {
+      "id": "profile",
+      "name": "Profile",
+      "mount": "#profile-view",
+      "html": "index.html (legacy)",
+      "css": [
+        "assets/css/styles.css",
+        "features/profile/profile-app.css"
+      ],
+      "js": [
+        "assets/js/profile.js",
+        "assets/js/account-categories.js"
+      ],
+      "status": "legacy-active-with-feature-style"
+    },
+    {
+      "id": "settings",
+      "name": "Settings",
+      "mount": "#settings",
+      "html": "index.html (legacy)",
+      "css": [
+        "assets/css/styles.css",
+        "features/settings/settings-app.css"
+      ],
+      "js": [
+        "assets/js/settings.js"
+      ],
+      "status": "legacy-active-with-feature-style"
+    },
+    {
+      "id": "auctions",
+      "name": "Art auctions",
+      "mount": "auction panels",
+      "html": "index.html (legacy)",
+      "css": [
+        "assets/css/styles.css"
+      ],
+      "js": [
+        "assets/js/art-auctions.js",
+        "assets/js/admin-art-auctions.js"
+      ],
+      "status": "legacy-active"
+    },
+    {
+      "id": "admin",
+      "name": "Admin centre",
+      "mount": "admin panels",
+      "html": "index.html (legacy)",
+      "css": [
+        "assets/css/styles.css"
+      ],
+      "js": [
+        "assets/js/admin-analytics.js",
+        "assets/js/admin-marketplace-payouts.js",
+        "assets/js/feedback-admin.js"
+      ],
+      "status": "legacy-active"
+    },
+    {
+      "id": "account",
+      "name": "Authentication and account",
+      "mount": "auth dialogs and global account shell",
+      "html": "index.html (legacy)",
+      "css": [
+        "assets/css/styles.css",
+        "features/account/account.css"
+      ],
+      "js": [
+        "assets/js/supabase-auth.js",
+        "assets/js/account-categories.js"
+      ],
+      "status": "legacy-active-with-feature-style"
+    },
+    {
+      "id": "notifications",
+      "name": "Notifications",
+      "mount": "#notifications-panel",
+      "html": "index.html (legacy)",
+      "css": [
+        "assets/css/styles.css",
+        "features/notifications/notifications.css"
+      ],
+      "js": [
+        "assets/js/notifications.js"
+      ],
+      "status": "legacy-active-with-feature-style"
+    },
+    {
+      "id": "feedback",
+      "name": "Feedback and support",
+      "mount": "#feedback-modal",
+      "html": "index.html (legacy)",
+      "css": [
+        "assets/css/styles.css",
+        "features/feedback/feedback.css"
+      ],
+      "js": [
+        "assets/js/feedback.js",
+        "assets/js/feedback-admin.js"
+      ],
+      "status": "legacy-active-with-feature-style"
+    },
+    {
+      "id": "creator-studio",
+      "name": "Creator studio",
+      "mount": "creator dialogs and dashboard",
+      "html": "index.html (legacy)",
+      "css": [
+        "assets/css/styles.css",
+        "features/creator-studio/creator-studio.css"
+      ],
+      "js": [
+        "assets/js/creator-studio.js",
+        "assets/js/publishing.js",
+        "assets/js/upload.js"
+      ],
+      "status": "legacy-active-with-feature-style"
+    },
+    {
+      "id": "story",
+      "name": "Story reader",
+      "mount": "reader module host (pending integration)",
+      "html": "features/story/story.html",
+      "css": [
+        "features/story/story.css"
+      ],
+      "js": [
+        "features/story/story.js"
+      ],
+      "status": "module-built-not-mounted"
+    },
+    {
+      "id": "search",
+      "name": "Search and discovery",
+      "mount": "#discover",
+      "html": "index.html (legacy)",
+      "css": [
+        "features/search/search.css"
+      ],
+      "js": [
+        "assets/js/publishing.js",
+        "assets/js/social.js"
+      ],
+      "status": "legacy-active-with-feature-style"
+    },
+    {
+      "id": "create",
+      "name": "Create menu",
+      "mount": "#create-sheet",
+      "html": "index.html (legacy dialog)",
+      "css": [
+        "features/create/create.css"
+      ],
+      "js": [
+        "assets/js/app.js"
+      ],
+      "status": "legacy-active-with-feature-style"
+    }
+  ],
+  "shared": [
+    "assets/js/supabase-auth.js",
+    "assets/js/sharing.js",
+    "assets/js/notifications.js",
+    "assets/js/device-layout.js",
+    "assets/js/native-shell.js",
+    "assets/js/pwa.js"
+  ]
+}

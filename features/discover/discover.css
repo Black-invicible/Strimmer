@@ -1,0 +1,24 @@
+/* Discover feature: compact app dashboard, independent from the legacy global theme. */
+.strimmer-discover-feature{margin:0 auto;padding:18px 0 28px;border:0;border-radius:0;background:transparent;max-width:1100px}
+.strimmer-discover-feature>.section-heading{display:flex;align-items:flex-end;justify-content:space-between;margin:0 0 17px;padding:0 2px}
+.strimmer-discover-feature>.section-heading .eyebrow{display:inline-flex;align-items:center;gap:7px;margin-bottom:7px;color:#e8bd5b;font-size:9px;font-weight:800;letter-spacing:.15em;text-transform:uppercase}
+.strimmer-discover-feature>.section-heading .eyebrow:before{content:"";width:17px;height:2px;border-radius:4px;background:#e8bd5b}
+.strimmer-discover-feature>.section-heading h2{margin:0;font-size:clamp(23px,3vw,31px);line-height:1.12;letter-spacing:-.045em}
+.strimmer-discover-feature>.section-heading p{max-width:540px;margin:8px 0 0;color:#9296a3;font-size:12px;line-height:1.55}
+.strimmer-discover-feature .strimmer-hub-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
+.strimmer-discover-feature .strimmer-hub-card{position:relative;isolation:isolate;display:grid;grid-template-columns:46px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;align-items:center;column-gap:13px;row-gap:5px;min-height:112px;padding:17px;border:1px solid #ffffff12;border-radius:17px;background:linear-gradient(145deg,#171a23,#101219);color:#f5f5f7;text-decoration:none;overflow:hidden;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.strimmer-discover-feature .strimmer-hub-card:after{content:"↗";position:absolute;right:14px;top:13px;color:#747987;font-size:13px;transition:transform .18s ease,color .18s ease}
+.strimmer-discover-feature .strimmer-hub-card:hover{transform:translateY(-2px);border-color:#e8bd5b66;background:linear-gradient(145deg,#1c202a,#12151c)}
+.strimmer-discover-feature .strimmer-hub-card:hover:after{transform:translate(2px,-2px);color:#e8bd5b}
+.strimmer-discover-feature .strimmer-hub-card>span{grid-row:1/3;display:grid;place-items:center;width:44px;height:44px;border:1px solid #e8bd5b2b;border-radius:14px;background:#e8bd5b12;color:#e8bd5b;font-size:21px}
+.strimmer-discover-feature .strimmer-hub-card strong{padding-right:16px;font-size:13px;font-weight:750;line-height:1.25}
+.strimmer-discover-feature .strimmer-hub-card small{font-size:10px;line-height:1.45;color:#969ba8}
+.strimmer-discover-feature .strimmer-hub-card:nth-child(1)>span{background:#e8bd5b16}
+.strimmer-discover-feature .strimmer-hub-card:nth-child(2)>span{background:#9b8cff16;border-color:#9b8cff30;color:#b9adff}
+.strimmer-discover-feature .strimmer-hub-card:nth-child(3)>span{background:#65c8a516;border-color:#65c8a530;color:#79d7b5}
+.strimmer-discover-feature .strimmer-hub-card:nth-child(4)>span{background:#f08b7a16;border-color:#f08b7a30;color:#f09a8c}
+.strimmer-discover-feature .strimmer-hub-card:nth-child(5)>span{background:#6da9ff16;border-color:#6da9ff30;color:#8dbaff}
+.strimmer-discover-feature .strimmer-hub-card:nth-child(6)>span{background:#d68aff16;border-color:#d68aff30;color:#dda0ff}
+@media(max-width:800px){.strimmer-discover-feature .strimmer-hub-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.strimmer-discover-feature .strimmer-hub-card{min-height:106px;padding:14px;grid-template-columns:40px minmax(0,1fr);column-gap:10px}.strimmer-discover-feature .strimmer-hub-card>span{width:39px;height:39px;border-radius:12px;font-size:19px}}
+@media(max-width:700px){.strimmer-discover-feature{padding:10px 0 22px}.strimmer-discover-feature>.section-heading{margin-bottom:13px}.strimmer-discover-feature>.section-heading h2{font-size:22px}.strimmer-discover-feature>.section-heading p{max-width:340px;font-size:11px}.strimmer-discover-feature .strimmer-hub-grid{gap:9px}.strimmer-discover-feature .strimmer-hub-card{min-height:102px;padding:12px;border-radius:15px;grid-template-columns:36px minmax(0,1fr);column-gap:9px;row-gap:4px}.strimmer-discover-feature .strimmer-hub-card>span{width:35px;height:35px;border-radius:11px;font-size:17px}.strimmer-discover-feature .strimmer-hub-card strong{font-size:11px}.strimmer-discover-feature .strimmer-hub-card small{font-size:9px;line-height:1.4}.strimmer-discover-feature .strimmer-hub-card:after{right:10px;top:9px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){.strimmer-discover-feature .strimmer-hub-card{transition:none}}

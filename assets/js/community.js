@@ -1,4 +1,6 @@
 // Strimmer public member directory and profile discovery.
+import { getProfileById } from "../../src/features/identity/identity-service.js";
+import { renderIdentityProfile } from "../../src/features/identity/identity-profile-view.js";
 const db=window.StrimmerSupabase;
 const byId=id=>document.getElementById(id);
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -8,7 +10,7 @@ let members=[],page=0,loading=false,hasMore=true,searchTimer=null;
 const PAGE_SIZE=24;
 const onlineNow=id=>window.StrimmerOnlineUsers?.has(id)||false;
 window.addEventListener("strimmer:presence",()=>renderPeople());
-function avatar(p,cls="people-avatar"){return p.avatar_url?'<span class="'+cls+'"><img src="'+safe(p.avatar_url)+'" alt=""></span>':'<span class="'+cls+'">'+safe(initials(p.display_name||p.username))+'</span>';}
+function avatar(p,cls="people-avatar"){const attrs=' data-profile-open="'+safe(p.id)+'" role="button" tabindex="0" aria-label="Open '+safe(p.display_name||p.username||"member")+' profile"';return p.avatar_url?'<span class="'+cls+'"'+attrs+'><img src="'+safe(p.avatar_url)+'" alt=""></span>':'<span class="'+cls+'"'+attrs+'>'+safe(initials(p.display_name||p.username))+'</span>';}
 function loginRequired(){if(!memberId()){window.StrimmerHandleAccountClick?.();return true;}return false;}
 async function loadPeople(reset=true){
  if(loading)return;loading=true;
@@ -43,13 +45,14 @@ async function loadPeople(reset=true){
 function renderPeople(){
  const host=byId("people-directory");
  if(!members.length){host.innerHTML='<p class="social-empty">No members found. Try another search.</p>';return;}
- host.innerHTML=members.map(p=>'<article class="people-card" data-member-card="'+p.id+'">'+avatar(p)+'<div class="people-card-copy"><strong>'+safe(p.display_name||p.username||"Strimmer member")+' '+(window.StrimmerIdentityBadge?.(p.id)||"")+'</strong><span>@'+safe(p.username||"member")+'</span><p>'+safe(p.bio||"Creator and member of the Strimmer community.")+'</p><small><i class="presence-dot '+(onlineNow(p.id)?"online":"offline")+'"></i>'+(onlineNow(p.id)?"Online":"Offline")+' · '+p.followers+' follower'+(p.followers===1?"":"s")+'</small></div><div class="people-card-actions"><button type="button" class="btn btn-outline" data-profile="'+p.id+'">View profile</button>'+(memberId()&&p.id!==memberId()?'<button type="button" class="btn btn-gold" data-quick-message="'+p.id+'">Message</button>':"")+'</div></article>').join("");
+ host.innerHTML=members.map(p=>'<article class="people-card" data-member-card="'+p.id+'">'+avatar(p)+'<div class="people-card-copy"><strong data-profile-open="'+safe(p.id)+'" role="link" tabindex="0">'+safe(p.display_name||p.username||"Strimmer member")+' '+(window.StrimmerIdentityBadge?.(p.id)||"")+'</strong><span>@'+safe(p.username||"member")+'</span><p>'+safe(p.bio||"Creator and member of the Strimmer community.")+'</p><small><i class="presence-dot '+(onlineNow(p.id)?"online":"offline")+'"></i>'+(onlineNow(p.id)?"Online":"Offline")+' · '+p.followers+' follower'+(p.followers===1?"":"s")+'</small></div><div class="people-card-actions"><button type="button" class="btn btn-outline" data-profile="'+p.id+'">View profile</button>'+(memberId()&&p.id!==memberId()?'<button type="button" class="btn btn-gold" data-quick-message="'+p.id+'">Message</button>':"")+'</div></article>').join("");
 }
+window.StrimmerOpenMemberProfile = id => { if(id) showProfile(id); };
 async function showProfile(id){
  const host=byId("people-profile-content");host.innerHTML='<p class="social-empty">Loading profile…</p>';byId("people-profile-modal").showModal();
  try{
   const [{data:p,error},{data:creations,error:ce},{data:posts,error:pe},{count:followers,error:fe},{count:following,error:foe}] = await Promise.all([
-   db.from("profiles").select("id,username,display_name,avatar_url,bio,created_at").eq("id",id).single(),
+   getProfileById(id).then(data=>({data,error:null})),
    db.from("creations").select("id,title,category,description,price,created_at").eq("creator_id",id).eq("status","published").order("created_at",{ascending:false}).limit(12),
    db.from("social_posts").select("id,body,created_at").eq("author_id",id).eq("visibility","public").order("created_at",{ascending:false}).limit(8),
    db.from("creator_follows").select("follower_id",{count:"exact",head:true}).eq("creator_id",id),
@@ -58,7 +61,7 @@ async function showProfile(id){
   if(error)throw error;if(ce)throw ce;if(pe)throw pe;if(fe)throw fe;if(foe)throw foe;
   const mine=memberId(),isFollowing=mine&&mine!==id?(await db.from("creator_follows").select("creator_id").eq("follower_id",mine).eq("creator_id",id).maybeSingle()).data: null;
   const c=creations||[],s=posts||[];
-  host.innerHTML='<div class="people-profile-hero">'+avatar(p,"people-profile-avatar")+'<span class="eyebrow">STRIMMER MEMBER</span><h2>'+safe(p.display_name||p.username||"Member")+' '+(window.StrimmerIdentityBadge?.(p.id)||"")+'</h2><p class="people-profile-username">@'+safe(p.username||"member")+'</p><p class="people-profile-bio">'+safe(p.bio||"This member has not added a bio yet.")+'</p><div class="people-profile-stats"><span><strong>'+Number(followers??0)+'</strong> Followers</span><span><strong>'+Number(following??0)+'</strong> Following</span><span><strong>'+c.length+'</strong> Creations</span></div><div class="people-profile-actions">'+(mine&&mine!==id?'<button class="btn btn-gold" id="profile-follow-action" data-following="'+(!!isFollowing)+'">'+(isFollowing?"Following · Unfollow":"＋ Follow")+'</button><button class="btn btn-outline" id="profile-message-action">Message</button><button class="btn btn-outline" id="profile-block-action">Block</button><button class="btn btn-outline" id="profile-report-action">Report</button>':"")+'</div></div><div class="people-profile-content"><h3>Published creations</h3>'+(c.length?'<div class="people-profile-creations">'+c.map(x=>'<article><strong>'+safe(x.title)+'</strong><span>'+safe(x.category)+' · '+(Number(x.price)===0?"Free":"₦"+Number(x.price).toLocaleString("en-NG"))+'</span><p>'+safe(x.description||"")+'</p></article>').join("")+'</div>':'<p class="social-empty">No published creations yet.</p>')+'<h3>Recent public posts</h3>'+(s.length?s.map(x=>'<article class="people-profile-post">'+safe(x.body||"")+'<time>'+new Date(x.created_at).toLocaleDateString()+'</time></article>').join(""):'<p class="social-empty">No public posts yet.</p>')+'</div>';
+  host.innerHTML=renderIdentityProfile({profile:p,followers,following,creations:c,posts:s,isFollowing:!!isFollowing,viewerId:mine});;
   byId("profile-follow-action")?.addEventListener("click",async e=>{
    if(loginRequired())return;const followingNow=e.currentTarget.dataset.following==="true";
    const r=followingNow?await db.from("creator_follows").delete().eq("follower_id",mine).eq("creator_id",id):await db.from("creator_follows").insert({follower_id:mine,creator_id:id});
@@ -85,6 +88,8 @@ async function showProfile(id){
   });
  }catch(error){host.innerHTML='<p class="social-empty">Could not open this profile. '+safe(error.message)+'</p>';}
 }
+document.addEventListener("click",e=>{const target=e.target.closest("[data-profile-open]");if(!target)return;e.preventDefault();e.stopPropagation();showProfile(target.dataset.profileOpen);},true);
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-profile-open]")){e.preventDefault();e.stopPropagation();showProfile(e.target.dataset.profileOpen);}},true);
 byId("people-directory").addEventListener("click",async e=>{
  const profile=e.target.closest("[data-profile]"),message=e.target.closest("[data-quick-message]");
  if(profile){showProfile(profile.dataset.profile);return;}

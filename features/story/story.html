@@ -1,0 +1,39 @@
+<!-- Strimmer Story feature: reader shell. Mount this module from the feature loader. -->
+<section class="str-story" data-str-story aria-labelledby="str-story-title">
+  <header class="str-story__topbar">
+    <a class="str-story__back" href="#marketplace" aria-label="Back to stories">← Back</a>
+    <div class="str-story__actions">
+      <button type="button" class="str-story__icon" data-story-bookmark aria-pressed="false" aria-label="Bookmark story">☆</button>
+      <button type="button" class="str-story__icon" data-story-share aria-label="Share story">↗</button>
+    </div>
+  </header>
+
+  <div class="str-story__progress" aria-hidden="true"><span data-story-progress></span></div>
+
+  <article class="str-story__article">
+    <div class="str-story__eyebrow" data-story-category>STORY</div>
+    <h1 id="str-story-title" data-story-title>Story title</h1>
+    <div class="str-story__byline">
+      <span data-story-author>By creator</span>
+      <span aria-hidden="true">·</span>
+      <span data-story-reading-time>Reading time</span>
+    </div>
+
+    <div class="str-story__toolbar" aria-label="Reading controls">
+      <button type="button" data-story-font="down" aria-label="Decrease text size">A−</button>
+      <button type="button" data-story-font="up" aria-label="Increase text size">A+</button>
+      <button type="button" data-story-theme aria-pressed="false">Dark reading</button>
+    </div>
+
+    <div class="str-story__content" data-story-content tabindex="0">
+      <p>Your story content will appear here.</p>
+    </div>
+
+    <nav class="str-story__chapter-nav" aria-label="Story navigation">
+      <button type="button" data-story-previous disabled>Previous</button>
+      <span data-story-chapter-label>Chapter 1</span>
+      <button type="button" data-story-next disabled>Next</button>
+    </nav>
+  </article>
+  <p class="str-story__status" data-story-status role="status" aria-live="polite"></p>
+</section>

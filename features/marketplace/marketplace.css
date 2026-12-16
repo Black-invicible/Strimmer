@@ -1,0 +1,28 @@
+/* Strimmer Marketplace — native creator-market experience */
+.strimmer-marketplace-feature{--market-gold:#d8ad55;color:#f5f3ef}
+.strimmer-marketplace-feature>.section-heading{align-items:flex-end;gap:18px;padding:clamp(20px,3vw,32px);border:1px solid rgba(216,173,85,.18);border-radius:24px;background:radial-gradient(circle at 85% 10%,rgba(216,173,85,.17),transparent 32%),linear-gradient(135deg,#211d17,#141419 72%)}
+.strimmer-marketplace-feature>.section-heading h2{font-size:clamp(1.8rem,4vw,2.8rem);letter-spacing:-.045em;margin:8px 0}
+.strimmer-marketplace-feature>.section-heading p{color:#b6b3bd;max-width:520px;line-height:1.55}
+.strimmer-marketplace-feature .search-box{min-width:min(100%,280px);border:1px solid rgba(255,255,255,.12);border-radius:15px;background:rgba(10,10,13,.55)}
+.strimmer-marketplace-feature .auction-launch-strip{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:16px 0;padding:18px 20px;border:1px solid rgba(216,173,85,.22);border-radius:19px;background:linear-gradient(100deg,rgba(216,173,85,.12),rgba(255,255,255,.025) 60%,rgba(216,173,85,.06))}
+.strimmer-marketplace-feature .auction-launch-strip>div{display:grid;gap:5px}
+.strimmer-marketplace-feature .auction-launch-strip strong{font-size:1rem}
+.strimmer-marketplace-feature .auction-launch-strip span{color:#aaa8b2;font-size:.83rem}
+.strimmer-marketplace-feature .filters{display:flex;gap:8px;overflow-x:auto;padding:4px 1px 12px;scrollbar-width:none}
+.strimmer-marketplace-feature .filters::-webkit-scrollbar{display:none}
+.strimmer-marketplace-feature .filter-chip{flex:0 0 auto;min-height:38px;padding:0 15px;border:1px solid rgba(255,255,255,.1);border-radius:999px;background:#1b1b22;color:#c4c1ca;font-size:.82rem;font-weight:700}
+.strimmer-marketplace-feature .filter-chip.active{border-color:rgba(216,173,85,.55);background:rgba(216,173,85,.14);color:#f0d49b}
+.strimmer-marketplace-feature .marketplace-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 15px;margin:2px 0 18px;border:1px solid rgba(255,255,255,.07);border-radius:16px;background:#17171d}
+.strimmer-marketplace-feature .marketplace-controls>label{display:flex;align-items:center;gap:8px;color:#aaa8b2;font-size:.8rem}
+.strimmer-marketplace-feature .marketplace-controls select{max-width:180px;padding:9px 11px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:#222229;color:#f4f1eb}
+.strimmer-marketplace-feature #marketplace-result-count{flex:1;color:#aaa8b2;font-size:.8rem}
+.strimmer-marketplace-feature .product-grid{gap:16px}
+.strimmer-marketplace-feature .product-grid>*{border-radius:19px;overflow:hidden}
+.strimmer-marketplace-feature .storefront-directory{margin-top:30px;padding:22px;border:1px solid rgba(255,255,255,.08);border-radius:22px;background:linear-gradient(145deg,#1b1b22,#141419)}
+.strimmer-marketplace-feature .storefront-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:15px;margin-bottom:16px}
+.strimmer-marketplace-feature .storefront-heading h3{margin:6px 0;font-size:1.25rem}
+.strimmer-marketplace-feature .storefront-heading p{margin:0;color:#aaa8b2;font-size:.85rem}
+.strimmer-marketplace-feature .storefront-count{padding:7px 10px;border:1px solid rgba(216,173,85,.2);border-radius:999px;color:#e5c987;font-size:.75rem;white-space:nowrap}
+.strimmer-marketplace-feature .storefront-grid{gap:12px}
+@media(max-width:720px){.strimmer-marketplace-feature>.section-heading{align-items:stretch;flex-direction:column}.strimmer-marketplace-feature .search-box{width:100%}.strimmer-marketplace-feature .auction-launch-strip{align-items:flex-start;flex-direction:column}.strimmer-marketplace-feature .marketplace-controls{align-items:stretch}.strimmer-marketplace-feature #marketplace-result-count{flex-basis:100%;order:3}.strimmer-marketplace-feature .storefront-directory{padding:17px}}
+@media(max-width:460px){.strimmer-marketplace-feature .marketplace-controls>*{max-width:100%}.strimmer-marketplace-feature .marketplace-controls .btn{flex:1}.strimmer-marketplace-feature .storefront-heading{align-items:flex-start;flex-direction:column}}

@@ -138,6 +138,42 @@ document.getElementById("profile-btn").addEventListener("click",()=>{
  else openAuth("login");
 });
 document.getElementById("search-focus").addEventListener("click",()=>document.getElementById("search-input").focus());
+
+const createSheet=document.getElementById("create-sheet");
+const openCreateSheet=()=>{if(createSheet&&!createSheet.open)createSheet.showModal();};
+document.getElementById("strimmer-create-nav")?.addEventListener("click",openCreateSheet);
+document.querySelectorAll(".native-bottom-nav #strimmer-mobile-create").forEach(button=>button.addEventListener("click",openCreateSheet));
+createSheet?.addEventListener("click",event=>{
+ if(event.target===createSheet||event.target.closest("[data-create-close]")){createSheet.close();return;}
+ const action=event.target.closest("[data-create-kind]");
+ if(action){
+  const kind=action.dataset.createKind;createSheet.close();
+  if(kind==="Post"){
+   window.StrimmerOpenView?.("home-feed");
+   document.getElementById("social-post-text")?.focus({preventScroll:true});
+   document.getElementById("social-compose")?.scrollIntoView({behavior:"smooth",block:"center"});
+   return;
+  }
+  const modal=document.getElementById("publish-modal");
+  const category=document.getElementById("creation-category");
+  const title=document.querySelector("#publish-modal h2");
+  const label=document.querySelector("#publish-modal .eyebrow");
+  window.StrimmerEditingCreation=null;window.StrimmerEditingLocalDraftId=null;
+  window.StrimmerClearSelectedFile?.();window.StrimmerClearSelectedCover?.();
+  document.getElementById("creation-title").value="";
+  document.getElementById("creation-description").value="";
+  document.getElementById("creation-price").value="";
+  const value=kind;
+  if(category)category.value=value;
+  if(title)title.textContent=kind==="Video"?"Upload a video":"Create "+kind;
+  if(label)label.textContent="Creator studio · New creation";
+  modal?.showModal();
+ }
+ if(event.target.closest("[data-create-studio]")){
+  createSheet.close();window.StrimmerOpenView?.("creator-studio");
+ }
+});
+
 function openPublish(){window.StrimmerEditingCreation=null;window.StrimmerEditingLocalDraftId=null;window.StrimmerClearSelectedFile?.();window.StrimmerClearSelectedCover?.();publishModal.showModal();}
 document.getElementById("hero-publish").addEventListener("click",openPublish);
 document.getElementById("publish-btn").addEventListener("click",openPublish);

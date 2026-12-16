@@ -1,0 +1,29 @@
+<section class="str-messages" data-str-messages aria-label="Messages">
+  <header class="str-messages__header">
+    <div><p class="str-messages__eyebrow">STRIMMER CONNECT</p><h1>Messages</h1><p class="str-messages__subtitle">Private conversations with your community.</p></div>
+    <button class="str-messages__new" type="button" data-msg-new>＋ New chat</button>
+  </header>
+  <div class="str-messages__workspace">
+    <aside class="str-messages__sidebar">
+      <label class="str-messages__search"><span>⌕</span><input type="search" data-msg-search placeholder="Search conversations" aria-label="Search conversations"></label>
+      <div class="str-messages__list" data-msg-list><p class="str-messages__empty">Sign in to see your conversations.</p></div>
+    </aside>
+    <section class="str-messages__chat" aria-label="Conversation">
+      <header class="str-messages__chat-head" data-msg-heading><span class="str-messages__placeholder-avatar">S</span><span><strong>Select a conversation</strong><small>Your private messages appear here.</small></span></header>
+      <div class="str-messages__history" data-msg-history aria-live="polite"><p class="str-messages__empty">Choose a conversation to begin.</p></div>
+      <form class="str-messages__composer" data-msg-form>
+        <input data-msg-input maxlength="5000" placeholder="Write a message…" autocomplete="off" disabled aria-label="Write a message">
+        <button type="submit" disabled data-msg-send>Send</button>
+      </form>
+      <small class="str-messages__status" data-msg-status role="status" aria-live="polite"></small>
+    </section>
+  </div>
+  <dialog class="str-messages__dialog" data-msg-dialog>
+    <form method="dialog" class="str-messages__dialog-card">
+      <button class="str-messages__close" aria-label="Close">×</button>
+      <p class="str-messages__eyebrow">START A CONVERSATION</p><h2>Find a Strimmer member</h2>
+      <label class="str-messages__search"><span>@</span><input type="search" data-msg-member-search placeholder="Search by username" autocomplete="off"></label>
+      <div data-msg-member-results class="str-messages__member-results"><p class="str-messages__empty">Enter a username to find members.</p></div>
+    </form>
+  </dialog>
+</section>

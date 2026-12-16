@@ -1,0 +1,156 @@
+/* Strimmer Messages — native inbox and chat experience.
+   Visual layer only: existing IDs, events and Supabase logic remain untouched. */
+#messages.strimmer-messages-feature{
+ position:relative;width:100%;max-width:none;height:calc(100dvh - 76px);min-height:560px;
+ margin:0;padding:0 12px 12px;box-sizing:border-box;display:flex;flex-direction:column;
+}
+#messages.strimmer-messages-feature .messages-new-chat-fab{
+ position:absolute;z-index:5;top:14px;right:22px;width:42px;height:42px;border:1px solid #e8bd5b55;
+ border-radius:14px;background:linear-gradient(145deg,#f2d17b,#bd8b2e);color:#17120a;
+ font-size:27px;line-height:1;box-shadow:0 7px 22px #d4a63a25;cursor:pointer;
+}
+#messages.strimmer-messages-feature .messages-layout{
+ flex:1;min-height:0;width:100%;max-width:none;margin:0;display:grid;
+ grid-template-columns:minmax(280px,350px) minmax(0,1fr);gap:0;
+ overflow:hidden;border:1px solid #ffffff12;border-radius:20px;
+ background:#0d0f15;box-shadow:0 18px 50px #0003;
+}
+#messages.strimmer-messages-feature .conversation-sidebar{
+ min-height:0;overflow-y:auto;padding:20px 13px 14px;background:#101219;
+ border-right:1px solid #ffffff12;
+}
+#messages.strimmer-messages-feature .conversation-sidebar::before{
+ content:"Messages";display:block;margin:0 58px 18px 8px;color:#f5f5f7;
+ font-size:23px;font-weight:800;letter-spacing:-.04em;
+}
+#messages.strimmer-messages-feature .conversation-search{
+ display:flex;align-items:center;gap:10px;height:44px;margin:0 3px 15px;padding:0 14px;
+ border:1px solid #ffffff12;border-radius:14px;background:#1a1d26;color:#e8bd5b;
+}
+#messages.strimmer-messages-feature .conversation-search input{
+ min-width:0;width:100%;border:0;outline:0;background:transparent;color:#f6f6f8;font-size:12px;
+}
+#messages.strimmer-messages-feature .conversation-list{display:grid;gap:4px}
+#messages.strimmer-messages-feature .conversation-item{
+ display:flex;align-items:center;gap:11px;width:100%;min-height:76px;padding:10px;
+ border:1px solid transparent;border-radius:15px;background:transparent;color:#f4f4f6;
+ text-align:left;cursor:pointer;transition:background .16s,border-color .16s;
+}
+#messages.strimmer-messages-feature .conversation-item:hover,
+#messages.strimmer-messages-feature .conversation-item.active{
+ border-color:#e8bd5b20;background:#e8bd5b0c;
+}
+#messages.strimmer-messages-feature .conversation-avatar-wrap{
+ flex:0 0 48px;width:48px;height:48px;padding:2px;border-radius:50%;
+ border:1px solid #ffffff24;background:#20232c;
+}
+#messages.strimmer-messages-feature .conversation-avatar{font-size:13px}
+#messages.strimmer-messages-feature .conversation-online-dot{border-color:#101219}
+#messages.strimmer-messages-feature .conversation-copy{display:grid;gap:6px;min-width:0;flex:1}
+#messages.strimmer-messages-feature .conversation-topline,
+#messages.strimmer-messages-feature .conversation-bottomline{
+ display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:0;
+}
+#messages.strimmer-messages-feature .conversation-topline strong{
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:750;color:#f4f4f6;
+}
+#messages.strimmer-messages-feature .conversation-topline time{font-size:9px;color:#858b99;white-space:nowrap}
+#messages.strimmer-messages-feature .conversation-preview{
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;color:#969ba8;font-size:10px;
+}
+#messages.strimmer-messages-feature .conversation-unread{
+ display:grid;place-items:center;flex:0 0 18px;height:18px;border-radius:50%;
+ background:#e8bd5b;color:#17120a;font-size:9px;font-weight:800;
+}
+#messages.strimmer-messages-feature .chat-panel{
+ display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;background:#0c0e14;
+}
+#messages.strimmer-messages-feature .chat-heading{
+ display:flex;align-items:center;min-height:70px;padding:12px 18px;
+ border-bottom:1px solid #ffffff12;background:#101219;color:#f6f6f8;font-weight:750;
+}
+#messages.strimmer-messages-feature .chat-heading .social-avatar{
+ flex:0 0 42px;width:42px;height:42px;margin-right:11px;border-radius:50%;
+}
+#messages.strimmer-messages-feature .chat-heading>span:last-child{display:grid;gap:4px}
+#messages.strimmer-messages-feature .chat-heading>span:last-child small{font-size:10px;color:#9096a4}
+#messages.strimmer-messages-feature .chat-heading .chat-presence-status.is-online{color:#56d89a}
+#messages.strimmer-messages-feature .chat-back-button{
+ display:none;flex:0 0 34px;width:34px;height:34px;margin-right:10px;
+ border:1px solid #ffffff18;border-radius:12px;background:#1b1e27;color:#e8bd5b;
+ font-size:24px;cursor:pointer;
+}
+#messages.strimmer-messages-feature .chat-history-tools{
+ display:flex;gap:8px;padding:9px 15px;border-bottom:1px solid #ffffff0c;background:#0f1118;
+}
+#messages.strimmer-messages-feature .chat-history-tools input{
+ min-width:0;flex:1;border:1px solid #ffffff12;border-radius:11px;background:#191c25;color:#f4f4f6;
+ font-size:11px;padding:9px 12px;
+}
+#messages.strimmer-messages-feature .chat-history-tools button,
+#messages.strimmer-messages-feature .chat-tools button{
+ border:1px solid #ffffff16;border-radius:11px;background:#191c25;color:#d9bd76;font-size:11px;
+}
+#messages.strimmer-messages-feature .chat-messages{
+ flex:1;min-height:0;max-height:none;overflow-y:auto;padding:18px;
+ background:radial-gradient(ellipse at 50% 0%,#e8bd5b08,transparent 60%);
+}
+#messages.strimmer-messages-feature .chat-send-form{
+ position:sticky;bottom:0;display:flex;align-items:center;gap:8px;padding:12px 14px;
+ border-top:1px solid #ffffff12;background:#101219;
+}
+#messages.strimmer-messages-feature .chat-send-form input{
+ min-width:0;flex:1;border:1px solid #ffffff12;border-radius:22px;background:#1b1e27;
+ padding:12px 15px;color:#f5f5f7;font-size:12px;
+}
+#messages.strimmer-messages-feature .chat-send-form .btn{
+ min-height:40px;border-radius:13px;padding:0 14px;font-size:11px;
+}
+#messages.strimmer-messages-feature .chat-tools{padding:6px 14px;background:#101219}
+#messages.strimmer-messages-feature .chat-typing-indicator,
+#messages.strimmer-messages-feature #voice-record-status,
+#messages.strimmer-messages-feature #chat-upload-status{padding:0 16px;color:#9da2ae;font-size:10px}
+#messages.strimmer-messages-feature .chat-panel:has(.chat-messages .social-empty) .chat-messages{
+ display:grid;place-items:center;text-align:center;
+}
+#messages.strimmer-messages-feature .social-empty{color:#8e94a1;font-size:12px}
+@media(max-width:760px){
+ #messages.strimmer-messages-feature{height:calc(100dvh - 56px - 76px);min-height:460px;padding:0}
+ #messages.strimmer-messages-feature .messages-layout{
+  display:block;position:relative;border-radius:17px;border-left:0;border-right:0;
+ }
+ #messages.strimmer-messages-feature .conversation-sidebar{
+  position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;
+  width:100%;box-sizing:border-box;padding:17px 12px 12px;border:0;background:#101219;
+ }
+ #messages.strimmer-messages-feature .conversation-sidebar::before{margin-bottom:15px}
+ #messages.strimmer-messages-feature .conversation-list{overflow-y:auto}
+ #messages.strimmer-messages-feature .chat-panel{position:absolute;inset:0;z-index:1;display:none}
+ #messages.strimmer-messages-feature.chat-open .conversation-sidebar{display:none}
+ #messages.strimmer-messages-feature.chat-open .chat-panel{display:flex}
+ #messages.strimmer-messages-feature .chat-back-button{display:block}
+ #messages.strimmer-messages-feature .chat-heading{min-height:62px;padding:9px 12px}
+ #messages.strimmer-messages-feature .chat-history-tools{padding:7px 10px}
+ #messages.strimmer-messages-feature .chat-messages{padding:13px 10px}
+ #messages.strimmer-messages-feature .chat-send-form{gap:6px;padding:9px 8px calc(9px + env(safe-area-inset-bottom,0px))}
+ #messages.strimmer-messages-feature .chat-send-form .btn{padding:0 10px;min-height:38px}
+ #messages.strimmer-messages-feature .chat-send-form input{padding:11px 12px;font-size:11px}
+ #messages.strimmer-messages-feature .messages-new-chat-fab{top:12px;right:17px}
+}
+@media(max-width:390px){
+ #messages.strimmer-messages-feature .voice-record-btn,
+ #messages.strimmer-messages-feature .voice-record-stop{display:none}
+ #messages.strimmer-messages-feature .chat-send-form .btn{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ #messages.strimmer-messages-feature *{scroll-behavior:auto!important;transition:none!important}
+}
+
+/* Clickable member identities across the inbox and active conversation. */
+#messages.strimmer-messages-feature [data-profile-open]{cursor:pointer}
+#messages.strimmer-messages-feature [data-profile-open]:focus-visible{outline:2px solid #e8bd5b;outline-offset:3px;border-radius:8px}
+#messages.strimmer-messages-feature .chat-heading [data-profile-open]{display:inline-flex;align-items:center;gap:5px}
+@media(hover:hover){#messages.strimmer-messages-feature [data-profile-open]:hover{color:#e8bd5b}}
+
+#messages.strimmer-messages-feature .conversation-avatar-wrap[data-profile-open]{transition:transform .16s ease,border-color .16s ease}
+#messages.strimmer-messages-feature .conversation-avatar-wrap[data-profile-open]:active{transform:scale(.96)}

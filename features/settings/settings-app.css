@@ -1,0 +1,87 @@
+/* Strimmer Settings — app-style preference centre. Scoped to this feature only. */
+#settings.strimmer-settings-feature {
+  --settings-panel:#13131a; --settings-raised:#1b1b24;
+  --settings-line:rgba(255,255,255,.09); --settings-muted:#9999a4;
+  width:min(100%,1120px); margin:0 auto;
+  padding:clamp(16px,2.6vw,32px); color:#f4f2ec;
+}
+#settings.strimmer-settings-feature > .section-heading {
+  margin:0 0 22px; padding:0 0 18px; border-bottom:1px solid var(--settings-line);
+}
+#settings.strimmer-settings-feature .section-heading h2 {
+  margin:5px 0 6px; font-size:clamp(24px,3vw,33px); letter-spacing:-.04em;
+}
+#settings.strimmer-settings-feature .section-heading p {
+  margin:0; color:var(--settings-muted); font-size:13px; line-height:1.6;
+}
+#settings.strimmer-settings-feature .settings-layout {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:13px; align-items:start;
+}
+#settings.strimmer-settings-feature .settings-card {
+  min-width:0; padding:19px; border:1px solid var(--settings-line);
+  border-radius:18px; background:linear-gradient(145deg,#17171f,#111116);
+  box-shadow:0 12px 34px #0003;
+}
+#settings.strimmer-settings-feature .settings-card h3 {
+  display:flex; align-items:center; gap:9px; margin:0 0 14px;
+  color:#f2d17c; font-size:15px; letter-spacing:-.01em;
+}
+#settings.strimmer-settings-feature .settings-card h3::before {
+  content:""; width:4px; height:17px; border-radius:4px; background:#d6ad50;
+}
+#settings.strimmer-settings-feature .settings-card p {
+  color:var(--settings-muted); font-size:12px; line-height:1.65;
+}
+#settings.strimmer-settings-feature .settings-card > p:first-of-type { margin:0 0 13px; }
+#settings.strimmer-settings-feature .settings-card .btn {
+  min-height:39px; margin:4px 6px 4px 0; padding:0 13px;
+  border-radius:11px; font-size:11px;
+}
+#settings.strimmer-settings-feature .field-label {
+  display:grid; gap:7px; margin:13px 0;
+  color:#d8d6cf; font-size:11px; font-weight:600;
+}
+#settings.strimmer-settings-feature :is(input:not([type="checkbox"]),select,textarea) {
+  width:100%; min-width:0; min-height:42px; padding:10px 12px;
+  border:1px solid var(--settings-line); border-radius:11px;
+  background:#20202a; color:#f5f3ed; font:inherit; font-size:12px;
+}
+#settings.strimmer-settings-feature textarea { min-height:86px; resize:vertical; }
+#settings.strimmer-settings-feature select { cursor:pointer; }
+#settings.strimmer-settings-feature .settings-toggle {
+  display:flex; align-items:center; gap:10px; margin:13px 0;
+  color:#e4e1d8; font-size:12px; line-height:1.5; cursor:pointer;
+}
+#settings.strimmer-settings-feature .settings-toggle input[type="checkbox"] {
+  width:18px; height:18px; flex:0 0 18px; accent-color:#d7ad4d;
+}
+#settings.strimmer-settings-feature .settings-note {
+  margin:12px 0 0; padding-top:11px; border-top:1px solid var(--settings-line);
+  font-size:10px; color:#858590;
+}
+#settings.strimmer-settings-feature #business-profile-form {
+  display:grid; gap:3px; margin-top:12px;
+}
+#settings.strimmer-settings-feature #business-profile-save {
+  width:100%; min-height:43px; margin:8px 0 0; border-radius:12px;
+}
+#settings.strimmer-settings-feature :is(button,input,select,textarea):focus-visible {
+  outline:2px solid #e7bd59; outline-offset:2px;
+}
+#settings.strimmer-settings-feature :is(button,input,select,textarea):disabled {
+  opacity:.45; cursor:not-allowed;
+}
+@media(max-width:700px) {
+  #settings.strimmer-settings-feature { padding:15px 12px 24px; }
+  #settings.strimmer-settings-feature > .section-heading { margin-bottom:14px; }
+  #settings.strimmer-settings-feature .settings-layout { grid-template-columns:minmax(0,1fr); gap:10px; }
+  #settings.strimmer-settings-feature .settings-card { padding:16px; border-radius:15px; }
+  #settings.strimmer-settings-feature .settings-card h3 { margin-bottom:11px; }
+  #settings.strimmer-settings-feature .settings-card .btn { min-height:42px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #settings.strimmer-settings-feature *,#settings.strimmer-settings-feature *::before,#settings.strimmer-settings-feature *::after {
+    scroll-behavior:auto!important; animation:none!important; transition:none!important;
+  }
+}

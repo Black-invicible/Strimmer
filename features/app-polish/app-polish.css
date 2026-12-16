@@ -1,0 +1,25 @@
+/* Strip landing-page copy and oversized promotional panels from the app shell. */
+.group-home>.hero,.group-home>.quick-stats{display:none!important}
+main .section-heading .eyebrow,main .section-heading p{display:none!important}
+.strimmer-hub-section>.section-heading{margin:0 0 12px!important}
+.strimmer-hub-section>.section-heading h2{font-size:19px!important;margin:0!important}
+.strimmer-hub-section .strimmer-hub-card small{display:none!important}
+.strimmer-hub-section .strimmer-hub-card{min-height:78px!important;grid-template-rows:auto!important}
+.strimmer-hub-section .strimmer-hub-card strong{font-size:12px!important}
+.strimmer-study-feature .study-intro-copy>p,.strimmer-study-feature .study-path-heading p,.strimmer-study-feature .study-roadmap p{display:none!important}
+.strimmer-study-feature .study-intro{padding:0!important;margin-bottom:14px!important}
+.strimmer-study-feature .study-intro-copy h2{font-size:20px!important}
+.strimmer-study-feature .study-card-note{display:none!important}
+.strimmer-watch-feature .strimmer-hub-card small{display:none!important}
+#people>.section-heading,#groups>.section-heading{margin-bottom:12px}
+#people>.section-heading h2,#groups>.section-heading h2{font-size:19px}
+#people .people-toolbar,#groups .groups-layout{margin-top:8px}
+@media(max-width:700px){main{padding-top:10px!important}.group-home>.hero{display:none!important}.strimmer-hub-section .strimmer-hub-card{min-height:66px!important;padding:11px!important}.strimmer-hub-section .strimmer-hub-card>span{width:34px!important;height:34px!important}}
+
+/* Shared profile links: names and avatars open the member profile sheet. */
+[data-profile-open]{cursor:pointer}
+[data-profile-open]:focus-visible{outline:2px solid #e8bd5b;outline-offset:3px;border-radius:7px}
+button[data-profile-open]{font:inherit;color:inherit;background:transparent;border:0;padding:0;text-align:inherit}
+@media(hover:hover){[data-profile-open]:hover{color:#e8bd5b}}
+.group-message-author{font:inherit;color:#e8bd5b;background:transparent;border:0;padding:0;cursor:pointer;text-align:left}
+.group-message-author:hover{text-decoration:underline}
