@@ -1,3 +1,7 @@
-# Messages module
+# Legacy Messages starter files
 
-Current live implementation: `assets/js/social.js` and `assets/js/offline-messaging.js`; markup is still in `index.html` under `#messages` plus its contact-picker dialog. Styles are currently in `assets/css/native-app.css`. This folder becomes the isolated source of truth when the Messages migration is completed. Do not duplicate or load the starter template as a second live Messages screen yet.
+The original `messages.html`, `messages.js`, and `messages.css` files are retained for reference only. They are not mounted by the production app and must not be loaded as a second Messages screen.
+
+The active Messages screen remains in `index.html` with event orchestration in `assets/js/social.js`. Its live stylesheet and extracted presentation/data services are being migrated to `src/features/messaging/`.
+
+Do not delete this compatibility folder until the full active UI migration is complete and tested.
