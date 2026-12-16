@@ -1,0 +1,9 @@
+{
+  "appId": "org.blackorganization.strimmer",
+  "appName": "Strimmer",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}
