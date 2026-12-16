@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
+import { Link } from "react-router-dom";
+import { StatusRail } from "./StatusRail";
 import type { StrimmerProfile } from "../../identity/domain/profile";
 import { StatusRail } from "./StatusRail";
 import { getSocialFeed, publishTextPost } from "../data/social-service";
@@ -128,13 +130,13 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
 
   return (
     <main className="social-feed-page">
-      <button className="text-button" type="button" onClick={() => window.location.assign("/")}>← Back to Strimmer</button>
       <section className="social-feed-heading">
         <p className="eyebrow">The community</p>
         <h1>Your world. Your voice.</h1>
         <p>Discover what people across Strimmer are sharing.</p>
       </section>
 
+      <StatusRail user={user} profile={profile} />
       <section className="social-feed-column" aria-label="Social feed">\n        <StatusRail user={user} profile={profile} />
         <form className="social-composer" onSubmit={(event) => void handlePublish(event)}>
           <div className="social-composer-avatar">
@@ -181,7 +183,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
               return (
                 <article className="social-post-card" key={post.id}>
                   <div className="social-post-author">
-                    <button className="social-post-author-link" type="button" onClick={() => author?.id && navigate(`/discover?profile=${author.id}`)} aria-label={`View ${author?.display_name || "member"} profile`}>
+                    <Link className="social-post-author-link" to={author?.id ? `/discover?profile=${author.id}` : "/discover"}>
                       <span className="social-post-avatar">
                         {author?.avatar_url ? <img src={author.avatar_url} alt="" /> : (author?.display_name || "S").slice(0, 1).toUpperCase()}
                       </span>
@@ -189,8 +191,8 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                         <strong>{author?.display_name || "Strimmer member"}</strong>
                         <span>{author?.username ? `@${author.username}` : "Community member"} · <time dateTime={post.created_at}>{formatPostDate(post.created_at)}</time></span>
                       </span>
-                    </button>
-                    {user && author?.id && author.id !== user.id && <button className="social-message-link" type="button" onClick={() => navigate(`/messages?to=${author.id}`)}>Message</button>}
+                    </Link>
+                    {user && author?.id && author.id !== user.id && <Link className="social-post-message-link" to={`/messages?to=${author.id}`}>Message</Link>}
                   </div>
                   <p className="social-post-body">{post.body}</p>
                   <div className="social-post-actions">
