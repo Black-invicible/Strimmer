@@ -20,14 +20,15 @@
       "css": [
         "assets/css/base.css",
         "assets/css/styles.css",
-        "assets/css/native-app.css"
+        "assets/css/native-app.css",
+        "features/home/home.css"
       ],
       "js": [
         "assets/js/app.js",
         "assets/js/social.js",
         "assets/js/statuses.js"
       ],
-      "status": "legacy-active"
+      "status": "legacy-active-with-feature-style"
     },
     {
       "id": "discover",
