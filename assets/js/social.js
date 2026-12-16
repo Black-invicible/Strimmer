@@ -1,4 +1,5 @@
 // Strimmer Home Feed, creator reactions, Stream gifts and direct messaging.
+import { searchProfiles } from "../../src/features/identity/identity-service.js";
 const supabase = window.StrimmerSupabase;
 const $ = (id) => document.getElementById(id);
 let activeGift = null;
@@ -369,10 +370,8 @@ $("messages-member-search")?.addEventListener("input",()=>{
   if(!signedIn())return;
   host.innerHTML='<p class="social-empty">Searching Strimmer…</p>';
   try{
-   const safe=term.replace(/[,%()]/g," ").trim();
-   const {data,error}=await supabase.from("profiles").select("id,username,display_name,avatar_url,is_business,business_name,business_category").or("username.ilike.%"+safe+"%,display_name.ilike.%"+safe+"%").neq("id",window.StrimmerUser.id).limit(20);
-   if(error)throw error;
-   if(!data?.length){host.innerHTML='<p class="social-empty">No Strimmer member found. Choose a contact above and invite them.</p>';return;}
+   const data=(await searchProfiles(term,20)).filter(profile=>profile.id!==window.StrimmerUser.id);
+   if(!data.length){host.innerHTML='<p class="social-empty">No Strimmer member found. Choose a contact above and invite them.</p>';return;}
    host.innerHTML=data.map(p=>'<button type="button" class="messages-member-result" data-member-id="'+esc(p.id)+'"><span class="messages-contact-avatar">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(p.display_name||p.username)))+'</span><span><strong>'+esc(p.display_name||p.username)+'</strong><small>@'+esc(p.username||"member")+'</small></span><b>Message</b></button>').join("");
    host._members=new Map(data.map(p=>[p.id,p]));
   }catch(error){host.innerHTML='<p class="social-empty">'+esc(error.message||"Member search failed.")+'</p>';}
