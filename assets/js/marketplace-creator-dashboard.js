@@ -34,6 +34,7 @@ window.StrimmerOpenCreatorEarnings=async()=>{
  modal.showModal();$("marketplace-creator-stats").innerHTML='<p class="social-empty">Loading earnings…</p>';
  try{await load();}catch(e){$("marketplace-creator-stats").innerHTML='<p class="social-empty">'+esc(e.message||"Could not load creator earnings.")+'</p>';}
 };
+$("marketplace-creator-open")?.addEventListener("click",()=>window.StrimmerOpenCreatorEarnings());
 $("marketplace-creator-close")?.addEventListener("click",()=>modal?.close());
 $("marketplace-payout-form")?.addEventListener("submit",async e=>{
  e.preventDefault();const button=$("marketplace-payout-submit"),amount=Number($("marketplace-payout-amount").value);
