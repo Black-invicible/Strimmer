@@ -59,6 +59,7 @@
   <link rel="stylesheet" href="features/account/account.css">
   <link rel="stylesheet" href="features/search/search.css">
   <link rel="stylesheet" href="features/app-polish/app-polish.css">
+  <link rel="stylesheet" href="features/create/create.css">
 
   <!-- ============================================================
        STRUCTURED DATA (JSON-LD)
@@ -962,6 +963,23 @@
     <button class="btn btn-outline full-width" id="auth-resend" type="button">Resend verification email</button>
     <small class="modal-note">Secure account access powered by Strimmer’s Supabase backend.</small>
   </form>
+</dialog>
+
+
+<!-- Native create sheet -->
+<dialog id="create-sheet" class="create-sheet-dialog" aria-label="Create something">
+  <div class="create-sheet-card">
+    <div class="create-sheet-heading"><div><span class="create-sheet-kicker">STRIMMER</span><h2>Create</h2></div><button type="button" class="create-sheet-close" data-create-close aria-label="Close">×</button></div>
+    <div class="create-sheet-grid">
+      <button type="button" class="create-action" data-create-kind="Post"><span>✎</span><strong>Post</strong><small>Share an update</small></button>
+      <button type="button" class="create-action" data-create-kind="Stories"><span>▤</span><strong>Story / Ebook</strong><small>Publish written work</small></button>
+      <button type="button" class="create-action" data-create-kind="Art"><span>◇</span><strong>Artwork</strong><small>Publish visual art</small></button>
+      <button type="button" class="create-action" data-create-kind="Music"><span>♫</span><strong>Music</strong><small>Release a track</small></button>
+      <button type="button" class="create-action" data-create-kind="Audio"><span>◖</span><strong>Audio</strong><small>Publish audio</small></button>
+      <button type="button" class="create-action" data-create-kind="Video"><span>▶</span><strong>Video</strong><small>Upload a video</small></button>
+    </div>
+    <button type="button" class="create-studio-link" data-create-studio>Open Creator Studio <span>↗</span></button>
+  </div>
 </dialog>
 
 <!-- Creator: publish a creation -->
