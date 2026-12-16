@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AuthDialog, ProfilePage, useAuth } from "../features/identity";
+import { AccountCategoriesPage, AuthDialog, ProfilePage, useAuth } from "../features/identity";
 
 const destinations = [
   { label: "Home", detail: "Your community and creative feed" },
@@ -19,6 +19,7 @@ export function App() {
   const [accountBusy, setAccountBusy] = useState(false);
   const [accountError, setAccountError] = useState("");
   const [profileOpen, setProfileOpen] = useState(false);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
 
   function openAuth(mode: "login" | "join") {
     setAuthMode(mode);
@@ -47,7 +48,8 @@ export function App() {
         <a className="wordmark" href="/" aria-label="Strimmer home">STRIMMER<span>.</span></a>
         <div className="topbar-actions">
           <span className="status-indicator"><i /> {loading ? "Restoring account" : "New platform foundation"}</span>
-          {user && <button className="button button-outline" type="button" onClick={() => setProfileOpen(true)}>My profile</button>}
+          {user && <button className="button button-outline" type="button" onClick={() => { setCategoriesOpen(false); setProfileOpen(true); }}>My profile</button>}
+          {user && <button className="button button-outline" type="button" onClick={() => { setProfileOpen(false); setCategoriesOpen(true); }}>Account identities</button>}
           {user && <span className="account-greeting">{profile?.display_name || user.email}</span>}
           <button className="button button-outline" type="button" onClick={() => void handleAccountAction()} disabled={loading || accountBusy}>
             {accountBusy ? "Please wait…" : user ? "Sign out" : "Log in"}
@@ -58,7 +60,7 @@ export function App() {
 
       {accountError && <p className="global-error" role="alert">{accountError}</p>}
 
-      {profileOpen && user ? <ProfilePage onBack={() => setProfileOpen(false)} /> : <main>
+      {profileOpen && user ? <ProfilePage onBack={() => setProfileOpen(false)} /> : categoriesOpen && user ? <AccountCategoriesPage onBack={() => setCategoriesOpen(false)} /> : <main>
         <section className="hero">
           <p className="eyebrow">A new foundation. One connected creative world.</p>
           <h1>Stories. Art. Sound.<br /><em>One Strimmer.</em></h1>
