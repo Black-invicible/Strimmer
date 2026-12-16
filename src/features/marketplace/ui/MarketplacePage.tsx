@@ -62,6 +62,18 @@ export function MarketplacePage({ onBack }: MarketplacePageProps) {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const reference = params.get("reference");
+    if (reference?.startsWith("STRIMMER_CHAPTER_")) {
+      let active = true;
+      setNotice("Verifying chapter payment…");
+      void verifyChapterPayment(reference).then(() => {
+        if (!active) return;
+        window.history.replaceState({}, "", window.location.pathname + window.location.hash);
+        setNotice("Chapter payment verified. Open the book and select Read chapter.");
+      }).catch((cause: unknown) => {
+        if (active) setError(cause instanceof Error ? cause.message : "Chapter payment verification is pending.");
+      });
+      return () => { active = false; };
+    }
     if (!reference?.startsWith("STRIMMER_MARKET_")) return;
     let active = true;
     setNotice("Checking your Paystack payment…");
