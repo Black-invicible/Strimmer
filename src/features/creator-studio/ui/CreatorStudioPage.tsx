@@ -59,6 +59,13 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      void getCreatorAudienceInsights(analyticsPeriod).then(setAudience).catch(() => undefined);
+    }, 60_000);
+    return () => window.clearInterval(interval);
+  }, [analyticsPeriod]);
+
   async function submit(forReview: boolean) {
     if (!file) { setError("Choose the file you want to publish."); return; }
     setSubmitting(true); setError(""); setNotice("");
@@ -168,7 +175,7 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
         <p className="creator-form-note">Sales use completed marketplace payments. Views count distinct browsing sessions; download links count successful signed-link preparations. Repeat events from the same session are deduplicated for five minutes.</p>
       </section>
       <section className="creator-panel creator-audience-panel">
-        <div className="creator-panel-heading"><div><p className="eyebrow">Your community</p><h2>Audience insights</h2></div><span className="creator-file-limit">Live Strimmer data</span></div>
+        <div className="creator-panel-heading"><div><p className="eyebrow">Your community</p><h2>Audience insights</h2></div><div className="creator-audience-heading-actions"><span className="creator-file-limit">Auto-refresh · 60 sec</span><button className="text-button" type="button" onClick={() => void refresh()}>Refresh now</button></div></div>
         <p className="creator-form-note">Audience figures refresh whenever Creator Studio loads or you change the date range. Public-post engagement includes reactions and comments on your public posts.</p>
         {audience ? <>
           <div className="creator-audience-kpis">
