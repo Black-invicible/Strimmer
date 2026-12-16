@@ -67,10 +67,11 @@
       "html": "index.html (legacy)",
       "css": [
         "assets/css/base.css",
-        "assets/css/styles.css"
+        "assets/css/styles.css",
+        "features/study/study.css"
       ],
       "js": [],
-      "status": "ui-shell"
+      "status": "legacy-active-with-feature-style"
     },
     {
       "id": "marketplace",
