@@ -17,3 +17,15 @@
 body.strimmer-view-active:not(.strimmer-view-home) main>.hero,body.strimmer-view-active:not(.strimmer-view-home) main>.quick-stats{display:none}
 body.strimmer-view-active main{padding-top:28px}
 body.strimmer-view-active main>[data-view-section].view-hidden{display:none!important}
+
+/* WhatsApp-inspired Strimmer messages entry and status/profile rail */
+.messages-page-heading{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.messages-status-strip{max-width:1050px;margin:16px auto 22px;padding:16px 17px 10px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,#15151d,#101017)}
+.messages-status-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.messages-status-title>div{display:grid;gap:4px}.messages-status-title strong{font:600 13px 'Space Grotesk';color:var(--text)}.messages-status-title small{font-size:10px;color:var(--muted)}
+.messages-add-status{padding:8px 11px;border:1px solid #b58a4470;border-radius:20px;color:var(--gold);font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap}
+.messages-status-list{margin-top:7px;min-height:88px}
+.messages-status-list .status-person{flex-basis:76px}
+.messages-status-list .status-ring{width:60px;height:60px;border-color:#c49a43}
+.messages-status-list .status-person strong{max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:700px){.native-bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr));gap:0;padding-left:3px;padding-right:3px}.native-bottom-nav a,.native-bottom-nav button{min-width:0}.native-bottom-nav small{font-size:8px}.native-bottom-nav a span,.native-bottom-nav button span{font-size:17px}.messages-status-strip{margin:12px 0 18px;padding:13px 11px}.messages-page-heading .btn{padding:9px 11px;font-size:10px}}
