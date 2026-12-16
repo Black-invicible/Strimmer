@@ -462,3 +462,16 @@ body.strimmer-large-text{font-size:1.08em}body.strimmer-large-text p,body.strimm
 .browser-notification-controls{display:grid;gap:6px;padding:12px 16px;border-bottom:1px solid var(--line,rgba(255,255,255,.1))}.browser-notification-controls .btn{justify-self:start;font-size:11px;padding:8px 12px}.browser-notification-controls small{font-size:10px;line-height:1.5;color:var(--muted,#999)}
 
 .browser-notification-controls>label{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text,#eee);padding:2px 0}.browser-notification-controls input[type=checkbox]{accent-color:#c7a04a}.push-device-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line,rgba(255,255,255,.1));font-size:11px}.push-device-row button{border:0;background:transparent;color:#e5b85b;font-size:10px;cursor:pointer}
+
+
+/* Strimmer account category application UI */
+.account-category-list{display:grid;gap:12px}
+.account-category-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid var(--border,#292832);border-radius:14px;background:rgba(255,255,255,.025)}
+.account-category-item>div{display:grid;gap:5px}
+.account-category-item small,.account-category-status{font-size:.82rem;color:var(--muted,#a4a1ad)}
+.account-category-status{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.07);white-space:nowrap}
+.account-category-status.status-active{color:#78d6a3;background:rgba(52,180,111,.12)}
+.account-category-status.status-pending{color:#e6c16b;background:rgba(230,193,107,.12)}
+.account-category-status.status-rejected,.account-category-status.status-suspended{color:#f18c8c;background:rgba(241,100,100,.1)}
+#account-category-form{display:grid;gap:14px}
+#account-category-form .settings-note{line-height:1.55}
