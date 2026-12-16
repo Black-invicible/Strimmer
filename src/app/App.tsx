@@ -16,22 +16,8 @@ const navGroups = [
   { title: "Connect", items: [{ path: "/messages", label: "Messages", icon: "✉" }, { path: "/notifications", label: "Notifications", icon: "♧" }] },
 ];
 
-function HomePage({ user, onJoin }: { user: User | null; onJoin: () => void }) {
-  const displayName = user?.user_metadata?.display_name || user?.email?.split("@")[0] || "creator";
-  const shortcuts = [
-    { path: "/feed", label: "Community", detail: "Connect and share with the Strimmer community.", icon: "◉" },
-    { path: "/watch", label: "Listen & Watch", detail: "Explore audio and creative releases.", icon: "▷" },
-    { path: "/study", label: "Study", detail: "Learn through stories, books and courses.", icon: "▤" },
-    { path: "/marketplace", label: "Marketplace", detail: "Discover and purchase creative work.", icon: "◇" },
-    { path: "/creator-studio", label: "Creator Studio", detail: "Upload, publish and manage your work.", icon: "✦" },
-    { path: "/discover", label: "Discover people", detail: "Find creators and new voices.", icon: "⌕" },
-  ];
-  return <main className="app-dashboard">
-    <section className="dashboard-welcome"><div><p className="eyebrow">YOUR CREATIVE WORLD</p><h1>Good to see you, {displayName}.</h1><p>What would you like to create or explore today?</p></div>{user ? <Link className="button button-gold" to="/creator-studio">＋ Create something</Link> : <button className="button button-gold" onClick={onJoin}>Join Strimmer</button>}</section>
-    <section className="dashboard-feature"><div><span className="dashboard-feature-label">STRIMMER WORKSPACE</span><h2>One home for every kind of creativity.</h2><p>Publish your stories, share your art, discover sound, learn new skills and build your audience.</p><Link to="/creator-studio" className="dashboard-feature-link">Open Creator Studio <span>↗</span></Link></div><div className="dashboard-feature-mark">S<span>.</span></div></section>
-    <div className="dashboard-section-heading"><div><p className="eyebrow">YOUR WORKSPACE</p><h2>Explore Strimmer</h2></div><span>All spaces</span></div>
-    <section className="dashboard-app-grid">{shortcuts.map(item => <Link className="dashboard-app-card" to={item.path} key={item.path}><span className="dashboard-app-icon">{item.icon}</span><span className="dashboard-app-arrow">↗</span><h3>{item.label}</h3><p>{item.detail}</p></Link>)}</section>
-  </main>;
+function HomePage({ user, profile, onSignIn }: { user: User | null; profile: ReturnType<typeof useAuth>["profile"]; onSignIn: () => void }) {
+  return <SocialFeedPage user={user} profile={profile} onSignIn={onSignIn} />;
 }
 function PlannedFeaturePage({ title, description }: { title: string; description: string }) {
   return <main className="feature-placeholder container"><section className="feature-placeholder-panel"><p className="eyebrow">STRIMMER WORKSPACE</p><h1>{title}</h1><p>{description}</p><div className="feature-status"><span /> This feature space is still being developed and is not live yet.</div><Link className="button button-gold" to="/feed">Visit Community</Link></section></main>;
