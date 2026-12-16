@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";\nimport { useSearchParams } from "react-router-dom";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";\nimport { useSearchParams } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../../../core/lib/supabase";
 import { searchPublicProfiles } from "../../identity/data/public-profile-service";
@@ -9,7 +10,8 @@ type Member = { id: string; username: string | null; display_name: string; avata
 
 interface MessagesPageProps { user: User; onBack: () => void; }
 
-export function MessagesPage({ user, onBack }: MessagesPageProps) {\n  const [searchParams, setSearchParams] = useSearchParams();
+export function MessagesPage({ user, onBack }: MessagesPageProps) {
+  const [searchParams, setSearchParams] = useSearchParams();\n  const [searchParams, setSearchParams] = useSearchParams();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [members, setMembers] = useState<Record<string, Member>>({});
   const [messages, setMessages] = useState<Message[]>([]);
@@ -60,6 +62,12 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {\n  const [se
   }, [selected?.id]);
 
   useEffect(() => { void loadInbox(); }, [loadInbox]);
+  useEffect(() => {
+    const targetId = searchParams.get("to");
+    if (targetId && targetId !== user.id) {
+      void openConversation(targetId).then(() => setSearchParams({}, { replace: true }));
+    }
+  }, [searchParams, user.id]);
   useEffect(() => { void loadMessages(); }, [loadMessages]);
 
   useEffect(() => {
