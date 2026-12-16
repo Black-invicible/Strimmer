@@ -79,7 +79,8 @@
       "mount": "#discover",
       "html": "index.html (legacy)",
       "css": [
-        "assets/css/styles.css"
+        "assets/css/styles.css",
+        "features/marketplace/marketplace.css"
       ],
       "js": [
         "assets/js/details.js",
@@ -89,7 +90,7 @@
         "assets/js/marketplace-checkout.js",
         "assets/js/marketplace-creator-dashboard.js"
       ],
-      "status": "legacy-active"
+      "status": "legacy-active-with-feature-style"
     },
     {
       "id": "messages",
