@@ -4,11 +4,10 @@ import { createMessagingService } from "../../src/features/messaging/data/messag
 import { createMessagingMediaService } from "../../src/features/messaging/data/messaging-media-service.js";
 import { createMessageMediaRenderer } from "../../src/features/messaging/ui/message-media-renderer.js";
 import { createMessageVoiceRenderer, formatVoiceDuration } from "../../src/features/messaging/ui/message-voice-renderer.js";
+import { createMessageListRenderer } from "../../src/features/messaging/ui/message-list-renderer.js";
 const supabase = window.StrimmerSupabase;
 const messaging = createMessagingService(supabase);
 const messagingMedia = createMessagingMediaService(supabase);
-const renderMessageMedia = createMessageMediaRenderer({ mediaService: messagingMedia, escapeHtml: esc });
-const messageVoiceUI = createMessageVoiceRenderer({ escapeHtml: esc, onError: message => toast(message) });
 const $ = (id) => document.getElementById(id);
 let activeGift = null;
 let activeConversation = null;
@@ -21,6 +20,13 @@ let chatTypingTimer=null,chatTypingLastSent=0,chatTypingHideTimer=null,activeRep
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast = (message) => window.showToast ? window.showToast(message) : alert(message);
 const signedIn = () => Boolean(window.StrimmerUser?.id);
+const renderMessageMedia = createMessageMediaRenderer({ mediaService: messagingMedia, escapeHtml: esc });
+const messageVoiceUI = createMessageVoiceRenderer({ escapeHtml: esc, onError: message => toast(message) });
+const renderMessageList = createMessageListRenderer({
+  escapeHtml: esc,
+  renderMedia: renderMessageMedia,
+  renderVoice: (url, duration) => messageVoiceUI.render(url, duration)
+});
 
 function chatOutboxNode(){let n=$("chat-outbox-status");if(!n){n=document.createElement("small");n.id="chat-outbox-status";n.className="chat-outbox-status";$("chat-send-form").insertAdjacentElement("afterend",n);}return n;}
 function updateChatOutboxStatus(){const n=chatOutboxNode();const count=window.StrimmerOutbox?.pending("direct",activeConversation||"").length||0;n.textContent=!navigator.onLine?"Offline · new text messages will be queued":count?count+" message"+(count===1?"":"s")+" waiting to send":"Online · messages synced";n.classList.toggle("is-offline",!navigator.onLine);n.classList.toggle("has-queued",count>0);}
@@ -168,14 +174,9 @@ async function loadMessages(searchTerm="",focusId=null){
   messaging.getStars(window.StrimmerUser.id,ids)
  ]);
  const starredIds=new Set((stars||[]).map(x=>x.message_id));
- host.innerHTML=(await Promise.all(visibleMessages.map(async m=>{
-const rs=(reactions||[]).filter(r=>r.message_id===m.id),grouped=[...new Set(rs.map(r=>r.reaction))].map(x=>'<span class="chat-reaction-pill">'+x+' '+rs.filter(r=>r.reaction===x).length+'</span>').join(""),mine=m.sender_id===window.StrimmerUser.id,sticker=m.message_type==="sticker",reply=visibleMessages.find(x=>x.id===m.reply_to_message_id);let media="";
-if(!m.deleted_at&&m.message_type==="voice"&&m.attachment_path){const signedUrl=await messagingMedia.createSignedUrl("strimmer-voice-notes",m.attachment_path,3600);if(signedUrl)media=messageVoiceUI.render(signedUrl,m.attachment_duration_seconds);}else if(!m.deleted_at&&["image","video","file"].includes(m.message_type)&&m.attachment_path)media=await renderMessageMedia(m);
-const body=m.deleted_at?'<em class="message-deleted">This message was deleted</em>':(m.message_type==="voice"?'<span class="voice-note-label">🎙 Voice message</span>'+media:(["image","video","file"].includes(m.message_type)?media:(sticker?'<span class="chat-sticker-art">'+esc(m.body)+'</span>':esc(m.body))));
-const quote=reply?'<div class="message-reply-quote">↪ '+esc(reply.deleted_at?"Deleted message":reply.body.slice(0,120))+'</div>':"";
-const actions='<div class="message-action-wrap"><button class="message-more-button" type="button" data-chat-action="menu" data-id="'+m.id+'" aria-label="Message options" aria-expanded="false">⌄</button><div class="message-action-row hidden" data-message-menu="'+m.id+'"><button data-chat-action="reply" data-id="'+m.id+'">↩ Reply</button><button data-chat-action="react" data-id="'+m.id+'">☺ React</button><button data-chat-action="forward" data-id="'+m.id+'">⇢ Forward</button><button data-chat-action="copy" data-id="'+m.id+'">▢ Copy</button>'+(mine&&!m.deleted_at&&["text","sticker"].includes(m.message_type)?'<button data-chat-action="edit" data-id="'+m.id+'">✎ Edit</button><button data-chat-action="delete" data-id="'+m.id+'">⌫ Delete for everyone</button>':"")+'<button data-chat-action="pin" data-id="'+m.id+'">'+(m.pinned_at?"📌 Unpin":"📌 Pin")+'</button><button data-chat-action="hide" data-id="'+m.id+'">◌ Hide for me</button></div></div>';
-return '<div class="chat-bubble '+(mine?"mine":"")+(sticker?" chat-sticker-bubble":"")+'" data-message-id="'+m.id+'">'+(m.pinned_at?'<small class="message-pinned">📌 Pinned</small>':"")+quote+body+'<time>'+new Date(m.created_at).toLocaleString()+(m.edited_at&&!m.deleted_at?' · edited':"")+'</time>'+(mine?'<span class="message-receipt '+(m.read_at?'is-read':m.delivered_at?'is-delivered':'is-sent')+'">'+(m.read_at||m.delivered_at?'✓✓':'✓')+'</span>':'')+'<div class="chat-message-reactions">'+grouped+'</div>'+actions+'<button class="message-star-toggle" data-chat-action="star" data-id="'+m.id+'">'+(starredIds.has(m.id)?"★ Saved":"☆ Save")+"</button></div>";
-}))).join("")||'<p class="social-empty">This is the beginning of your conversation.</p>';
+ host.innerHTML=await renderMessageList(visibleMessages,{
+  reactions, starredIds, viewerId:window.StrimmerUser.id
+})||'<p class="social-empty">This is the beginning of your conversation.</p>';
 if(!searchTerm){(window.StrimmerOutbox?.pending("direct",activeConversation)||[]).forEach(item=>{const bubble=document.createElement("div");bubble.className="chat-bubble mine chat-message-pending";bubble.dataset.localQueuedId=item.id;const body=document.createElement("div");body.textContent=item.payload.body||"Message";const note=document.createElement("small");note.textContent="Waiting for connection · not sent yet";bubble.append(body,note);host.appendChild(bubble);});}
 messageVoiceUI.wire(host);host.scrollTop=host.scrollHeight;
 }
