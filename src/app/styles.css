@@ -180,3 +180,33 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 .public-post-card time { color: #89858a; font-size: .72rem; }
 @media (max-width: 850px) { .people-directory-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .public-creation-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 560px) { .people-page { padding: 28px 18px 65px; } .people-directory-grid, .public-creation-grid { grid-template-columns: 1fr; } .public-profile-header { align-items: flex-start; gap: 14px; } .public-profile-avatar { width: 70px; height: 70px; flex-basis: 70px; font-size: 1.7rem; } .public-profile-stats { gap: 7px; } .public-profile-stats > div { min-width: 0; flex: 1; padding: 12px 9px; } }
+
+
+.social-feed-page { max-width: 1000px; min-height: 75vh; margin: 0 auto; padding: 42px 28px 90px; }
+.social-feed-heading { margin: 34px 0 28px; }
+.social-feed-heading h1 { margin: 8px 0; font: 600 clamp(2rem,5vw,3.2rem) "Space Grotesk",sans-serif; letter-spacing: -.05em; }
+.social-feed-heading > p:last-child { color: var(--muted); }
+.social-feed-column { max-width: 760px; }
+.social-composer { display: flex; gap: 14px; padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.social-composer-avatar, .social-post-avatar { width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center; overflow: hidden; border-radius: 50%; color: #17130b; background: var(--gold); font-weight: 700; }
+.social-composer-avatar img, .social-post-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.social-composer-main { min-width: 0; flex: 1; }
+.social-composer-main label { display: block; margin: 3px 0 12px; color: #e9e1d3; font-weight: 700; }
+.social-composer-main textarea { width: 100%; min-height: 110px; padding: 13px; resize: vertical; border: 1px solid var(--line); border-radius: 8px; outline: none; color: #fff; background: #0d0d12; font: 400 .92rem/1.6 "DM Sans",sans-serif; }
+.social-composer-main textarea:focus { border-color: var(--gold); }
+.social-composer-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.social-composer-footer > span { color: var(--muted); font-size: .75rem; }
+.social-feed-toolbar { display: flex; align-items: center; justify-content: space-between; margin: 30px 0 14px; }
+.social-feed-toolbar h2 { margin: 0; font: 600 1.2rem "Space Grotesk",sans-serif; }
+.social-post-list { display: grid; gap: 12px; }
+.social-post-card { padding: 20px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); }
+.social-post-author { display: flex; align-items: center; gap: 11px; }
+.social-post-author > div:last-child { display: grid; gap: 4px; }
+.social-post-author strong { color: #f0e9dc; font-size: .9rem; }
+.social-post-author span { color: var(--muted); font-size: .73rem; }
+.social-post-body { margin: 18px 0 2px; color: #e8e2d7; font-size: .94rem; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+.social-empty { padding: 30px; border: 1px dashed rgba(217,182,109,.3); border-radius: 10px; text-align: center; }
+.social-empty h3 { margin: 0 0 8px; font: 600 1.1rem "Space Grotesk",sans-serif; }
+.social-empty p { color: var(--muted); font-size: .85rem; line-height: 1.6; }
+.social-notice { padding: 11px 13px; border: 1px solid rgba(100,190,130,.3); border-radius: 7px; color: #a9e3b7; background: rgba(40,130,70,.1); font-size: .82rem; }
+@media (max-width: 560px) { .social-feed-page { padding: 28px 18px 65px; } .social-composer { padding: 15px; gap: 10px; } .social-composer-avatar { width: 36px; height: 36px; flex-basis: 36px; } .social-post-card { padding: 16px; } }
