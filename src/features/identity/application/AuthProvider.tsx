@@ -11,7 +11,7 @@ import {
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "../../../core/lib/supabase";
 import { getIdentity, signIn, signOut, signUp, type SignInInput, type SignUpInput } from "../data/auth-service";
-import { updateProfile, type ProfileFormValues } from "../data/profile-service";
+import { updateProfile, uploadProfileAvatar, type ProfileFormValues } from "../data/profile-service";
 import type { StrimmerProfile } from "../domain/profile";
 
 interface AuthContextValue {
@@ -22,6 +22,7 @@ interface AuthContextValue {
   createAccount(input: SignUpInput): Promise<{ needsEmailConfirmation: boolean }>;
   signOutCurrentUser(): Promise<void>;
   updateCurrentProfile(values: ProfileFormValues): Promise<void>;
+  uploadCurrentAvatar(file: File): Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -97,6 +98,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(updated);
   }, [user]);
 
+  const uploadCurrentAvatar = useCallback(async (file: File) => {
+    if (!user) throw new Error("You must be signed in to upload a profile image.");
+    const updated = await uploadProfileAvatar(user.id, file);
+    setProfile(updated);
+  }, [user]);
+
   const signOutCurrentUser = useCallback(async () => {
     await signOut();
     setUser(null);
@@ -111,7 +118,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     createAccount,
     signOutCurrentUser,
     updateCurrentProfile,
-  }), [user, profile, loading, signInWithEmail, createAccount, signOutCurrentUser, updateCurrentProfile]);
+    uploadCurrentAvatar,
+  }), [user, profile, loading, signInWithEmail, createAccount, signOutCurrentUser, updateCurrentProfile, uploadCurrentAvatar]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
