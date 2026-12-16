@@ -65,7 +65,7 @@ async function loadExpired(){
  host.innerHTML=(data||[]).length?data.map(a=>`<article class="admin-art-card" data-auction-id="${esc(a.id)}"><div class="admin-art-card-head"><div><strong>${money(a.highest_bid_amount)} · ${esc(a.status)}</strong><small>Auction ${esc(a.id)} · Artwork ${esc(a.creation_id)}</small></div><span class="auction-status-pill">Payment expired</span></div><p>Winner: ${esc(a.winner_id)} · Deadline: ${date(a.payment_deadline)}</p><button class="btn btn-gold" type="button" data-action="reassign-auction">Offer to next highest bidder</button></article>`).join(""):'<div class="payout-empty">No expired winner payment deadlines.</div>';
 }
 async function refreshAll(){
- for(const [name,fn] of [["payouts",loadPayouts],["disputes",loadDisputes],["winners",loadExpired"]]){
+ for(const [name,fn] of [["payouts",loadPayouts],["disputes",loadDisputes],["winners",loadExpired]]){
   try{await fn();}catch(e){$("admin-art-"+name).innerHTML='<div class="payout-empty">'+esc(e.message||"Could not load this queue.")+'</div>';}
  }
 }
