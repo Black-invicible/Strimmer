@@ -9,7 +9,8 @@
     "android:add": "cap add android",
     "desktop:build": "npm run build:web && tauri build",
     "check:js": "node scripts/check-js-syntax.mjs",
-    "test:messaging": "node --test src/features/messaging/tests/message-list-renderer.test.mjs"
+    "test:messaging": "node --test src/features/messaging/tests/message-list-renderer.test.mjs",
+    "test": "npm run test:messaging"
   },
   "dependencies": {
     "@capacitor/core": "^7.4.3"
