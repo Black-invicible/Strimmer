@@ -3,13 +3,17 @@ name: Build Strimmer Windows Installer
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, typescript-rebuild]
     paths:
       - "index.html"
+      - "src/**"
+      - "public/**"
       - "assets/**"
       - "story.html"
       - "creator.html"
       - "package.json"
+      - "vite.config.ts"
+      - "tsconfig.json"
       - "src-tauri/**"
       - "scripts/**"
       - ".github/workflows/build-windows.yml"
