@@ -148,5 +148,6 @@ using (user_id = (select auth.uid()));
 
 grant select on public.study_courses, public.study_course_lessons to anon, authenticated;
 grant insert, update, delete on public.study_courses, public.study_course_lessons to authenticated;
-grant select, insert on public.study_course_enrollments to authenticated;
+grant select on public.study_course_enrollments to anon, authenticated;
+grant insert on public.study_course_enrollments to authenticated;
 grant select, insert, delete on public.study_course_lesson_progress to authenticated;
