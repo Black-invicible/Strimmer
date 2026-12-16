@@ -1,4 +1,5 @@
 // Strimmer Home Feed, creator reactions, Stream gifts and direct messaging.
+import { supabase } from "../../src/shared/lib/supabase-client.js";
 import { searchProfiles } from "../../src/features/identity/identity-service.js";
 import { createMessagingService } from "../../src/features/messaging/data/messaging-service.js";
 import { createMessagingMediaService } from "../../src/features/messaging/data/messaging-media-service.js";
@@ -7,7 +8,6 @@ import { createMessageVoiceRenderer, formatVoiceDuration } from "../../src/featu
 import { createMessageListRenderer } from "../../src/features/messaging/ui/message-list-renderer.js";
 import { createConversationListRenderer } from "../../src/features/messaging/ui/conversation-list-renderer.js";
 import { createMessageActionsController } from "../../src/features/messaging/ui/message-actions-controller.js";
-const supabase = window.StrimmerSupabase;
 const messaging = createMessagingService(supabase);
 const messagingMedia = createMessagingMediaService(supabase);
 const $ = (id) => document.getElementById(id);
