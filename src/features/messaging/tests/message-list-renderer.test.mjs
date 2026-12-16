@@ -4,6 +4,7 @@ import { createMessageListRenderer } from "../ui/message-list-renderer.js";
 import { createConversationListRenderer } from "../ui/conversation-list-renderer.js";
 import { formatVoiceDuration } from "../ui/message-voice-renderer.js";
 import { createMessageActionsController } from "../ui/message-actions-controller.js";
+import { createMessagingService } from "../data/messaging-service.js";
 
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -114,4 +115,44 @@ test("message action controller sends selected messages to the reply callback", 
   const button = { dataset: { id: "message-2", chatAction: "reply" } };
   await listeners.get("click")({ target: { closest: selector => selector === "[data-chat-action]" ? button : null } });
   assert.equal(replied, message);
+});
+
+
+test("inbox loads conversations where the viewer is either participant", async () => {
+  const rows = {
+    direct_conversations: [
+      { id: "a", user_a: "viewer", user_b: "one", last_message_at: "2026-02-01T00:00:00Z" },
+      { id: "b", user_a: "two", user_b: "viewer", last_message_at: "2026-02-02T00:00:00Z" },
+      { id: "c", user_a: "three", user_b: "four", last_message_at: "2026-02-03T00:00:00Z" }
+    ],
+    profiles: [
+      { id: "one", username: "one" },
+      { id: "two", username: "two" }
+    ],
+    direct_messages: [
+      { id: "m1", conversation_id: "a", sender_id: "one", body: "Hello", created_at: "2026-02-01T00:00:00Z" },
+      { id: "m2", conversation_id: "b", sender_id: "two", body: "Hi", created_at: "2026-02-02T00:00:00Z" }
+    ]
+  };
+  const db = {
+    from(table) {
+      const filters = [];
+      const query = {
+        select() { return this; },
+        eq(column, value) { filters.push(row => row[column] === value); return this; },
+        in(column, values) { filters.push(row => values.includes(row[column])); return this; },
+        order() { return this; },
+        limit() { return this; },
+        then(resolve, reject) {
+          const result = (rows[table] || []).filter(row => filters.every(filter => filter(row)));
+          return Promise.resolve({ data: result, error: null }).then(resolve, reject);
+        }
+      };
+      return query;
+    }
+  };
+  const inbox = await createMessagingService(db).getInbox("viewer");
+  assert.deepEqual(inbox.conversations.map(row => row.id), ["b", "a"]);
+  assert.equal(inbox.profiles.get("one").username, "one");
+  assert.equal(inbox.latestMessages.get("b").body, "Hi");
 });
