@@ -4,6 +4,7 @@ import { getPublishedMarketplaceCreations } from "../../marketplace/data/marketp
 import type { MarketplaceCreation } from "../../marketplace/domain/marketplace";
 import { beginStudyResource, completeStudyResource, getMyStudyProgress, getStudyResourceUrl } from "../data/study-service";
 import { filterStudyResources, getStudySummary, type StudyFilter, type StudyProgress } from "../domain/study";
+import { StudyCourses } from "./StudyCourses";
 
 interface StudyPageProps {
   user: User | null;
@@ -141,6 +142,7 @@ export function StudyPage({ user, onSignIn }: StudyPageProps) {
         </article>;
       })}</div>}
     </section>
+    <StudyCourses user={user} onSignIn={onSignIn} />
     <p className="study-note">Progress is saved to your Strimmer account. Completion is self-reported; opening a file does not automatically measure how much you've read. Full creator-led courses, lessons and class enrolment are planned as a later Study release.</p>
   </main>;
 }
