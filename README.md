@@ -58,3 +58,20 @@ Published Audio and Music creations with uploaded audio files can be played in t
 ## Account security email alerts
 
 The Supabase Edge Function `strimmer-auth-alerts` sends Strimmer-branded notifications for sign-in attempts and successful sign-ins through Resend. It never sends passwords. To activate delivery, configure the Edge Function secrets `RESEND_API_KEY`, `STRIMMER_ALERT_EMAIL`, and `STRIMMER_FROM_EMAIL` (a sender address on a verified Resend domain). Supabase project URL, publishable key and server secret key are also required; the function accepts the platform-provided `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` as fallbacks. The secret key must remain server-side and must never be placed in frontend files.
+
+
+## Installable applications
+
+Strimmer is being packaged as dedicated installable applications in addition to the browser experience:
+
+- **Android:** Capacitor packages the existing Strimmer interface and feature modules into an Android application. The GitHub Actions workflow builds a debug APK for testing.
+- **Windows:** Tauri packages the same application assets into a Windows desktop installer (NSIS EXE and MSI).
+- **Shared services:** Both apps use the existing Supabase project and existing server-side payment, auction and marketplace services. Native packaging does not create a separate account system or duplicate backend.
+
+### Build downloads
+
+Open the repository's Actions tab and select the latest successful runs:
+- Build Strimmer Android APK → download the Strimmer-Android-APK artifact.
+- Build Strimmer Windows Installer → download the Strimmer-Windows-Installer artifact.
+
+The first Android build is a debug APK for installation/testing, not a Play Store release. Windows installers are unsigned unless a signing certificate is configured. Keep payment secrets and Supabase service-role keys on the server; never add them to the app bundle.
