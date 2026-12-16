@@ -6,6 +6,7 @@ import { createMessageMediaRenderer } from "../../src/features/messaging/ui/mess
 import { createMessageVoiceRenderer, formatVoiceDuration } from "../../src/features/messaging/ui/message-voice-renderer.js";
 import { createMessageListRenderer } from "../../src/features/messaging/ui/message-list-renderer.js";
 import { createConversationListRenderer } from "../../src/features/messaging/ui/conversation-list-renderer.js";
+import { createMessageActionsController } from "../../src/features/messaging/ui/message-actions-controller.js";
 const supabase = window.StrimmerSupabase;
 const messaging = createMessagingService(supabase);
 const messagingMedia = createMessagingMediaService(supabase);
@@ -190,11 +191,27 @@ async function reactToChatMessage(messageId,reaction){
  $("chat-reaction-picker").classList.add("hidden");await loadMessages();
 }
 $("chat-sticker-toggle").addEventListener("click",()=>$("chat-sticker-picker").classList.toggle("hidden"));
-$("chat-sticker-picker").addEventListener("click",async e=>{const b=e.target.closest("[data-sticker]");if(!b)return;try{await sendChatSticker(b.dataset.sticker);}catch(err){toast(err.message||"Sticker could not be sent.");}});
-$("chat-messages").addEventListener("click",async e=>{const a=e.target.closest("[data-chat-action]");if(!a)return;const id=a.dataset.id,k=a.dataset.chatAction;if(k==="menu"){const bubble=a.closest(".chat-bubble"),menu=bubble?.querySelector("[data-message-menu]"),opening=menu?.classList.contains("hidden");$("chat-messages").querySelectorAll("[data-message-menu]").forEach(x=>x.classList.add("hidden"));$("chat-messages").querySelectorAll(".message-more-button").forEach(x=>x.setAttribute("aria-expanded","false"));if(menu&&opening){menu.classList.remove("hidden");a.setAttribute("aria-expanded","true");}return;}try{const m=await messaging.getMessage(id,activeConversation);if(!m)throw Error("Message not found in this conversation.");if(k==="reply"){setChatReply(m);return;}if(k==="react"){activeReactionMessageId=id;$("chat-reaction-picker").classList.remove("hidden");return;}if(k==="copy"){await navigator.clipboard?.writeText(m.body||"");toast("Message copied.");return;}if(k==="hide"){const ids=JSON.parse(localStorage.getItem("strimmer-hidden-messages")||"[]");if(!ids.includes(String(id)))ids.push(String(id));localStorage.setItem("strimmer-hidden-messages",JSON.stringify(ids));await loadMessages();toast("Hidden from your chat view.");return;}if(k==="forward"){if(!["text","sticker"].includes(m.message_type)||m.deleted_at)throw Error("Only text messages and stickers can be forwarded for now.");const u=prompt("Forward to which Strimmer username?");if(!u)return;await startConversation(u);await sendDirectMessage({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body:"↪ Forwarded message\n"+m.body,message_type:"text"});await loadMessages();return;}if(k==="edit"){if(m.sender_id!==window.StrimmerUser.id||!["text","sticker"].includes(m.message_type))throw Error("You can only edit your own text messages and stickers.");const body=prompt("Edit message:",m.body);if(body===null)return;if(!body.trim())throw Error("Message cannot be empty.");await messaging.editMessage(id,body);}if(k==="delete"){if(m.sender_id!==window.StrimmerUser.id)throw Error("You can only delete your own messages.");if(!confirm("Delete this message for everyone?"))return;await messaging.deleteMessage(id);}if(k==="pin"){await messaging.togglePin(id,m.pinned_at);}if(k==="star"){await messaging.toggleSavedMessage(window.StrimmerUser.id,id,activeConversation);}await loadMessages();}catch(err){toast(err.message||"Message action failed.");}});
+$("chat-sticker-picker").addEventListener("click",async e=>{const b=e.target.closest("[data-sticker]");if(!b)return.id,id,activeConversation);}await loadMessages();}catch(err){toast(err.message||"Message action failed.");}});
 
-// Natural message gestures: swipe right to reply, long-press to open actions.
-(()=>{const host=$("chat-messages");let start=null,longPressTimer=null,longPressed=false;host.addEventListener("pointerdown",e=>{const bubble=e.target.closest(".chat-bubble[data-message-id]");if(!bubble||e.target.closest("button,a,input,video,audio"))return;start={id:bubble.dataset.messageId,x:e.clientX,y:e.clientY,pointer:e.pointerId};longPressed=false;clearTimeout(longPressTimer);longPressTimer=setTimeout(()=>{longPressed=true;const btn=bubble.querySelector(".message-more-button");btn?.click();if(navigator.vibrate)navigator.vibrate(18);},520);});host.addEventListener("pointermove",e=>{if(!start)return;if(Math.abs(e.clientX-start.x)>12||Math.abs(e.clientY-start.y)>12)clearTimeout(longPressTimer);});host.addEventListener("pointerup",e=>{clearTimeout(longPressTimer);if(!start)return;const dx=e.clientX-start.x,dy=e.clientY-start.y;if(!longPressed&&dx>65&&Math.abs(dy)<55){const bubble=host.querySelector('[data-message-id="'+CSS.escape(start.id)+'"]');const btn=bubble?.querySelector('[data-chat-action="reply"]');btn?.click();}start=null;});host.addEventListener("pointercancel",()=>{clearTimeout(longPressTimer);start=null;});host.addEventListener("click",e=>{if(!e.target.closest("[data-chat-action]")){host.querySelectorAll("[data-message-menu]").forEach(x=>x.classList.add("hidden"));host.querySelectorAll(".message-more-button").forEach(x=>x.setAttribute("aria-expanded","false"));}});})();
+const messageActions = createMessageActionsController({
+ host: $("chat-messages"), messaging,
+ getConversationId: () => activeConversation,
+ getViewerId: () => window.StrimmerUser?.id,
+ toast, loadMessages,
+ onReply: setChatReply,
+ onReact: (id, reaction) => {
+  if (reaction) return reactToChatMessage(id, reaction);
+  activeReactionMessageId = id;
+  $("chat-reaction-picker").classList.remove("hidden");
+ },
+ onForward: async message => {
+  const username = prompt("Forward to which Strimmer username?");
+  if (!username) return;
+  await startConversation(username);
+  await sendDirectMessage({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body:"↪ Forwarded message\\n"+message.body,message_type:"text"});
+  await loadMessages();
+ }
+});
 function ensureChatReplyBar(){let b=$("chat-reply-preview");if(b)return b;b=document.createElement("div");b.id="chat-reply-preview";b.className="chat-reply-preview hidden";$("chat-send-form").before(b);return b;}
 function setChatReply(m){activeReplyTo=m;const b=ensureChatReplyBar();b.innerHTML='<span>Replying to: '+esc(m.deleted_at?"Deleted message":m.body.slice(0,120))+'</span><button type="button">×</button>';b.classList.remove("hidden");b.querySelector("button").onclick=clearChatReply;$("chat-message-input").focus();}
 function clearChatReply(){activeReplyTo=null;$("chat-reply-preview")?.classList.add("hidden");}
@@ -204,10 +221,6 @@ let chatSearchTimer=null;
 $("chat-history-search")?.addEventListener("input",()=>{clearTimeout(chatSearchTimer);const term=$("chat-history-search").value.trim();chatSearchTimer=setTimeout(()=>loadMessages(term),300);});
 $("chat-saved-toggle")?.addEventListener("click",async()=>{const panel=$("chat-saved-panel");panel.classList.toggle("hidden");if(panel.classList.contains("hidden"))return;try{const stars=await messaging.listSavedMessages(window.StrimmerUser.id,activeConversation);const ids=(stars||[]).map(x=>x.message_id);if(!ids.length){panel.innerHTML='<p class="social-empty">No saved messages in this conversation yet.</p>';return;}const messages=await messaging.getMessagesByIds(ids);const map=new Map((messages||[]).map(x=>[x.id,x]));panel.innerHTML=ids.map(id=>{const m=map.get(id);return m?'<button class="saved-message-item" data-saved-message="'+id+'"><strong>★ '+(m.deleted_at?"Deleted message":esc(m.message_type==="text"?m.body:(m.message_type==="sticker"?m.body:"Attachment"))).slice(0,100)+'</strong><small>'+new Date(m.created_at).toLocaleString()+'</small></button>':"";}).join("")||'<p class="social-empty">No saved messages found.</p>';}catch(e){panel.innerHTML='<p class="social-empty">'+esc(e.message)+'</p>';}}); 
 $("chat-saved-panel")?.addEventListener("click",async e=>{const b=e.target.closest("[data-saved-message]");if(!b)return;$("chat-history-search").value="";$("chat-saved-panel").classList.add("hidden");await loadMessages("",b.dataset.savedMessage);document.querySelector('[data-message-id="'+b.dataset.savedMessage+'"]')?.scrollIntoView({behavior:"smooth",block:"center"});});
-
-$("chat-messages").addEventListener("dblclick",async e=>{const bubble=e.target.closest("[data-message-id]");if(!bubble)return;try{await reactToChatMessage(bubble.dataset.messageId,"❤️");}catch(err){toast(err.message||"Reaction could not be added.");}});
-$("chat-messages").addEventListener("contextmenu",e=>{const bubble=e.target.closest("[data-message-id]");if(!bubble)return;e.preventDefault();activeReactionMessageId=bubble.dataset.messageId;$("chat-reaction-picker").classList.remove("hidden");});
-$("chat-reaction-picker").addEventListener("click",async e=>{const b=e.target.closest("[data-message-reaction]");if(!b||!activeReactionMessageId)return;try{await reactToChatMessage(activeReactionMessageId,b.dataset.messageReaction);}catch(err){toast(err.message||"Reaction could not be added.");}});
 
 $("conversation-search-input")?.addEventListener("input",e=>{const term=e.target.value.trim().toLowerCase();$("conversation-list").querySelectorAll("[data-conversation]").forEach(row=>{row.hidden=!row.textContent.toLowerCase().includes(term);});});
  $("chat-heading").addEventListener("click",e=>{if(e.target.closest("#chat-back-button"))$("messages").classList.remove("chat-open");});
