@@ -12,7 +12,6 @@ interface MessagesPageProps { user: User; onBack: () => void; }
 
 export function MessagesPage({ user, onBack }: MessagesPageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const requestedPeer = searchParams.get("to");
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [members, setMembers] = useState<Record<string, Member>>({});
   const [messages, setMessages] = useState<Message[]>([]);
