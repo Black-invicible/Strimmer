@@ -62,6 +62,16 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   }, [selected?.id]);
 
   useEffect(() => { void loadInbox(); }, [loadInbox]);
+
+  useEffect(() => {
+    const conversationId = searchParams.get("conversation");
+    if (!conversationId || conversations.length === 0) return;
+    const match = conversations.find((item) => item.id === conversationId);
+    if (match) {
+      setSelected(match);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, conversations, setSearchParams]);
   useEffect(() => { void loadMessages(); }, [loadMessages]);
 
   useEffect(() => {
