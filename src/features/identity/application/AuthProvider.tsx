@@ -11,8 +11,8 @@ import {
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "../../../core/lib/supabase";
 import { getIdentity, signIn, signOut, signUp, type SignInInput, type SignUpInput } from "../data/auth-service";
-import { updateProfile, uploadProfileAvatar, type ProfileFormValues } from "../data/profile-service";
-import type { StrimmerProfile } from "../domain/profile";
+import { updateProfile, uploadProfileAvatar } from "../data/profile-service";
+import type { ProfileFormValues, StrimmerProfile } from "../domain/profile";
 
 interface AuthContextValue {
   user: User | null;
