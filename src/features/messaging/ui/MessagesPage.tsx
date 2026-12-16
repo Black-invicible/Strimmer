@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";\nimport { useSearchParams } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
+import { useSearchParams } from "react-router-dom";
 import { supabase } from "../../../core/lib/supabase";
 import { searchPublicProfiles } from "../../identity/data/public-profile-service";
 
@@ -12,6 +13,8 @@ interface MessagesPageProps { user: User; onBack: () => void; }
 
 export function MessagesPage({ user, onBack }: MessagesPageProps) {
   const [searchParams, setSearchParams] = useSearchParams();\n  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedPeer = searchParams.get("to");
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [members, setMembers] = useState<Record<string, Member>>({});
   const [messages, setMessages] = useState<Message[]>([]);
@@ -108,7 +111,14 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
         } else conversation = created.data;
       }
       if (!conversation) throw new Error("The conversation could not be opened.");
-      setMembers((current) => ({ ...current, [otherId]: people.find((item) => item.id === otherId) ?? current[otherId] }));
+      let person = people.find((item) => item.id === otherId);
+      if (!person) {
+        const { data: found, error: personError } = await supabase.from("profiles")
+          .select("id,username,display_name,avatar_url").eq("id", otherId).maybeSingle();
+        if (personError) throw personError;
+        if (found) person = found as Member;
+      }
+      if (person) setMembers((current) => ({ ...current, [otherId]: person! }));
       setSelected(conversation);
       setSearch("");
       await loadInbox();
@@ -130,6 +140,11 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
       });
     return () => { active = false; };
   }, [searchParams, user.id]);
+
+  useEffect(() => {
+    if (!requestedPeer || requestedPeer === user.id) return;
+    void openConversation(requestedPeer).then(() => setSearchParams({}, { replace: true }));
+  }, [requestedPeer, user.id]);
 
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
