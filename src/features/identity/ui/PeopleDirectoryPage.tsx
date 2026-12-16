@@ -40,7 +40,10 @@ export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
     }
   }, [search]);
 
-  useEffect(() => {\n    const timer = window.setTimeout(() => { void loadMembers(); }, search.trim().length > 0 ? 250 : 0);\n    return () => window.clearTimeout(timer);\n  }, [loadMembers, search]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void loadMembers(); }, search.trim().length > 0 ? 250 : 0);
+    return () => window.clearTimeout(timer);
+  }, [loadMembers, search]);
 
   async function openProfile(memberId: string) {
     setSelectedId(memberId);
