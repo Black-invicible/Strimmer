@@ -2,6 +2,7 @@ import type { Database } from "../../../core/database.types";
 
 export type MarketplaceCategory = "All" | "Ebooks" | "Stories" | "Art" | "Audio" | "Music";
 export type MarketplaceCreation = Database["public"]["Tables"]["creations"]["Row"] & {
+  chapter_sale_enabled: boolean;
   creator: { id: string; display_name: string; username: string | null; avatar_url: string | null };
 };
 
@@ -12,7 +13,7 @@ export interface MarketplacePurchase {
   status: string;
   paid_at: string | null;
   created_at: string;
-  creation: Pick<Database["public"]["Tables"]["creations"]["Row"], "id" | "title" | "category" | "file_path" | "file_name" | "mime_type"> | null;
+  creation: Pick<Database["public"]["Tables"]["creations"]["Row"], "id" | "title" | "category" | "file_path" | "file_name" | "mime_type" | "chapter_sale_enabled"> | null;
 }
 
 export const MARKETPLACE_CATEGORIES: MarketplaceCategory[] = ["All", "Ebooks", "Stories", "Art", "Audio", "Music"];
