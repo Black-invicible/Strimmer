@@ -1,0 +1,32 @@
+{
+  "productName": "Strimmer",
+  "version": "1.0.0",
+  "identifier": "org.blackorganization.strimmer",
+  "build": {
+    "beforeBuildCommand": "npm run build:web",
+    "beforeDevCommand": "npm run build:web",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Strimmer",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 900,
+        "minHeight": 620,
+        "resizable": true
+      }
+    ]
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis",
+      "msi"
+    ],
+    "category": "SocialNetworking",
+    "shortDescription": "Discover, create and connect on Strimmer",
+    "longDescription": "Strimmer brings creators, communities, stories, art, music and learning together in one application."
+  }
+}
