@@ -1,13 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import { Link } from "react-router-dom";
-import { StatusRail } from "./StatusRail";
 import type { StrimmerProfile } from "../../identity/domain/profile";
 import { StatusRail } from "./StatusRail";
 import { getSocialFeed, publishTextPost } from "../data/social-service";
 import { addPostComment, getPostComments, getPostEngagement, setPostReaction, type PostReaction } from "../data/engagement-service";
-import { StatusStrip } from "./StatusStrip";
 
 type FeedPost = Awaited<ReturnType<typeof getSocialFeed>>[number];
 type FeedComment = Awaited<ReturnType<typeof getPostComments>>[number];
