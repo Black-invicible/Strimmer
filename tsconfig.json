@@ -35,6 +35,6 @@
     "src/features/identity/**/*.tsx"
   ],
   "exclude": [
-    "src/features/**"
+    "src/features/auctions/**"
   ]
 }
