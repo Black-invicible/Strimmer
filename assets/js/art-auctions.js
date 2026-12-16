@@ -178,6 +178,7 @@ document.addEventListener("click",async event=>{
    $("agreement-copyright").checked=!!activeAgreement?.copyright_transfer;
    $("agreement-copyright").disabled=!!activeAgreement;
    $("agreement-copy").textContent=activeAgreement?.agreement_text||"A sale agreement will be generated after you choose whether copyright is included. Both parties must sign.";
+   $("agreement-download").disabled=!activeAgreement;
    const alreadySigned=activeAgreement && ((window.StrimmerUser.id===activeAgreement.seller_id && activeAgreement.seller_signed_at)||(window.StrimmerUser.id===activeAgreement.buyer_id && activeAgreement.buyer_signed_at));
    agreementStatus(activeAgreement ? "Seller: "+(activeAgreement.seller_signed_at?"signed":"awaiting signature")+" · Buyer: "+(activeAgreement.buyer_signed_at?"signed":"awaiting signature") : "Choose the copyright terms, review them, then sign.");
    $("agreement-sign-submit").disabled=!!alreadySigned||activeAgreement?.status==="executed";
@@ -198,6 +199,7 @@ $("auction-agreement-form")?.addEventListener("submit",async event=>{
    const {data,error}=await supabase().rpc("strimmer_create_art_agreement",{p_auction_id:activeAgreement.auction_id,p_copyright_transfer:$("agreement-copyright").checked});
    if(error)throw error;activeAgreement=data;
    $("agreement-copy").textContent=data.agreement_text;
+   $("agreement-download").disabled=false;
    $("agreement-copyright").disabled=true;
   }
   const blob=await new Promise(resolve=>signatureCanvas.toBlob(resolve,"image/png"));
@@ -213,4 +215,27 @@ $("auction-agreement-form")?.addEventListener("submit",async event=>{
   auctionToast(data.status==="executed"?"Agreement fully signed by both parties.":"Your signature was saved. Waiting for the other party.");
   await window.StrimmerRefreshAuctions();
  }catch(error){auctionToast(error.message||"Could not save your signature.");button.disabled=false;button.textContent="Sign agreement";}
+});
+
+async function signatureAsDataUrl(path){
+ if(!path)return "";
+ const {data,error}=await supabase().storage.from("strimmer-legal").createSignedUrl(path,120);
+ if(error||!data?.signedUrl)return "";
+ const response=await fetch(data.signedUrl);if(!response.ok)return "";
+ const blob=await response.blob();
+ return await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||""));reader.onerror=()=>resolve("");reader.readAsDataURL(blob);});
+}
+$("agreement-download")?.addEventListener("click",async()=>{
+ if(!activeAgreement?.id)return;
+ const button=$("agreement-download");button.disabled=true;button.textContent="Preparing copy…";
+ try{
+  const {data,error}=await supabase().from("strimmer_art_agreements").select("*").eq("id",activeAgreement.id).single();
+  if(error)throw error;
+  const [sellerSig,buyerSig]=await Promise.all([signatureAsDataUrl(data.seller_signature_path),signatureAsDataUrl(data.buyer_signature_path)]);
+  const safeText=escapeHTML(data.agreement_text).replace(/\n/g,"<br>");
+  const htmlDoc='<!doctype html><html><head><meta charset="utf-8"><title>Strimmer Art Sale Agreement</title><style>body{font:15px Arial,sans-serif;max-width:850px;margin:40px auto;padding:0 24px;color:#222}h1{font-size:24px}pre{white-space:pre-wrap;line-height:1.7;font:14px Arial}section{display:flex;gap:40px;margin-top:40px}img{max-width:220px;max-height:90px;display:block;border-bottom:1px solid #888}small{color:#555}</style></head><body><h1>Strimmer Art Sale Agreement</h1><pre>'+safeText+'</pre><p><strong>Status:</strong> '+escapeHTML(data.status)+'</p><section><div><strong>Seller signature</strong><br>'+(sellerSig?'<img src="'+sellerSig+'">':'<small>Awaiting signature</small>')+'</div><div><strong>Buyer signature</strong><br>'+(buyerSig?'<img src="'+buyerSig+'">':'<small>Awaiting signature</small>')+'</div></section><p><small>Agreement version '+escapeHTML(data.agreement_version)+' · Generated from Strimmer.</small></p></body></html>';
+  const url=URL.createObjectURL(new Blob([htmlDoc],{type:"text/html;charset=utf-8"}));
+  const link=document.createElement("a");link.href=url;link.download="Strimmer-Art-Agreement-"+data.id+".html";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+ }catch(error){auctionToast(error.message||"Could not prepare agreement copy.");}
+ finally{button.disabled=false;button.textContent="Download agreement copy";}
 });
