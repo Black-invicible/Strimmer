@@ -278,6 +278,19 @@
         "assets/js/social.js"
       ],
       "status": "legacy-active-with-feature-style"
+    },
+    {
+      "id": "create",
+      "name": "Create menu",
+      "mount": "#create-sheet",
+      "html": "index.html (legacy dialog)",
+      "css": [
+        "features/create/create.css"
+      ],
+      "js": [
+        "assets/js/app.js"
+      ],
+      "status": "legacy-active-with-feature-style"
     }
   ],
   "shared": [
