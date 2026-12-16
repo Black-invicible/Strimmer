@@ -126,3 +126,92 @@ $("auction-grid")?.addEventListener("submit",async event=>{
 window.addEventListener("strimmer:session",()=>{if(document.querySelector('[data-view-section="art-auctions"]:not(.view-hidden)'))window.StrimmerRefreshAuctions?.();});
 window.addEventListener("strimmer:creations-changed",()=>{if($("auction-create-modal")?.open)loadArtworkOptions().catch(()=>{});});
 setInterval(()=>{document.querySelectorAll(".auction-time strong").forEach((el,index)=>{const row=auctionRows[index];if(row)el.textContent=timeLeft(row.ends_at);});},60000);
+
+
+const agreementDialog=$("auction-agreement-modal");
+const signatureCanvas=$("agreement-signature-pad");
+const signatureContext=signatureCanvas?.getContext("2d");
+let drawing=false,lastPoint=null;
+function agreementStatus(text){const node=$("agreement-status");if(node)node.textContent=text;}
+function drawSignature(event){
+ if(!drawing||!signatureContext)return;
+ const rect=signatureCanvas.getBoundingClientRect();
+ const point={x:(event.clientX-rect.left)*signatureCanvas.width/rect.width,y:(event.clientY-rect.top)*signatureCanvas.height/rect.height};
+ signatureContext.strokeStyle="#17130d";signatureContext.lineWidth=5;signatureContext.lineCap="round";signatureContext.lineJoin="round";
+ signatureContext.beginPath();signatureContext.moveTo(lastPoint.x,lastPoint.y);signatureContext.lineTo(point.x,point.y);signatureContext.stroke();
+ lastPoint=point;signatureDirty=true;
+}
+function clearSignature(){
+ if(signatureContext)signatureContext.clearRect(0,0,signatureCanvas.width,signatureCanvas.height);
+ signatureDirty=false;
+}
+signatureCanvas?.addEventListener("pointerdown",event=>{
+ drawing=true;signatureCanvas.setPointerCapture(event.pointerId);
+ const rect=signatureCanvas.getBoundingClientRect();
+ lastPoint={x:(event.clientX-rect.left)*signatureCanvas.width/rect.width,y:(event.clientY-rect.top)*signatureCanvas.height/rect.height};
+});
+signatureCanvas?.addEventListener("pointermove",drawSignature);
+signatureCanvas?.addEventListener("pointerup",()=>{drawing=false;lastPoint=null;});
+signatureCanvas?.addEventListener("pointercancel",()=>{drawing=false;lastPoint=null;});
+$("agreement-clear")?.addEventListener("click",clearSignature);
+document.addEventListener("click",async event=>{
+ const payButton=event.target.closest("[data-auction-pay]");
+ if(payButton){
+  if(!window.StrimmerUser){window.StrimmerHandleAccountClick?.();return;}
+  const auctionId=payButton.dataset.auctionPay;
+  payButton.disabled=true;payButton.textContent="Preparing secure checkout…";
+  try{
+   const {data,error}=await supabase().functions.invoke("strimmer-art-payments",{body:{action:"initialize",auction_id:auctionId,callback_url:window.location.href}});
+   if(error)throw error;
+   if(!data?.checkout_url)throw new Error(data?.error||"Checkout could not be started.");
+   window.location.assign(data.checkout_url);
+  }catch(error){auctionToast(error.message||"Payment could not be started. Please try again.");payButton.disabled=false;payButton.textContent="Pay winning bid";}
+  return;
+ }
+ const agreementButton=event.target.closest("[data-auction-agreement]");
+ if(agreementButton){
+  const auctionId=agreementButton.dataset.auctionAgreement;
+  try{
+   const {data,error}=await supabase().from("strimmer_art_agreements").select("*").eq("auction_id",auctionId).maybeSingle();
+   if(error)throw error;
+   activeAgreement=data||null;
+   $("agreement-copyright").checked=!!activeAgreement?.copyright_transfer;
+   $("agreement-copyright").disabled=!!activeAgreement;
+   $("agreement-copy").textContent=activeAgreement?.agreement_text||"A sale agreement will be generated after you choose whether copyright is included. Both parties must sign.";
+   const alreadySigned=activeAgreement && ((window.StrimmerUser.id===activeAgreement.seller_id && activeAgreement.seller_signed_at)||(window.StrimmerUser.id===activeAgreement.buyer_id && activeAgreement.buyer_signed_at));
+   agreementStatus(activeAgreement ? "Seller: "+(activeAgreement.seller_signed_at?"signed":"awaiting signature")+" · Buyer: "+(activeAgreement.buyer_signed_at?"signed":"awaiting signature") : "Choose the copyright terms, review them, then sign.");
+   $("agreement-sign-submit").disabled=!!alreadySigned||activeAgreement?.status==="executed";
+   $("agreement-sign-submit").textContent=activeAgreement?.status==="executed"?"Agreement executed":alreadySigned?"You have signed":"Sign agreement";
+   clearSignature();agreementDialog?.showModal();
+   activeAgreement=activeAgreement||{auction_id:auctionId};
+  }catch(error){auctionToast(error.message||"Could not load agreement.");}
+ }
+ if(event.target.closest("[data-agreement-close]"))agreementDialog?.close();
+});
+$("agreement-agreement-form");
+$("auction-agreement-form")?.addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(!window.StrimmerUser||!activeAgreement){auctionToast("Sign in to continue.");return;}
+ if(!signatureDirty){auctionToast("Please draw your signature before submitting.");return;}
+ const button=$("agreement-sign-submit");button.disabled=true;button.textContent="Saving signature…";
+ try{
+  if(!activeAgreement.id){
+   const {data,error}=await supabase().rpc("strimmer_create_art_agreement",{p_auction_id:activeAgreement.auction_id,p_copyright_transfer:$("agreement-copyright").checked});
+   if(error)throw error;activeAgreement=data;
+   $("agreement-copy").textContent=data.agreement_text;
+   $("agreement-copyright").disabled=true;
+  }
+  const blob=await new Promise(resolve=>signatureCanvas.toBlob(resolve,"image/png"));
+  if(!blob)throw new Error("Could not prepare signature image.");
+  const path=window.StrimmerUser.id+"/"+activeAgreement.id+"-"+Date.now()+".png";
+  const {error:uploadError}=await supabase().storage.from("strimmer-legal").upload(path,blob,{contentType:"image/png",upsert:false});
+  if(uploadError)throw uploadError;
+  const {data,error}=await supabase().rpc("strimmer_sign_art_agreement",{p_agreement_id:activeAgreement.id,p_signature_path:path});
+  if(error)throw error;
+  activeAgreement=data;clearSignature();
+  agreementStatus(data.status==="executed"?"Both parties have signed. The agreement is executed.":"Your signature is recorded. The other party must sign before the agreement is executed.");
+  button.textContent=data.status==="executed"?"Agreement executed":"Signature saved";
+  auctionToast(data.status==="executed"?"Agreement fully signed by both parties.":"Your signature was saved. Waiting for the other party.");
+  await window.StrimmerRefreshAuctions();
+ }catch(error){auctionToast(error.message||"Could not save your signature.");button.disabled=false;button.textContent="Sign agreement";}
+});
