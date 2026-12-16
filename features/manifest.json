@@ -155,12 +155,13 @@
       "mount": "#settings",
       "html": "index.html (legacy)",
       "css": [
-        "assets/css/styles.css"
+        "assets/css/styles.css",
+        "features/settings/settings-app.css"
       ],
       "js": [
         "assets/js/settings.js"
       ],
-      "status": "legacy-active"
+      "status": "legacy-active-with-feature-style"
     },
     {
       "id": "auctions",
