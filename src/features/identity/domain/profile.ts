@@ -8,3 +8,15 @@ export interface IdentityState {
   profile: StrimmerProfile | null;
   loading: boolean;
 }
+
+export interface ProfileFormValues {
+  username: string;
+  displayName: string;
+  bio: string;
+  isBusiness: boolean;
+  businessName: string;
+  businessCategory: string;
+  businessDescription: string;
+  businessPhone: string;
+  businessWebsite: string;
+}
