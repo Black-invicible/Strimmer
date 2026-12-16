@@ -2,8 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { getFreeCreationDownloadUrl, getPublishedMarketplaceCreations, recordCreationEvent } from "../../marketplace/data/marketplace-service";
 import type { MarketplaceCreation } from "../../marketplace/domain/marketplace";
-
-type MediaKind = "All" | "Audio" | "Music";
+import { filterWatchMedia, type WatchMediaKind } from "../domain/watch";
 
 function mediaLabel(item: MarketplaceCreation) {
   const extension = item.file_name?.split(".").pop()?.toUpperCase() || "MEDIA";
@@ -12,7 +11,7 @@ function mediaLabel(item: MarketplaceCreation) {
 
 export function WatchPage() {
   const [items, setItems] = useState<MarketplaceCreation[]>([]);
-  const [kind, setKind] = useState<MediaKind>("All");
+  const [kind, setKind] = useState<WatchMediaKind>("All");
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [playingId, setPlayingId] = useState("");
@@ -35,15 +34,7 @@ export function WatchPage() {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
-  const visible = useMemo(() => {
-    const search = query.trim().toLocaleLowerCase();
-    return items.filter((item) => {
-      const matchesKind = kind === "All" || item.category === kind;
-      const matchesSearch = !search || [item.title, item.description, item.creator.display_name, item.creator.username || ""]
-        .some((value) => value.toLocaleLowerCase().includes(search));
-      return matchesKind && matchesSearch;
-    });
-  }, [items, kind, query]);
+  const visible = useMemo(() => filterWatchMedia(items, kind, query), [items, kind, query]);
 
   useEffect(() => {
     if (!audioRef.current) return;
@@ -85,7 +76,7 @@ export function WatchPage() {
 
     <section className="watch-library">
       <div className="watch-library-heading"><div><p className="eyebrow">The creator library</p><h2>Find your next sound.</h2></div><button className="text-button" type="button" onClick={() => void refresh()}>Refresh library ↻</button></div>
-      <div className="watch-filters"><input aria-label="Search audio and music" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search tracks, creators or descriptions…" /><div role="group" aria-label="Media type">{(["All", "Audio", "Music"] as MediaKind[]).map((value) => <button key={value} className={kind === value ? "watch-filter is-active" : "watch-filter"} type="button" onClick={() => setKind(value)}>{value}</button>)}</div></div>
+      <div className="watch-filters"><input aria-label="Search audio and music" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search tracks, creators or descriptions…" /><div role="group" aria-label="Media type">{(["All", "Audio", "Music"] as WatchMediaKind[]).map((value) => <button key={value} className={kind === value ? "watch-filter is-active" : "watch-filter"} type="button" onClick={() => setKind(value)}>{value}</button>)}</div></div>
       {error && <p className="global-error" role="alert">{error}</p>}
       {notice && <p className="social-notice" role="status">{notice}</p>}
       {loading ? <p className="identity-muted">Loading published audio…</p> : visible.length === 0 ? <div className="watch-empty"><span>♫</span><h3>No published audio yet.</h3><p>Approved Audio and Music creations will appear here when creators publish them.</p><Link className="button button-outline" to="/creator-studio">Be the first to publish</Link></div> : <div className="watch-track-grid">{visible.map((item) => {
