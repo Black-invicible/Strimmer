@@ -69,7 +69,28 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
     } finally { setSubmitting(false); }
   }
 
-  async function submitPayout() {\n    const amount = Number(payoutAmount);\n    if (!Number.isFinite(amount) || amount <= 0) { setError("Enter a valid payout amount."); return; }\n    setPayoutBusy(true); setError(""); setNotice("");\n    try {\n      await requestCreatorMarketplacePayout(amount);\n      setPayoutAmount(""); setNotice("Your payout request has been submitted for review.");\n      await refresh();\n    } catch (cause) { setError(cause instanceof Error ? cause.message : "Payout request could not be submitted."); }\n    finally { setPayoutBusy(false); }\n  }\n\n  async function removeDraft(item: CreationRow) {
+  async function submitPayout() {
+    const amount = Number(payoutAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setError("Enter a valid payout amount.");
+      return;
+    }
+    setPayoutBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await requestCreatorMarketplacePayout(amount);
+      setPayoutAmount("");
+      setNotice("Your payout request has been submitted for review.");
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Payout request could not be submitted.");
+    } finally {
+      setPayoutBusy(false);
+    }
+  }
+
+  async function removeDraft(item: CreationRow) {
     if (!window.confirm(`Delete “${item.title}” and its uploaded file?`)) return;
     try {
       await deleteCreationDraft(user.id, item);
