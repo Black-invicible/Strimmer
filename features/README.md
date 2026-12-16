@@ -1,60 +1,60 @@
 # Strimmer feature modules
 
-Strimmer is being migrated to a feature-first structure. The live application remains on the existing entry point while features are moved one at a time and tested.
+Strimmer is being built as a modular application. Each feature owns its files, UI, styles, domain rules, data access and tests. The root `index.html` remains the current web entry point while the modular app is connected feature by feature.
 
-## Where to edit
+## Canonical feature location
 
-Every feature will ultimately live in its own folder:
+New canonical modules belong under `src/features/<feature-name>/`. Existing folders under root `features/` and `assets/` are legacy-active until their behaviour has been migrated and the app shell has switched over.
 
-```
-features/
-  home/
-    home.html
-    home.css
-    home.js
-  messages/
-    messages.html
-    messages.css
-    messages.js
-  marketplace/
-    marketplace.html
-    marketplace.css
-    marketplace.js
-  groups/
-    groups.html
-    groups.css
-    groups.js
-  ...
-shared/
-  auth/
-  navigation/
-  notifications/
-  supabase/
+## Feature folder convention
+
+A feature should grow into this shape as needed:
+
+```text
+src/features/example/
+  README.md
+  index.ts                 # public feature entry and exports
+  ui/                      # screens, components and view logic
+  domain/                  # business rules and validation
+  data/                    # repositories and API adapters
+  styles/                  # feature-scoped styles
+  assets/                  # feature-owned icons/media
+  tests/                   # unit and integration tests
 ```
 
-The full ownership map is in `features/manifest.json`. It shows which existing files currently power each feature. A feature marked `legacy-active` is still running from the current `index.html` and `assets/` files; its new folder must not be treated as the live source until its migration is complete.
+Do not create empty files just to satisfy the tree. Add the files that the feature actually needs. Keep feature dependencies explicit and expose a small public API through `index.ts`.
 
-## Safe editing rules
+## Language and runtime policy
 
-1. Edit only the feature folder for a feature-specific change.
-2. Do not change shared authentication, navigation, database access or notification code unless the task actually requires it.
-3. Prefix feature styles with a root class such as `.strimmer-messages`. Avoid global selectors.
-4. Feature JavaScript must initialise only after its HTML is mounted, and should export `init(root, services)`.
-5. Keep IDs and data attributes stable until the related JavaScript has been migrated.
-6. Do not delete old files until the new module has passed syntax, interaction and mobile checks.
-7. Never put Supabase service-role keys, Paystack secret keys, or other private credentials in frontend files.
+Strimmer is allowed to be polyglot, but each language must run in a suitable runtime and communicate through documented contracts:
 
-## Migration order
+- **TypeScript/JavaScript:** web UI, browser features, Cloudflare Workers and Supabase Edge Functions.
+- **SQL:** versioned database schema, indexes, policies and migrations under `supabase/migrations/`.
+- **Python:** AI, data processing and specialised backend services where a Python runtime is available; expose these through authenticated HTTP APIs or queued jobs. Browser code must not import Python directly.
+- **Rust:** Tauri desktop/native core under `src-tauri/`, and WebAssembly only where it provides a real benefit.
+- **Kotlin/Java and Swift:** platform-specific Android/iOS integrations when Capacitor plugins or native shells require them.
+- **HTML/CSS:** standalone feature views or templates where appropriate; do not duplicate a screen in several frameworks without a migration reason.
 
-1. Shared app shell and navigation
-2. Messages
-3. Marketplace and Creator Studio
-4. Groups and community
-5. Profile and settings
-6. Watch/player
-7. Discover and Study
-8. Art auctions and admin tools
+Do not force a language into Cloudflare Workers if the required libraries or runtime are not supported there. Put that service in a suitable host and keep its API contract in the feature documentation.
 
-## Current state
+## Shared contracts
 
-This commit establishes the module ownership map and safe migration rules. The existing app is intentionally left running from its current files. The migration is incremental so a half-moved feature cannot take the whole website offline.
+Features reuse shared authentication, identity, notifications, uploads, payments, formatting and API clients. Do not create a second Supabase client or duplicate core business rules inside a feature.
+
+## Database and security
+
+- Every database change is a timestamped SQL migration under `supabase/migrations/`.
+- Every user-owned or private table must have appropriate Row Level Security.
+- Privileged payment, payout, auction, signing and moderation operations run server-side.
+- Never commit service-role keys, payment secrets, passwords or private credentials.
+
+## Direct-main deployment workflow
+
+- Work directly on `main` unless a separate branch is explicitly requested.
+- Cloudflare Workers Builds watches the GitHub `main` branch and deploys on pushes.
+- After each meaningful commit, inspect the Cloudflare build result and logs. Do not claim deployment succeeded until Cloudflare reports success.
+- Keep commits focused so a broken change can be identified and repaired quickly.
+
+## Definition of done
+
+A feature is not complete because a folder exists or its screen looks finished. It needs working interactions, loading and error states, real data operations, authorization/RLS, responsive behaviour, tests and a documented status. Keep the old implementation until the replacement has parity; remove it only after references and behaviour have been checked.
