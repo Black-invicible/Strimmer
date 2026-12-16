@@ -30,8 +30,12 @@ jobs:
         run: npm install
       - name: Prepare local app assets
         run: npm run build:web
-      - name: Generate Android project
-        run: npx cap add android
+      - name: Generate Android project when not yet initialized
+        run: |
+          if [ ! -f android/app/build.gradle ] && [ ! -f android/app/build.gradle.kts ]; then
+            rm -rf android
+            npx cap add android
+          fi
       - name: Sync Android app
         run: npx cap sync android
       - name: Build installable APK
