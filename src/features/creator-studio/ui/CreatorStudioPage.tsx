@@ -3,6 +3,7 @@ import type { User } from "@supabase/supabase-js";
 import { createCreationDraft, deleteCreationDraft, getMyCreations, getCreatorEarningsSummary, getCreatorSales, getCreatorPayoutProfile, getCreatorPayoutRequests, requestCreatorMarketplacePayout, getCreatorAnalytics, getCreatorAudienceInsights, type CreatorAudienceInsights, type CreatorAnalytics, type CreatorAnalyticsPeriod, type CreatorEarningsSummary, type CreatorSale, type CreatorPayoutProfile, type CreatorPayoutRequest } from "../data/creator-service";
 import { CREATION_CATEGORIES, formatFileSize, type CreationCategory } from "../domain/creation";
 import type { Database } from "../../../core/database.types";
+import { ChapterManager } from "./ChapterManager";
 
 type CreationRow = Database["public"]["Tables"]["creations"]["Row"];
 
@@ -228,6 +229,7 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
             <article className="creator-library-item" key={item.id}>
               <div className="creator-library-main"><span className="creator-category">{item.category}</span><h3>{item.title}</h3><p>{item.description || item.file_name || "No description added."}</p><small>{item.file_name ?? "No file"} · {item.file_size ? formatFileSize(item.file_size) : "—"} · ₦{Number(item.price).toLocaleString("en-NG")}</small></div>
               <div className="creator-library-side"><span className={item.review_status === "approved" && item.status === "published" ? "creator-status is-live" : "creator-status"}>{statusLabel(item)}</span>{item.status === "draft" && <button className="text-button danger-text" type="button" onClick={() => void removeDraft(item)}>Delete draft</button>}</div>
+              {(item.category === "Stories" || item.category === "Ebooks") && <ChapterManager creatorId={user.id} creationId={item.id} />}
             </article>
           ))}</div>
         )}
