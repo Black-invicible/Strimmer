@@ -3,14 +3,18 @@ name: Build Strimmer Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, typescript-rebuild]
     paths:
       - "index.html"
+      - "src/**"
+      - "public/**"
       - "assets/**"
       - "story.html"
       - "creator.html"
       - "package.json"
       - "capacitor.config.json"
+      - "vite.config.ts"
+      - "tsconfig.json"
       - "scripts/**"
       - ".github/workflows/build-android.yml"
 
@@ -28,7 +32,7 @@ jobs:
           java-version: "21"
       - name: Install app build tools
         run: npm install
-      - name: Prepare local app assets
+      - name: Build the TypeScript web application
         run: npm run build:web
       - name: Generate Android project when not yet initialized
         run: |
