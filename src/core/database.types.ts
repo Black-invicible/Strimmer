@@ -1993,6 +1993,50 @@ export type Database = {
         }
         Relationships: []
       }
+      study_progress: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          creation_id: string
+          id: string
+          last_opened_at: string | null
+          progress_percent: number
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          creation_id: string
+          id?: string
+          last_opened_at?: string | null
+          progress_percent?: number
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          creation_id?: string
+          id?: string
+          last_opened_at?: string | null
+          progress_percent?: number
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_progress_creation_id_fkey"
+            columns: ["creation_id"]
+            isOneToOne: false
+            referencedRelation: "creations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       strimmer_user_reports: {
         Row: {
           created_at: string
