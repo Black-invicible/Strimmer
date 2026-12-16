@@ -84,6 +84,12 @@ export function App() {
     </aside>
     <section className="app-main-column"><header className="app-topbar"><div className="app-topbar-left"><button className="app-menu-toggle" onClick={() => setSidebarOpen(true)} aria-label="Open navigation"><span>☰</span><small>MENU</small></button><span className="app-breadcrumb">Workspace <i>/</i> <strong>{currentTitle}</strong></span></div><div className="app-topbar-actions"><Link to="/notifications" aria-label="Notifications" className="app-topbar-icon">♧</Link>{user ? <Link to="/profile" className="app-topbar-profile">{profile?.display_name || "My account"}</Link> : <button className="button button-gold" onClick={() => openAuth("join")}>Join Strimmer</button>}</div></header>
       {accountError && <p className="global-error" role="alert">{accountError}</p>}<div className="app-content"><AppRoutes user={user} profile={profile} openAuth={openAuth} /></div><footer className="app-footer"><span>STRIMMER</span><span>{loading ? "Restoring your account…" : "Built by Black Organization"}</span></footer>
+    <nav className="app-mobile-dock" aria-label="Quick navigation">
+      <NavLink to="/" end className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><span>⌂</span><small>Home</small></NavLink>
+      <NavLink to="/discover" className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><span>⌕</span><small>Discover</small></NavLink>
+      <NavLink to="/messages" className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><span>✉</span><small>Messages</small></NavLink>
+      <button className="app-dock-link" type="button" onClick={() => setSidebarOpen(true)}><span>☰</span><small>More</small></button>
+    </nav>
     </section>
     <AuthDialog open={authOpen} initialMode={authMode} onClose={() => setAuthOpen(false)} />
   </div>;
