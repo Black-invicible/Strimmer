@@ -28,7 +28,7 @@ export function App() {
   const [feedOpen, setFeedOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [creatorStudioOpen, setCreatorStudioOpen] = useState(false);
-  const [marketplaceOpen, setMarketplaceOpen] = useState(false);
+  const [marketplaceOpen, setMarketplaceOpen] = useState(() => new URLSearchParams(window.location.search).get("reference")?.startsWith("STRIMMER_MARKET_") ?? false);
 
   function openAuth(mode: "login" | "join") {
     setAuthMode(mode);
