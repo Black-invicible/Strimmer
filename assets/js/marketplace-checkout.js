@@ -2,7 +2,7 @@ const supabase = window.StrimmerSupabase;
 const modal = document.getElementById("marketplace-purchases-modal");
 const list = document.getElementById("marketplace-purchases-list");
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const toast = message => window.showToast?.(message) || alert(message);
+const toast = message => { if (window.showToast) window.showToast(message); else alert(message); };
 
 window.StrimmerLoadMarketplacePurchases = async () => {
   if (!supabase) throw new Error("Strimmer account services are still loading.");
