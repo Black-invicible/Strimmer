@@ -118,9 +118,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
         conversation_id: selected.id, sender_id: user.id, body, message_type: "text", client_message_id: clientId,
       }, { onConflict: "client_message_id", ignoreDuplicates: true });
       if (sendError) throw sendError;
-      const { error: conversationError } = await supabase.from("direct_conversations")
-        .update({ last_message_at: new Date().toISOString() }).eq("id", selected.id);
-      if (conversationError) throw conversationError;
+      // The database trigger updates last_message_at after a successful message insert.
       setDraft("");
       await Promise.all([loadMessages(), loadInbox()]);
       setNotice("Message sent.");
