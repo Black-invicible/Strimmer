@@ -1,0 +1,150 @@
+/* Strimmer Creator Studio — native creator workspace */
+#creator-studio.strimmer-creator-feature {
+  --creator-gold: #f3c64e;
+  --creator-surface: #141414;
+  --creator-surface-raised: #1b1b1b;
+  --creator-border: rgba(255,255,255,.09);
+  display: block;
+  width: min(100%, 1120px);
+  margin-inline: auto;
+  padding: clamp(14px, 3vw, 28px);
+  color: #f7f7f7;
+}
+#creator-studio.strimmer-creator-feature .studio-heading {
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+  padding: 20px; margin-bottom:16px; border:1px solid var(--creator-border);
+  border-radius:22px; background: radial-gradient(ellipse at 90% 0%,rgba(243,198,78,.16),transparent 48%),linear-gradient(135deg,#1b1b1b,#101010);
+}
+#creator-studio.strimmer-creator-feature .studio-heading h2 {
+  margin:5px 0 6px; font-size:clamp(25px,4vw,34px); letter-spacing:-.8px;
+}
+#creator-studio.strimmer-creator-feature .studio-heading p,
+#creator-studio.strimmer-creator-feature .payout-panel-heading p { color:#aaa; max-width:620px; line-height:1.55; }
+#creator-studio.strimmer-creator-feature .studio-heading .btn { flex:0 0 auto; min-height:44px; border-radius:13px; }
+#creator-studio.strimmer-creator-feature .studio-stats {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:16px 0 24px;
+}
+#creator-studio.strimmer-creator-feature .studio-stats article {
+  min-width:0; padding:17px; border:1px solid var(--creator-border); border-radius:17px;
+  background:linear-gradient(145deg,#1b1b1b,#111); display:flex; flex-direction:column; gap:7px;
+}
+#creator-studio.strimmer-creator-feature .studio-stats article span { color:#aaa; font-size:12px; }
+#creator-studio.strimmer-creator-feature .studio-stats article strong { font-size:clamp(21px,3vw,29px); color:#f5f5f5; font-weight:800; overflow-wrap:anywhere; }
+#creator-studio.strimmer-creator-feature .studio-stats article small { color:#858585; font-size:11px; line-height:1.4; }
+#creator-studio.strimmer-creator-feature .studio-list-heading {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  margin:24px 0 11px; padding-bottom:11px; border-bottom:1px solid var(--creator-border);
+}
+#creator-studio.strimmer-creator-feature .studio-list-heading h3 { margin:0; font-size:17px; }
+#creator-studio.strimmer-creator-feature .studio-list-heading span { color:#888; font-size:11px; }
+#creator-studio.strimmer-creator-feature .studio-drafts {
+  display:grid; gap:9px;
+}
+#creator-studio.strimmer-creator-feature .studio-draft {
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  padding:14px 15px; border:1px solid var(--creator-border); border-radius:15px;
+  background:var(--creator-surface); transition:border-color .18s,background .18s;
+}
+#creator-studio.strimmer-creator-feature .studio-draft:hover { border-color:rgba(243,198,78,.35); background:#191919; }
+#creator-studio.strimmer-creator-feature .studio-draft-main { min-width:0; display:grid; gap:5px; }
+#creator-studio.strimmer-creator-feature .studio-draft-main strong { font-size:14px; overflow-wrap:anywhere; }
+#creator-studio.strimmer-creator-feature .studio-draft-main span { color:#999; font-size:11px; line-height:1.5; }
+#creator-studio.strimmer-creator-feature .studio-draft-actions { display:flex; align-items:center; flex-wrap:wrap; gap:7px; flex:0 0 auto; }
+#creator-studio.strimmer-creator-feature .studio-draft-actions button {
+  min-height:34px; padding:7px 11px; border:1px solid var(--creator-border); border-radius:10px;
+  background:#202020; color:#eee; font-size:11px; cursor:pointer;
+}
+#creator-studio.strimmer-creator-feature .studio-draft-actions button:hover { border-color:var(--creator-gold); color:var(--creator-gold); }
+#creator-studio.strimmer-creator-feature .studio-draft-actions .delete-draft { color:#f08b8b; }
+#creator-studio.strimmer-creator-feature .studio-empty,
+#creator-studio.strimmer-creator-feature .payout-empty {
+  padding:20px; border:1px dashed rgba(255,255,255,.14); border-radius:14px;
+  color:#999; background:rgba(255,255,255,.02); text-align:center; font-size:12px;
+}
+#creator-studio.strimmer-creator-feature .payout-panel {
+  margin-top:14px; padding:18px; border:1px solid var(--creator-border);
+  border-radius:20px; background:linear-gradient(145deg,#171717,#101010);
+}
+#creator-studio.strimmer-creator-feature .payout-panel-heading h3 { margin:5px 0; font-size:19px; }
+#creator-studio.strimmer-creator-feature .payout-balances { margin:14px 0; }
+#creator-studio.strimmer-creator-feature .payout-request-layout {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; margin-top:15px;
+}
+#creator-studio.strimmer-creator-feature .payout-form,
+#creator-studio.strimmer-creator-feature .payout-history {
+  min-width:0; padding:16px; border:1px solid var(--creator-border); border-radius:15px; background:#111;
+}
+#creator-studio.strimmer-creator-feature .payout-form { display:grid; gap:11px; }
+#creator-studio.strimmer-creator-feature .payout-form h4,
+#creator-studio.strimmer-creator-feature .payout-history h4 { margin:0 0 3px; font-size:14px; }
+#creator-studio.strimmer-creator-feature .payout-form label { display:grid; gap:6px; color:#bbb; font-size:11px; }
+#creator-studio.strimmer-creator-feature .payout-form input,
+#creator-studio.strimmer-creator-feature .payout-form select {
+  width:100%; min-height:42px; padding:10px 12px; border:1px solid #333; border-radius:10px;
+  background:#1b1b1b; color:#fff; font:inherit;
+}
+#creator-studio.strimmer-creator-feature .payout-form button { min-height:43px; border-radius:11px; }
+#creator-studio.strimmer-creator-feature .payout-form small { color:#858585; line-height:1.5; font-size:10px; }
+#creator-studio.strimmer-creator-feature .studio-disclaimer { color:#858585; font-size:11px; line-height:1.5; margin-top:18px; }
+#publish-modal .publish-card {
+  width:min(100% - 24px,620px); max-height:min(90dvh,900px); overflow:auto;
+  padding:clamp(18px,4vw,28px); border:1px solid rgba(243,198,78,.22);
+  border-radius:22px; background:#121212; color:#f7f7f7;
+}
+#publish-modal .publish-card h2 { margin:7px 0; font-size:clamp(23px,4vw,30px); }
+#publish-modal .publish-card > p { color:#aaa; font-size:12px; line-height:1.55; margin-bottom:18px; }
+#publish-modal .publish-card .field-label { display:grid; gap:7px; margin:13px 0; color:#ccc; font-size:12px; }
+#publish-modal .publish-card .field-label input,
+#publish-modal .publish-card .field-label select,
+#publish-modal .publish-card .field-label textarea {
+  width:100%; min-height:43px; padding:11px 12px; border:1px solid #333; border-radius:11px;
+  background:#1b1b1b; color:#fff; font:inherit; outline:none;
+}
+#publish-modal .publish-card .field-label textarea { min-height:88px; resize:vertical; }
+#publish-modal .publish-card input:focus,
+#publish-modal .publish-card select:focus,
+#publish-modal .publish-card textarea:focus { border-color:var(--creator-gold); box-shadow:0 0 0 3px rgba(243,198,78,.12); }
+#publish-modal .publish-card .upload-panel {
+  margin:14px 0; padding:15px; border:1px solid var(--creator-border); border-radius:15px; background:#191919;
+}
+#publish-modal .publish-card .upload-panel-heading { display:flex; justify-content:space-between; gap:10px; margin-bottom:12px; }
+#publish-modal .publish-card .upload-panel-heading strong { font-size:12px; }
+#publish-modal .publish-card .upload-panel-heading span,
+#publish-modal .publish-card .modal-note { color:#888; font-size:10px; line-height:1.5; }
+#publish-modal .publish-card .upload-dropzone {
+  min-height:110px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:7px;
+  padding:16px; border:1px dashed rgba(243,198,78,.45); border-radius:13px; background:rgba(243,198,78,.04);
+  text-align:center; cursor:pointer;
+}
+#publish-modal .publish-card .upload-dropzone:hover { background:rgba(243,198,78,.09); }
+#publish-modal .publish-card .upload-symbol { color:var(--creator-gold); font-size:25px; }
+#publish-modal .publish-card .upload-dropzone strong { font-size:12px; }
+#publish-modal .publish-card .upload-dropzone small { color:#999; font-size:10px; }
+#publish-modal .publish-card .upload-file-info {
+  display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px;
+  padding:10px; border-radius:10px; background:#242424; font-size:11px;
+}
+#publish-modal .publish-card .upload-file-info img { width:54px; height:54px; object-fit:cover; border-radius:9px; }
+#publish-modal .publish-card .upload-file-info button { border:0; background:transparent; color:#f0a0a0; cursor:pointer; }
+#publish-modal .publish-card .publish-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px; }
+#publish-modal .publish-card .publish-actions button { min-height:45px; border-radius:12px; }
+@media (max-width:700px) {
+  #creator-studio.strimmer-creator-feature { padding:12px; }
+  #creator-studio.strimmer-creator-feature .studio-heading { align-items:flex-start; flex-direction:column; padding:17px; border-radius:17px; }
+  #creator-studio.strimmer-creator-feature .studio-heading .btn { width:100%; }
+  #creator-studio.strimmer-creator-feature .studio-stats { grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+  #creator-studio.strimmer-creator-feature .studio-stats article { padding:11px 9px; border-radius:13px; }
+  #creator-studio.strimmer-creator-feature .studio-stats article span { font-size:10px; }
+  #creator-studio.strimmer-creator-feature .studio-stats article strong { font-size:19px; }
+  #creator-studio.strimmer-creator-feature .studio-stats article small { font-size:9px; }
+  #creator-studio.strimmer-creator-feature .studio-draft { align-items:flex-start; flex-direction:column; }
+  #creator-studio.strimmer-creator-feature .studio-draft-actions { width:100%; }
+  #creator-studio.strimmer-creator-feature .studio-draft-actions button { flex:1; }
+  #creator-studio.strimmer-creator-feature .payout-request-layout { grid-template-columns:1fr; }
+  #creator-studio.strimmer-creator-feature .payout-panel { padding:13px; }
+  #publish-modal .publish-card .publish-actions { grid-template-columns:1fr; }
+  #publish-modal .publish-card .upload-panel-heading { flex-direction:column; gap:4px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #creator-studio.strimmer-creator-feature *, #publish-modal .publish-card * { transition:none !important; animation:none !important; }
+}
