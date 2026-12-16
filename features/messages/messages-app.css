@@ -145,3 +145,9 @@
 @media(prefers-reduced-motion:reduce){
  #messages.strimmer-messages-feature *{scroll-behavior:auto!important;transition:none!important}
 }
+
+/* Clickable member identities across the inbox and active conversation. */
+#messages.strimmer-messages-feature [data-profile-open]{cursor:pointer}
+#messages.strimmer-messages-feature [data-profile-open]:focus-visible{outline:2px solid #e8bd5b;outline-offset:3px;border-radius:8px}
+#messages.strimmer-messages-feature .chat-heading [data-profile-open]{display:inline-flex;align-items:center;gap:5px}
+@media(hover:hover){#messages.strimmer-messages-feature [data-profile-open]:hover{color:#e8bd5b}}
