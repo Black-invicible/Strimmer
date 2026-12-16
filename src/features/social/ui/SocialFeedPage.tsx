@@ -209,6 +209,19 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                   {post.body && <p className="social-post-body">{post.body}</p>}
                   {post.media_url && post.media_type === "image" && <img className="social-post-media" src={post.media_url} alt="Image shared in post" loading="lazy" />}
                   {post.media_url && post.media_type === "video" && <video className="social-post-media" src={post.media_url} controls playsInline preload="metadata" />}
+                  {post.creation?.file_url && (() => {
+                    const mime = post.creation.mime_type || "";
+                    const fileName = post.creation.file_name || post.creation.title;
+                    if (mime === "text/html" || fileName.toLowerCase().endsWith(".html") || fileName.toLowerCase().endsWith(".htm")) {
+                      return <section className="social-linked-creation"><div className="social-linked-creation-heading"><strong>{post.creation.title}</strong><span>{post.creation.category}</span></div><iframe className="social-story-frame" src={post.creation.file_url} title={post.creation.title} loading="lazy" sandbox="allow-scripts allow-same-origin" /></section>;
+                    }
+                    if (mime === "application/pdf" || fileName.toLowerCase().endsWith(".pdf")) {
+                      return <section className="social-linked-creation"><div className="social-linked-creation-heading"><strong>{post.creation.title}</strong><span>{post.creation.category}</span></div><iframe className="social-document-frame" src={post.creation.file_url} title={post.creation.title} loading="lazy" /></section>;
+                    }
+                    if (mime.startsWith("audio/")) return <section className="social-linked-creation"><strong>{post.creation.title}</strong><audio className="social-audio-player" src={post.creation.file_url} controls preload="metadata" /></section>;
+                    if (mime.startsWith("image/")) return <img className="social-post-media" src={post.creation.file_url} alt={post.creation.title} loading="lazy" />;
+                    return <a className="social-creation-file-link" href={post.creation.file_url} target="_blank" rel="noreferrer">Open {post.creation.category.toLowerCase()} · {post.creation.title} ↗</a>;
+                  })()}
                   <div className="social-post-actions">
                     <button type="button" className={engagement[post.id]?.myReaction === "like" ? "social-action is-active" : "social-action"} onClick={() => void handleReaction(post.id, "like")}>👍 Like <span>{engagement[post.id]?.likes ?? 0}</span></button>
                     <button type="button" className={engagement[post.id]?.myReaction === "love" ? "social-action is-active" : "social-action"} onClick={() => void handleReaction(post.id, "love")}>❤️ Love <span>{engagement[post.id]?.loves ?? 0}</span></button>
