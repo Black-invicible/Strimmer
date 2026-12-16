@@ -27,6 +27,10 @@
     ],
     "category": "SocialNetworking",
     "shortDescription": "Discover, create and connect on Strimmer",
-    "longDescription": "Strimmer brings creators, communities, stories, art, music and learning together in one application."
+    "longDescription": "Strimmer brings creators, communities, stories, art, music and learning together in one application.",
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png"
+    ]
   }
 }
