@@ -37,13 +37,14 @@
       "html": "index.html (legacy)",
       "css": [
         "assets/css/base.css",
-        "assets/css/styles.css"
+        "assets/css/styles.css",
+        "features/discover/discover.css"
       ],
       "js": [
         "assets/js/app.js",
         "assets/js/social.js"
       ],
-      "status": "legacy-active"
+      "status": "legacy-active-with-feature-style"
     },
     {
       "id": "watch",
