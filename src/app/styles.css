@@ -224,3 +224,30 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 .social-comment-compose { display: flex; gap: 8px; margin-top: 13px; }
 .social-comment-compose input { min-width: 0; flex: 1; padding: 10px 12px; border: 1px solid var(--line); border-radius: 7px; color: white; background: #0d0d12; }
 @media (max-width: 480px) { .social-comment-compose { flex-direction: column; } .social-post-actions { gap: 2px; } .social-action { padding: 8px 7px; } }
+
+
+.notification-page { max-width: 1000px; min-height: 75vh; margin: 0 auto; padding: 42px 28px 90px; }
+.notification-heading { margin: 34px 0 28px; }
+.notification-heading h1 { margin: 8px 0; font: 600 clamp(2rem,5vw,3.2rem) "Space Grotesk",sans-serif; letter-spacing: -.05em; }
+.notification-heading > p:last-child { color: var(--muted); }
+.notification-section { max-width: 760px; margin: 24px 0; padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.notification-section h2 { margin: 0; font: 600 1.05rem "Space Grotesk",sans-serif; }
+.notification-section-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.notification-list { display: grid; }
+.notification-item { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 15px 8px; border: 0; border-bottom: 1px solid var(--line); color: inherit; background: transparent; text-align: left; cursor: pointer; }
+.notification-item:last-child { border-bottom: 0; }
+.notification-item.is-unread { background: rgba(217,182,109,.055); }
+.notification-dot { width: 9px; height: 9px; flex: 0 0 9px; margin-top: 5px; border-radius: 50%; background: transparent; }
+.notification-item.is-unread .notification-dot { background: var(--gold); }
+.notification-copy { display: grid; flex: 1; gap: 5px; min-width: 0; }
+.notification-copy strong { color: #eee5d7; font-size: .87rem; }
+.notification-copy > span { color: #c7c0b5; font-size: .82rem; line-height: 1.5; }
+.notification-copy small { color: var(--muted); font-size: .7rem; }
+.notification-new { color: var(--gold); font-size: .62rem; font-weight: 700; letter-spacing: .08em; }
+.notification-preference { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 15px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.notification-preference:last-child { border-bottom: 0; }
+.notification-preference > span { display: grid; gap: 4px; }
+.notification-preference strong { color: #eee5d7; font-size: .85rem; }
+.notification-preference small { color: var(--muted); font-size: .75rem; }
+.notification-preference input { width: 18px; height: 18px; accent-color: var(--gold); }
+@media (max-width: 560px) { .notification-page { padding: 28px 18px 65px; } .notification-section { padding: 16px; } }
