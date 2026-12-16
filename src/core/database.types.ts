@@ -2302,6 +2302,21 @@ export type Database = {
         Args: { p_creator_id: string }
         Returns: Json
       }
+      strimmer_record_creation_event: {
+        Args: { p_creation_id: string; p_event_name: string }
+        Returns: boolean
+      }
+      strimmer_get_creator_content_analytics: {
+        Args: { p_period?: string }
+        Returns: {
+          creation_id: string
+          title: string
+          category: string
+          event_name: string
+          event_day: string
+          event_count: number
+        }[]
+      }
       strimmer_is_group_manager: {
         Args: { target_group: string }
         Returns: boolean
