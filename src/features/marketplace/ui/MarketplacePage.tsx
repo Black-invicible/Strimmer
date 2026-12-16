@@ -77,7 +77,13 @@ export function MarketplacePage({ onBack }: MarketplacePageProps) {
     return () => { active = false; };
   }, [refreshPurchases]);
 
-  const visible = useMemo(() => filterMarketplaceCreations(items, category, search, priceFilter), [items, category, search, priceFilter]);\n\n  useEffect(()=>{if(!selected)return;let active=true;setChaptersLoading(true);void getCreationChapters(selected.id).then(rows=>{if(active)setChapters(rows);}).catch((e:unknown)=>{if(active)setError(e instanceof Error?e.message:"Could not load chapters.");}).finally(()=>{if(active)setChaptersLoading(false);});return()=>{active=false;};},[selected?.id]);\n\n  async function buyChapter(chapter:PaidChapter){setChapterBusy(chapter.id);setError("");try{const result=await initializeChapterCheckout(chapter.id);if(result.alreadyPaid){setChapters(await getCreationChapters(selected!.id));return;}if(!result.checkoutUrl)throw new Error("Paystack checkout could not be prepared.");window.location.assign(result.checkoutUrl);}catch(e){setError(e instanceof Error?e.message:"Could not start chapter checkout.");setChapterBusy("");}}\n\n  async function readChapter(chapter:PaidChapter){setChapterBusy(chapter.id);setError("");try{const url=await getPaidChapterUrl(chapter);window.open(url,"_blank","noopener,noreferrer");}catch(e){setError(e instanceof Error?e.message:"Chapter could not be opened.");}finally{setChapterBusy("");}}
+  const visible = useMemo(() => filterMarketplaceCreations(items, category, search, priceFilter), [items, category, search, priceFilter]);
+
+  useEffect(()=>{if(!selected)return;let active=true;setChaptersLoading(true);void getCreationChapters(selected.id).then(rows=>{if(active)setChapters(rows);}).catch((e:unknown)=>{if(active)setError(e instanceof Error?e.message:"Could not load chapters.");}).finally(()=>{if(active)setChaptersLoading(false);});return()=>{active=false;};},[selected?.id]);
+
+  async function buyChapter(chapter:PaidChapter){setChapterBusy(chapter.id);setError("");try{const result=await initializeChapterCheckout(chapter.id);if(result.alreadyPaid){setChapters(await getCreationChapters(selected!.id));return;}if(!result.checkoutUrl)throw new Error("Paystack checkout could not be prepared.");window.location.assign(result.checkoutUrl);}catch(e){setError(e instanceof Error?e.message:"Could not start chapter checkout.");setChapterBusy("");}}
+
+  async function readChapter(chapter:PaidChapter){setChapterBusy(chapter.id);setError("");try{const url=await getPaidChapterUrl(chapter);window.open(url,"_blank","noopener,noreferrer");}catch(e){setError(e instanceof Error?e.message:"Chapter could not be opened.");}finally{setChapterBusy("");}}
 
   async function downloadFree(item: MarketplaceCreation) {
     if (!item.file_path || Number(item.price) !== 0) return;
