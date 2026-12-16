@@ -112,12 +112,13 @@
       "mount": "#groups",
       "html": "index.html (legacy)",
       "css": [
-        "assets/css/styles.css"
+        "assets/css/styles.css",
+        "features/groups/groups-app.css"
       ],
       "js": [
         "assets/js/groups.js"
       ],
-      "status": "legacy-active"
+      "status": "legacy-active-with-feature-style"
     },
     {
       "id": "community",
