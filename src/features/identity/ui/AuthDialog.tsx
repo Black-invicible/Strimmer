@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { requestPasswordReset, resendSignupConfirmation } from "../data/auth-service";
 import { useAuth } from "../application/AuthProvider";
 
@@ -19,6 +19,14 @@ export function AuthDialog({ open, initialMode, onClose }: AuthDialogProps) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (open) {
+      setMode(initialMode);
+      setError("");
+      setMessage("");
+    }
+  }, [open, initialMode]);
 
   if (!open) return null;
 
