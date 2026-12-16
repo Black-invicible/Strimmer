@@ -163,7 +163,7 @@ createSheet?.addEventListener("click",event=>{
   document.getElementById("creation-title").value="";
   document.getElementById("creation-description").value="";
   document.getElementById("creation-price").value="";
-  const value=kind==="Video"?"Audio":kind==="Stories"?"Stories":kind;
+  const value=kind;
   if(category)category.value=value;
   if(title)title.textContent=kind==="Video"?"Upload a video":"Create "+kind;
   if(label)label.textContent="Creator studio · New creation";
