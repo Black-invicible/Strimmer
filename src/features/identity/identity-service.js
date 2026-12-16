@@ -23,9 +23,13 @@ export async function searchProfiles(searchTerm, limit = 20) {
   if (term.length < 2) return [];
   const safeLimit = Math.max(1, Math.min(Number(limit) || 20, 50));
   const pattern = "%" + term + "%";
-  const { data, error } = await supabase.from("profiles").select(PROFILE_FIELDS)
-    .or("username.ilike." + pattern + ",display_name.ilike." + pattern)
-    .order("display_name", { ascending: true }).limit(safeLimit);
-  if (error) throw error;
-  return data || [];
+  const [byUsername, byName] = await Promise.all([
+    supabase.from("profiles").select(PROFILE_FIELDS).ilike("username", pattern).limit(safeLimit),
+    supabase.from("profiles").select(PROFILE_FIELDS).ilike("display_name", pattern).limit(safeLimit)
+  ]);
+  if (byUsername.error) throw byUsername.error;
+  if (byName.error) throw byName.error;
+  const unique = new Map();
+  for (const profile of [...(byUsername.data || []), ...(byName.data || [])]) unique.set(profile.id, profile);
+  return [...unique.values()].sort((a, b) => (a.display_name || "").localeCompare(b.display_name || "")).slice(0, safeLimit);
 }
