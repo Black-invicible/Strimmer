@@ -8,7 +8,7 @@ let members=[],page=0,loading=false,hasMore=true,searchTimer=null;
 const PAGE_SIZE=24;
 const onlineNow=id=>window.StrimmerOnlineUsers?.has(id)||false;
 window.addEventListener("strimmer:presence",()=>renderPeople());
-function avatar(p,cls="people-avatar"){return p.avatar_url?'<span class="'+cls+'"><img src="'+safe(p.avatar_url)+'" alt=""></span>':'<span class="'+cls+'">'+safe(initials(p.display_name||p.username))+'</span>';}
+function avatar(p,cls="people-avatar"){const attrs=' data-profile-open="'+safe(p.id)+'" role="button" tabindex="0" aria-label="Open '+safe(p.display_name||p.username||"member")+' profile"';return p.avatar_url?'<span class="'+cls+'"'+attrs+'><img src="'+safe(p.avatar_url)+'" alt=""></span>':'<span class="'+cls+'"'+attrs+'>'+safe(initials(p.display_name||p.username))+'</span>';}
 function loginRequired(){if(!memberId()){window.StrimmerHandleAccountClick?.();return true;}return false;}
 async function loadPeople(reset=true){
  if(loading)return;loading=true;
@@ -43,7 +43,7 @@ async function loadPeople(reset=true){
 function renderPeople(){
  const host=byId("people-directory");
  if(!members.length){host.innerHTML='<p class="social-empty">No members found. Try another search.</p>';return;}
- host.innerHTML=members.map(p=>'<article class="people-card" data-member-card="'+p.id+'">'+avatar(p)+'<div class="people-card-copy"><strong>'+safe(p.display_name||p.username||"Strimmer member")+' '+(window.StrimmerIdentityBadge?.(p.id)||"")+'</strong><span>@'+safe(p.username||"member")+'</span><p>'+safe(p.bio||"Creator and member of the Strimmer community.")+'</p><small><i class="presence-dot '+(onlineNow(p.id)?"online":"offline")+'"></i>'+(onlineNow(p.id)?"Online":"Offline")+' · '+p.followers+' follower'+(p.followers===1?"":"s")+'</small></div><div class="people-card-actions"><button type="button" class="btn btn-outline" data-profile="'+p.id+'">View profile</button>'+(memberId()&&p.id!==memberId()?'<button type="button" class="btn btn-gold" data-quick-message="'+p.id+'">Message</button>':"")+'</div></article>').join("");
+ host.innerHTML=members.map(p=>'<article class="people-card" data-member-card="'+p.id+'">'+avatar(p)+'<div class="people-card-copy"><strong data-profile-open="'+safe(p.id)+'" role="link" tabindex="0">'+safe(p.display_name||p.username||"Strimmer member")+' '+(window.StrimmerIdentityBadge?.(p.id)||"")+'</strong><span>@'+safe(p.username||"member")+'</span><p>'+safe(p.bio||"Creator and member of the Strimmer community.")+'</p><small><i class="presence-dot '+(onlineNow(p.id)?"online":"offline")+'"></i>'+(onlineNow(p.id)?"Online":"Offline")+' · '+p.followers+' follower'+(p.followers===1?"":"s")+'</small></div><div class="people-card-actions"><button type="button" class="btn btn-outline" data-profile="'+p.id+'">View profile</button>'+(memberId()&&p.id!==memberId()?'<button type="button" class="btn btn-gold" data-quick-message="'+p.id+'">Message</button>':"")+'</div></article>').join("");
 }
 window.StrimmerOpenMemberProfile = id => { if(id) showProfile(id); };
 async function showProfile(id){
