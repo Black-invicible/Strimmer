@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { supabase } from "../../core/lib/supabase";
+import { supabase } from "../../../core/lib/supabase";
 
 type AdminStats = {
   members: number; posts: number; active_statuses: number; pending_creations: number;
