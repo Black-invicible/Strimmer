@@ -55,7 +55,7 @@ Deno.serve(async (req: Request) => {
       if (!reference) return json({ error: "Missing payment reference." }, 400);
       const verifyRes = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), { headers: { Authorization: "Bearer " + paystackSecret } });
       const verified = await verifyRes.json();
-      if (!verifyRes.ok || !verified.status || verified.data?.status !== "success") return json({ error: "Payment verification failed." }, 400);
+      if (!verifyRes.ok || !verified.status || verified.data?.status !== "success" || verified.data?.reference !== reference) return json({ error: "Payment verification failed." }, 400);
       const payments = await rest("/rest/v1/strimmer_art_payments?provider_reference=eq." + encodeURIComponent(reference) + "&select=id,auction_id,amount,currency,status", {}, true);
       const payment = payments?.[0];
       if (!payment) return json({ error: "Payment record not found." }, 404);
@@ -75,11 +75,11 @@ Deno.serve(async (req: Request) => {
     if (payload.action !== "initialize" || !payload.auction_id) return json({ error: "Unsupported action." }, 400);
     const payment = await rest("/rest/v1/rpc/strimmer_create_art_payment", { method: "POST", headers: { Authorization: authHeader }, body: JSON.stringify({ p_auction_id: payload.auction_id, p_provider: "paystack" }) });
     if (!payment?.id || payment.buyer_id !== user.id) return json({ error: "Unable to prepare this auction payment." }, 400);
+    if (payment.status === "processing" && payment.checkout_url) return json({ checkout_url: payment.checkout_url, reference: payment.provider_reference });
     const reference = "STRIMMER_ART_" + payment.id.replaceAll("-", "");
-    const callback = payload.callback_url && /^https:\/\//.test(payload.callback_url) ? payload.callback_url : undefined;
     const initRes = await fetch("https://api.paystack.co/transaction/initialize", {
       method: "POST", headers: { Authorization: "Bearer " + paystackSecret, "Content-Type": "application/json" },
-      body: JSON.stringify({ email: user.email, amount: Math.round(Number(payment.amount) * 100), currency: payment.currency, reference, ...(callback ? { callback_url: callback } : {}), metadata: { strimmer_payment_id: payment.id, auction_id: payment.auction_id, buyer_id: user.id } }),
+      body: JSON.stringify({ email: user.email, amount: Math.round(Number(payment.amount) * 100), currency: payment.currency, reference, callback_url: "https://strimmer.blackorganization.org", metadata: { strimmer_payment_id: payment.id, auction_id: payment.auction_id, buyer_id: user.id } }),
     });
     const initialized = await initRes.json();
     if (!initRes.ok || !initialized.status || !initialized.data?.authorization_url) return json({ error: initialized.message || "Paystack could not initialize checkout." }, 502);
