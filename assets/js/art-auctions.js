@@ -1,0 +1,111 @@
+const supabase = () => window.StrimmerSupabase;
+const $ = id => document.getElementById(id);
+const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = value => "₦" + Number(value || 0).toLocaleString("en-NG",{maximumFractionDigits:2});
+let auctionRows = [];
+let artworkRows = [];
+
+function auctionToast(message){ if(window.showToast) window.showToast(message); else alert(message); }
+function timeLeft(endsAt){
+ const ms=new Date(endsAt).getTime()-Date.now();
+ if(ms<=0)return "Closing";
+ const days=Math.floor(ms/86400000),hours=Math.floor(ms%86400000/3600000),mins=Math.floor(ms%3600000/60000);
+ return days ? days+"d "+hours+"h left" : hours ? hours+"h "+mins+"m left" : mins+"m left";
+}
+async function loadArtworkOptions(){
+ const select=$("auction-artwork-select");
+ if(!select)return;
+ if(!window.StrimmerUser){select.innerHTML='<option value="">Sign in to list artwork</option>';return;}
+ const {data,error}=await supabase().from("creations").select("id,title,description,price,cover_image_path").eq("creator_id",window.StrimmerUser.id).eq("category","Art").eq("status","published").eq("review_status","approved").order("created_at",{ascending:false});
+ if(error)throw error;
+ artworkRows=data||[];
+ select.innerHTML='<option value="">Choose your published artwork</option>'+artworkRows.map(a=>'<option value="'+escapeHTML(a.id)+'">'+escapeHTML(a.title)+'</option>').join("");
+ if(!artworkRows.length)select.innerHTML='<option value="">No approved published artwork found</option>';
+}
+function renderAuctions(){
+ const grid=$("auction-grid");if(!grid)return;
+ if(!auctionRows.length){grid.innerHTML='<div class="auction-empty">No live art auctions yet. Be the first artist to list an approved artwork.</div>';return;}
+ grid.innerHTML=auctionRows.map(a=>{
+  const art=a.art||{};
+  const current=Number(a.highest_bid_amount||a.starting_price);
+  return '<article class="auction-card" data-auction-card="'+escapeHTML(a.id)+'">'+
+   '<div class="auction-artwork">'+(art.cover_url?'<img src="'+escapeHTML(art.cover_url)+'" alt="'+escapeHTML(art.title||"Artwork")+'">':'<div class="auction-art-placeholder">✦<span>ORIGINAL ART</span></div>')+
+   '<span class="auction-live-label">'+(a.status==="live"?"LIVE AUCTION":"AUCTION ENDED")+'</span></div>'+
+   '<div class="auction-card-body"><span class="eyebrow">STRIMMER BID LIVE</span><h3>'+escapeHTML(art.title||"Untitled artwork")+'</h3>'+
+   '<p class="auction-creator">by '+escapeHTML(art.creator||"Strimmer artist")+'</p>'+
+   '<div class="auction-price-row"><div><small>'+(a.highest_bid_amount?"Current highest bid":"Starting price")+'</small><strong>'+money(current)+'</strong></div><div class="auction-time"><small>Time remaining</small><strong>'+timeLeft(a.ends_at)+'</strong></div></div>'+
+   (a.status==="live" && window.StrimmerUser ? '<form class="auction-bid-form" data-auction-bid="'+escapeHTML(a.id)+'"><input type="number" name="amount" min="'+(current+0.01)+'" step="0.01" required placeholder="Your bid (NGN)" aria-label="Your bid in naira"><button class="btn btn-gold" type="submit">Place bid</button></form>' :
+   a.status==="live" ? '<button class="btn btn-outline full-width" type="button" data-auction-login>Log in to bid</button>' :
+   '<p class="auction-ended-note">Bidding has closed.</p>')+
+   '</div></article>';
+ }).join("");
+}
+window.StrimmerRefreshAuctions=async()=>{
+ if(!supabase())return;
+ const grid=$("auction-grid");if(grid&&!auctionRows.length)grid.innerHTML='<div class="auction-empty">Loading artwork auctions…</div>';
+ try{
+  if(window.StrimmerUser) await supabase().rpc("strimmer_refresh_art_auction_states");
+  const {data,error}=await supabase().from("strimmer_art_auctions").select("id,creation_id,seller_id,starting_price,currency,starts_at,ends_at,status,highest_bid_amount,winner_id").in("status",["live","ended","awaiting_payment","paid"]).order("ends_at",{ascending:true}).limit(60);
+  if(error)throw error;
+  const rows=data||[];
+  const ids=[...new Set(rows.map(x=>x.creation_id))];
+  let creations=[];
+  if(ids.length){
+   const result=await supabase().from("creations").select("id,title,description,cover_image_path,creator_id,profiles(display_name,username)").in("id",ids);
+   if(result.error)throw result.error;creations=result.data||[];
+  }
+  const byId=new Map(creations.map(x=>[x.id,x]));
+  auctionRows=await Promise.all(rows.map(async a=>{
+   const art=byId.get(a.creation_id)||{};
+   let cover_url=null;
+   if(art.cover_image_path){try{const {data}=await supabase().storage.from("strimmer-creations").createSignedUrl(art.cover_image_path,1800);cover_url=data?.signedUrl||null;}catch{}}
+   return {...a,art:{title:art.title,description:art.description,creator:art.profiles?.display_name||art.profiles?.username||"Strimmer artist",cover_url}};
+  }));
+  renderAuctions();
+ }catch(error){console.error("Auction marketplace load failed",error);if(grid)grid.innerHTML='<div class="auction-empty">Auctions could not load. Please refresh and try again.</div>';}
+};
+document.addEventListener("click",event=>{
+ const open=event.target.closest("[data-open-auctions]");
+ if(open){window.StrimmerOpenView?.("art-auctions");return;}
+ if(event.target.closest("[data-auction-login]")){window.StrimmerHandleAccountClick?.();return;}
+ if(event.target.closest("[data-auction-close]"))$("auction-create-modal")?.close();
+ if(event.target.id==="auction-create-open"){
+  if(!window.StrimmerUser){window.StrimmerHandleAccountClick?.();return;}
+  loadArtworkOptions().then(()=>$("auction-create-modal")?.showModal()).catch(e=>auctionToast(e.message||"Could not load your artwork."));
+ }
+});
+$("auction-create-form")?.addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(!window.StrimmerUser){auctionToast("Sign in before listing artwork.");return;}
+ const button=$("auction-create-submit"),creationId=$("auction-artwork-select").value,price=Number($("auction-start-price").value);
+ if(!creationId||!Number.isFinite(price)||price<=0){auctionToast("Choose artwork and enter a valid starting price.");return;}
+ button.disabled=true;button.textContent="Creating auction…";
+ try{
+  const now=new Date(),end=new Date(now.getTime()+30*24*60*60*1000);
+  const {error}=await supabase().from("strimmer_art_auctions").insert({creation_id:creationId,seller_id:window.StrimmerUser.id,starting_price:price,currency:"NGN",starts_at:now.toISOString(),ends_at:end.toISOString(),status:"scheduled"});
+  if(error)throw error;
+  await supabase().rpc("strimmer_refresh_art_auction_states");
+  $("auction-create-modal").close();$("auction-create-form").reset();
+  auctionToast("Your 30-day artwork auction has been listed.");
+  await window.StrimmerRefreshAuctions();
+ }catch(error){auctionToast(error.message||"Could not create auction.");}
+ finally{button.disabled=false;button.textContent="Create 30-day auction";}
+});
+$("auction-grid")?.addEventListener("submit",async event=>{
+ const form=event.target.closest("[data-auction-bid]");if(!form)return;
+ event.preventDefault();
+ if(!window.StrimmerUser){window.StrimmerHandleAccountClick?.();return;}
+ const button=form.querySelector("button"),amount=Number(new FormData(form).get("amount")),auctionId=form.dataset.auctionBid;
+ if(!Number.isFinite(amount)||amount<=0){auctionToast("Enter a valid bid.");return;}
+ button.disabled=true;button.textContent="Submitting…";
+ try{
+  const {error}=await supabase().rpc("strimmer_place_art_bid",{p_auction_id:auctionId,p_amount:amount});
+  if(error)throw error;
+  auctionToast("Your bid has been recorded.");
+  await window.StrimmerRefreshAuctions();
+ }catch(error){auctionToast(error.message||"Your bid could not be placed.");}
+ finally{button.disabled=false;button.textContent="Place bid";}
+});
+window.addEventListener("strimmer:session",()=>{if(document.querySelector('[data-view-section="art-auctions"]:not(.view-hidden)'))window.StrimmerRefreshAuctions?.();});
+window.addEventListener("strimmer:creations-changed",()=>{if($("auction-create-modal")?.open)loadArtworkOptions().catch(()=>{});});
+setInterval(()=>{document.querySelectorAll(".auction-time strong").forEach((el,index)=>{const row=auctionRows[index];if(row)el.textContent=timeLeft(row.ends_at);});},60000);
