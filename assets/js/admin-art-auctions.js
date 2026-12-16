@@ -12,19 +12,17 @@ async function adminCheck(){
  return !error&&!!data;
 }
 function mount(){
- const panel=$("admin-analytics-panel");if(!panel||$("admin-art-desk"))return;
- const tabs=panel.querySelector(".admin-analytics-tabs");
- const tab=document.createElement("button");tab.type="button";tab.id="admin-art-tab";tab.dataset.adminTab="art";tab.textContent="Art Auctions";tabs?.append(tab);
- const view=document.createElement("section");view.id="admin-art-desk";view.className="admin-art-desk hidden";
+ if($("admin-art-admin-panel"))return;
+ const panel=document.createElement("section");panel.id="admin-art-admin-panel";panel.className="admin-analytics-panel admin-art-admin-panel";
+ panel.innerHTML='<div class="admin-analytics-heading"><div><span class="eyebrow">BLACK ORGANIZATION · RESTRICTED ADMIN</span><h3>Strimmer Art Auction Control Centre</h3><p>Review seller payouts, resolve buyer/seller disputes and manage unpaid auction winners.</p></div><button class="btn btn-outline" id="admin-art-refresh" type="button">Refresh data</button></div>';
+ const view=document.createElement("div");view.id="admin-art-desk";view.className="admin-art-desk";
  view.innerHTML=`
-  <div class="admin-art-toolbar"><div><span class="eyebrow">BLACK ORGANIZATION · RESTRICTED</span><h3>Art auction operations</h3><p>Review seller payouts, resolve buyer/seller disputes and manage unpaid auction winners.</p></div><button class="btn btn-outline" id="admin-art-refresh" type="button">Refresh</button></div>
   <div class="admin-art-subtabs"><button class="active" data-art-tab="payouts">Payout requests</button><button data-art-tab="disputes">Disputes</button><button data-art-tab="winners">Unpaid winners</button></div>
   <div id="admin-art-payouts"><div class="payout-empty">Loading payout requests…</div></div>
   <div id="admin-art-disputes" class="hidden"><div class="payout-empty">Loading disputes…</div></div>
   <div id="admin-art-winners" class="hidden"><div class="payout-empty">Loading expired winners…</div></div>`;
  panel.append(view);
- tab.addEventListener("click",()=>{panel.querySelectorAll("[data-admin-tab]").forEach(x=>x.classList.toggle("active",x===tab));["admin-overview-view","admin-users-view","admin-feedback-view","admin-reports-view"].forEach(id=>$(id)?.classList.add("hidden"));view.classList.remove("hidden");refreshAll();});
- panel.querySelectorAll('[data-admin-tab]:not([data-admin-tab="art"])').forEach(b=>b.addEventListener("click",()=>view.classList.add("hidden")));
+ (document.querySelector("main")||document.body).append(panel);
  view.querySelectorAll("[data-art-tab]").forEach(b=>b.addEventListener("click",()=>{view.querySelectorAll("[data-art-tab]").forEach(x=>x.classList.toggle("active",x===b));["payouts","disputes","winners"].forEach(k=>$("admin-art-"+k).classList.toggle("hidden",k!==b.dataset.artTab));}));
  $("admin-art-refresh").addEventListener("click",refreshAll);
  view.addEventListener("click",handleAction);
@@ -93,8 +91,8 @@ async function handleAction(event){
 }
 async function initialize(){
  if(initialized||!window.StrimmerUser)return;
- try{if(!await adminCheck())return;initialized=true;mount();$("admin-analytics-panel")?.classList.remove("hidden");}
+ try{if(!await adminCheck())return;initialized=true;mount();}
  catch(e){console.warn("Art admin authorization check failed",e);}
 }
-window.addEventListener("strimmer:session",e=>{if(e.detail?.user)initialize();else{initialized=false;$("admin-art-tab")?.remove();$("admin-art-desk")?.remove();}});
+window.addEventListener("strimmer:session",e=>{if(e.detail?.user)initialize();else{initialized=false;$("admin-art-admin-panel")?.remove();}});
 if(window.StrimmerUser)initialize();
