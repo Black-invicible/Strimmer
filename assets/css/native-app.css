@@ -115,3 +115,21 @@ body.strimmer-view-active main>[data-view-section].view-hidden{display:none!impo
  .messages-section.chat-open .chat-history-tools{display:flex}
  .messages-section .chat-send-form{position:sticky;bottom:0;background:#0b0b10}
 }
+
+
+/* Messages: edge-to-edge workspace and floating new-chat action */
+.messages-section{width:100%;max-width:none;margin:0;padding-inline:clamp(12px,2.5vw,34px);box-sizing:border-box}
+.messages-section>.section-heading,.messages-section .messages-status-strip{max-width:none}
+.messages-section .messages-layout{width:100%;max-width:none;min-height:calc(100dvh - 245px)}
+.messages-section .messages-new-chat-fab{position:fixed;z-index:95;right:24px;bottom:calc(28px + env(safe-area-inset-bottom));display:grid;place-items:center;width:60px;height:60px;padding:0;border:0;border-radius:50%;background:linear-gradient(145deg,#f2cf70,#c28d27);color:#17120a;font-size:36px;font-weight:400;line-height:1;box-shadow:0 8px 28px #0009,0 0 0 5px #e7bd6220;cursor:pointer;transition:transform .18s,box-shadow .18s}
+.messages-section .messages-new-chat-fab:hover{transform:translateY(-3px);box-shadow:0 12px 32px #000b,0 0 0 7px #e7bd6226}
+@media(max-width:720px){
+ .messages-section{padding:12px 0 calc(88px + env(safe-area-inset-bottom));min-height:calc(100dvh - 58px)}
+ .messages-section>.section-heading{padding:0 14px}
+ .messages-section .messages-status-strip{margin:9px 12px 12px}
+ .messages-section .messages-layout{width:100%;min-height:calc(100dvh - 255px);border-left:0;border-right:0;border-radius:0}
+ .messages-section .conversation-sidebar{min-height:calc(100dvh - 270px);padding:12px 14px 24px}
+ .messages-section .chat-panel{min-height:calc(100dvh - 145px)}
+ .messages-section.chat-open .chat-panel{height:calc(100dvh - 145px);min-height:calc(100dvh - 145px)}
+ .messages-section .messages-new-chat-fab{right:18px;bottom:calc(82px + env(safe-area-inset-bottom));width:58px;height:58px;font-size:35px}
+}
