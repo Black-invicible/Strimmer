@@ -7,6 +7,7 @@ import { NotificationCenterPage } from "../features/notifications/ui/Notificatio
 import { CreatorStudioPage } from "../features/creator-studio/ui/CreatorStudioPage";
 import { MarketplacePage } from "../features/marketplace/ui/MarketplacePage";
 import { MessagesPage } from "../features/messaging/ui/MessagesPage";
+import { WatchPage } from "../features/watch/ui/WatchPage";
 
 const destinations = [
   { path: "/feed", label: "Community", detail: "Share updates, meet creators and join conversations.", icon: "✳" },
@@ -54,7 +55,7 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="/messages" element={user ? <MessagesPage user={user} onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/profile" element={user ? <ProfilePage onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/account" element={user ? <AccountCategoriesPage onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
-    <Route path="/watch" element={<PlannedFeaturePage title="Watch" description="A dedicated video destination for short films, creator videos and live streams." />} />
+    <Route path="/watch" element={<WatchPage />} />
     <Route path="/study" element={<PlannedFeaturePage title="Study" description="A learning destination for courses, classes, study resources and creator-led education." />} />
     <Route path="/auctions" element={<PlannedFeaturePage title="Auctions" description="A dedicated space for original art listings, bids and collector activity." />} />
     
