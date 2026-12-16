@@ -56,3 +56,33 @@ body.strimmer-view-active:not(.strimmer-view-home) .group-home{display:contents}
  .group-home .social-compose-bottom>span{max-width:52%;line-height:1.35}
  .group-home .social-card{border-radius:15px}
 }
+
+/* Home feed: native social timeline refinements */
+.group-home #home-feed>.section-heading{display:flex;align-items:center;justify-content:space-between;min-height:36px}
+.group-home #home-feed>.section-heading h2{font-size:18px;letter-spacing:-.02em}
+.group-home .strimmer-statuses{padding:10px 12px;margin-bottom:10px;border-radius:16px}
+.group-home .status-heading{margin-bottom:7px}
+.group-home .status-heading h3{font-size:14px}
+.group-home .status-heading p{display:none}
+.group-home .status-list{gap:10px;padding:3px 1px 7px}
+.group-home .social-compose{padding:10px;margin-bottom:10px;border-radius:16px}
+.group-home .social-compose textarea{min-height:54px;max-height:120px;padding:10px;font-size:13px}
+.group-home .social-compose-bottom{display:flex;justify-content:flex-end;align-items:center;gap:8px}
+.group-home .social-compose-bottom>span{display:none}
+.group-home .social-compose-bottom button{min-height:36px;padding:8px 15px;border-radius:11px;font-size:11px}
+.group-home .feed-toolbar{display:flex;align-items:center;justify-content:space-between;margin:8px 0;padding:7px 2px;border-bottom:1px solid #ffffff12}
+.group-home .feed-toolbar strong{font-size:13px}
+.group-home #feed-refresh{min-height:32px;padding:6px 10px;border:1px solid #ffffff14;border-radius:10px;background:#191c25;color:#d8d9df;font-size:10px}
+.group-home .social-feed{display:grid;gap:10px}
+.group-home .social-post,.group-home .post-card{margin:0!important;padding:13px!important;border:1px solid #ffffff12!important;border-radius:16px!important;background:#11131a!important}
+.group-home .social-post-header{gap:9px}
+.group-home .social-post-body{font-size:13px;line-height:1.55}
+.group-home .social-post-actions{gap:8px;flex-wrap:wrap}
+@media(max-width:700px){
+ .group-home{max-width:100%}
+ .group-home #home-feed>.section-heading{margin-bottom:8px}
+ .group-home .strimmer-statuses{padding:9px 10px;margin-bottom:9px}
+ .group-home .social-compose{padding:9px;margin-bottom:9px}
+ .group-home .social-compose textarea{min-height:48px}
+ .group-home .social-post,.group-home .post-card{padding:11px!important}
+}
