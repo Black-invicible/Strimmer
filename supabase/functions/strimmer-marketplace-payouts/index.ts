@@ -26,6 +26,11 @@ Deno.serve(async(req:Request)=>{
  if(!allow)return reply({error:"Administrator access is required."},403);
  try{
   const body=await req.json(),action=String(body.action||""),id=String(body.request_id||"");
+  if(action==="list"){
+   const {data:items,error}=await admin.from("strimmer_marketplace_payout_requests").select("id,seller_id,amount,currency,status,admin_note,transfer_reference,transfer_code,transfer_status,transfer_initiated_at,transfer_completed_at,requested_at,processed_at,profiles:profiles!strimmer_marketplace_payout_requests_seller_id_fkey(username,display_name),strimmer_art_payout_profiles(bank_name,account_name,account_last4,status)").order("requested_at",{ascending:false}).limit(250);
+   if(error)return reply({error:"Could not load payout queue."},500);
+   return reply({requests:items||[]});
+  }
   if(!id)return reply({error:"Payout request ID is required."},400);
   const {data:r,error:readError}=await admin.from("strimmer_marketplace_payout_requests").select("id,seller_id,amount,currency,status,transfer_reference,transfer_code,transfer_status").eq("id",id).maybeSingle();
   if(readError||!r)return reply({error:"Payout request not found."},404);
