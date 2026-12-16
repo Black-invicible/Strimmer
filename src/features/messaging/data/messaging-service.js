@@ -50,14 +50,20 @@ export function createMessagingService(db) {
     return (await data(query)) || [];
   }
 
-  async function sendTextMessage({ conversationId, senderId, body, replyToMessageId = null }) {
-    const text = String(body || "").trim();
-    if (!conversationId || !senderId || !text) throw new Error("A conversation, sender and message are required.");
-    return data(db.from("direct_messages").insert({
-      conversation_id: conversationId, sender_id: senderId, body: text,
-      message_type: "text", reply_to_message_id: replyToMessageId
-    }).select().single());
+  async function getMessage(messageId, conversationId) {
+    if (!messageId || !conversationId) return null;
+    return data(db.from("direct_messages").select("*").eq("id", messageId)
+      .eq("conversation_id", conversationId).maybeSingle());
   }
 
-  return Object.freeze({ getOrCreateConversation, getInbox, listMessages, sendTextMessage });
+  async function sendMessageRecord(payload) {
+    if (!payload?.conversation_id || !payload?.sender_id || !String(payload.body || "").trim()) {
+      throw new Error("A conversation, sender and message content are required.");
+    }
+    return data(db.from("direct_messages").upsert(payload, {
+      onConflict: "client_message_id", ignoreDuplicates: true
+    }));
+  }
+
+  return Object.freeze({ getOrCreateConversation, getInbox, listMessages, getMessage, sendMessageRecord });
 }
