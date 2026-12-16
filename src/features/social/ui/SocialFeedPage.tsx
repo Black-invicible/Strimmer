@@ -22,6 +22,35 @@ function formatPostDate(value: string) {
   }).format(new Date(value));
 }
 
+function HtmlStoryFrame({ src, title }: { src: string; title: string }) {
+  const [renderedUrl, setRenderedUrl] = useState("");
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    let objectUrl = "";
+    setRenderedUrl("");
+    setFailed(false);
+    void fetch(src).then(async (response) => {
+      if (!response.ok) throw new Error("Story could not be loaded.");
+      const html = await response.text();
+      // Some older uploads were stored with a plain-text content type.
+      // Re-wrap the source as text/html so the browser renders the slides.
+      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      objectUrl = URL.createObjectURL(blob);
+      if (active) setRenderedUrl(objectUrl);
+    }).catch(() => { if (active) setFailed(true); });
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [src]);
+
+  if (failed) return <p className="identity-muted">This HTML story could not be displayed. Please ask the creator to re-upload it.</p>;
+  if (!renderedUrl) return <p className="identity-muted">Preparing interactive slides…</p>;
+  return <iframe className="social-story-frame" src={renderedUrl} title={title} loading="lazy" sandbox="allow-scripts allow-same-origin allow-forms" />;
+}
+
 export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps) {
   const [searchParams] = useSearchParams();
   const [posts, setPosts] = useState<FeedPost[]>([]);
@@ -220,7 +249,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                     const mime = post.creation.mime_type || "";
                     const fileName = post.creation.file_name || post.creation.title;
                     if (mime === "text/html" || fileName.toLowerCase().endsWith(".html") || fileName.toLowerCase().endsWith(".htm")) {
-                      return <section className="social-linked-creation"><div className="social-linked-creation-heading"><strong>{post.creation.title}</strong><span>{post.creation.category}</span></div><iframe className="social-story-frame" src={post.creation.file_url} title={post.creation.title} loading="lazy" sandbox="allow-scripts allow-same-origin" /></section>;
+                      return <section className="social-linked-creation"><div className="social-linked-creation-heading"><strong>{post.creation.title}</strong><span>{post.creation.category}</span></div><HtmlStoryFrame src={post.creation.file_url} title={post.creation.title} /></section>;
                     }
                     if (mime === "application/pdf" || fileName.toLowerCase().endsWith(".pdf")) {
                       return <section className="social-linked-creation"><div className="social-linked-creation-heading"><strong>{post.creation.title}</strong><span>{post.creation.category}</span></div><iframe className="social-document-frame" src={post.creation.file_url} title={post.creation.title} loading="lazy" /></section>;
