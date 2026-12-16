@@ -3,7 +3,7 @@ import type { User } from "@supabase/supabase-js";
 import { Link } from "react-router-dom";
 import type { StrimmerProfile } from "../../identity/domain/profile";
 import { StatusRail } from "./StatusRail";
-import { getSocialFeed, publishTextPost } from "../data/social-service";
+import { getSocialFeed, publishPost } from "../data/social-service";
 import { addPostComment, getPostComments, getPostEngagement, setPostReaction, type PostReaction } from "../data/engagement-service";
 
 type FeedPost = Awaited<ReturnType<typeof getSocialFeed>>[number];
@@ -25,6 +25,7 @@ function formatPostDate(value: string) {
 export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps) {
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [body, setBody] = useState("");
+  const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(true);
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState("");
@@ -115,9 +116,12 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
     setError("");
     setNotice("");
     try {
-      const created = await publishTextPost(user.id, body);
+      const created = await publishPost(user.id, body, mediaFile);
       setPosts((current) => [created, ...current]);
       setBody("");
+      setMediaFile(null);
+      const picker = document.getElementById("social-post-media") as HTMLInputElement | null;
+      if (picker) picker.value = "";
       setNotice("Your post is now published.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Your post could not be published.");
@@ -156,10 +160,15 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
               placeholder="What's happening in your creative world?"
               disabled={!user || publishing}
             />
+            <div className="social-composer-media-tools">
+              <label className="social-media-picker" htmlFor="social-post-media">▧ Add photo or video</label>
+              <input id="social-post-media" type="file" accept="image/*,video/*" disabled={!user || publishing} onChange={(event) => setMediaFile(event.target.files?.[0] ?? null)} />
+              {mediaFile && <span className="social-media-selected">{mediaFile.name} · {(mediaFile.size / (1024 * 1024)).toFixed(1)} MB <button type="button" onClick={() => { setMediaFile(null); const picker = document.getElementById("social-post-media") as HTMLInputElement | null; if (picker) picker.value = ""; }}>Remove</button></span>}
+            </div>
             <div className="social-composer-footer">
               <span>{body.length.toLocaleString()} / 5,000</span>
               {user ? (
-                <button className="button button-gold" type="submit" disabled={publishing || !body.trim()}>
+                <button className="button button-gold" type="submit" disabled={publishing || (!body.trim() && !mediaFile)}>
                   {publishing ? "Publishing…" : "Publish post"}
                 </button>
               ) : (
@@ -197,7 +206,9 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                     </Link>
                     {user && author?.id && author.id !== user.id && <Link className="social-post-message-link" to={`/messages?to=${author.id}`}>Message</Link>}
                   </div>
-                  <p className="social-post-body">{post.body}</p>
+                  {post.body && <p className="social-post-body">{post.body}</p>}
+                  {post.media_url && post.media_type === "image" && <img className="social-post-media" src={post.media_url} alt="Image shared in post" loading="lazy" />}
+                  {post.media_url && post.media_type === "video" && <video className="social-post-media" src={post.media_url} controls playsInline preload="metadata" />}
                   <div className="social-post-actions">
                     <button type="button" className={engagement[post.id]?.myReaction === "like" ? "social-action is-active" : "social-action"} onClick={() => void handleReaction(post.id, "like")}>👍 Like <span>{engagement[post.id]?.likes ?? 0}</span></button>
                     <button type="button" className={engagement[post.id]?.myReaction === "love" ? "social-action is-active" : "social-action"} onClick={() => void handleReaction(post.id, "love")}>❤️ Love <span>{engagement[post.id]?.loves ?? 0}</span></button>
