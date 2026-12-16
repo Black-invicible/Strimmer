@@ -72,13 +72,17 @@ using (
   exists (
     select 1 from public.study_courses c
     where c.id = course_id
-      and c.status = 'published'
       and (
         c.creator_id = (select auth.uid())
-        or is_preview
-        or exists (
-          select 1 from public.study_course_enrollments e
-          where e.course_id = c.id and e.user_id = (select auth.uid())
+        or (
+          c.status = 'published'
+          and (
+            is_preview
+            or exists (
+              select 1 from public.study_course_enrollments e
+              where e.course_id = c.id and e.user_id = (select auth.uid())
+            )
+          )
         )
       )
   )
