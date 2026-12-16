@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { AuthDialog, useAuth } from "../features/identity";
+
 const destinations = [
   { label: "Home", detail: "Your community and creative feed" },
   { label: "Discover", detail: "People, creators and communities" },
@@ -10,16 +13,48 @@ const destinations = [
 ] as const;
 
 export function App() {
+  const { user, profile, loading, signOutCurrentUser } = useAuth();
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<"login" | "join">("login");
+  const [accountBusy, setAccountBusy] = useState(false);
+  const [accountError, setAccountError] = useState("");
+
+  function openAuth(mode: "login" | "join") {
+    setAuthMode(mode);
+    setAuthOpen(true);
+  }
+
+  async function handleAccountAction() {
+    if (!user) {
+      openAuth("login");
+      return;
+    }
+    setAccountBusy(true);
+    setAccountError("");
+    try {
+      await signOutCurrentUser();
+    } catch (cause) {
+      setAccountError(cause instanceof Error ? cause.message : "Could not sign out.");
+    } finally {
+      setAccountBusy(false);
+    }
+  }
+
   return (
     <div className="strimmer-shell">
       <header className="topbar">
         <a className="wordmark" href="/" aria-label="Strimmer home">STRIMMER<span>.</span></a>
         <div className="topbar-actions">
-          <span className="status-indicator"><i /> Rebuilding the platform</span>
-          <button className="button button-outline" type="button">Log in</button>
-          <button className="button button-gold" type="button">Join Strimmer</button>
+          <span className="status-indicator"><i /> {loading ? "Restoring account" : "New platform foundation"}</span>
+          {user && <span className="account-greeting">{profile?.display_name || user.email}</span>}
+          <button className="button button-outline" type="button" onClick={() => void handleAccountAction()} disabled={loading || accountBusy}>
+            {accountBusy ? "Please wait…" : user ? "Sign out" : "Log in"}
+          </button>
+          {!user && <button className="button button-gold" type="button" onClick={() => openAuth("join")}>Join Strimmer</button>}
         </div>
       </header>
+
+      {accountError && <p className="global-error" role="alert">{accountError}</p>}
 
       <main>
         <section className="hero">
@@ -30,8 +65,10 @@ export function App() {
             who move culture forward.
           </p>
           <div className="hero-actions">
-            <button className="button button-gold" type="button">Explore Strimmer</button>
-            <span className="build-note">The new platform foundation is being built.</span>
+            <button className="button button-gold" type="button" onClick={() => user ? document.getElementById("world-title")?.scrollIntoView({ behavior: "smooth" }) : openAuth("join")}>
+              {user ? "Explore Strimmer" : "Get started"}
+            </button>
+            <span className="build-note">{user ? "Your existing Strimmer identity is connected." : "Sign in with your existing Strimmer account."}</span>
           </div>
         </section>
 
@@ -52,6 +89,7 @@ export function App() {
         </section>
       </main>
       <footer><span>STRIMMER</span><span>Built by Black Organization</span></footer>
+      <AuthDialog open={authOpen} initialMode={authMode} onClose={() => setAuthOpen(false)} />
     </div>
   );
 }
