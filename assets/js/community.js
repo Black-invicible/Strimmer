@@ -1,5 +1,6 @@
 // Strimmer public member directory and profile discovery.
 import { getProfileById } from "../../src/features/identity/identity-service.js";
+import { renderIdentityProfile } from "../../src/features/identity/identity-profile-view.js";
 const db=window.StrimmerSupabase;
 const byId=id=>document.getElementById(id);
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -60,7 +61,7 @@ async function showProfile(id){
   if(error)throw error;if(ce)throw ce;if(pe)throw pe;if(fe)throw fe;if(foe)throw foe;
   const mine=memberId(),isFollowing=mine&&mine!==id?(await db.from("creator_follows").select("creator_id").eq("follower_id",mine).eq("creator_id",id).maybeSingle()).data: null;
   const c=creations||[],s=posts||[];
-  host.innerHTML='<div class="people-profile-hero">'+avatar(p,"people-profile-avatar")+'<span class="eyebrow">STRIMMER MEMBER</span><h2>'+safe(p.display_name||p.username||"Member")+' '+(window.StrimmerIdentityBadge?.(p.id)||"")+'</h2><p class="people-profile-username">@'+safe(p.username||"member")+'</p><p class="people-profile-bio">'+safe(p.bio||"This member has not added a bio yet.")+'</p><div class="people-profile-stats"><span><strong>'+Number(followers??0)+'</strong> Followers</span><span><strong>'+Number(following??0)+'</strong> Following</span><span><strong>'+c.length+'</strong> Creations</span></div><div class="people-profile-actions">'+(mine&&mine!==id?'<button class="btn btn-gold" id="profile-follow-action" data-following="'+(!!isFollowing)+'">'+(isFollowing?"Following · Unfollow":"＋ Follow")+'</button><button class="btn btn-outline" id="profile-message-action">Message</button><button class="btn btn-outline" id="profile-block-action">Block</button><button class="btn btn-outline" id="profile-report-action">Report</button>':"")+'</div></div><div class="people-profile-content"><h3>Published creations</h3>'+(c.length?'<div class="people-profile-creations">'+c.map(x=>'<article><strong>'+safe(x.title)+'</strong><span>'+safe(x.category)+' · '+(Number(x.price)===0?"Free":"₦"+Number(x.price).toLocaleString("en-NG"))+'</span><p>'+safe(x.description||"")+'</p></article>').join("")+'</div>':'<p class="social-empty">No published creations yet.</p>')+'<h3>Recent public posts</h3>'+(s.length?s.map(x=>'<article class="people-profile-post">'+safe(x.body||"")+'<time>'+new Date(x.created_at).toLocaleDateString()+'</time></article>').join(""):'<p class="social-empty">No public posts yet.</p>')+'</div>';
+  host.innerHTML=renderIdentityProfile({profile:p,followers,following,creations:c,posts:s,isFollowing:!!isFollowing,viewerId:mine});;
   byId("profile-follow-action")?.addEventListener("click",async e=>{
    if(loginRequired())return;const followingNow=e.currentTarget.dataset.following==="true";
    const r=followingNow?await db.from("creator_follows").delete().eq("follower_id",mine).eq("creator_id",id):await db.from("creator_follows").insert({follower_id:mine,creator_id:id});
