@@ -91,15 +91,14 @@
       "id": "messages",
       "name": "Messages",
       "mount": "#messages",
-      "html": "index.html (legacy)",
+      "html": "features/messages/messages.html",
       "css": [
-        "assets/css/native-app.css"
+        "features/messages/messages.css"
       ],
       "js": [
-        "assets/js/social.js",
-        "assets/js/offline-messaging.js"
+        "features/messages/messages.js"
       ],
-      "status": "legacy-active"
+      "status": "module-built-not-mounted"
     },
     {
       "id": "groups",
@@ -239,6 +238,19 @@
         "assets/js/upload.js"
       ],
       "status": "legacy-active"
+    },
+    {
+      "id": "story",
+      "name": "Story reader",
+      "mount": "reader module host (pending integration)",
+      "html": "features/story/story.html",
+      "css": [
+        "features/story/story.css"
+      ],
+      "js": [
+        "features/story/story.js"
+      ],
+      "status": "module-built-not-mounted"
     }
   ],
   "shared": [
