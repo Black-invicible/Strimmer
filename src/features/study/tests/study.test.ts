@@ -22,7 +22,7 @@ describe("Study resource library", () => {
     expect(filterStudyResources(resources, progress, "In progress", "").map((item) => item.id)).toEqual(["story-1"]);
   });
   it("searches resource metadata and creator names", () => {
-    expect(filterStudyResources(resources, [], "All", "TU NDE").map((item) => item.id)).toEqual([]);
+    expect(filterStudyResources(resources, [], "All", "tunde").map((item) => item.id)).toEqual(["story-1"]);
     expect(filterStudyResources(resources, [], "All", "coding").map((item) => item.id)).toEqual(["story-1"]);
   });
   it("summarizes started and completed resources", () => {
