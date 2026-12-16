@@ -107,6 +107,11 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
   async function toggleChapterSales(item: CreationRow) {
     const next = !item.chapter_sale_enabled;
     setError(""); setNotice("");
+    if (next) {
+      const { count, error: chapterError } = await supabase.from("strimmer_creation_chapters").select("id", { count: "exact", head: true }).eq("creation_id", item.id);
+      if (chapterError) { setError(chapterError.message); return; }
+      if (!count) { setError("Upload at least one chapter before enabling chapter sales."); return; }
+    }
     const { error: updateError } = await supabase.from("creations").update({ chapter_sale_enabled: next }).eq("id", item.id).eq("creator_id", user.id);
     if (updateError) { setError(updateError.message); return; }
     setCreations((current) => current.map((entry) => entry.id === item.id ? { ...entry, chapter_sale_enabled: next } : entry));
