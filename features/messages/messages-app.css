@@ -151,3 +151,6 @@
 #messages.strimmer-messages-feature [data-profile-open]:focus-visible{outline:2px solid #e8bd5b;outline-offset:3px;border-radius:8px}
 #messages.strimmer-messages-feature .chat-heading [data-profile-open]{display:inline-flex;align-items:center;gap:5px}
 @media(hover:hover){#messages.strimmer-messages-feature [data-profile-open]:hover{color:#e8bd5b}}
+
+#messages.strimmer-messages-feature .conversation-avatar-wrap[data-profile-open]{transition:transform .16s ease,border-color .16s ease}
+#messages.strimmer-messages-feature .conversation-avatar-wrap[data-profile-open]:active{transform:scale(.96)}
