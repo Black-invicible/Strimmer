@@ -1,0 +1,44 @@
+name: Deploy Strimmer production
+
+on:
+  push:
+    branches: [typescript-rebuild]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.ts"
+      - "wrangler.production.jsonc"
+      - ".github/workflows/deploy-production.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: strimmer-production
+  cancel-in-progress: false
+
+jobs:
+  deploy-production:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out approved Strimmer rebuild
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Build Strimmer web app
+        run: npm run build
+      - name: Deploy to existing production Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: 6db62a66ca94ea895f5e32c01d0f8529
+          wranglerVersion: "4.175.0"
+          command: deploy --config wrangler.production.jsonc
