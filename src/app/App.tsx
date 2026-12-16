@@ -85,6 +85,7 @@ export function App() {
       <nav className="topbar-actions" aria-label="Main navigation">
         <NavLink className={({ isActive }) => isActive ? "button button-outline nav-current" : "button button-outline"} to="/feed">Community</NavLink>
         <NavLink className={({ isActive }) => isActive ? "button button-outline nav-current" : "button button-outline"} to="/discover">Discover</NavLink>
+        <NavLink className={({ isActive }) => isActive ? "button button-outline nav-current" : "button button-outline"} to="/watch">Watch</NavLink>
         <NavLink className={({ isActive }) => isActive ? "button button-outline nav-current" : "button button-outline"} to="/marketplace">Marketplace</NavLink>
         {user && <NavLink className={({ isActive }) => isActive ? "button button-outline nav-current" : "button button-outline"} to="/notifications">Alerts</NavLink>}
         {user && <NavLink className={({ isActive }) => isActive ? "button button-outline nav-current" : "button button-outline"} to="/creator-studio">Studio</NavLink>}
