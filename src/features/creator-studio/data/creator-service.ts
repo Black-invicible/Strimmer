@@ -236,3 +236,30 @@ export async function getCreatorAnalytics(creatorId: string, period: CreatorAnal
     data_limited: rows.length === 2000,
   };
 }
+
+
+export type CreatorAudiencePeriod = "7d" | "30d" | "90d";
+export type CreatorAudienceDaily = {
+  day: string;
+  follows: number;
+  reactions: number;
+  comments: number;
+  posts: number;
+};
+export type CreatorAudienceInsights = {
+  period: CreatorAudiencePeriod;
+  total_followers: number;
+  new_followers: number;
+  previous_period_followers: number;
+  public_posts: number;
+  reactions: number;
+  comments: number;
+  engaged_audience: number;
+  daily: CreatorAudienceDaily[];
+};
+
+export async function getCreatorAudienceInsights(period: CreatorAudiencePeriod): Promise<CreatorAudienceInsights> {
+  const { data, error } = await supabase.rpc("strimmer_creator_audience_insights", { p_period: period });
+  if (error) throw new Error(error.message);
+  return data as unknown as CreatorAudienceInsights;
+}
