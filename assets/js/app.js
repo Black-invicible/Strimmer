@@ -9,7 +9,7 @@ const creations = [
  {id:8,title:"After the Rain",creator:"Sol Collective",category:"Music",price:2200,likes:89,word:"AFTER RAIN",style:"linear-gradient(140deg,#385b80,#191c35)",label:"JUST DROPPED"}
 ];
 let activeFilter = "All";
-let searchTerm = "";
+let searchTerm = "";\nlet sortMode = "newest";
 const liked = new Set();
 const loved = new Set();
 let liveCreations = [];
@@ -33,10 +33,16 @@ window.StrimmerIdentityBadge=userId=>String(userId||"")===window.StrimmerFounder
 function formatPrice(price){return price===0?"Free":"₦"+Number(price).toLocaleString("en-NG");}
 function renderCreations(){
  const source = marketplaceLoaded ? liveCreations : creations;
- const visible = source.filter(item=>{
+ let visible = source.filter(item=>{
   const matchesCategory = activeFilter==="All" || item.category===activeFilter;
   const haystack = (item.title+" "+item.creator+" "+item.category).toLowerCase();
   return matchesCategory && haystack.includes(searchTerm);
+ });
+ visible = [...visible].sort((a,b)=>{
+  if(sortMode==="price-low") return Number(a.price)-Number(b.price);
+  if(sortMode==="price-high") return Number(b.price)-Number(a.price);
+  if(sortMode==="title") return String(a.title).localeCompare(String(b.title));
+  return new Date(b.created_at||0)-new Date(a.created_at||0);
  });
  grid.innerHTML = visible.map(item=>`
   <article class="product-card" data-creation-id="${item.id}">
@@ -59,8 +65,26 @@ function renderCreations(){
   </article>`).join("");
  empty.textContent = marketplaceError || (marketplaceLoaded && liveCreations.length === 0 ? "No creations have been published yet. Check back soon and discover the first releases." : "No creations match your search. Try another title or category.");
  empty.classList.toggle("hidden",visible.length>0);
+ const resultCount=document.getElementById("marketplace-result-count");
+ if(resultCount) resultCount.textContent=marketplaceLoaded ? visible.length+" published release"+(visible.length===1?"":"s") : "Preview catalogue";
+ renderStorefronts(source);
 }
-function escapeHTML(value){return String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));}
+function renderStorefronts(source){
+ const target=document.getElementById("storefront-grid");
+ if(!target)return;
+ const creators=new Map();
+ source.forEach(item=>{
+  const username=String(item.creator_username||"").trim();
+  if(!username)return;
+  if(!creators.has(username))creators.set(username,{username,name:item.creator||username,items:0,categories:new Set()});
+  const store=creators.get(username);store.items++;if(item.category)store.categories.add(item.category);
+ });
+ const stores=[...creators.values()].sort((a,b)=>b.items-a.items||a.name.localeCompare(b.name));
+ const count=document.getElementById("storefront-count");
+ if(count)count.textContent=stores.length+" store"+(stores.length===1?"":"s");
+ target.innerHTML=stores.length?stores.slice(0,12).map(store=>'<a class="storefront-card" href="/creator.html?username='+encodeURIComponent(store.username)+'"><span class="storefront-avatar">'+escapeHTML(store.name.slice(0,1).toUpperCase())+'</span><span class="storefront-card-copy"><strong>'+escapeHTML(store.name)+'</strong><small>@'+escapeHTML(store.username)+'</small><small>'+store.items+' published release'+(store.items===1?"":"s")+' · '+escapeHTML([...store.categories].slice(0,3).join(", "))+'</small></span><span class="storefront-arrow">↗</span></a>').join(""):'<p class="social-empty">Creator storefronts appear here when creators publish approved work.</p>';
+}
+\nfunction escapeHTML(value){return String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));}
 
 document.querySelectorAll(".filter-chip").forEach(button=>{
  button.addEventListener("click",()=>{
@@ -74,9 +98,11 @@ document.getElementById("search-input").addEventListener("input",event=>{
  searchTerm=event.target.value.trim().toLowerCase();
  renderCreations();
 });
+document.getElementById("marketplace-sort")?.addEventListener("change",event=>{sortMode=event.target.value;renderCreations();});
 grid.addEventListener("click",event=>{
  const button=event.target.closest("button[data-action]");
  if(!button)return;
+ if(button.dataset.action==="details"){const item=[...liveCreations,...creations].find(x=>String(x.id)===button.dataset.id);if(item)window.location.href="/story.html?id="+encodeURIComponent(item.id);return;}
  if(button.dataset.action==="play"){window.StrimmerPlayCreation?.(button.dataset.id);return;}
  if(button.dataset.action==="fullscreen-reader"){const item=[...liveCreations,...creations].find(x=>String(x.id)===button.dataset.id);if(!item||!item.file_path){showToast("This story file is not available yet.");return;}if(typeof window.StrimmerOpenCreationFileFullscreen!=="function"){showToast("The full-screen reader is still loading. Please try again.");return;}window.StrimmerOpenCreationFileFullscreen(item);return;}
  const id=button.dataset.id;
@@ -91,7 +117,7 @@ window.StrimmerFindCreation = id => liveCreations.find(item => String(item.id) =
 
 window.StrimmerRefreshMarketplace = async () => {
  if (!window.StrimmerLoadPublishedCreations) return;
- try { const rows=await window.StrimmerLoadPublishedCreations(); liveCreations=await Promise.all(rows.map(async row=>{let cover_url=null;if(row.cover_image_path){try{const {data}=await window.StrimmerSupabase.storage.from("strimmer-creations").createSignedUrl(row.cover_image_path,1800);cover_url=data?.signedUrl||null;}catch{}}return {id:row.id,title:row.title,creator:row.profiles?.display_name||row.profiles?.username||"Strimmer creator",creator_username:row.profiles?.username||"",category:row.category,price:Number(row.price)||0,likes:0,word:(row.title||"STRIMMER").slice(0,18).toUpperCase(),style:"linear-gradient(140deg,#5b4778,#171323)",label:"CREATOR RELEASE",description:row.description||"",file_path:row.file_path,file_name:row.file_name,mime_type:row.mime_type,cover_url};})); marketplaceLoaded=true; marketplaceError=""; renderCreations(); }
+ try { const rows=await window.StrimmerLoadPublishedCreations(); liveCreations=await Promise.all(rows.map(async row=>{let cover_url=null;if(row.cover_image_path){try{const {data}=await window.StrimmerSupabase.storage.from("strimmer-creations").createSignedUrl(row.cover_image_path,1800);cover_url=data?.signedUrl||null;}catch{}}return {id:row.id,title:row.title,creator:row.profiles?.display_name||row.profiles?.username||"Strimmer creator",creator_username:row.profiles?.username||"",category:row.category,price:Number(row.price)||0,likes:0,word:(row.title||"STRIMMER").slice(0,18).toUpperCase(),style:"linear-gradient(140deg,#5b4778,#171323)",label:"CREATOR RELEASE",description:row.description||"",file_path:row.file_path,file_name:row.file_name,mime_type:row.mime_type,cover_url,created_at:row.created_at};})); marketplaceLoaded=true; marketplaceError=""; renderCreations(); }
  catch(error){console.error("Marketplace feed failed:",error);marketplaceLoaded=true;marketplaceError="The live marketplace could not be loaded. Please refresh and try again.";renderCreations();}
 };
 const authModal=document.getElementById("auth-modal");
