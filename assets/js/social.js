@@ -151,8 +151,24 @@ async function loadConversations(){
  const host=$("conversation-list");if(!signedIn()){host.innerHTML='<p class="social-empty">Log in to see your conversations.</p>';return;}
  try{const uid=window.StrimmerUser.id;const {data:me}=await supabase.from("profiles").select("username").eq("id",uid).maybeSingle();if($("my-username"))$("my-username").textContent=me?.username?"Your username: @"+me.username:"";const {data,error}=await supabase.from("direct_conversations").select("*").or("user_a.eq."+uid+",user_b.eq."+uid).order("last_message_at",{ascending:false});if(error)throw error;
   if(!data?.length){host.innerHTML='<p class="social-empty">No messages yet. Start one using a creator username.</p>';return;}
-  const ids=[...new Set(data.map(c=>c.user_a===uid?c.user_b:c.user_a))];const profiles=await supabase.from("profiles").select("id,username,display_name,avatar_url,is_business,business_name,business_category").in("id",ids);const map=new Map((profiles.data||[]).map(p=>[p.id,p]));
-  host.innerHTML=data.map(c=>{const other=map.get(c.user_a===uid?c.user_b:c.user_a)||{};return '<button class="conversation-item '+(activeConversation===c.id?"active":"")+'" data-conversation="'+c.id+'" data-other="'+other.id+'"><span class="social-avatar">'+esc(initials(other.display_name||other.username))+'</span><span>'+esc(other.display_name||other.username||"Member")+(other.is_business?' <small class="business-chat-label">BUSINESS</small>':"")+'</span></button>';}).join("");
+  const ids=[...new Set(data.map(c=>c.user_a===uid?c.user_b:c.user_a))];
+  const [profiles,statuses,messages]=await Promise.all([
+   supabase.from("profiles").select("id,username,display_name,avatar_url,is_business,business_name,business_category").in("id",ids),
+   supabase.from("strimmer_statuses").select("user_id").in("user_id",ids).gt("expires_at",new Date().toISOString()),
+   supabase.from("direct_messages").select("id,conversation_id,sender_id,body,message_type,created_at,read_at").in("conversation_id",data.map(c=>c.id)).order("created_at",{ascending:false}).limit(300)
+  ]);
+  const map=new Map((profiles.data||[]).map(p=>[p.id,p]));
+  const statusIds=new Set((statuses.data||[]).map(x=>x.user_id));
+  const latest=new Map();(messages.data||[]).forEach(m=>{if(!latest.has(m.conversation_id))latest.set(m.conversation_id,m);});
+  host.innerHTML=data.map(c=>{
+   const other=map.get(c.user_a===uid?c.user_b:c.user_a)||{},last=latest.get(c.id);
+   const name=other.display_name||other.username||"Member";
+   const avatar=other.avatar_url?'<img src="'+esc(other.avatar_url)+'" alt="">':esc(initials(name));
+   const preview=last?(last.message_type==="voice"?"🎙 Voice message":last.message_type==="image"?"▧ Photo":last.message_type==="video"?"▶ Video":last.message_type==="file"?"📎 Attachment":last.body||"New message"):"Start your conversation";
+   const time=last?new Date(last.created_at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"";
+   const unread=last&&last.sender_id!==uid&&!last.read_at;
+   return '<button class="conversation-item '+(activeConversation===c.id?"active":"")+'" data-conversation="'+c.id+'" data-other="'+other.id+'"><span class="conversation-avatar-wrap '+(statusIds.has(other.id)?"has-active-status":"")+'"><span class="conversation-avatar">'+avatar+'</span><i class="conversation-online-dot"></i></span><span class="conversation-copy"><span class="conversation-topline"><strong>'+esc(name)+'</strong><time>'+esc(time)+'</time></span><span class="conversation-bottomline"><span class="conversation-preview">'+esc(preview)+'</span>'+(unread?'<b class="conversation-unread">1</b>':"")+'</span>'+(other.is_business?'<small class="business-chat-label">BUSINESS</small>':"")+'</span></button>';
+  }).join("");
  }catch(error){host.innerHTML='<p class="social-empty">'+esc(error.message)+'</p>';}
 }
 async function openConversation(conv,other){
