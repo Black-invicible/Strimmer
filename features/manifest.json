@@ -264,6 +264,20 @@
         "features/story/story.js"
       ],
       "status": "module-built-not-mounted"
+    },
+    {
+      "id": "search",
+      "name": "Search and discovery",
+      "mount": "#discover",
+      "html": "index.html (legacy)",
+      "css": [
+        "features/search/search.css"
+      ],
+      "js": [
+        "assets/js/publishing.js",
+        "assets/js/social.js"
+      ],
+      "status": "legacy-active-with-feature-style"
     }
   ],
   "shared": [
