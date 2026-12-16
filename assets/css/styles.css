@@ -558,3 +558,13 @@ body.strimmer-large-text{font-size:1.08em}body.strimmer-large-text p,body.strimm
 .market-creator-row strong{overflow-wrap:anywhere}
 .market-creator-status{font-size:10px;color:var(--gold);text-transform:capitalize}
 @media(max-width:560px){.marketplace-creator-stats{grid-template-columns:1fr}.market-creator-row{align-items:flex-start}.market-creator-row>div:last-child{text-align:right;max-width:48%}}
+
+/* Marketplace administrator payout centre */
+.marketplace-admin-payout-centre{margin:28px auto;max-width:1180px;padding:22px;border:1px solid rgba(214,174,91,.22);border-radius:18px;background:rgba(18,17,23,.96)}
+.market-admin-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.market-admin-summary article{padding:15px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.025)}
+.market-admin-summary small,.market-admin-summary strong{display:block}.market-admin-summary small{color:var(--muted,#aaa)}.market-admin-summary strong{font-size:1.45rem;margin-top:5px}
+.market-admin-filters{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0}
+.market-admin-filters label{display:flex;align-items:center;gap:9px}.market-admin-filters select{padding:9px 12px;border-radius:9px;background:#17161d;color:inherit;border:1px solid rgba(255,255,255,.16)}
+.market-admin-payout-card{margin:12px 0}
+@media(max-width:640px){.marketplace-admin-payout-centre{padding:14px;margin:18px 10px}.market-admin-summary{grid-template-columns:1fr}.market-admin-filters{align-items:flex-start;flex-direction:column}}
