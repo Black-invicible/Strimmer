@@ -209,7 +209,7 @@ const messageActions = createMessageActionsController({
   const username = prompt("Forward to which Strimmer username?");
   if (!username) return;
   await startConversation(username);
-  await sendDirectMessage({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body:"↪ Forwarded message\\n"+message.body,message_type:"text"});
+  await sendDirectMessage({conversation_id:activeConversation,sender_id:window.StrimmerUser.id,body:"↪ Forwarded message\n"+message.body,message_type:"text"});
   await loadMessages();
  }
 });
