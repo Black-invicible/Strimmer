@@ -11,6 +11,7 @@ import {
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "../../../core/lib/supabase";
 import { getIdentity, signIn, signOut, signUp, type SignInInput, type SignUpInput } from "../data/auth-service";
+import { updateProfile, type ProfileFormValues } from "../data/profile-service";
 import type { StrimmerProfile } from "../domain/profile";
 
 interface AuthContextValue {
@@ -20,6 +21,7 @@ interface AuthContextValue {
   signInWithEmail(input: SignInInput): Promise<void>;
   createAccount(input: SignUpInput): Promise<{ needsEmailConfirmation: boolean }>;
   signOutCurrentUser(): Promise<void>;
+  updateCurrentProfile(values: ProfileFormValues): Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -89,6 +91,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { needsEmailConfirmation: !result.session };
   }, [applySession]);
 
+  const updateCurrentProfile = useCallback(async (values: ProfileFormValues) => {
+    if (!user) throw new Error("You must be signed in to update your profile.");
+    const updated = await updateProfile(user.id, values);
+    setProfile(updated);
+  }, [user]);
+
   const signOutCurrentUser = useCallback(async () => {
     await signOut();
     setUser(null);
@@ -102,7 +110,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signInWithEmail,
     createAccount,
     signOutCurrentUser,
-  }), [user, profile, loading, signInWithEmail, createAccount, signOutCurrentUser]);
+    updateCurrentProfile,
+  }), [user, profile, loading, signInWithEmail, createAccount, signOutCurrentUser, updateCurrentProfile]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
