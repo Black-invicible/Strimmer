@@ -27,9 +27,12 @@ Deno.serve(async(req:Request)=>{
  try{
   const body=await req.json(),action=String(body.action||""),id=String(body.request_id||"");
   if(action==="list"){
-   const {data:items,error}=await admin.from("strimmer_marketplace_payout_requests").select("id,seller_id,amount,currency,status,admin_note,transfer_reference,transfer_code,transfer_status,transfer_initiated_at,transfer_completed_at,requested_at,processed_at,profiles:profiles!strimmer_marketplace_payout_requests_seller_id_fkey(username,display_name),strimmer_art_payout_profiles(bank_name,account_name,account_last4,status)").order("requested_at",{ascending:false}).limit(250);
+   const {data:items,error}=await admin.from("strimmer_marketplace_payout_requests").select("id,seller_id,amount,currency,status,admin_note,transfer_reference,transfer_code,transfer_status,transfer_initiated_at,transfer_completed_at,requested_at,processed_at").order("requested_at",{ascending:false}).limit(250);
    if(error)return reply({error:"Could not load payout queue."},500);
-   return reply({requests:items||[]});
+   const ids=[...new Set((items||[]).map((x:any)=>x.seller_id))];
+   const [{data:profiles},{data:banks}]=ids.length?await Promise.all([admin.from("profiles").select("id,username,display_name").in("id",ids),admin.from("strimmer_art_payout_profiles").select("user_id,bank_name,account_name,account_last4,status").in("user_id",ids)]):[{data:[]},{data:[]}];
+   const pm=new Map((profiles||[]).map((x:any)=>[x.id,x])),bm=new Map((banks||[]).map((x:any)=>[x.user_id,x]));
+   return reply({requests:(items||[]).map((x:any)=>({...x,profile:pm.get(x.seller_id)||{},payout_profile:bm.get(x.seller_id)||{}}))});
   }
   if(!id)return reply({error:"Payout request ID is required."},400);
   const {data:r,error:readError}=await admin.from("strimmer_marketplace_payout_requests").select("id,seller_id,amount,currency,status,transfer_reference,transfer_code,transfer_status").eq("id",id).maybeSingle();
