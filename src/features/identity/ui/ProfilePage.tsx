@@ -8,9 +8,10 @@ interface ProfilePageProps {
 }
 
 export function ProfilePage({ onBack }: ProfilePageProps) {
-  const { user, profile, updateCurrentProfile } = useAuth();
+  const { user, profile, updateCurrentProfile, uploadCurrentAvatar } = useAuth();
   const [form, setForm] = useState<ProfileFormValues | null>(profile ? profileToForm(profile) : null);
   const [busy, setBusy] = useState(false);
+  const [avatarBusy, setAvatarBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -31,6 +32,21 @@ export function ProfilePage({ onBack }: ProfilePageProps) {
     setForm((current) => current ? { ...current, [key]: value } : current);
     setMessage("");
     setError("");
+  }
+
+  async function handleAvatarChange(file: File | undefined) {
+    if (!file) return;
+    setAvatarBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await uploadCurrentAvatar(file);
+      setMessage("Your profile image has been updated.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "We could not upload your profile image.");
+    } finally {
+      setAvatarBusy(false);
+    }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
