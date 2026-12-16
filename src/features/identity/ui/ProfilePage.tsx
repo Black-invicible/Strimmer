@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { profileToForm, type ProfileFormValues } from "../data/profile-service";
+import { profileToForm } from "../data/profile-service";
+import type { ProfileFormValues } from "../domain/profile";
 import { useAuth } from "../application/AuthProvider";
 
 interface ProfilePageProps {
