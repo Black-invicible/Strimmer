@@ -38,14 +38,14 @@ export async function getCourseAssessment(courseId: string, creator = false): Pr
   let answerKeys: Array<{ question_id: string; correct_option_index: number }> = [];
   if (creator && rows?.length) {
     const { data, error: keysError } = await (supabase as any).from("study_course_quiz_answer_keys")
-      .select("question_id,correct_option_index").in("question_id", rows.map((row) => row.id));
+      .select("question_id,correct_option_index").in("question_id", rows.map((row: any) => row.id));
     if (keysError) throw new Error(keysError.message);
     answerKeys = data ?? [];
   }
   const keyByQuestion = new Map(answerKeys.map((key) => [key.question_id, key.correct_option_index]));
   return {
     ...quiz,
-    questions: (rows ?? []).map((row) => ({
+    questions: (rows ?? []).map((row: any) => ({
       id: row.id,
       prompt: row.prompt,
       options: Array.isArray(row.options) ? row.options as string[] : [],
