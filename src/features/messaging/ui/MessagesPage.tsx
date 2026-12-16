@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";\nimport { useSearchParams } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
-import { useSearchParams } from "react-router-dom";
 import { supabase } from "../../../core/lib/supabase";
 import { searchPublicProfiles } from "../../identity/data/public-profile-service";
 
@@ -65,12 +64,6 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   }, [selected?.id]);
 
   useEffect(() => { void loadInbox(); }, [loadInbox]);
-  useEffect(() => {
-    const targetId = searchParams.get("to");
-    if (targetId && targetId !== user.id) {
-      void openConversation(targetId).then(() => setSearchParams({}, { replace: true }));
-    }
-  }, [searchParams, user.id]);
   useEffect(() => { void loadMessages(); }, [loadMessages]);
 
   useEffect(() => {
@@ -140,11 +133,6 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
       });
     return () => { active = false; };
   }, [searchParams, user.id]);
-
-  useEffect(() => {
-    if (!requestedPeer || requestedPeer === user.id) return;
-    void openConversation(requestedPeer).then(() => setSearchParams({}, { replace: true }));
-  }, [requestedPeer, user.id]);
 
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
