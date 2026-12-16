@@ -129,6 +129,28 @@ $("auction-grid")?.addEventListener("submit",async event=>{
  }catch(error){auctionToast(error.message||"Your bid could not be placed.");}
  finally{button.disabled=false;button.textContent="Place bid";}
 });
+let auctionPaystackCallbackBusy = false;
+async function verifyReturnedAuctionPayment(){
+ if(auctionPaystackCallbackBusy || !window.StrimmerUser || !supabase())return;
+ const params=new URLSearchParams(window.location.search);
+ const reference=params.get("reference")||params.get("trxref")||"";
+ if(!/^STRIMMER_ART_[0-9a-f]{32}$/i.test(reference))return;
+ auctionPaystackCallbackBusy=true;
+ try{
+  const {data,error}=await supabase().functions.invoke("strimmer-art-payments",{body:{action:"verify_art",reference}});
+  if(error)throw error;
+  if(!data?.verified)throw new Error(data?.error||"Paystack has not confirmed this payment yet.");
+  params.delete("reference");params.delete("trxref");params.delete("status");
+  const query=params.toString();
+  window.history.replaceState({},document.title,window.location.pathname+(query?"?"+query:"")+window.location.hash);
+  auctionToast("Payment verified successfully. Your auction purchase is confirmed.");
+  await window.StrimmerRefreshAuctions?.();
+ }catch(error){
+  auctionToast(error.message||"We could not verify your auction payment yet. Please refresh in a moment.");
+ }finally{auctionPaystackCallbackBusy=false;}
+}
+window.addEventListener("strimmer:session",verifyReturnedAuctionPayment);
+window.addEventListener("load",verifyReturnedAuctionPayment);
 window.addEventListener("strimmer:session",()=>{if(document.querySelector('[data-view-section="art-auctions"]:not(.view-hidden)'))window.StrimmerRefreshAuctions?.();});
 window.addEventListener("strimmer:creations-changed",()=>{if($("auction-create-modal")?.open)loadArtworkOptions().catch(()=>{});});
 setInterval(()=>{document.querySelectorAll(".auction-time strong").forEach((el,index)=>{const row=auctionRows[index];if(row)el.textContent=timeLeft(row.ends_at);});},60000);
