@@ -25,6 +25,9 @@ describe("Study resource library", () => {
     expect(filterStudyResources(resources, [], "All", "tunde").map((item) => item.id)).toEqual(["story-1"]);
     expect(filterStudyResources(resources, [], "All", "coding").map((item) => item.id)).toEqual(["story-1"]);
   });
+  it("ignores leading and trailing spaces in searches", () => {
+    expect(filterStudyResources(resources, [], "All", "  learning design  ").map((item) => item.id)).toEqual(["book-1"]);
+  });
   it("summarizes started and completed resources", () => {
     expect(getStudySummary(progress)).toEqual({ started: 2, completed: 1, inProgress: 1 });
   });
