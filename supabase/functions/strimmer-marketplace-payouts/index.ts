@@ -71,6 +71,9 @@ Deno.serve(async(req:Request)=>{
    const data=await paystack("/transfer/verify/"+encodeURIComponent(r.transfer_reference),paystackKey);
    const status=String(data.status||"").toLowerCase(),amount=Number(data.amount)/100,currency=String(data.currency||"").toUpperCase();
    if(Math.abs(amount-Number(r.amount))>0.01||currency!=="NGN")return reply({error:"Paystack transfer amount or currency does not match this payout. It remains under review."},409);
+   const {data:verifiedRecipient}=await admin.from("strimmer_art_payout_profiles").select("recipient_code").eq("user_id",r.seller_id).maybeSingle();
+   const returnedRecipient=String(data.recipient?.recipient_code||data.recipient_code||"");
+   if(!verifiedRecipient?.recipient_code||returnedRecipient!==String(verifiedRecipient.recipient_code))return reply({error:"Paystack recipient does not match this creator's verified bank account. Keep this payout under review."},409);
    if(status==="success"){
     const now=new Date().toISOString();
     const {error}=await admin.from("strimmer_marketplace_payout_requests").update({status:"paid",transfer_status:"success",transfer_completed_at:now,processed_at:now,provider_transfer_code:data.transfer_code||r.transfer_code}).eq("id",id).eq("transfer_reference",r.transfer_reference).eq("status","processing");
