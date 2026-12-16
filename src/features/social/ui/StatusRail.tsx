@@ -1,97 +1,127 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../../../core/lib/supabase";
 
-type StatusRow = import("../../../core/database.types").Database["public"]["Tables"]["strimmer_statuses"]["Row"];
-type StatusPerson = { id: string; display_name: string; username: string | null; avatar_url: string | null };
-type StatusItem = { status: StatusRow; person: StatusPerson };
+type StatusRow = { id:string; user_id:string; media_path:string; media_type:"image"|"video"; caption:string; created_at:string; expires_at:string };
+type Person = { id:string; display_name:string; username:string|null; avatar_url:string|null };
+type StatusItem = StatusRow & { person:Person };
+type StatusComment = { id:string; status_id:string; author_id:string; body:string; created_at:string; author?:Person };
 
-export function StatusRail({ user, profile }: { user: User | null; profile: { avatar_url?: string | null; display_name?: string | null } | null }) {
-  const [items, setItems] = useState<StatusItem[]>([]);
-  const [file, setFile] = useState<File | null>(null);
-  const [caption, setCaption] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [active, setActive] = useState<StatusItem | null>(null);
-  const [mediaUrl, setMediaUrl] = useState("");
-  const [error, setError] = useState("");
+export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_url?:string|null;display_name?:string|null}|null }) {
+  const [items,setItems]=useState<StatusItem[]>([]);
+  const [file,setFile]=useState<File|null>(null);
+  const [caption,setCaption]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [viewer,setViewer]=useState<{personId:string;index:number}|null>(null);
+  const [urls,setUrls]=useState<Record<string,string>>({});
+  const [comments,setComments]=useState<StatusComment[]>([]);
+  const [comment,setComment]=useState("");
+  const [reaction,setReaction]=useState<string|null>(null);
+  const [reactionCounts,setReactionCounts]=useState<Record<string,number>>({});
+  const [error,setError]=useState("");
+  const db=supabase as any;
 
   async function refresh() {
-    if (!user) { setItems([]); return; }
-    const { data, error: statusError } = await supabase.from("strimmer_statuses")
-      .select("*").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(100);
-    if (statusError) throw statusError;
-    const rows = data ?? [];
-    const ids = [...new Set(rows.map((row) => row.user_id))];
-    if (!ids.length) { setItems([]); return; }
-    const { data: profiles, error: profilesError } = await supabase.from("profiles")
-      .select("id,display_name,username,avatar_url").in("id", ids);
-    if (profilesError) throw profilesError;
-    const people = new Map((profiles ?? []).map((person) => [person.id, person as StatusPerson]));
-    setItems(rows.flatMap((status) => {
-      const person = people.get(status.user_id);
-      return person ? [{ status, person }] : [];
-    }));
+    if(!user){setItems([]);return;}
+    const {data,error:qError}=await db.from("strimmer_statuses").select("id,user_id,media_path,media_type,caption,created_at,expires_at").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:true}).limit(300);
+    if(qError)throw qError;
+    const rows=(data??[]) as StatusRow[];
+    const ids=[...new Set(rows.map(x=>x.user_id))];
+    if(!ids.length){setItems([]);return;}
+    const {data:profiles,error:pError}=await db.from("profiles").select("id,display_name,username,avatar_url").in("id",ids);
+    if(pError)throw pError;
+    const map=new Map<string,Person>((profiles??[]).map((x:Person)=>[x.id,x]));
+    setItems(rows.flatMap(x=>{const person=map.get(x.user_id);return person?[{...x,person}]:[];}));
   }
-  useEffect(() => { void refresh().catch((cause) => setError(cause instanceof Error ? cause.message : "Statuses could not load.")); }, [user?.id]);
+  useEffect(()=>{void refresh().catch(e=>setError(e.message||"Statuses could not load."));},[user?.id]);
 
-  async function publish() {
-    if (!user || !file || busy) return;
-    const isImage = file.type.startsWith("image/");
-    const isVideo = file.type.startsWith("video/");
-    if (!isImage && !isVideo) { setError("Choose an image or video."); return; }
-    if (file.size > 50 * 1024 * 1024) { setError("Status files must be 50 MB or smaller."); return; }
-    setBusy(true); setError("");
-    const extension = (file.name.split(".").pop() || (isImage ? "jpg" : "mp4")).toLowerCase().replace(/[^a-z0-9]/g, "");
-    const path = user.id + "/" + crypto.randomUUID() + "." + extension;
-    try {
-      const { error: uploadError } = await supabase.storage.from("strimmer-statuses").upload(path, file, { contentType: file.type });
-      if (uploadError) throw uploadError;
-      const { error: insertError } = await supabase.from("strimmer_statuses").insert({
-        user_id: user.id, media_path: path, media_type: isVideo ? "video" : "image", caption: caption.trim(),
-      });
-      if (insertError) {
-        await supabase.storage.from("strimmer-statuses").remove([path]);
-        throw insertError;
-      }
-      setFile(null); setCaption("");
-      const picker = document.getElementById("strimmer-status-file") as HTMLInputElement | null;
-      if (picker) picker.value = "";
+  const groups=useMemo(()=>{const map=new Map<string,StatusItem[]>();for(const item of items){const group=map.get(item.user_id)??[];group.push(item);map.set(item.user_id,group);}return [...map.entries()].map(([personId,statuses])=>({personId,person:statuses[0].person,statuses}));},[items]);
+  const currentGroup=viewer?groups.find(g=>g.personId===viewer.personId):null;
+  const current=currentGroup?.statuses[viewer?.index??0]??null;
+
+  async function publish(){
+    if(!user||!file||busy)return;
+    const kind=file.type.startsWith("video/")?"video":file.type.startsWith("image/")?"image":null;
+    if(!kind){setError("Choose an image or video.");return;}
+    if(file.size>50*1024*1024){setError("Status files must be 50 MB or smaller.");return;}
+    setBusy(true);setError("");
+    const ext=(file.name.split(".").pop()|| (kind==="image"?"jpg":"mp4")).toLowerCase().replace(/[^a-z0-9]/g,"");
+    const path=user.id+"/"+crypto.randomUUID()+"."+ext;
+    try{
+      const {error:uploadError}=await db.storage.from("strimmer-statuses").upload(path,file,{contentType:file.type});
+      if(uploadError)throw uploadError;
+      const {error:insertError}=await db.from("strimmer_statuses").insert({user_id:user.id,media_path:path,media_type:kind,caption:caption.trim()});
+      if(insertError){await db.storage.from("strimmer-statuses").remove([path]);throw insertError;}
+      setFile(null);setCaption("");
+      const picker=document.getElementById("strimmer-status-file") as HTMLInputElement|null;if(picker)picker.value="";
       await refresh();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Status could not be published."); }
-    finally { setBusy(false); }
+    }catch(e){setError(e instanceof Error?e.message:"Status could not be published.");}finally{setBusy(false);}
   }
 
-  async function open(item: StatusItem) {
-    setError("");
-    const seconds = Math.max(60, Math.min(3600, Math.floor((new Date(item.status.expires_at).getTime() - Date.now()) / 1000)));
-    const { data, error: urlError } = await supabase.storage.from("strimmer-statuses").createSignedUrl(item.status.media_path, seconds);
-    if (urlError) { setError(urlError.message); return; }
-    setMediaUrl(data.signedUrl); setActive(item);
+  async function openGroup(personId:string){
+    const group=groups.find(g=>g.personId===personId);if(!group)return;
+    const next:Record<string,string>={};
+    for(const item of group.statuses){
+      const seconds=Math.max(60,Math.min(3600,Math.floor((new Date(item.expires_at).getTime()-Date.now())/1000)));
+      const {data,error:urlError}=await db.storage.from("strimmer-statuses").createSignedUrl(item.media_path,seconds);
+      if(urlError){setError(urlError.message);return;}next[item.id]=data.signedUrl;
+    }
+    setUrls(prev=>({...prev,...next}));setViewer({personId,index:0});setError("");
   }
 
-  const grouped = [...new Map(items.map((item) => [item.person.id, item])).values()];
+  async function loadEngagement(statusId:string){
+    const [{data:cs,error:ce},{data:rs,error:re}]=await Promise.all([
+      db.from("strimmer_status_comments").select("id,status_id,author_id,body,created_at").eq("status_id",statusId).order("created_at",{ascending:true}).limit(100),
+      db.from("strimmer_status_reactions").select("user_id,reaction").eq("status_id",statusId)
+    ]);
+    if(ce||re){setError(ce?.message||re?.message||"Could not load status responses.");return;}
+    const rows=(cs??[]) as StatusComment[];const ids=[...new Set(rows.map(x=>x.author_id))];
+    const {data:profiles}=ids.length?await db.from("profiles").select("id,display_name,username,avatar_url").in("id",ids):{data:[]};
+    const byId=new Map<string,Person>((profiles??[]).map((x:Person)=>[x.id,x]));
+    setComments(rows.map(x=>({...x,author:byId.get(x.author_id)})));
+    setReaction((rs??[]).find((x:{user_id:string})=>x.user_id===user?.id)?.reaction??null);
+    setReactionCounts((rs??[]).reduce((a:Record<string,number>,x:{reaction:string})=>({...a,[x.reaction]:(a[x.reaction]??0)+1}),{}));
+  }
+  useEffect(()=>{if(current){void loadEngagement(current.id);setComment("");}},[current?.id]);
+  async function sendComment(){
+    if(!user||!current||!comment.trim())return;
+    const {error:e}=await db.from("strimmer_status_comments").insert({status_id:current.id,author_id:user.id,body:comment.trim()});
+    if(e){setError(e.message);return;}setComment("");await loadEngagement(current.id);
+  }
+  async function react(value:string){
+    if(!user||!current)return;
+    const next=reaction===value?null:value;
+    const result=next?await db.from("strimmer_status_reactions").upsert({status_id:current.id,user_id:user.id,reaction:next},{onConflict:"status_id,user_id"}):await db.from("strimmer_status_reactions").delete().eq("status_id",current.id).eq("user_id",user.id);
+    if(result.error){setError(result.error.message);return;}await loadEngagement(current.id);
+  }
+  function move(direction:number){
+    if(!viewer||!currentGroup)return;
+    const next=viewer.index+direction;
+    if(next>=0&&next<currentGroup.statuses.length){setViewer({...viewer,index:next});return;}
+    const groupIndex=groups.findIndex(g=>g.personId===viewer.personId);
+    const nextGroup=groups[groupIndex+direction];
+    if(nextGroup)void openGroup(nextGroup.personId);else setViewer(null);
+  }
+
   return <section className="strimmer-status-rail" aria-label="Member statuses">
     <div className="status-rail-heading"><div><p className="eyebrow">MOMENTS</p><h2>Statuses</h2></div><span>Disappear after 15 hours</span></div>
     <div className="status-rail-items">
-      <label className="status-add-card">
-        <span className="status-add-avatar">{profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : (profile?.display_name || user?.email || "S").slice(0, 1).toUpperCase()}</span>
-        <strong>Your status</strong><small>{user ? "＋ Add a moment" : "Sign in to post"}</small>
-        {user && <input id="strimmer-status-file" type="file" accept="image/*,video/*" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />}
-      </label>
-      {grouped.map((item) => <button className="status-person-card" type="button" key={item.person.id} onClick={() => void open(item)}>
-        <span className="status-person-ring">{item.person.avatar_url ? <img src={item.person.avatar_url} alt="" /> : (item.person.display_name || "S").slice(0,1).toUpperCase()}</span>
-        <strong>{item.person.id === user?.id ? "Your status" : item.person.display_name || item.person.username || "Member"}</strong>
-      </button>)}
-      {!grouped.length && <p className="status-empty">{user ? "No active statuses yet. Share the first moment." : "Sign in to see member statuses."}</p>}
+      <label className="status-add-card"><span className="status-add-avatar">{profile?.avatar_url?<img src={profile.avatar_url} alt=""/>:(profile?.display_name||user?.email||"S").slice(0,1).toUpperCase()}</span><strong>Your status</strong><small>＋ Add a moment</small>{user&&<input id="strimmer-status-file" type="file" accept="image/*,video/*" onChange={e=>setFile(e.target.files?.[0]??null)}/>}</label>
+      {groups.filter(g=>g.personId!==user?.id).map(g=><button className="status-person-card" type="button" key={g.personId} onClick={()=>void openGroup(g.personId)}><span className="status-person-ring">{g.person.avatar_url?<img src={g.person.avatar_url} alt=""/>:(g.person.display_name||"S").slice(0,1).toUpperCase()}</span><strong>{g.person.display_name||g.person.username||"Member"}</strong><small>{g.statuses.length} update{g.statuses.length===1?"":"s"}</small></button>)}
+      {groups.find(g=>g.personId===user?.id)&&<button className="status-person-card" type="button" onClick={()=>void openGroup(user!.id)}><span className="status-person-ring">{profile?.avatar_url?<img src={profile.avatar_url} alt=""/>:"Y"}</span><strong>Your updates</strong><small>{groups.find(g=>g.personId===user?.id)?.statuses.length} updates</small></button>}
+      {!groups.length&&<p className="status-empty">No active statuses yet. Share the first moment.</p>}
     </div>
-    {file && user && <div className="status-publish-panel"><span>{file.name}</span><input value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={500} placeholder="Add a caption (optional)" /><button className="button button-gold" type="button" disabled={busy} onClick={() => void publish()}>{busy ? "Posting…" : "Share status"}</button><button className="text-button" type="button" onClick={() => { setFile(null); setCaption(""); }}>Cancel</button></div>}
-    {error && <p className="global-error" role="alert">{error}</p>}
-    {active && <div className="status-viewer-backdrop" role="presentation" onClick={() => setActive(null)}><section className="status-viewer-card" role="dialog" aria-modal="true" aria-label="Status viewer" onClick={(event) => event.stopPropagation()}>
-      <header><Link to={"/discover?profile=" + active.person.id}>{active.person.display_name || active.person.username || "Member"}</Link><button type="button" onClick={() => setActive(null)} aria-label="Close status">×</button></header>
-      {active.status.media_type === "video" ? <video src={mediaUrl} controls autoPlay playsInline /> : <img src={mediaUrl} alt={active.status.caption || "Member status"} />}
-      {active.status.caption && <p>{active.status.caption}</p>}
-      <small>{new Date(active.status.created_at).toLocaleString()}</small>
+    {file&&<div className="status-publish-panel"><span>{file.name}</span><input value={caption} onChange={e=>setCaption(e.target.value)} maxLength={500} placeholder="Add a caption (optional)"/><button className="button button-gold" type="button" disabled={busy} onClick={()=>void publish()}>{busy?"Posting…":"Share status"}</button><button className="text-button" type="button" onClick={()=>setFile(null)}>Cancel</button></div>}
+    {error&&<p className="status-error" role="alert">{error}</p>}
+    {current&&viewer&&<div className="status-whatsapp-backdrop" onClick={()=>setViewer(null)}><section className="status-whatsapp-viewer" role="dialog" aria-modal="true" aria-label="Status viewer" onClick={e=>e.stopPropagation()}>
+      <div className="status-progress-row">{currentGroup?.statuses.map((s,i)=><span key={s.id} className={i<viewer.index?"done":i===viewer.index?"current":""}/>)}</div>
+      <header className="status-whatsapp-header"><Link to={"/discover?profile="+current.person.id}>{current.person.avatar_url?<img src={current.person.avatar_url} alt=""/>:null}<strong>{current.person.display_name||current.person.username||"Member"}</strong></Link><small>{new Date(current.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</small><button type="button" onClick={()=>setViewer(null)} aria-label="Close">×</button></header>
+      <div className="status-whatsapp-stage"><button className="status-nav-hit previous" aria-label="Previous status" onClick={()=>move(-1)}/>{current.media_type==="video"?<video key={current.id} src={urls[current.id]} autoPlay controls playsInline/>:<img key={current.id} src={urls[current.id]} alt={current.caption||"Status"}/>}<button className="status-nav-hit next" aria-label="Next status" onClick={()=>move(1)}/>{current.caption&&<p className="status-whatsapp-caption">{current.caption}</p>}</div>
+      <div className="status-response-panel"><div className="status-reaction-row">{["❤️","😂","😮","😢","🔥","👏"].map(x=><button type="button" key={x} className={reaction===x?"selected":""} onClick={()=>void react(x)}>{x}</button>)}<small>{Object.values(reactionCounts).reduce((a,b)=>a+b,0)} reactions</small></div>
+        <div className="status-comments-list">{comments.map(c=><p key={c.id}><strong>{c.author?.display_name||c.author?.username||"Member"}</strong> {c.body}</p>)}</div>
+        <form onSubmit={e=>{e.preventDefault();void sendComment();}}><input value={comment} onChange={e=>setComment(e.target.value)} placeholder={user?"Reply to status…":"Sign in to reply"} disabled={!user}/><button type="submit" disabled={!user||!comment.trim()}>Send</button></form>
+      </div>
     </section></div>}
   </section>;
 }
