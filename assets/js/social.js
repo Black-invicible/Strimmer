@@ -327,11 +327,17 @@ $("messages-pick-contacts")?.addEventListener("click",async()=>{
    const name=(c.name||[])[0]||"Contact";
    const phone=(c.tel||[])[0]||"";
    const email=(c.email||[])[0]||"";
-   return '<article class="messages-device-contact"><span class="messages-contact-avatar">'+esc(initials(name))+'</span><span class="messages-contact-copy"><strong>'+esc(name)+'</strong><small>'+esc(phone||email||"Contact")+'</small></span><button type="button" class="btn btn-outline" data-invite-contact="'+i+'">Invite</button></article>';
+   return '<article class="messages-device-contact"><span class="messages-contact-avatar">'+esc(initials(name))+'</span><span class="messages-contact-copy"><strong>'+esc(name)+'</strong><small>'+esc(phone||email||"Contact")+'</small></span><button type="button" class="btn btn-outline" data-find-contact="'+i+'">Find</button><button type="button" class="btn btn-gold" data-invite-contact="'+i+'">Invite</button></article>';
   }).join("");
   host._selectedContacts=picked;
   status.textContent=picked.length+" contact"+(picked.length===1?"":"s")+" selected. Contacts are not uploaded to Strimmer.";
  }catch(error){if(error.name!=="AbortError")status.textContent="Could not open contacts. You can search for a Strimmer member instead.";}
+});
+$("messages-device-contacts")?.addEventListener("click",e=>{
+ const button=e.target.closest("[data-find-contact]");if(!button)return;
+ const contact=$("messages-device-contacts")._selectedContacts?.[Number(button.dataset.findContact)];if(!contact)return;
+ $("messages-member-search").value=(contact.name||[])[0]||"";
+ $("messages-member-search").dispatchEvent(new Event("input",{bubbles:true}));
 });
 $("messages-device-contacts")?.addEventListener("click",async e=>{
  const button=e.target.closest("[data-invite-contact]");if(!button)return;
