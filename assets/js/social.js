@@ -191,7 +191,7 @@ async function reactToChatMessage(messageId,reaction){
  $("chat-reaction-picker").classList.add("hidden");await loadMessages();
 }
 $("chat-sticker-toggle").addEventListener("click",()=>$("chat-sticker-picker").classList.toggle("hidden"));
-$("chat-sticker-picker").addEventListener("click",async e=>{const b=e.target.closest("[data-sticker]");if(!b)return.id,id,activeConversation);}await loadMessages();}catch(err){toast(err.message||"Message action failed.");}});
+$("chat-sticker-picker").addEventListener("click",async e=>{const b=e.target.closest("[data-sticker]");if(!b)return;try{await sendChatSticker(b.dataset.sticker);}catch(err){toast(err.message||"Sticker could not be sent.");}});\n$("chat-reaction-picker").addEventListener("click",async e=>{const b=e.target.closest("[data-message-reaction]");if(!b||!activeReactionMessageId)return;try{await reactToChatMessage(activeReactionMessageId,b.dataset.messageReaction);}catch(err){toast(err.message||"Reaction could not be added.");}});
 
 const messageActions = createMessageActionsController({
  host: $("chat-messages"), messaging,
