@@ -69,3 +69,39 @@ export function profileToForm(profile: StrimmerProfile): ProfileFormValues {
     businessWebsite: profile.business_website ?? "",
   };
 }
+
+
+const AVATAR_BUCKET = "strimmer-avatars";
+const MAX_AVATAR_BYTES = 3 * 1024 * 1024;
+const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
+
+export async function uploadProfileAvatar(userId: string, file: File): Promise<StrimmerProfile> {
+  if (!AVATAR_TYPES.includes(file.type as (typeof AVATAR_TYPES)[number])) {
+    throw new Error("Choose a JPG, PNG, WEBP or GIF image.");
+  }
+  if (file.size > MAX_AVATAR_BYTES) {
+    throw new Error("Your profile image must be 3 MB or smaller.");
+  }
+
+  const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
+  const path = `${userId}/${crypto.randomUUID()}.${extension}`;
+  const { error: uploadError } = await supabase.storage
+    .from(AVATAR_BUCKET)
+    .upload(path, file, { contentType: file.type, cacheControl: "3600", upsert: false });
+
+  if (uploadError) throw uploadError;
+
+  const { data: publicUrl } = supabase.storage.from(AVATAR_BUCKET).getPublicUrl(path);
+  const { data, error } = await supabase
+    .from("profiles")
+    .update({ avatar_url: publicUrl.publicUrl, updated_at: new Date().toISOString() })
+    .eq("id", userId)
+    .select("*")
+    .single();
+
+  if (error) {
+    await supabase.storage.from(AVATAR_BUCKET).remove([path]);
+    throw error;
+  }
+  return data;
+}
