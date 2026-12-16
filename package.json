@@ -10,7 +10,7 @@
     "dev": "vite --config vite.config.ts",
     "build": "npm run typecheck && vite build --config vite.config.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run src/features/identity src/features/social src/features/notifications src/features/creator-studio src/features/marketplace src/features/watch && npm run test:messaging",
+    "test": "vitest run src/features/identity src/features/social src/features/notifications src/features/creator-studio src/features/marketplace src/features/watch src/features/study && npm run test:messaging",
     "test:watch": "vitest",
     "build:web": "npm run build",
     "android:sync": "npm run build && cap sync android",
