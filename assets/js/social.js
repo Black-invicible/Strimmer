@@ -15,6 +15,7 @@ let activeGift = null;
 let activeConversation = null;
 let activeOtherUser = null;
 let feedChannel = null;
+let inboxChannel = null;
 let messageChannel = null;
 let earningsChannel = null;
 let activeReactionMessageId = null;
@@ -279,9 +280,21 @@ async function loadCreatorEarnings(){
   noteNode.textContent=others.length?"Available to request · Other currencies: "+others.join(" · "):"Available after pending, approved and completed payouts.";
  }catch(error){console.warn("Could not load creator earnings",error);}
 }
-window.addEventListener("strimmer:session",()=>{loadFeed();loadConversations();loadCreatorEarnings();updateChatPresence();});
+async function syncInboxRealtime() {
+ if(inboxChannel){const previous=inboxChannel;inboxChannel=null;try{await supabase.removeChannel(previous);}catch{}}
+ if(!signedIn())return;
+ const uid=window.StrimmerUser.id;
+ inboxChannel=supabase.channel("strimmer-inbox-"+uid)
+  .on("postgres_changes",{event:"*",schema:"public",table:"direct_conversations",filter:"user_a=eq."+uid},()=>loadConversations())
+  .on("postgres_changes",{event:"*",schema:"public",table:"direct_conversations",filter:"user_b=eq."+uid},()=>loadConversations())
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"direct_messages",filter:"sender_id=neq."+uid},()=>loadConversations())
+  .subscribe();
+}
+window.addEventListener("strimmer:session",()=>{loadFeed();loadConversations();syncInboxRealtime();loadCreatorEarnings();updateChatPresence();});
 // Also hydrate the inbox if authentication completed before this module attached its listener.
-if(signedIn())loadConversations();
+if(signedIn()){loadConversations();syncInboxRealtime();}
+window.addEventListener("focus",()=>{if(signedIn())loadConversations();});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&signedIn())loadConversations();});
 window.addEventListener("strimmer:presence",updateChatPresence);
 function updateChatPresence(){const node=$("chat-presence-status");if(!node||!activeOtherUser?.id)return;const online=window.StrimmerOnlineUsers?.has(activeOtherUser.id);node.textContent=online?"Online":"Offline";node.classList.toggle("is-online",Boolean(online));}
 function sendChatTyping(typing){if(!messageChannel)return;messageChannel.send({type:"broadcast",event:"typing",payload:{user_id:window.StrimmerUser?.id,display_name:window.StrimmerProfile?.display_name||window.StrimmerProfile?.username||"Member",typing}}).catch(()=>{});}
