@@ -1,4 +1,4 @@
-// Administrator-only Marketplace payout controls. Money movement is verified through Paystack.
+// Administrator-only Marketplace payout controls. Payouts are sent manually outside Strimmer.
 const db=window.StrimmerSupabase;
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -14,7 +14,7 @@ async function allowed(){
 function mount(){
  if($("marketplace-admin-payout-centre"))return;
  const panel=document.createElement("section");panel.id="marketplace-admin-payout-centre";panel.className="admin-analytics-panel marketplace-admin-payout-centre";
- panel.innerHTML='<div class="admin-analytics-heading"><div><span class="eyebrow">BLACK ORGANIZATION · RESTRICTED ADMIN</span><h3>Marketplace Payout Centre</h3><p>Approve requests, send approved payouts through Paystack, and verify the final bank-transfer result. OTP protection stays enabled.</p></div><button class="btn btn-outline" id="market-admin-refresh" type="button">Refresh queue</button></div><div class="market-admin-summary" id="market-admin-summary"></div><div class="market-admin-filters"><label>Show <select id="market-admin-filter"><option value="all">All requests</option><option value="pending_review">Pending review</option><option value="approved">Approved</option><option value="processing">Processing</option><option value="paid">Paid</option><option value="rejected">Rejected</option><option value="failed">Failed</option></select></label><span id="market-admin-count"></span></div><div id="market-admin-queue"><p class="payout-empty">Loading creator payout requests…</p></div>';
+ panel.innerHTML='<div class="admin-analytics-heading"><div><span class="eyebrow">BLACK ORGANIZATION · RESTRICTED ADMIN</span><h3>Marketplace Payout Centre</h3><p>Review creator payout requests. After sending a payout manually, record its transfer reference here.</p></div><button class="btn btn-outline" id="market-admin-refresh" type="button">Refresh queue</button></div><div class="market-admin-summary" id="market-admin-summary"></div><div class="market-admin-filters"><label>Show <select id="market-admin-filter"><option value="all">All requests</option><option value="pending_review">Pending review</option><option value="approved">Approved</option><option value="processing">Processing</option><option value="paid">Paid</option><option value="rejected">Rejected</option><option value="failed">Failed</option></select></label><span id="market-admin-count"></span></div><div id="market-admin-queue"><p class="payout-empty">Loading creator payout requests…</p></div>';
  (document.querySelector("main")||document.body).append(panel);
  $("market-admin-refresh").addEventListener("click",load);$("market-admin-filter").addEventListener("change",render);panel.addEventListener("click",handle);
 }
@@ -27,11 +27,11 @@ function render(){
   const p=r.profile||{},b=r.payout_profile||{},creator=p.display_name||p.username||r.seller_id;
   let action="";
   if(r.status==="pending_review")action='<div class="admin-art-actions"><label>Admin note<textarea data-note rows="2" maxlength="1000" placeholder="Optional review note">'+esc(r.admin_note||"")+'</textarea></label><button class="btn btn-gold" data-action="approve">Approve request</button><button class="btn btn-outline" data-action="reject">Reject request</button></div>';
-  else if(r.status==="approved")action='<div class="admin-art-actions"><p>Approval does not send money until you press Send payout.</p><button class="btn btn-gold" data-action="initiate">Send payout through Paystack</button></div>';
+  else if(r.status==="approved")action='<div class="admin-art-actions"><p>Send the payout manually using the creator’s payment details received privately. Record the transfer reference after sending.</p><button class="btn btn-gold" data-action="mark_paid">Mark as paid</button></div>';
   else if(r.status==="processing"){
-   action='<div class="admin-art-actions">'+(r.transfer_status==="otp"?'<label>Paystack OTP<input data-otp inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter OTP"></label><button class="btn btn-gold" data-action="otp">Finalize with OTP</button>':'<p>Transfer is awaiting Paystack confirmation. Do not send it again.</p>')+'<button class="btn btn-outline" data-action="verify">Verify transfer status</button></div>';
+   action='<div class="admin-art-actions"><p>This is an older in-progress payout. Reconcile it manually before taking further action.</p></div>';
   }
-  return '<article class="admin-art-card market-admin-payout-card" data-request-id="'+esc(r.id)+'"><div class="admin-art-card-head"><div><strong>'+money(r.amount)+' '+esc(r.currency)+'</strong><small>'+esc(creator)+' · @'+esc(p.username||"creator")+' · '+date(r.requested_at)+'</small></div><span class="auction-status-pill">'+esc(r.status.replaceAll("_"," "))+'</span></div><div class="admin-art-bank"><span><b>Bank</b>'+esc(b.bank_name||"Not configured")+'</span><span><b>Account name</b>'+esc(b.account_name||"—")+'</span><span><b>Account</b>•••• '+esc(b.account_last4||"----")+'</span><span><b>Account status</b>'+esc(b.status||"—")+'</span></div>'+(r.transfer_reference?'<p class="admin-art-note">Paystack reference: '+esc(r.transfer_reference)+'</p>':"")+(r.transfer_status?'<p class="admin-art-note">Transfer status: '+esc(r.transfer_status)+' · Initiated '+date(r.transfer_initiated_at)+'</p>':"")+(r.admin_note?'<p class="admin-art-note">Admin note: '+esc(r.admin_note)+'</p>':"")+action+'</article>';
+  return '<article class="admin-art-card market-admin-payout-card" data-request-id="'+esc(r.id)+'"><div class="admin-art-card-head"><div><strong>'+money(r.amount)+' '+esc(r.currency)+'</strong><small>'+esc(creator)+' · @'+esc(p.username||"creator")+' · '+date(r.requested_at)+'</small></div><span class="auction-status-pill">'+esc(r.status.replaceAll("_"," "))+'</span></div><p class="admin-art-note">Creator payout details are provided privately through Strimmer messages or the official email.</p>'+(r.transfer_reference?'<p class="admin-art-note">Transfer reference: '+esc(r.transfer_reference)+'</p>':"")+(r.transfer_status?'<p class="admin-art-note">Transfer status: '+esc(r.transfer_status)+' · Initiated '+date(r.transfer_initiated_at)+'</p>':"")+(r.admin_note?'<p class="admin-art-note">Admin note: '+esc(r.admin_note)+'</p>':"")+action+'</article>';
  }).join(""):'<div class="payout-empty">No payout requests in this filter.</div>';
 }
 async function load(){
@@ -52,14 +52,12 @@ async function handle(event){
    const status=action==="approve"?"approved":"rejected",note=card.querySelector("[data-note]")?.value||"";
    const {error}=await db.rpc("strimmer_admin_update_marketplace_payout",{p_request_id:card.dataset.requestId,p_status:status,p_admin_note:note,p_transfer_reference:null});
    if(error)throw error;toast(status==="approved"?"Payout approved. It has not been sent yet.":"Payout request rejected.");
-  }else if(action==="initiate"){
-   if(!confirm("Send this approved creator payout to the verified bank recipient through Paystack?"))return;
-   const out=await callAction("initiate",card);toast(out.message||"Transfer submitted.");
-  }else if(action==="otp"){
-   const otp=card.querySelector("[data-otp]")?.value?.trim();if(!otp){toast("Enter the Paystack OTP first.");return;}
-   const out=await callAction("finalize_otp",card,{otp});toast(out.message||"OTP accepted.");
-  }else if(action==="verify"){
-   const out=await callAction("verify",card);toast(out.message||(out.payout_status==="paid"?"Paystack confirmed payment.":"Transfer status refreshed."));
+  }else if(action==="mark_paid"){
+   const reference=prompt("Enter the OPay or bank transfer reference after you have sent the creator's payout.");if(!reference?.trim())return;
+   if(!confirm("Have you actually sent this creator's payout? This will mark the request as paid."))return;
+   const note=card.querySelector("[data-note]")?.value||"Manual creator payout completed.";
+   const {error}=await db.rpc("strimmer_admin_update_marketplace_payout",{p_request_id:card.dataset.requestId,p_status:"paid",p_admin_note:note,p_transfer_reference:reference.trim()});
+   if(error)throw error;toast("Payout marked as manually paid.");
   }
   await load();
  }catch(e){toast(e.message||"Payout action failed.");}

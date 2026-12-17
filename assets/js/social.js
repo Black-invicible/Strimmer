@@ -125,18 +125,23 @@ $("social-feed").addEventListener("submit",async e=>{
 $("feed-refresh").addEventListener("click",loadFeed);
 $("stream-modal").querySelectorAll(".modal-close").forEach(b=>b.addEventListener("click",()=>$("stream-modal").close()));
 document.querySelectorAll("[data-stream-amount]").forEach(b=>b.addEventListener("click",()=>$("stream-amount").value=b.dataset.streamAmount));
-$("stream-currency").addEventListener("change",()=>{const usd=$("stream-currency").value==="USD";$("stream-currency-symbol").textContent=usd?"$":"₦";$("stream-amount").min=usd?"2":"100";$("stream-amount").value=usd?"2":"100";document.querySelectorAll("[data-stream-amount]").forEach(b=>b.hidden=usd);});
+$("stream-currency").value="NGN";$("stream-currency").disabled=true;$("stream-currency-symbol").textContent="₦";$("stream-amount").min="100";$("stream-amount").value="100";
 $("stream-gift-form").addEventListener("submit",async e=>{
  e.preventDefault();if(!activeGift||!signedIn())return;
- const amount=Number($("stream-amount").value),currency=$("stream-currency").value;
- if(!Number.isFinite(amount)||amount<(currency==="NGN"?100:2)){toast("Enter an amount above the minimum.");return;}
- const button=$("stream-pay-button");button.disabled=true;button.textContent="Connecting to Paystack…";
+ const amount=Number($("stream-amount").value),currency="NGN";
+ if(!Number.isFinite(amount)||amount<100){toast("Enter a Stream gift of at least ₦100.");return;}
+ const button=$("stream-pay-button");button.disabled=true;button.textContent="Preparing OPay gift…";
  try{
-  const {data,error}=await supabase.functions.invoke("strimmer-stream-checkout",{body:{creator_id:activeGift.creatorId,post_id:activeGift.postId,amount,currency}});
-  if(error)throw error;if(!data?.authorization_url)throw Error(data?.error||"Stream payments are not configured yet.");
-  window.location.assign(data.authorization_url);
- }catch(error){toast(error.message||"Could not start your Stream payment.");}
- finally{button.disabled=false;button.textContent="Continue to secure payment";}
+  const {data:gift,error}=await supabase.from("stream_gifts").insert({
+   giver_id:window.StrimmerUser.id,creator_id:activeGift.creatorId,post_id:activeGift.postId||null,
+   amount,currency,payment_status:"pending",platform_fee:0,gateway_fee:0,creator_net:0
+  }).select("id,amount,currency").single();
+  if(error)throw error;
+  if(!window.StrimmerOpenManualPayment)throw new Error("The OPay receipt form is not ready. Refresh Strimmer and try again.");
+  $("stream-modal").close();
+  window.StrimmerOpenManualPayment({target_type:"gift",id:gift.id,amount:gift.amount});
+ }catch(error){toast(error.message||"Could not prepare your Stream gift.");}
+ finally{button.disabled=false;button.textContent="Continue with OPay";}
 });
 async function loadConversations(){
  const host=$("conversation-list");if(!signedIn()){host.innerHTML='<p class="social-empty">Log in to see your conversations.</p>';return;}
