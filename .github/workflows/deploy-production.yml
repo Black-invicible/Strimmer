@@ -33,6 +33,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Run Strimmer automated tests
+        run: npm test
       - name: Build Strimmer web app
         run: npm run build
       - name: Deploy to existing production Worker
