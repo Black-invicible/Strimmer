@@ -74,5 +74,26 @@ window.StrimmerBuyCreation=async creationId=>{
   openPayment({target_type:"marketplace",id:order.id,amount:order.amount});
  }catch(err){toast(err.message||"Could not prepare payment.");}finally{if(button){button.disabled=false;button.textContent=original||"Buy securely";}}
 };
+
+window.StrimmerBuyChapter=async chapterId=>{
+ if(!supabase)return toast("Account services are loading.");
+ const {data:{session}}=await supabase.auth.getSession();if(!session){window.StrimmerHandleAccountClick?.();return;}
+ try{
+  const {data,error}=await supabase.functions.invoke("strimmer-art-payments",{body:{action:"initialize_chapter",chapter_id:chapterId}});
+  if(error)throw error;if(data?.error)throw new Error(data.error);
+  if(data?.already_paid){toast("You already own this chapter.");return;}
+  if(!data?.manual_payment||!data?.order_id)throw new Error("Could not prepare this chapter purchase.");
+  const {data:prior,error:priorError}=await supabase.from("strimmer_manual_payment_submissions").select("id,status").eq("target_type","chapter").eq("target_id",data.order_id).order("created_at",{ascending:false}).limit(1).maybeSingle();
+  if(priorError)throw priorError;
+  if(prior?.status==="pending_review"){toast("Your chapter payment receipt is awaiting verification.");return;}
+  if(prior?.status==="approved"){toast("This chapter payment has already been approved.");return;}
+  window.StrimmerOpenManualPayment({target_type:"chapter",id:data.order_id,amount:data.amount});
+ }catch(err){toast(err.message||"Could not prepare chapter payment.");}
+};
+document.addEventListener("click",event=>{
+ const button=event.target.closest("[data-chapter-buy]");
+ if(!button)return;event.preventDefault();window.StrimmerBuyChapter(button.dataset.chapterBuy);
+});
+
 document.getElementById("marketplace-purchases-open")?.addEventListener("click",()=>window.StrimmerOpenPurchases());
 document.getElementById("marketplace-purchases-close")?.addEventListener("click",()=>modal?.close());
