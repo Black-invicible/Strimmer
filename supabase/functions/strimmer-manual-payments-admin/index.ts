@@ -26,12 +26,12 @@ Deno.serve(async(req:Request)=>{
     const buyerRows=await api("/rest/v1/profiles?id=eq."+encodeURIComponent(row.buyer_id)+"&select=username,display_name");
     const targetPath=row.target_type==="marketplace"
       ?"/rest/v1/strimmer_marketplace_orders?id=eq."+encodeURIComponent(row.target_id)+"&select=creation_id"
-      :"/rest/v1/strimmer_chapter_orders?id=eq."+encodeURIComponent(row.target_id)+"&select=creation_id,chapter_id";
-    const targets=await api(targetPath);
+      :row.target_type==="chapter"?"/rest/v1/strimmer_chapter_orders?id=eq."+encodeURIComponent(row.target_id)+"&select=creation_id,chapter_id":null;
+    const targets=targetPath?await api(targetPath):[];
     const creationId=targets?.[0]?.creation_id;
     const creations=creationId?await api("/rest/v1/creations?id=eq."+encodeURIComponent(creationId)+"&select=title"): [];
     const signed=await api("/storage/v1/object/sign/strimmer-payment-receipts/"+row.receipt_path.split("/").map(encodeURIComponent).join("/"),{method:"POST",body:JSON.stringify({expiresIn:300})});
-    return {...row,buyer:buyerRows?.[0]||null,content_title:creations?.[0]?.title||"Paid content",receipt_url:signed?.signedURL?env("SUPABASE_URL")+"/storage/v1"+signed.signedURL:null};
+    return {...row,buyer:buyerRows?.[0]||null,content_title:row.target_type==="gift"?"Stream gift":creations?.[0]?.title||"Paid content",receipt_url:signed?.signedURL?env("SUPABASE_URL")+"/storage/v1"+signed.signedURL:null};
    }));
    return json({submissions:enriched});
   }
