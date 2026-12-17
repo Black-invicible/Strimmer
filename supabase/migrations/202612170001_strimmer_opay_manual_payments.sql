@@ -120,13 +120,13 @@ with check (
   (target_type='marketplace' and exists (
     select 1 from public.strimmer_marketplace_orders o
     where o.id=target_id and o.buyer_id=auth.uid() and o.status in ('pending','processing')
-      and o.provider='opay_manual' and o.amount=amount and o.currency=currency
+      and o.provider='opay_manual' and o.amount=strimmer_manual_payment_submissions.amount and o.currency=strimmer_manual_payment_submissions.currency
   ))
   or
   (target_type='chapter' and exists (
     select 1 from public.strimmer_chapter_orders o
     where o.id=target_id and o.buyer_id=auth.uid() and o.status in ('pending','processing')
-      and o.provider='opay_manual' and o.amount=amount and o.currency=currency
+      and o.provider='opay_manual' and o.amount=strimmer_manual_payment_submissions.amount and o.currency=strimmer_manual_payment_submissions.currency
   ))
  )
 );
