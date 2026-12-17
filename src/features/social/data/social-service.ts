@@ -96,7 +96,7 @@ export async function getSocialFeed() {
 
   return [...socialItems, ...creationItems]
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    .slice(0, 80) as unknown as Array<(typeof socialItems)[number] & { feed_creation?: boolean; stream_price?: number }>;
+    .slice(0, 80) as unknown as Array<(typeof socialItems)[number] & { feed_creation?: boolean; stream_price?: number; creation?: ((typeof socialItems)[number]["creation"] & { stream_paid?: boolean }) | null }>;
 }
 
 export async function publishPost(authorId: string, body: string, file?: File | null) {
