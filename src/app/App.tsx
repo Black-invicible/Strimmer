@@ -12,11 +12,12 @@ import { StudyPage } from "../features/study/ui/StudyPage";
 import { TourGuide } from "../features/tour/ui/TourGuide";
 import { AdminControlCentrePage } from "../features/admin/ui/AdminControlCentrePage";
 import { supabase } from "../core/lib/supabase";
+import { House, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn, ChevronRight, X } from "lucide-react";
 
 const navGroups = [
-  { title: "Workspace", items: [{ path: "/", label: "Home", icon: "⌂" }, { path: "/discover", label: "Discover", icon: "⌕" }] },
-  { title: "Create & explore", items: [{ path: "/watch", label: "Listen & Watch", icon: "▷" }, { path: "/study", label: "Study", icon: "▤" }, { path: "/marketplace", label: "Marketplace", icon: "◇" }, { path: "/auctions", label: "Auctions", icon: "♢" }, { path: "/creator-studio", label: "Creator Studio", icon: "✦" }] },
-  { title: "Connect", items: [{ path: "/messages", label: "Messages", icon: "✉" }, { path: "/notifications", label: "Notifications", icon: "♧" }] },
+  { title: "Workspace", items: [{ path: "/", label: "Home", icon: House }, { path: "/discover", label: "Discover", icon: Search }] },
+  { title: "Create & explore", items: [{ path: "/watch", label: "Listen & Watch", icon: Play }, { path: "/study", label: "Study", icon: BookOpen }, { path: "/marketplace", label: "Marketplace", icon: ShoppingBag }, { path: "/auctions", label: "Auctions", icon: Gavel }, { path: "/creator-studio", label: "Creator Studio", icon: Sparkles }] },
+  { title: "Connect", items: [{ path: "/messages", label: "Messages", icon: MessageCircle }, { path: "/notifications", label: "Notifications", icon: Bell }] },
 ];
 
 function PlannedFeaturePage({ title, description }: { title: string; description: string }) {
@@ -33,7 +34,7 @@ function SettingsPage({ user }: { user: User | null }) {
   ];
   return <main className="settings-page"><div className="settings-heading"><p className="eyebrow">PREFERENCES & CONTROL</p><h1>Settings</h1><p>Manage your Strimmer account and workspace.</p></div>
     <section className="settings-account-card"><div className="settings-account-avatar">{(user?.email?.[0] || "S").toUpperCase()}</div><div><strong>{user?.user_metadata?.display_name || user?.email || "Guest account"}</strong><p>{user ? "Strimmer member account" : "You are browsing as a guest"}</p></div></section>
-    <div className="settings-list">{settings.map(item => <Link to={item.path} className="settings-row" key={item.path}><span className="settings-row-icon">{item.icon}</span><span className="settings-row-copy"><strong>{item.title}</strong><small>{item.description}</small></span><span className="settings-row-arrow">›</span></Link>)}</div>
+    <div className="settings-list">{settings.map(item => <Link to={item.path} className="settings-row" key={item.path}><span className="settings-row-icon"><item.icon size={19} /></span><span className="settings-row-copy"><strong>{item.title}</strong><small>{item.description}</small></span><span className="settings-row-arrow">›</span></Link>)}</div>
     <p className="settings-note">Additional privacy, security, appearance and app preferences can be added here as those controls become available.</p>
   </main>;
 }
@@ -82,26 +83,26 @@ export function App() {
     catch (cause) { setAccountError(cause instanceof Error ? cause.message : "Could not sign out."); }
     finally { setAccountBusy(false); }
   }
-  const visibleNavGroups = isAdmin ? [...navGroups, { title: "Administration", items: [{ path: "/admin", label: "Admin Control Centre", icon: "♛" }] }] : navGroups;
-  const allNavItems = [...visibleNavGroups.flatMap(group => group.items), { path: "/settings", label: "Settings", icon: "⚙" }];
+  const visibleNavGroups = isAdmin ? [...navGroups, { title: "Administration", items: [{ path: "/admin", label: "Admin Control Centre", icon: Shield }] }] : navGroups;
+  const allNavItems = [...visibleNavGroups.flatMap(group => group.items), { path: "/settings", label: "Settings", icon: SettingsIcon }];
   const currentTitle = allNavItems.find(item => item.path === location.pathname)?.label || "Strimmer";
   return <div className="strimmer-app-shell">
     {sidebarOpen && <button className="app-sidebar-scrim" aria-label="Close navigation" onClick={() => setSidebarOpen(false)} />}
     <aside className={sidebarOpen ? "app-sidebar is-open" : "app-sidebar"}>
       <Link className="app-brand" to="/" onClick={() => setSidebarOpen(false)}>STRIMMER<span>.</span><small>CREATIVE UNIVERSE</small></Link>
-      <div className="app-sidebar-scroll">{visibleNavGroups.map(group => <div className="app-nav-group" key={group.title}><p>{group.title}</p>{group.items.filter(item => !(item.path === "/creator-studio" || item.path === "/notifications") || user).map(item => <NavLink end={item.path === "/"} key={item.path} to={item.path} onClick={() => setSidebarOpen(false)} className={({isActive}) => isActive ? "app-nav-link is-active" : "app-nav-link"}><span className="app-nav-icon">{item.icon}</span><span>{item.label}</span></NavLink>)}</div>)}</div>
-      <div className="app-sidebar-bottom">{user ? <><NavLink to="/profile" onClick={() => setSidebarOpen(false)} className={({isActive}) => isActive ? "app-nav-link is-active" : "app-nav-link"}><span className="app-nav-icon">◎</span><span>My profile</span></NavLink><NavLink to="/account" onClick={() => setSidebarOpen(false)} className={({isActive}) => isActive ? "app-nav-link is-active" : "app-nav-link"}><span className="app-nav-icon">◇</span><span>Account</span></NavLink></> : null}
-        <NavLink to="/settings" onClick={() => setSidebarOpen(false)} className={({isActive}) => isActive ? "app-nav-link is-active" : "app-nav-link"}><span className="app-nav-icon">⚙</span><span>Settings</span></NavLink>
-        <div className="app-sidebar-user"><div className="app-user-avatar">{(profile?.display_name?.[0] || user?.email?.[0] || "S").toUpperCase()}</div><div className="app-user-copy"><strong>{profile?.display_name || (user ? user.email : "Guest")}</strong><small>{user ? "Strimmer account" : "Explore as guest"}</small></div><button title={user ? "Sign out" : "Log in"} onClick={() => void handleAccountAction()} disabled={loading || accountBusy}>{user ? "↗" : "→"}</button></div>
+      <div className="app-sidebar-scroll">{visibleNavGroups.map(group => <div className="app-nav-group" key={group.title}><p>{group.title}</p>{group.items.filter(item => !(item.path === "/creator-studio" || item.path === "/notifications") || user).map(item => <NavLink end={item.path === "/"} key={item.path} to={item.path} onClick={() => setSidebarOpen(false)} className={({isActive}) => isActive ? "app-nav-link is-active" : "app-nav-link"}><span className="app-nav-icon"><item.icon size={18} strokeWidth={1.8} /></span><span>{item.label}</span></NavLink>)}</div>)}</div>
+      <div className="app-sidebar-bottom">{user ? <><NavLink to="/profile" onClick={() => setSidebarOpen(false)} className={({isActive}) => isActive ? "app-nav-link is-active" : "app-nav-link"}><span className="app-nav-icon"><UserRound size={18} /></span><span>My profile</span></NavLink><NavLink to="/account" onClick={() => setSidebarOpen(false)} className={({isActive}) => isActive ? "app-nav-link is-active" : "app-nav-link"}><span className="app-nav-icon"><Shield size={18} /></span><span>Account</span></NavLink></> : null}
+        <NavLink to="/settings" onClick={() => setSidebarOpen(false)} className={({isActive}) => isActive ? "app-nav-link is-active" : "app-nav-link"}><span className="app-nav-icon"><SettingsIcon size={18} /></span><span>Settings</span></NavLink>
+        <div className="app-sidebar-user"><div className="app-user-avatar">{(profile?.display_name?.[0] || user?.email?.[0] || "S").toUpperCase()}</div><div className="app-user-copy"><strong>{profile?.display_name || (user ? user.email : "Guest")}</strong><small>{user ? "Strimmer account" : "Explore as guest"}</small></div><button title={user ? "Sign out" : "Log in"} onClick={() => void handleAccountAction()} disabled={loading || accountBusy}>{user ? <LogOut size={17} /> : <LogIn size={17} />}</button></div>
       </div>
     </aside>
-    <section className="app-main-column"><header className="app-topbar"><div className="app-topbar-left"><button className="app-menu-toggle" onClick={() => setSidebarOpen(true)} aria-label="Open navigation"><span>☰</span><small>MENU</small></button><span className="app-breadcrumb">Workspace <i>/</i> <strong>{currentTitle}</strong></span></div><div className="app-topbar-actions"><Link to="/notifications" aria-label="Notifications" className="app-topbar-icon">♧</Link><TourGuide userId={user?.id ?? null} />{user ? <Link to="/profile" className="app-topbar-profile">{profile?.display_name || "My account"}</Link> : <button className="button button-gold" onClick={() => openAuth("join")}>Join Strimmer</button>}</div></header>
+    <section className="app-main-column"><header className="app-topbar"><div className="app-topbar-left"><button className="app-menu-toggle" onClick={() => setSidebarOpen(true)} aria-label="Open navigation"><Menu size={18} /><small>MENU</small></button><span className="app-breadcrumb">Workspace <i>/</i> <strong>{currentTitle}</strong></span></div><div className="app-topbar-actions"><Link to="/notifications" aria-label="Notifications" className="app-topbar-icon" aria-label="Notifications" title="Notifications"><Bell size={18} /></Link><TourGuide userId={user?.id ?? null} />{user ? <Link to="/profile" className="app-topbar-profile">{profile?.display_name || "My account"}</Link> : <button className="button button-gold" onClick={() => openAuth("join")}>Join Strimmer</button>}</div></header>
       {accountError && <p className="global-error" role="alert">{accountError}</p>}<div className="app-content"><AppRoutes user={user} profile={profile} openAuth={openAuth} /></div><footer className="app-footer"><span>STRIMMER</span><span>{loading ? "Restoring your account…" : "Built by Black Organization"}</span></footer>
     <nav className="app-mobile-dock" aria-label="Quick navigation">
-      <NavLink to="/" end className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><span>⌂</span><small>Home</small></NavLink>
-      <NavLink to="/discover" className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><span>⌕</span><small>Discover</small></NavLink>
-      <NavLink to="/messages" className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><span>✉</span><small>Messages</small></NavLink>
-      <button className="app-dock-link" type="button" onClick={() => setSidebarOpen(true)}><span>☰</span><small>More</small></button>
+      <NavLink to="/" end className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><House size={19} /><small>Home</small></NavLink>
+      <NavLink to="/discover" className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><Search size={19} /><small>Discover</small></NavLink>
+      <NavLink to="/messages" className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><MessageCircle size={19} /><small>Messages</small></NavLink>
+      <button className="app-dock-link" type="button" onClick={() => setSidebarOpen(true)}><Menu size={19} /><small>More</small></button>
     </nav>
     </section>
     <AuthDialog open={authOpen} initialMode={authMode} onClose={() => setAuthOpen(false)} />
