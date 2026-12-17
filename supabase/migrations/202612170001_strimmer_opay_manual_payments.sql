@@ -130,6 +130,12 @@ with check (
     where o.id=target_id and o.buyer_id=auth.uid() and o.status in ('pending','processing')
       and o.provider='opay_manual' and o.amount=strimmer_manual_payment_submissions.amount and o.currency=strimmer_manual_payment_submissions.currency
   ))
+  or
+  (target_type='gift' and exists (
+    select 1 from public.stream_gifts g
+    where g.id=target_id and g.giver_id=auth.uid() and g.payment_status='pending'
+      and g.amount=strimmer_manual_payment_submissions.amount and g.currency=strimmer_manual_payment_submissions.currency
+  ))
  )
 );
 drop policy if exists "Buyers and admins can read manual payment submissions" on public.strimmer_manual_payment_submissions;
