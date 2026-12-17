@@ -171,6 +171,22 @@ using (
  )
 );
 
+create or replace function public.strimmer_mark_manual_payment_submitted()
+returns trigger language plpgsql security definer set search_path=public,pg_temp as $
+begin
+ if new.target_type='marketplace' then
+  update public.strimmer_marketplace_orders set status='processing',updated_at=now()
+  where id=new.target_id and buyer_id=new.buyer_id and status='pending';
+ elsif new.target_type='chapter' then
+  update public.strimmer_chapter_orders set status='processing',updated_at=now()
+  where id=new.target_id and buyer_id=new.buyer_id and status='pending';
+ end if;
+ return new;
+end; $;
+drop trigger if exists strimmer_manual_payment_submitted on public.strimmer_manual_payment_submissions;
+create trigger strimmer_manual_payment_submitted after insert on public.strimmer_manual_payment_submissions
+for each row execute function public.strimmer_mark_manual_payment_submitted();
+
 create or replace function public.strimmer_admin_review_manual_payment(
  p_submission_id uuid, p_decision text, p_admin_note text default null
 ) returns public.strimmer_manual_payment_submissions
