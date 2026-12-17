@@ -102,11 +102,12 @@ export async function publishPost(authorId: string, body: string, file?: File | 
       creation: creation ? { ...creation, file_url: creationUrl, cover_image_url: null } : null,
     };
   } catch (cause) {
-    if (mediaPath && !postInserted) {
+    const networkResponseWasLost = cause instanceof TypeError && /fetch/i.test(cause.message);
+    if (mediaPath && !postInserted && !(networkResponseWasLost && stage === "saving the post")) {
       // Best-effort cleanup; never hide the original publish failure.
       try { await supabase.storage.from(POST_MEDIA_BUCKET).remove([mediaPath]); } catch { /* ignore cleanup failure */ }
     }
-    if (cause instanceof TypeError && /fetch/i.test(cause.message)) {
+    if (networkResponseWasLost) {
       throw new Error(postInserted
         ? `Your post was saved, but the app lost its connection while ${stage}. Refresh the feed; do not publish it again.`
         : `Connection failed while ${stage}. Your post may not have been saved; refresh the feed before retrying to avoid duplicates.`);
