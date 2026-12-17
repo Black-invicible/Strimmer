@@ -59,6 +59,17 @@ export function MarketplacePage({ onBack }: MarketplacePageProps) {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
+  // Home-feed Stream links deep-link directly to the selected publication.
+  useEffect(() => {
+    const creationId = new URLSearchParams(window.location.search).get("creation");
+    if (!creationId || items.length === 0) return;
+    const match = items.find((item) => item.id === creationId);
+    if (match) {
+      setSelected(match);
+      void recordCreationEvent(match.id, "view").catch(() => undefined);
+    }
+  }, [items]);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const reference = params.get("reference");

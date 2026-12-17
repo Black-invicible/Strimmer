@@ -15,7 +15,7 @@ export async function getSocialFeed() {
 
   if (error) throw new Error(error.message);
 
-  return await Promise.all((data ?? []).map(async (post) => {
+  const socialItems = await Promise.all((data ?? []).map(async (post) => {
     let mediaUrl: string | null = null;
     let creationUrl: string | null = null;
     let coverImageUrl: string | null = null;
@@ -44,6 +44,60 @@ export async function getSocialFeed() {
       creation: creation ? { ...creation, file_url: creationUrl, cover_image_url: coverImageUrl } : null,
     };
   }));
+
+  // Approved publications are first-class Home feed items, even when the
+  // creator did not separately create a social post for them.
+  const { data: creations, error: creationsError } = await supabase
+    .from("creations")
+    .select("id,creator_id,title,category,description,price,file_path,file_name,mime_type,cover_image_path,chapter_sale_enabled,created_at,profiles!creations_creator_id_fkey(id,display_name,username,avatar_url)")
+    .eq("status", "published")
+    .eq("review_status", "approved")
+    .order("created_at", { ascending: false })
+    .limit(40);
+  if (creationsError) throw new Error(creationsError.message);
+
+  const alreadyInFeed = new Set((data ?? []).map((post) => post.creation_id).filter((id): id is string => Boolean(id)));
+  const creationItems = await Promise.all((creations ?? []).filter((creation) => !alreadyInFeed.has(creation.id)).map(async (creation) => {
+    let coverImageUrl: string | null = null;
+    if (creation.cover_image_path) {
+      const { data: cover } = await supabase.storage.from(CREATIONS_BUCKET)
+        .createSignedUrl(creation.cover_image_path, 3600);
+      coverImageUrl = cover?.signedUrl ?? null;
+    }
+    const isPaid = Number(creation.price) > 0 || creation.chapter_sale_enabled;
+    return {
+      id: `creation-${creation.id}`,
+      author_id: creation.creator_id,
+      body: creation.description || "",
+      creation_id: creation.id,
+      media_path: null,
+      media_type: null,
+      visibility: "public",
+      created_at: creation.created_at,
+      profiles: creation.profiles,
+      media_url: coverImageUrl,
+      feed_creation: true,
+      stream_price: Number(creation.price) || 0,
+      creation: {
+        id: creation.id,
+        title: creation.title,
+        category: creation.category,
+        description: creation.description,
+        file_path: creation.file_path,
+        file_name: creation.file_name,
+        mime_type: creation.mime_type,
+        cover_image_path: creation.cover_image_path,
+        chapter_sale_enabled: creation.chapter_sale_enabled,
+        file_url: null,
+        cover_image_url: coverImageUrl,
+        stream_paid: isPaid,
+      },
+    };
+  }));
+
+  return [...socialItems, ...creationItems]
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    .slice(0, 80) as unknown as Array<(typeof socialItems)[number] & { feed_creation?: boolean; stream_price?: number; creation?: ((typeof socialItems)[number]["creation"] & { stream_paid?: boolean }) | null }>;
 }
 
 export async function publishPost(authorId: string, body: string, file?: File | null) {

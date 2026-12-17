@@ -88,7 +88,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
 
   useEffect(() => {
     let active = true;
-    void getPostEngagement(posts.map((post) => post.id), user?.id)
+    void getPostEngagement(posts.filter((post) => !post.feed_creation).map((post) => post.id), user?.id)
       .then((data) => { if (active) setEngagement(data); })
       .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : "Engagement could not be loaded."); });
     return () => { active = false; };
@@ -243,8 +243,10 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                     {user && author?.id && author.id !== user.id && <Link className="social-post-message-link" to={`/messages?to=${author.id}`}>Message</Link>}
                   </div>
                   {post.body && <p className="social-post-body">{post.body}</p>}
-                  {post.media_url && post.media_type === "image" && <img className="social-post-media" src={post.media_url} alt="Image shared in post" loading="lazy" />}
+                  {post.media_url && (post.media_type === "image" || post.feed_creation) && <img className="social-post-media" src={post.media_url} alt={post.feed_creation ? "Publication cover" : "Image shared in post"} loading="lazy" />}
+                  {post.feed_creation && post.creation && <section className="social-linked-creation"><div className="social-linked-creation-heading"><strong>{post.creation.title}</strong><span>{post.creation.category} · {post.creation.stream_paid ? "Paid stream" : "Free stream"}</span></div><p>{post.creation.description || "A new publication from the Strimmer community."}</p><Link className="button button-gold" to={`/marketplace?creation=${post.creation.id}`}>Stream {post.creation.stream_paid ? "· Paid" : "· Free"}</Link></section>}
                   {post.media_url && post.media_type === "video" && <video className="social-post-media" src={post.media_url} controls playsInline preload="metadata" />}
+                  {post.creation && !post.creation.file_url && !post.feed_creation && <section className="social-linked-creation"><strong>{post.creation.title}</strong><p>This publication is available to stream.</p><Link className="button button-gold" to={`/marketplace?creation=${post.creation.id}`}>Stream</Link></section>}
                   {post.creation?.file_url && (() => {
                     const mime = post.creation.mime_type || "";
                     const fileName = post.creation.file_name || post.creation.title;
@@ -258,12 +260,12 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                     if (mime.startsWith("image/")) return <img className="social-post-media" src={post.creation.file_url} alt={post.creation.title} loading="lazy" />;
                     return <a className="social-creation-file-link" href={post.creation.file_url} target="_blank" rel="noreferrer">Open {post.creation.category.toLowerCase()} · {post.creation.title} ↗</a>;
                   })()}
-                  <div className="social-post-actions">
+                  {!post.feed_creation && <div className="social-post-actions">
                     <button type="button" className={engagement[post.id]?.myReaction === "like" ? "social-action is-active" : "social-action"} onClick={() => void handleReaction(post.id, "like")}>👍 Like <span>{engagement[post.id]?.likes ?? 0}</span></button>
                     <button type="button" className={engagement[post.id]?.myReaction === "love" ? "social-action is-active" : "social-action"} onClick={() => void handleReaction(post.id, "love")}>❤️ Love <span>{engagement[post.id]?.loves ?? 0}</span></button>
                     <button type="button" className="social-action" onClick={() => void toggleComments(post.id)}>💬 Comment <span>{engagement[post.id]?.comments ?? 0}</span></button>
-                  </div>
-                  {openComments === post.id && (
+                  </div>}
+                  {!post.feed_creation && openComments === post.id && (
                     <div className="social-comments">
                       <h3>Comments</h3>
                       {(comments[post.id] ?? []).map((comment) => (
