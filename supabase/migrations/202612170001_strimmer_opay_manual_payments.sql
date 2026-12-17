@@ -88,7 +88,7 @@ grant execute on function public.strimmer_create_chapter_order(uuid) to authenti
 
 create table if not exists public.strimmer_manual_payment_submissions (
  id uuid primary key default gen_random_uuid(),
- target_type text not null check (target_type in ('marketplace','chapter')),
+ target_type text not null check (target_type in ('marketplace','chapter','gift')),
  target_id uuid not null,
  buyer_id uuid not null references auth.users(id) on delete restrict,
  amount numeric(12,2) not null check (amount > 0),
@@ -191,6 +191,16 @@ begin
     provider_reference=v_submission.transfer_reference,paid_at=now(),updated_at=now()
    where id=v_submission.target_id and buyer_id=v_submission.buyer_id
     and status in ('pending','processing') and amount=v_submission.amount;
+  elsif v_submission.target_type='gift' then
+   update public.stream_gifts set payment_status='paid',paid_at=now()
+   where id=v_submission.target_id and giver_id=v_submission.buyer_id
+    and payment_status='pending' and amount=v_submission.amount;
+   if found then
+    insert into public.creator_ledger(creator_id,gift_id,entry_type,amount,currency,note)
+    select g.creator_id,g.id,'stream_credit',g.amount,g.currency,'Manually verified OPay Stream gift'
+    from public.stream_gifts g where g.id=v_submission.target_id
+    on conflict (gift_id) do nothing;
+   end if;
   end if;
   if not found then raise exception 'The purchase order no longer matches this receipt.'; end if;
  end if;
