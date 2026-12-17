@@ -176,7 +176,7 @@ create or replace function public.strimmer_admin_review_manual_payment(
 ) returns public.strimmer_manual_payment_submissions
 language plpgsql security definer set search_path=public,pg_temp
 as $$
-declare v_admin uuid:=auth.uid(); v_submission public.strimmer_manual_payment_submissions%rowtype; v_percent numeric:=0; v_fee numeric:=0; v_creator_net numeric:=0;
+declare v_admin uuid:=auth.uid(); v_submission public.strimmer_manual_payment_submissions%rowtype; v_percent numeric:=0; v_fee numeric:=0; v_creator_net numeric:=0; v_target_updated boolean:=false;
 begin
  if v_admin is null or not exists(select 1 from public.strimmer_admin_users where user_id=v_admin) then
   raise exception 'Administrator access required.';
@@ -192,27 +192,30 @@ begin
     provider_reference=v_submission.transfer_reference,paid_at=now(),updated_at=now()
    where id=v_submission.target_id and buyer_id=v_submission.buyer_id
     and status in ('pending','processing') and amount=v_submission.amount;
+   v_target_updated:=found;
   elsif v_submission.target_type='chapter' then
    update public.strimmer_chapter_orders set status='paid',provider='opay_manual',
     provider_reference=v_submission.transfer_reference,paid_at=now(),updated_at=now()
    where id=v_submission.target_id and buyer_id=v_submission.buyer_id
     and status in ('pending','processing') and amount=v_submission.amount;
+   v_target_updated:=found;
   elsif v_submission.target_type='gift' then
-   select greatest(0,least(25,coalesce(nullif(setting_value #>> '{}','')::numeric,0))) into v_percent
+   select coalesce(max(greatest(0,least(25,coalesce(nullif(setting_value #>> '{}','')::numeric,0)))),0) into v_percent
     from public.strimmer_platform_settings where setting_key='stream_platform_commission_percent';
    v_fee:=round(v_submission.amount*v_percent/100,2);
    v_creator_net:=greatest(0,v_submission.amount-v_fee);
    update public.stream_gifts set payment_status='paid',paid_at=now(),platform_fee=v_fee,gateway_fee=0,creator_net=v_creator_net
    where id=v_submission.target_id and giver_id=v_submission.buyer_id
     and payment_status='pending' and amount=v_submission.amount;
-   if found then
+   v_target_updated:=found;
+   if v_target_updated then
     insert into public.creator_ledger(creator_id,gift_id,entry_type,amount,currency,note)
     select g.creator_id,g.id,'stream_credit',g.creator_net,g.currency,'Manually verified OPay Stream gift'
     from public.stream_gifts g where g.id=v_submission.target_id
     on conflict (gift_id) do nothing;
    end if;
   end if;
-  if not found then raise exception 'The purchase order no longer matches this receipt.'; end if;
+  if not v_target_updated then raise exception 'The purchase or gift no longer matches this receipt.'; end if;
  end if;
  update public.strimmer_manual_payment_submissions
  set status=p_decision,admin_note=nullif(trim(coalesce(p_admin_note,'')),''),
