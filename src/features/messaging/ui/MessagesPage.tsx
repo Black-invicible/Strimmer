@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
+import { ArrowLeft, Search, RefreshCw, Send, MessageCircle } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import { searchPublicProfiles } from "../../identity/data/public-profile-service";
 
@@ -162,14 +163,14 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   }
 
   return <main className="messages-page container-fluid">
-    <div className="messages-page-heading"><button className="text-button" type="button" onClick={onBack}>← Back to Strimmer</button><p className="eyebrow">Stay connected</p><h1>Messages</h1><p>Your private conversations, in one place.</p></div>
+    <div className="messages-page-heading"><button className="icon-button messages-back-button" type="button" onClick={onBack} aria-label="Back to Strimmer" title="Back to Strimmer"><ArrowLeft size={19} /></button><p className="eyebrow">Stay connected</p><h1>Messages</h1><p>Your private conversations, in one place.</p></div>
     {error && <p className="global-error" role="alert">{error}</p>}
     {notice && <p className="social-notice" role="status">{notice}</p>}
     <div className="messages-workspace">
       <aside className="messages-sidebar">
-        <label className="messages-search"><span>Find a member</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name or username…" /></label>
+        <label className="messages-search"><span><Search size={16} /> Find a member</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name or username…" /></label>
         {search.trim().length >= 2 && <div className="messages-search-results">{people.map((person) => <button type="button" key={person.id} onClick={() => void openConversation(person.id)}><span className="messages-avatar">{person.avatar_url ? <img src={person.avatar_url} alt="" /> : (person.display_name || "S").slice(0,1)}</span><span><strong>{person.display_name || "Strimmer member"}</strong><small>@{person.username || "member"}</small></span></button>)}</div>}
-        <div className="messages-inbox-title"><h2>Inbox</h2><button className="text-button" type="button" onClick={() => void loadInbox()}>Refresh</button></div>
+        <div className="messages-inbox-title"><h2>Inbox</h2><button className="icon-button" type="button" onClick={() => void loadInbox()} aria-label="Refresh inbox" title="Refresh inbox"><RefreshCw size={16} /></button></div>
         {loading ? <p className="identity-muted">Loading conversations…</p> : conversations.length === 0 ? <p className="identity-muted">No conversations yet. Search for a Strimmer member to start one.</p> : conversations.map((conversation) => {
           const id = conversation.user_a === user.id ? conversation.user_b : conversation.user_a;
           const person = members[id];
@@ -183,8 +184,11 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
         {selected ? <>
           <header className="messages-thread-header"><span className="messages-avatar">{peer?.avatar_url ? <img src={peer.avatar_url} alt="" /> : (peer?.display_name || "S").slice(0,1)}</span><div><strong>{peer?.display_name || peer?.username || "Strimmer member"}</strong><small>@{peer?.username || "member"}</small></div></header>
           <div className="messages-timeline" aria-live="polite">{messages.length === 0 ? <div className="messages-empty"><h3>Start the conversation.</h3><p>Send a message to {peer?.display_name || "this member"}.</p></div> : messages.map((message) => <article className={message.sender_id === user.id ? "message-bubble is-mine" : "message-bubble"} key={message.id}><p>{message.deleted_at ? "This message was deleted." : message.body}</p><time>{new Date(message.created_at).toLocaleString()}</time>{message.edited_at && <small>Edited</small>}</article>)}</div>
-          <form className="messages-composer" onSubmit={(event) => void sendMessage(event)}><textarea value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={5000} rows={2} placeholder="Write a message…" /><button className="button button-gold" type="submit" disabled={sending || !draft.trim()}>{sending ? "Sending…" : "Send"}</button></form>
-        </> : <div className="messages-empty messages-empty-start"><span>✉</span><h2>Your conversations start here.</h2><p>Choose a conversation or search for a member to send a private message.</p></div>}
+          <form className="messages-composer" onSubmit={(event) => void sendMessage(event)}>
+            <textarea value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={5000} rows={2} placeholder="Write a message…" aria-label="Write a message" onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (draft.trim() && !sending) event.currentTarget.form?.requestSubmit(); } }} />
+            <button className="icon-button messages-send-button" type="submit" disabled={sending || !draft.trim()} aria-label={sending ? "Sending message" : "Send message"} title="Send message · Enter">{sending ? <RefreshCw size={19} className="spin-icon" /> : <Send size={19} />}</button>
+          </form>
+        </> : <div className="messages-empty messages-empty-start"><span><MessageCircle size={30} /></span><h2>Your conversations start here.</h2><p>Choose a conversation or search for a member to send a private message.</p></div>}
       </section>
     </div>
   </main>;
