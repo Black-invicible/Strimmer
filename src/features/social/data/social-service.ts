@@ -54,6 +54,7 @@ export async function publishPost(authorId: string, body: string, file?: File | 
   let stage = "validating your post";
   let mediaPath: string | null = null;
   let mediaType: "image" | "video" | null = null;
+  let postInserted = false;
 
   try {
     if (file) {
@@ -85,6 +86,7 @@ export async function publishPost(authorId: string, body: string, file?: File | 
       .single();
 
     if (error) throw new Error(error.message);
+    postInserted = true;
 
     const creation = data.creations;
     let creationUrl: string | null = null;
@@ -100,12 +102,14 @@ export async function publishPost(authorId: string, body: string, file?: File | 
       creation: creation ? { ...creation, file_url: creationUrl, cover_image_url: null } : null,
     };
   } catch (cause) {
-    if (mediaPath) {
+    if (mediaPath && !postInserted) {
       // Best-effort cleanup; never hide the original publish failure.
       try { await supabase.storage.from(POST_MEDIA_BUCKET).remove([mediaPath]); } catch { /* ignore cleanup failure */ }
     }
     if (cause instanceof TypeError && /fetch/i.test(cause.message)) {
-      throw new Error(`Connection failed while ${stage}. Your post may not have been saved; refresh the feed before retrying to avoid duplicates.`);
+      throw new Error(postInserted
+        ? `Your post was saved, but the app lost its connection while ${stage}. Refresh the feed; do not publish it again.`
+        : `Connection failed while ${stage}. Your post may not have been saved; refresh the feed before retrying to avoid duplicates.`);
     }
     throw cause;
   }
