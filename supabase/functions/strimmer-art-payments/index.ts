@@ -42,18 +42,19 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
   const paystackSecret = env("PAYSTACK_SECRET_KEY");
-  if (!paystackSecret) return json({ error: "Payments are not configured yet. The administrator must add the Paystack secret key to the server environment." }, 503);
   const rawBody = await req.text();
   const signature = req.headers.get("x-paystack-signature") || "";
   try {
     const payload = JSON.parse(rawBody);
     if (payload.action === "banks") {
+      if (!paystackSecret) return json({ error: "Paystack is not configured." }, 503);
       const banksResponse = await fetch("https://api.paystack.co/bank?country=nigeria&perPage=100", { headers: { Authorization: "Bearer " + paystackSecret } });
       const banksData = await banksResponse.json();
       if (!banksResponse.ok || !banksData.status) return json({ error: "Could not load supported banks." }, 502);
       return json({ banks: (banksData.data || []).map((b: any) => ({ name: b.name, code: b.code, slug: b.slug })) });
     }
     if (signature) {
+      if (!paystackSecret) return json({ error: "Paystack webhook verification is not configured." }, 503);
       const expected = await hmacSha512(paystackSecret, rawBody);
       if (!safeEqual(signature, expected)) return json({ error: "Invalid webhook signature." }, 401);
       if (payload.event !== "charge.success") return json({ received: true });
@@ -62,6 +63,15 @@ Deno.serve(async (req: Request) => {
       const verifyRes = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), { headers: { Authorization: "Bearer " + paystackSecret } });
       const verified = await verifyRes.json();
       if (!verifyRes.ok || !verified.status || verified.data?.status !== "success" || verified.data?.reference !== reference) return json({ error: "Payment verification failed." }, 400);
+      if (payload.data?.metadata?.purchase_type === "chapter") {
+        const orders = await rest("/rest/v1/strimmer_chapter_orders?provider_reference=eq." + encodeURIComponent(reference) + "&select=id,chapter_id,buyer_id,amount,currency,status", {}, true);
+        const order = orders?.[0];
+        if (!order) return json({ error: "Chapter order not found." }, 404);
+        if (Number(verified.data.amount) !== Math.round(Number(order.amount) * 100) || verified.data.currency !== order.currency) return json({ error: "Verified payment amount or currency does not match this chapter." }, 409);
+        if (String(verified.data?.metadata?.buyer_id || "") !== order.buyer_id || String(verified.data?.metadata?.chapter_id || "") !== order.chapter_id) return json({ error: "Chapter payment metadata does not match the order." }, 409);
+        if (order.status !== "paid") await rest("/rest/v1/strimmer_chapter_orders?id=eq." + order.id, { method: "PATCH", body: JSON.stringify({ status: "paid", paid_at: new Date().toISOString(), updated_at: new Date().toISOString() }), headers: { Prefer: "return=minimal" } }, true);
+        return json({ received: true, verified: true, type: "chapter" });
+      }
       if (payload.data?.metadata?.purchase_type === "marketplace") {
         const orders = await rest("/rest/v1/strimmer_marketplace_orders?provider_reference=eq." + encodeURIComponent(reference) + "&select=id,creation_id,buyer_id,amount,currency,status", {}, true);
         const order = orders?.[0];
@@ -91,6 +101,7 @@ Deno.serve(async (req: Request) => {
     const user = await rest("/auth/v1/user", { headers: { Authorization: authHeader } });
     if (!user?.id || !user?.email) return json({ error: "A verified account email is required for checkout." }, 401);
     if (payload.action === "setup_payout_account") {
+      if (!paystackSecret) return json({ error: "Paystack bank verification is unavailable." }, 503);
       const accountNumber = String(payload.account_number || "").replace(/\s/g, "");
       const bankCode = String(payload.bank_code || "");
       if (!/^\d{10}$/.test(accountNumber) || !/^\d{2,10}$/.test(bankCode)) return json({ error: "Enter a valid 10-digit Nigerian account number and select a bank." }, 400);
@@ -112,7 +123,23 @@ Deno.serve(async (req: Request) => {
       }, true);
       return json({ verified: true, bank_name: bankName, account_name: resolved.data.account_name, account_last4: accountNumber.slice(-4) });
     }
+    if (payload.action === "verify_chapter") {
+      if (!paystackSecret) return json({ error: "Paystack verification is unavailable." }, 503);
+      const reference = String(payload.reference || "");
+      if (!/^STRIMMER_CHAPTER_[0-9a-f]{32}$/i.test(reference)) return json({ error: "Invalid chapter payment reference." }, 400);
+      const orders = await rest("/rest/v1/strimmer_chapter_orders?provider_reference=eq." + encodeURIComponent(reference) + "&select=id,chapter_id,buyer_id,amount,currency,status", {}, true);
+      const order = orders?.[0];
+      if (!order || order.buyer_id !== user.id) return json({ error: "This payment does not belong to your account." }, 403);
+      const verifyRes = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), { headers: { Authorization: "Bearer " + paystackSecret } });
+      const verified = await verifyRes.json();
+      if (!verifyRes.ok || !verified.status || verified.data?.status !== "success" || verified.data?.reference !== reference) return json({ error: "Payment is not yet confirmed by Paystack." }, 409);
+      if (Number(verified.data.amount) !== 25000 || verified.data.currency !== "NGN") return json({ error: "Verified payment amount or currency does not match the chapter price." }, 409);
+      if (String(verified.data?.metadata?.buyer_id || "") !== order.buyer_id || String(verified.data?.metadata?.chapter_id || "") !== order.chapter_id) return json({ error: "Payment metadata does not match this chapter." }, 409);
+      if (order.status !== "paid") await rest("/rest/v1/strimmer_chapter_orders?id=eq." + order.id + "&status=in.(pending,processing)", { method: "PATCH", body: JSON.stringify({ status: "paid", paid_at: new Date().toISOString(), updated_at: new Date().toISOString() }), headers: { Prefer: "return=minimal" } }, true);
+      return json({ verified: true, order_id: order.id });
+    }
     if (payload.action === "verify_marketplace") {
+      if (!paystackSecret) return json({ error: "Paystack verification is unavailable." }, 503);
       const reference = String(payload.reference || "");
       if (!/^STRIMMER_MARKET_[0-9a-f]{32}$/i.test(reference)) return json({ error: "Invalid marketplace payment reference." }, 400);
       const verifyRes = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), { headers: { Authorization: "Bearer " + paystackSecret } });
@@ -131,6 +158,7 @@ Deno.serve(async (req: Request) => {
       return json({ verified: true, order_id: order.id });
     }
     if (payload.action === "verify_art") {
+      if (!paystackSecret) return json({ error: "Paystack verification is unavailable." }, 503);
       const reference = String(payload.reference || "");
       if (!/^STRIMMER_ART_[0-9a-f]{32}$/i.test(reference)) return json({ error: "Invalid art-auction payment reference." }, 400);
       const payments = await rest("/rest/v1/strimmer_art_payments?provider_reference=eq." + encodeURIComponent(reference) + "&select=id,auction_id,buyer_id,amount,currency,status", {}, true);
@@ -149,7 +177,23 @@ Deno.serve(async (req: Request) => {
       }
       return json({ verified: true, payment_id: payment.id, auction_id: payment.auction_id });
     }
+    if (payload.action === "initialize_chapter") {
+      const chapterId = String(payload.chapter_id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(chapterId)) return json({ error: "Select a valid chapter." }, 400);
+      const order = await rest("/rest/v1/rpc/strimmer_create_chapter_order", { method: "POST", headers: { Authorization: authHeader }, body: JSON.stringify({ p_chapter_id: chapterId }) });
+      if (!order?.id || order.buyer_id !== user.id) return json({ error: "Unable to prepare this chapter purchase." }, 400);
+      if (order.status === "paid") return json({ already_paid: true, order_id: order.id });
+      return json({
+        manual_payment: true,
+        order_id: order.id,
+        amount: Number(order.amount),
+        currency: "NGN",
+        payment_details: { provider: "OPay", account_number: "9150538752", account_name: "PELUMI ISRAEL OLUMIDE" },
+        message: "Transfer the exact amount to the OPay account, then submit your transaction reference and receipt in Strimmer. Content unlocks only after administrator verification."
+      });
+    }
     if (payload.action === "initialize_marketplace") {
+      if (!paystackSecret) return json({ error: "Marketplace Paystack checkout is disabled; use manual OPay checkout." }, 503);
       const creationId = String(payload.creation_id || "");
       if (!/^[0-9a-f-]{36}$/i.test(creationId)) return json({ error: "Select a valid marketplace creation." }, 400);
       const order = await rest("/rest/v1/rpc/strimmer_create_marketplace_order", {
@@ -177,6 +221,7 @@ Deno.serve(async (req: Request) => {
       return json({ checkout_url: initialized.data.authorization_url, reference, order_id: order.id });
     }
     if (payload.action !== "initialize" || !payload.auction_id) return json({ error: "Unsupported action." }, 400);
+    if (!paystackSecret) return json({ error: "Art auction Paystack checkout is unavailable." }, 503);
     const payment = await rest("/rest/v1/rpc/strimmer_create_art_payment", { method: "POST", headers: { Authorization: authHeader }, body: JSON.stringify({ p_auction_id: payload.auction_id, p_provider: "paystack" }) });
     if (!payment?.id || payment.buyer_id !== user.id) return json({ error: "Unable to prepare this auction payment." }, 400);
     if (payment.status === "processing" && payment.checkout_url) return json({ checkout_url: payment.checkout_url, reference: payment.provider_reference });
