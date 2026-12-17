@@ -56,7 +56,8 @@ export async function getSocialFeed() {
     .limit(40);
   if (creationsError) throw new Error(creationsError.message);
 
-  const creationItems = await Promise.all((creations ?? []).map(async (creation) => {
+  const alreadyInFeed = new Set((data ?? []).map((post) => post.creation_id).filter((id): id is string => Boolean(id)));
+  const creationItems = await Promise.all((creations ?? []).filter((creation) => !alreadyInFeed.has(creation.id)).map(async (creation) => {
     let coverImageUrl: string | null = null;
     if (creation.cover_image_path) {
       const { data: cover } = await supabase.storage.from(CREATIONS_BUCKET)
