@@ -1,3 +1,4 @@
+// Production redeploy trigger: restore the approved TypeScript Strimmer build.
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
 }
