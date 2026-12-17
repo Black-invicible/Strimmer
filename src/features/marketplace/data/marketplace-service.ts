@@ -48,19 +48,71 @@ export async function getFreeCreationDownloadUrl(creationId: string, filePath: s
   return data.signedUrl;
 }
 
-export async function initializeMarketplaceCheckout(creationId: string): Promise<{ checkoutUrl?: string; alreadyPaid?: boolean; orderId?: string }> {
+export async function initializeMarketplaceCheckout(creationId: string): Promise<{ alreadyPaid: boolean; orderId: string; amount: number }> {
   const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
   if (sessionError) throw new Error(sessionError.message);
   if (!sessionData.session) throw new Error("Sign in before purchasing a creation.");
 
-  const { data, error } = await supabase.functions.invoke("strimmer-art-payments", {
-    body: { action: "initialize_marketplace", creation_id: creationId },
-  });
+  const { data, error } = await supabase.rpc("strimmer_create_marketplace_order", { p_creation_id: creationId });
   if (error) throw new Error(error.message);
-  if (data?.error) throw new Error(String(data.error));
-  if (data?.already_paid) return { alreadyPaid: true, orderId: data.order_id };
-  if (!data?.checkout_url) throw new Error("Paystack did not return a checkout link.");
-  return { checkoutUrl: String(data.checkout_url), orderId: data.order_id ? String(data.order_id) : undefined };
+  if (!data?.id) throw new Error("Could not prepare this marketplace purchase.");
+  return { alreadyPaid: data.status === "paid", orderId: data.id, amount: Number(data.amount) };
+}
+
+export async function submitManualPaymentReceipt(
+  target: { targetType: "marketplace" | "chapter"; targetId: string; amount: number },
+  senderName: string,
+  transferReference: string,
+  file: File,
+): Promise<void> {
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw new Error(sessionError.message);
+  const user = sessionData.session?.user;
+  if (!user) throw new Error("Sign in to submit a payment receipt.");
+  const sender = senderName.trim();
+  const reference = transferReference.trim();
+  if (sender.length < 2 || sender.length > 120) throw new Error("Enter the name on the sending account.");
+  if (reference.length < 3 || reference.length > 120) throw new Error("Enter a valid OPay transaction reference.");
+  const allowed = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+  if (!file || !allowed.includes(file.type) || file.size <= 0 || file.size > 5 * 1024 * 1024) {
+    throw new Error("Upload a JPG, PNG, WEBP or PDF receipt up to 5 MB.");
+  }
+
+  const { data: prior, error: priorError } = await (supabase as any)
+    .from("strimmer_manual_payment_submissions")
+    .select("id,status")
+    .eq("target_type", target.targetType)
+    .eq("target_id", target.targetId)
+    .eq("buyer_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (priorError) throw new Error(priorError.message);
+  if (prior?.status === "pending_review") throw new Error("Your receipt is already awaiting verification.");
+  if (prior?.status === "approved") throw new Error("This payment has already been approved.");
+
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100) || "receipt";
+  const path = user.id + "/" + target.targetId + "/" + crypto.randomUUID() + "-" + safeName;
+  const { error: uploadError } = await supabase.storage.from("strimmer-payment-receipts").upload(path, file, {
+    contentType: file.type, upsert: false,
+  });
+  if (uploadError) throw new Error(uploadError.message);
+
+  const { error: insertError } = await (supabase as any).from("strimmer_manual_payment_submissions").insert({
+    target_type: target.targetType,
+    target_id: target.targetId,
+    buyer_id: user.id,
+    amount: target.amount,
+    currency: "NGN",
+    sender_name: sender,
+    transfer_reference: reference,
+    receipt_path: path,
+    status: "pending_review",
+  });
+  if (insertError) {
+    await supabase.storage.from("strimmer-payment-receipts").remove([path]);
+    throw new Error(insertError.message);
+  }
 }
 
 export async function verifyMarketplacePayment(reference: string): Promise<{ verified: boolean; orderId?: string }> {
