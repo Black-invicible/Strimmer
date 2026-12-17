@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
-import { createCreationDraft, deleteCreationDraft, getMyCreations, getCreatorEarningsSummary, getCreatorSales, getCreatorPayoutProfile, getCreatorPayoutRequests, requestCreatorMarketplacePayout, getCreatorAnalytics, getCreatorAudienceInsights, type CreatorAudienceInsights, type CreatorAnalytics, type CreatorAnalyticsPeriod, type CreatorEarningsSummary, type CreatorSale, type CreatorPayoutProfile, type CreatorPayoutRequest } from "../data/creator-service";
+import { createCreationDraft, deleteCreationDraft, getMyCreations, getCreatorEarningsSummary, getCreatorSales, getCreatorPayoutRequests, requestCreatorMarketplacePayout, getCreatorAnalytics, getCreatorAudienceInsights, type CreatorAudienceInsights, type CreatorAnalytics, type CreatorAnalyticsPeriod, type CreatorEarningsSummary, type CreatorSale, type CreatorPayoutRequest } from "../data/creator-service";
 import { CREATION_CATEGORIES, formatFileSize, type CreationCategory } from "../domain/creation";
 import type { Database } from "../../../core/database.types";
 import { ChapterManager } from "./ChapterManager";
@@ -25,7 +25,6 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
   const [analytics, setAnalytics] = useState<CreatorAnalytics | null>(null);
   const [audience, setAudience] = useState<CreatorAudienceInsights | null>(null);
   const [analyticsPeriod, setAnalyticsPeriod] = useState<CreatorAnalyticsPeriod>("30d");
-  const [payoutProfile, setPayoutProfile] = useState<CreatorPayoutProfile>(null);
   const [payoutRequests, setPayoutRequests] = useState<CreatorPayoutRequest[]>([]);
   const [payoutAmount, setPayoutAmount] = useState("");
   const [payoutBusy, setPayoutBusy] = useState(false);
@@ -43,14 +42,13 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
     setLoading(true);
     setError("");
     try {
-      const [myCreations, summary, recentSales, bankProfile, requests, analyticsResult, audienceResult] = await Promise.all([
+      const [myCreations, summary, recentSales, requests, analyticsResult, audienceResult] = await Promise.all([
         getMyCreations(user.id), getCreatorEarningsSummary(), getCreatorSales(user.id),
-        getCreatorPayoutProfile(user.id), getCreatorPayoutRequests(user.id), getCreatorAnalytics(user.id, analyticsPeriod), getCreatorAudienceInsights(analyticsPeriod === "all" ? "90d" : analyticsPeriod),
+        getCreatorPayoutRequests(user.id), getCreatorAnalytics(user.id, analyticsPeriod), getCreatorAudienceInsights(analyticsPeriod === "all" ? "90d" : analyticsPeriod),
       ]);
       setCreations(myCreations);
       setEarnings(summary);
       setSales(recentSales);
-      setPayoutProfile(bankProfile);
       setPayoutRequests(requests);
       setAnalytics(analyticsResult);
       setAudience(audienceResult);
@@ -153,14 +151,14 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
           <article><span>Paid orders</span><strong>{earnings.paid_orders.toLocaleString("en-NG")}</strong></article>
         </div>}
         <div className="creator-payout-account">
-          <div><strong>Bank payout account</strong><p>{payoutProfile?.status === "active" ? `${payoutProfile.bank_name} · ****${payoutProfile.account_last4} · ${payoutProfile.account_name}` : "No active verified payout account found."}</p></div>
-          <span className={payoutProfile?.status === "active" ? "creator-status is-live" : "creator-status"}>{payoutProfile?.status === "active" ? "Verified" : "Setup required"}</span>
+          <div><strong>Manual creator payouts</strong><p>After requesting a payout, send your OPay or bank details privately to @blackorganizationctb in Strimmer or to blackorganizationctblack@gmail.com.</p></div>
+          <span className="creator-status">Manual review</span>
         </div>
         <div className="creator-payout-request">
           <label>Request payout (₦)<input type="number" min="0.01" step="0.01" max={earnings?.available_balance ?? 0} value={payoutAmount} onChange={(event) => setPayoutAmount(event.target.value)} placeholder="Enter amount" /></label>
-          <button className="button button-gold" type="button" disabled={payoutBusy || !payoutProfile || payoutProfile.status !== "active" || !earnings || earnings.available_balance <= 0} onClick={() => void submitPayout()}>{payoutBusy ? "Submitting…" : "Request payout"}</button>
+          <button className="button button-gold" type="button" disabled={payoutBusy || !earnings || earnings.available_balance <= 0} onClick={() => void submitPayout()}>{payoutBusy ? "Submitting…" : "Request payout"}</button>
         </div>
-        {!payoutProfile || payoutProfile.status !== "active" ? <p className="creator-form-note">Set up and verify your Nigerian bank account in the existing Art Auction payout settings before requesting a Marketplace payout.</p> : <p className="creator-form-note">Payout requests are reviewed before transfers are sent. Available balance is calculated securely by Strimmer.</p>}
+        <p className="creator-form-note">Your request will be reviewed by Black Organization. Transfers are sent manually after your payout details are confirmed. Available balance is calculated securely by Strimmer.</p>
         {sales.length > 0 && <div className="creator-sales-list"><h3>Recent sales</h3>{sales.map((sale) => <div className="creator-sale-row" key={sale.id}><span><strong>{sale.creation?.title || "Digital creation"}</strong><small>{sale.creation?.category || "Creation"} · {sale.paid_at ? new Date(sale.paid_at).toLocaleDateString() : sale.status}</small></span><strong>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:2}).format(sale.amount)}</strong></div>)}</div>}
         {payoutRequests.length > 0 && <div className="creator-sales-list"><h3>Payout history</h3>{payoutRequests.map((request) => <div className="creator-sale-row" key={request.id}><span><strong>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:2}).format(request.amount)}</strong><small>{new Date(request.requested_at).toLocaleDateString()}</small></span><span className="creator-status">{request.status.replaceAll("_"," ")}</span></div>)}</div>}
       </section>

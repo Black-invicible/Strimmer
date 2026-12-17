@@ -24,6 +24,47 @@ export function AdminControlCentrePage() {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
+  const [manualPayments, setManualPayments] = useState<any[]>([]);
+  const [paymentsBusy, setPaymentsBusy] = useState(false);
+  const [paymentsError, setPaymentsError] = useState("");
+  const [payoutRows, setPayoutRows] = useState<any[]>([]);
+  const [payoutsBusy, setPayoutsBusy] = useState(false);
+  const [payoutsError, setPayoutsError] = useState("");
+  const loadPayouts = useCallback(async () => {
+    setPayoutsBusy(true); setPayoutsError("");
+    const { data, error: rpcError } = await (supabase as any).rpc("strimmer_admin_list_marketplace_payouts");
+    if (rpcError) setPayoutsError(rpcError.message || "Marketplace payout queue could not load.");
+    else setPayoutRows((data || []) as any[]);
+    setPayoutsBusy(false);
+  }, []);
+  async function updatePayout(requestId: string, status: "approved" | "rejected" | "paid", note: string, transferReference?: string) {
+    if (status === "paid" && !window.confirm("Have you sent this creator's payout and confirmed the transfer?")) return;
+    const { error: rpcError } = await (supabase as any).rpc("strimmer_admin_update_marketplace_payout", {
+      p_request_id: requestId, p_status: status, p_admin_note: note, p_transfer_reference: transferReference || null,
+    });
+    if (rpcError) { setPayoutsError(rpcError.message); return; }
+    await loadPayouts();
+  }
+
+  const loadManualPayments = useCallback(async () => {
+    setPaymentsBusy(true); setPaymentsError("");
+    const { data, error: invokeError } = await supabase.functions.invoke("strimmer-manual-payments-admin", { body: { action: "list" } });
+    if (invokeError || data?.error) setPaymentsError(invokeError?.message || String(data?.error || "Payment queue could not load."));
+    else setManualPayments((data?.submissions || []) as any[]);
+    setPaymentsBusy(false);
+  }, []);
+  async function reviewManualPayment(id: string, decision: "approved" | "rejected", note: string) {
+    if (decision === "approved" && !window.confirm("Have you checked the actual OPay transaction in the receiving account? Approval unlocks the buyer's content.")) return;
+    const { data, error: invokeError } = await supabase.functions.invoke("strimmer-manual-payments-admin", {
+      body: { action: "review", submission_id: id, decision, admin_note: note },
+    });
+    if (invokeError || data?.error) {
+      setPaymentsError(invokeError?.message || String(data?.error || "Could not review this payment."));
+      return;
+    }
+    await loadManualPayments();
+  }
+
   const load = useCallback(async () => {
     setBusy(true); setError("");
     const { data, error: rpcError } = await (supabase as any).rpc("strimmer_admin_dashboard");
@@ -32,6 +73,8 @@ export function AdminControlCentrePage() {
     setBusy(false);
   }, []);
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void loadManualPayments(); }, [loadManualPayments]);
+  useEffect(() => { void loadPayouts(); }, [loadPayouts]);
 
   return <main className="admin-centre">
     <header className="admin-centre-heading"><div><p className="eyebrow">BLACK ORGANIZATION · PLATFORM OPERATIONS</p><h1>Admin Control Centre</h1><p>Monitor Strimmer and oversee the community from one secure workspace.</p></div><button type="button" className="button button-outline" onClick={() => void load()} disabled={busy}>{busy ? "Refreshing…" : "Refresh data"}</button></header>
@@ -39,6 +82,46 @@ export function AdminControlCentrePage() {
     <section className="admin-centre-banner"><span className="admin-centre-shield">♛</span><div><strong>Administrator access verified</strong><p>Administrative data is loaded through a server-side permission check. Only approved administrator accounts can retrieve it.</p></div></section>
     <div className="admin-centre-section-heading"><div><p className="eyebrow">LIVE OVERVIEW</p><h2>Platform at a glance</h2></div><span>{busy ? "Updating…" : "Connected to Strimmer database"}</span></div>
     <section className="admin-metrics-grid">{metrics.map(item => <article className="admin-metric-card" key={item.key}><span>{item.label}</span><strong>{busy ? "—" : (stats?.[item.key] ?? 0).toLocaleString()}</strong><small>{item.detail}</small></article>)}</section>
+    <section className="admin-centre-section">
+      <div className="admin-centre-section-heading"><div><p className="eyebrow">PAYMENT OPERATIONS</p><h2>OPay receipt verification</h2><p>Verify each transfer in the receiving OPay account before approving. Uploaded receipts alone are not proof of payment.</p></div><button type="button" className="button button-outline" onClick={() => void loadManualPayments()} disabled={paymentsBusy}>{paymentsBusy ? "Refreshing…" : "Refresh receipts"}</button></div>
+      {paymentsError && <p className="global-error" role="alert">{paymentsError}</p>}
+      {paymentsBusy && manualPayments.length === 0 ? <p className="identity-muted">Loading receipt submissions…</p> : manualPayments.filter((item) => item.status === "pending_review").length === 0 ? <p className="identity-muted">No OPay receipts are awaiting review.</p> : manualPayments.filter((item) => item.status === "pending_review").map((item) => (
+        <article className="admin-art-card" key={item.id}>
+          <div className="admin-art-card-head"><div><strong>₦{Number(item.amount).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong><small>{item.content_title || item.target_type} · {new Date(item.created_at).toLocaleString()}</small><small>Sender: {item.sender_name} · Buyer: {item.buyer?.display_name || item.buyer?.username || item.buyer_id}</small></div><span className="auction-status-pill">Pending review</span></div>
+          <p className="admin-art-note">OPay transaction reference: <strong>{item.transfer_reference}</strong></p>
+          {item.receipt_url ? <p><a href={item.receipt_url} target="_blank" rel="noreferrer">Open uploaded receipt ↗</a></p> : <p className="identity-muted">Receipt preview unavailable.</p>}
+          <label>Admin note<textarea rows={2} maxLength={1000} placeholder="Optional verification note" /></label>
+          <div className="admin-art-actions">
+            <button type="button" className="button button-gold" onClick={(event) => { const note = event.currentTarget.closest("article")?.querySelector("textarea")?.value || ""; void reviewManualPayment(item.id, "approved", note); }}>Approve & unlock</button>
+            <button type="button" className="button button-outline" onClick={(event) => { const note = event.currentTarget.closest("article")?.querySelector("textarea")?.value || ""; void reviewManualPayment(item.id, "rejected", note); }}>Reject receipt</button>
+          </div>
+        </article>
+      ))}
+    </section>
+    <section className="admin-centre-section">
+      <div className="admin-centre-section-heading"><div><p className="eyebrow">CREATOR FINANCE</p><h2>Marketplace creator payouts</h2><p>Approve requests, send transfers manually outside Strimmer, then record the transfer reference to complete the payout.</p></div><button type="button" className="button button-outline" onClick={() => void loadPayouts()} disabled={payoutsBusy}>{payoutsBusy ? "Refreshing…" : "Refresh payouts"}</button></div>
+      {payoutsError && <p className="global-error" role="alert">{payoutsError}</p>}
+      {payoutsBusy && payoutRows.length === 0 ? <p className="identity-muted">Loading payout requests…</p> : payoutRows.length === 0 ? <p className="identity-muted">No creator payout requests yet.</p> : payoutRows.map((item) => (
+        <article className="admin-art-card" key={item.request_id}>
+          <div className="admin-art-card-head"><div><strong>₦{Number(item.amount).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong><small>{item.creator_display_name || item.creator_username || item.seller_id} · {new Date(item.requested_at).toLocaleString()}</small><small>{item.bank_name || "OPay / bank details to be confirmed privately"} · {item.account_name || "Creator payout account"} · {item.account_last4 ? "****" + item.account_last4 : "Details pending"}</small></div><span className="auction-status-pill">{String(item.status).replaceAll("_", " ")}</span></div>
+          {item.admin_note && <p className="admin-art-note">Admin note: {item.admin_note}</p>}
+          {item.transfer_reference && <p className="admin-art-note">Transfer reference: {item.transfer_reference}</p>}
+          {item.status === "pending_review" && <>
+            <label>Admin note<textarea rows={2} maxLength={1000} placeholder="Optional review note" /></label>
+            <div className="admin-art-actions">
+              <button type="button" className="button button-gold" onClick={(event) => { const note = event.currentTarget.closest("article")?.querySelector("textarea")?.value || ""; void updatePayout(item.request_id, "approved", note); }}>Approve request</button>
+              <button type="button" className="button button-outline" onClick={(event) => { const note = event.currentTarget.closest("article")?.querySelector("textarea")?.value || ""; void updatePayout(item.request_id, "rejected", note); }}>Reject request</button>
+            </div>
+          </>}
+          {item.status === "approved" && <>
+            <p className="creator-form-note">Send the payout manually using the creator's confirmed OPay or bank details. Do not mark paid until the transfer is complete.</p>
+            <label>Transfer reference<input type="text" maxLength={120} placeholder="Enter OPay / bank transfer reference" /></label>
+            <label>Admin note<textarea rows={2} maxLength={1000} placeholder="Optional completion note" /></label>
+            <button type="button" className="button button-gold" onClick={(event) => { const card = event.currentTarget.closest("article"); const reference = card?.querySelector("input")?.value.trim() || ""; const note = card?.querySelector("textarea")?.value || ""; if (!reference) { setPayoutsError("Enter the transfer reference before completing this payout."); return; } void updatePayout(item.request_id, "paid", note, reference); }}>Mark as paid</button>
+          </>}
+        </article>
+      ))}
+    </section>
     <section className="admin-centre-section"><p className="eyebrow">CONTROL AREAS</p><h2>Administration modules</h2><div className="admin-module-grid">
       <article><strong>Members & accounts</strong><p>Oversee membership, account categories and creator verification.</p><span>Account review count is shown above.</span></article>
       <article><strong>Community moderation</strong><p>Monitor feed activity, statuses, reports and member feedback.</p><span>Moderation action tools are being connected next.</span></article>
