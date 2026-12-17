@@ -3,6 +3,7 @@
 begin;
 
 alter table public.strimmer_marketplace_orders alter column provider set default 'opay_manual';
+update public.strimmer_marketplace_orders set provider='opay_manual' where status in ('pending','processing');
 drop policy if exists "Marketplace buyers can create valid pending orders" on public.strimmer_marketplace_orders;
 create policy "Marketplace buyers can create valid pending orders"
 on public.strimmer_marketplace_orders for insert to authenticated
@@ -49,6 +50,7 @@ revoke all on function public.strimmer_create_marketplace_order(uuid) from publi
 grant execute on function public.strimmer_create_marketplace_order(uuid) to authenticated;
 
 alter table public.strimmer_chapter_orders alter column provider set default 'opay_manual';
+update public.strimmer_chapter_orders set provider='opay_manual' where status in ('pending','processing');
 create or replace function public.strimmer_create_chapter_order(p_chapter_id uuid)
 returns public.strimmer_chapter_orders
 language plpgsql security definer set search_path = public, pg_temp
