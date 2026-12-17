@@ -4,7 +4,7 @@ const list=document.getElementById("marketplace-purchases-list");
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast=m=>window.showToast?window.showToast(m):alert(m);
 const money=v=>"₦"+Number(v||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
-let activeOrder=null;
+let activePayment=null;
 function paymentDialog(){
  let d=document.getElementById("strimmer-opay-payment-dialog");if(d)return d;
  d=document.createElement("dialog");d.id="strimmer-opay-payment-dialog";d.className="modal";
@@ -15,31 +15,32 @@ function paymentDialog(){
 async function currentUser(){const {data:{user},error}=await supabase.auth.getUser();if(error)throw error;if(!user)throw new Error("Sign in to continue.");return user;}
 async function submitReceipt(e){
  e.preventDefault();const form=e.currentTarget,button=document.getElementById("opay-receipt-submit"),message=document.getElementById("opay-receipt-message");
- if(!activeOrder)return;
+ if(!activePayment)return;
  const user=await currentUser(),sender=document.getElementById("opay-sender-name").value.trim(),reference=document.getElementById("opay-transfer-reference").value.trim(),file=document.getElementById("opay-receipt-file").files?.[0];
  if(!sender||!reference||!file){message.textContent="Complete all fields and select your receipt.";return;}
  const allowed=["image/jpeg","image/png","image/webp","application/pdf"];
  if(!allowed.includes(file.type)||file.size>5*1024*1024){message.textContent="Use a JPG, PNG, WEBP or PDF file up to 5 MB.";return;}
  button.disabled=true;button.textContent="Uploading receipt…";message.textContent="";
- const path=user.id+"/"+activeOrder.id+"/"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+ const path=user.id+"/"+activePayment.id+"/"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
  try{
   const {error:uploadError}=await supabase.storage.from("strimmer-payment-receipts").upload(path,file,{contentType:file.type,upsert:false});
   if(uploadError)throw uploadError;
-  const {error:insertError}=await supabase.from("strimmer_manual_payment_submissions").insert({target_type:"marketplace",target_id:activeOrder.id,buyer_id:user.id,amount:activeOrder.amount,currency:"NGN",sender_name:sender,transfer_reference:reference,receipt_path:path,status:"pending_review"});
+  const {error:insertError}=await supabase.from("strimmer_manual_payment_submissions").insert({target_type:activePayment.target_type,target_id:activePayment.id,buyer_id:user.id,amount:activePayment.amount,currency:"NGN",sender_name:sender,transfer_reference:reference,receipt_path:path,status:"pending_review"});
   if(insertError){await supabase.storage.from("strimmer-payment-receipts").remove([path]);throw insertError;}
   message.textContent="Receipt submitted. Your purchase will unlock after Black Organization verifies the transfer.";
   form.reset();button.textContent="Receipt submitted";
   setTimeout(()=>{paymentDialog().close();window.StrimmerOpenPurchases?.();},1600);
  }catch(err){message.textContent=err.message||"Could not submit your receipt.";button.disabled=false;button.textContent="Submit receipt for verification";}
 }
-function openPayment(order){
- activeOrder=order;const d=paymentDialog();
- document.getElementById("opay-order-amount").textContent=money(order.amount);
- document.getElementById("opay-order-id").textContent=order.id;
+function openPayment(payment){
+ activePayment=payment;const d=paymentDialog();
+ document.getElementById("opay-order-amount").textContent=money(payment.amount);
+ document.getElementById("opay-order-id").textContent=payment.id;
  document.getElementById("opay-receipt-message").textContent="";
  document.getElementById("opay-receipt-submit").disabled=false;
  document.getElementById("opay-receipt-submit").textContent="Submit receipt for verification";d.showModal();
 }
+window.StrimmerOpenManualPayment=payment=>openPayment(payment);
 window.StrimmerLoadMarketplacePurchases=async()=>{
  const user=await currentUser();
  const {data,error}=await supabase.from("strimmer_marketplace_orders").select("id,amount,currency,status,paid_at,created_at,creations(id,title,category,file_path,file_name,mime_type)").eq("buyer_id",user.id).order("created_at",{ascending:false}).limit(100);
@@ -70,7 +71,7 @@ window.StrimmerBuyCreation=async creationId=>{
   if(order.status==="paid"){await window.StrimmerOpenPurchases();return;}
   const {data:prior,error:priorError}=await supabase.from("strimmer_manual_payment_submissions").select("id,status").eq("target_type","marketplace").eq("target_id",order.id).order("created_at",{ascending:false}).limit(1).maybeSingle();
   if(priorError)throw priorError;if(prior?.status==="pending_review"){toast("Your receipt is already awaiting verification. Check My purchases.");return;}if(prior?.status==="approved"){toast("This purchase is already verified.");return;}
-  openPayment(order);
+  openPayment({target_type:"marketplace",id:order.id,amount:order.amount});
  }catch(err){toast(err.message||"Could not prepare payment.");}finally{if(button){button.disabled=false;button.textContent=original||"Buy securely";}}
 };
 document.getElementById("marketplace-purchases-open")?.addEventListener("click",()=>window.StrimmerOpenPurchases());
