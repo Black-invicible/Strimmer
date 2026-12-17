@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
+import { Heart, ThumbsUp, MessageCircle, Send, ImagePlus, X, RefreshCw, UserRound, ArrowUpRight } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { StrimmerProfile } from "../../identity/domain/profile";
 import { StatusRail } from "./StatusRail";
@@ -72,7 +73,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
     try {
       setPosts(await getSocialFeed());
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The feed could not be loaded.");
+      setError(cause instanceof TypeError && /fetch/i.test(cause.message) ? "Could not connect to Strimmer right now. Check your internet connection and refresh the feed." : cause instanceof Error ? cause.message : "The feed could not be loaded.");
     } finally {
       setLoading(false);
     }
@@ -160,7 +161,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
       if (picker) picker.value = "";
       setNotice("Your post is now published.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Your post could not be published.");
+      setError(cause instanceof TypeError && /fetch/i.test(cause.message) ? "Strimmer could not reach its publishing server. Your draft is still here — check your connection and tap Publish again." : cause instanceof Error ? cause.message : "Your post could not be published.");
     } finally {
       setPublishing(false);
     }
@@ -178,7 +179,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
         <section className="social-self-profile">
           <div className="social-self-avatar">{profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : (profile?.display_name || user?.email || "S").slice(0, 1).toUpperCase()}</div>
           <div className="social-self-copy"><strong>{profile?.display_name || user?.email?.split("@")[0] || "Welcome to Strimmer"}</strong><span>{profile?.username ? "@" + profile.username : user ? "Complete your public profile" : "Browse the creative community"}</span></div>
-          {user ? <Link to="/profile" className="social-self-action">Your profile ↗</Link> : <button type="button" className="social-self-action" onClick={onSignIn}>Sign in</button>}
+          {user ? <Link to="/profile" className="social-self-action icon-action" aria-label="Open your profile" title="Your profile"><UserRound size={17} /><ArrowUpRight size={13} /></Link> : <button type="button" className="social-self-action icon-action" onClick={onSignIn} aria-label="Sign in" title="Sign in"><UserRound size={17} /></button>}
         </section>
         <StatusRail user={user} profile={profile} />
         <form className="social-composer" onSubmit={(event) => void handlePublish(event)}>
@@ -197,18 +198,18 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
               disabled={!user || publishing}
             />
             <div className="social-composer-media-tools">
-              <label className="social-media-picker" htmlFor="social-post-media">▧ Add photo or video</label>
+              <label className="social-media-picker icon-action" htmlFor="social-post-media" title="Add photo or video" aria-label="Add photo or video"><ImagePlus size={18} /><span>Add media</span></label>
               <input id="social-post-media" type="file" accept="image/*,video/*" disabled={!user || publishing} onChange={(event) => setMediaFile(event.target.files?.[0] ?? null)} />
-              {mediaFile && <span className="social-media-selected">{mediaFile.name} · {(mediaFile.size / (1024 * 1024)).toFixed(1)} MB <button type="button" onClick={() => { setMediaFile(null); const picker = document.getElementById("social-post-media") as HTMLInputElement | null; if (picker) picker.value = ""; }}>Remove</button></span>}
+              {mediaFile && <span className="social-media-selected">{mediaFile.name} · {(mediaFile.size / (1024 * 1024)).toFixed(1)} MB <button type="button" className="icon-action" aria-label="Remove selected media" title="Remove selected media" onClick={() => { setMediaFile(null); const picker = document.getElementById("social-post-media") as HTMLInputElement | null; if (picker) picker.value = ""; }}><X size={15} /></button></span>}
             </div>
             <div className="social-composer-footer">
               <span>{body.length.toLocaleString()} / 5,000</span>
               {user ? (
                 <button className="button button-gold" type="submit" disabled={publishing || (!body.trim() && !mediaFile)}>
-                  {publishing ? "Publishing…" : "Publish post"}
+                  {publishing ? <><RefreshCw size={17} className="spin-icon" /> <span>Publishing</span></> : <><Send size={17} /> <span>Publish</span></>}
                 </button>
               ) : (
-                <button className="button button-gold" type="button" onClick={onSignIn}>Sign in to post</button>
+                <button className="button button-gold" type="button" onClick={onSignIn} aria-label="Sign in to publish" title="Sign in to publish"><UserRound size={17} /> <span>Sign in to post</span></button>
               )}
             </div>
           </div>
@@ -219,7 +220,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
 
         <div className="social-feed-toolbar">
           <h2>Latest public posts</h2>
-          <button className="text-button" type="button" onClick={() => void refresh()} disabled={loading}>Refresh</button>
+          <button className="icon-button" type="button" onClick={() => void refresh()} disabled={loading} aria-label="Refresh feed" title="Refresh feed"><RefreshCw size={17} className={loading ? "spin-icon" : ""} /></button>
         </div>
 
         {loading ? <p className="identity-muted">Loading the community feed…</p> : posts.length === 0 ? (
@@ -240,7 +241,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                         <span>{author?.username ? `@${author.username}` : "Community member"} · <time dateTime={post.created_at}>{formatPostDate(post.created_at)}</time></span>
                       </span>
                     </Link>
-                    {user && author?.id && author.id !== user.id && <Link className="social-post-message-link" to={`/messages?to=${author.id}`}>Message</Link>}
+                    {user && author?.id && author.id !== user.id && <Link className="social-post-message-link" to={`/messages?to=${author.id}`} aria-label="Send a message" title="Message this creator"><Send size={16} /></Link>}
                   </div>
                   {post.body && <p className="social-post-body">{post.body}</p>}
                   {post.media_url && post.media_type === "image" && <img className="social-post-media" src={post.media_url} alt="Image shared in post" loading="lazy" />}
@@ -259,9 +260,9 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                     return <a className="social-creation-file-link" href={post.creation.file_url} target="_blank" rel="noreferrer">Open {post.creation.category.toLowerCase()} · {post.creation.title} ↗</a>;
                   })()}
                   <div className="social-post-actions">
-                    <button type="button" className={engagement[post.id]?.myReaction === "like" ? "social-action is-active" : "social-action"} onClick={() => void handleReaction(post.id, "like")}>👍 Like <span>{engagement[post.id]?.likes ?? 0}</span></button>
-                    <button type="button" className={engagement[post.id]?.myReaction === "love" ? "social-action is-active" : "social-action"} onClick={() => void handleReaction(post.id, "love")}>❤️ Love <span>{engagement[post.id]?.loves ?? 0}</span></button>
-                    <button type="button" className="social-action" onClick={() => void toggleComments(post.id)}>💬 Comment <span>{engagement[post.id]?.comments ?? 0}</span></button>
+                    <button type="button" className={engagement[post.id]?.myReaction === "like" ? "social-action is-active" : "social-action"} onClick={() => void handleReaction(post.id, "like")} aria-label="Like post" title="Like"><ThumbsUp size={17} /><span>{engagement[post.id]?.likes ?? 0}</span></button>
+                    <button type="button" className={engagement[post.id]?.myReaction === "love" ? "social-action is-active" : "social-action"} onClick={() => void handleReaction(post.id, "love")} aria-label="Love post" title="Love"><Heart size={17} /><span>{engagement[post.id]?.loves ?? 0}</span></button>
+                    <button type="button" className="social-action" onClick={() => void toggleComments(post.id)} aria-label="View comments" title="Comment"><MessageCircle size={17} /><span>{engagement[post.id]?.comments ?? 0}</span></button>
                   </div>
                   {openComments === post.id && (
                     <div className="social-comments">
@@ -275,7 +276,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                       {(comments[post.id] ?? []).length === 0 && <p className="identity-muted">No comments yet. Start the conversation.</p>}
                       <div className="social-comment-compose">
                         <input value={commentDrafts[post.id] ?? ""} maxLength={2000} onChange={(event) => setCommentDrafts((items) => ({ ...items, [post.id]: event.target.value }))} placeholder="Write a comment…" />
-                        <button className="button button-gold" type="button" disabled={commentBusy || !(commentDrafts[post.id] ?? "").trim()} onClick={() => void handleComment(post.id)}>{commentBusy ? "Sending…" : "Send"}</button>
+                        <button className="button button-gold" type="button" disabled={commentBusy || !(commentDrafts[post.id] ?? "").trim()} onClick={() => void handleComment(post.id)}>{commentBusy ? <RefreshCw size={17} className="spin-icon" /> : <Send size={17} />}</button>
                       </div>
                     </div>
                   )}
