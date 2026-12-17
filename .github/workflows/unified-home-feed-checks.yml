@@ -1,0 +1,28 @@
+name: Unified Home Feed checks
+
+on:
+  push:
+    branches: [unified-home-feed]
+  pull_request:
+    branches: [typescript-rebuild]
+    paths:
+      - "src/**"
+      - "package.json"
+      - "tsconfig.json"
+      - "vite.config.ts"
+      - ".github/workflows/unified-home-feed-checks.yml"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Run unit tests
+        run: npm test
+      - name: Type-check and build
+        run: npm run build
