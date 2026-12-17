@@ -51,48 +51,67 @@ export async function publishPost(authorId: string, body: string, file?: File | 
   if (!cleanBody && !file) throw new Error("Write something or add an image/video before publishing.");
   if (cleanBody.length > 5000) throw new Error("Posts can contain up to 5,000 characters.");
 
+  let stage = "validating your post";
   let mediaPath: string | null = null;
   let mediaType: "image" | "video" | null = null;
+  let postInserted = false;
 
-  if (file) {
-    mediaType = file.type.startsWith("image/") ? "image" : file.type.startsWith("video/") ? "video" : null;
-    if (!mediaType) throw new Error("Choose an image or video file.");
-    if (file.size > MAX_POST_MEDIA_BYTES) throw new Error("Images and videos must be 100 MB or smaller.");
-    const extension = (file.name.split(".").pop() || (mediaType === "image" ? "jpg" : "mp4"))
-      .toLowerCase().replace(/[^a-z0-9]/g, "");
-    mediaPath = `${authorId}/${crypto.randomUUID()}.${extension}`;
-    const { error: uploadError } = await supabase.storage.from(POST_MEDIA_BUCKET).upload(mediaPath, file, {
-      contentType: file.type,
-      upsert: false,
-    });
-    if (uploadError) throw new Error(uploadError.message);
-  }
+  try {
+    if (file) {
+      stage = "uploading your photo or video";
+      mediaType = file.type.startsWith("image/") ? "image" : file.type.startsWith("video/") ? "video" : null;
+      if (!mediaType) throw new Error("Choose an image or video file.");
+      if (file.size > MAX_POST_MEDIA_BYTES) throw new Error("Images and videos must be 100 MB or smaller.");
+      const extension = (file.name.split(".").pop() || (mediaType === "image" ? "jpg" : "mp4"))
+        .toLowerCase().replace(/[^a-z0-9]/g, "");
+      mediaPath = `${authorId}/${crypto.randomUUID()}.${extension}`;
+      const { error: uploadError } = await supabase.storage.from(POST_MEDIA_BUCKET).upload(mediaPath, file, {
+        contentType: file.type,
+        upsert: false,
+      });
+      if (uploadError) throw new Error(uploadError.message);
+    }
 
-  const { data, error } = await supabase
-    .from("social_posts")
-    .insert({
-      author_id: authorId,
-      body: cleanBody,
-      media_path: mediaPath,
-      media_type: mediaType,
-      visibility: "public",
-    })
-    .select("id, author_id, body, creation_id, media_path, media_type, visibility, created_at, profiles!social_posts_author_id_fkey(id, display_name, username, avatar_url), creations!social_posts_creation_id_fkey(id,title,category,description,file_path,file_name,mime_type,cover_image_path,chapter_sale_enabled)")
-    .single();
+    stage = "saving the post";
+    const { data, error } = await supabase
+      .from("social_posts")
+      .insert({
+        author_id: authorId,
+        body: cleanBody,
+        media_path: mediaPath,
+        media_type: mediaType,
+        visibility: "public",
+      })
+      .select("id, author_id, body, creation_id, media_path, media_type, visibility, created_at, profiles!social_posts_author_id_fkey(id, display_name, username, avatar_url), creations!social_posts_creation_id_fkey(id,title,category,description,file_path,file_name,mime_type,cover_image_path,chapter_sale_enabled)")
+      .single();
 
-  if (error) {
-    if (mediaPath) await supabase.storage.from(POST_MEDIA_BUCKET).remove([mediaPath]);
-    throw new Error(error.message);
+    if (error) throw new Error(error.message);
+    postInserted = true;
+
+    const creation = data.creations;
+    let creationUrl: string | null = null;
+    if (creation?.file_path && !creation.chapter_sale_enabled) {
+      stage = "preparing the attached creation";
+      const { data: signed, error: signedError } = await supabase.storage.from(CREATIONS_BUCKET).createSignedUrl(creation.file_path, 3600);
+      if (signedError) throw new Error(signedError.message);
+      creationUrl = signed?.signedUrl ?? null;
+    }
+    return {
+      ...data,
+      media_url: mediaPath ? supabase.storage.from(POST_MEDIA_BUCKET).getPublicUrl(mediaPath).data.publicUrl : null,
+      creation: creation ? { ...creation, file_url: creationUrl, cover_image_url: null } : null,
+    };
+  } catch (cause) {
+    const networkResponseWasLost = cause instanceof TypeError && /fetch/i.test(cause.message);
+    if (mediaPath && !postInserted && !(networkResponseWasLost && stage === "saving the post")) {
+      // Best-effort cleanup; never hide the original publish failure.
+      try { await supabase.storage.from(POST_MEDIA_BUCKET).remove([mediaPath]); } catch { /* ignore cleanup failure */ }
+    }
+    if (networkResponseWasLost) {
+      throw new Error(postInserted
+        ? `Your post was saved, but the app lost its connection while ${stage}. Refresh the feed; do not publish it again.`
+        : `Connection failed while ${stage}. Your post may not have been saved; refresh the feed before retrying to avoid duplicates.`);
+    }
+    throw cause;
   }
-  const creation = data.creations;
-  let creationUrl: string | null = null;
-  if (creation?.file_path && !creation.chapter_sale_enabled) {
-    const { data: signed } = await supabase.storage.from(CREATIONS_BUCKET).createSignedUrl(creation.file_path, 3600);
-    creationUrl = signed?.signedUrl ?? null;
-  }
-  return {
-    ...data,
-    media_url: mediaPath ? supabase.storage.from(POST_MEDIA_BUCKET).getPublicUrl(mediaPath).data.publicUrl : null,
-    creation: creation ? { ...creation, file_url: creationUrl, cover_image_url: null } : null,
-  };
 }
