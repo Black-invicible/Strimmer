@@ -10,9 +10,18 @@ const RETRYABLE_UPLOAD_STATUS_CODES = new Set([408, 429, 500, 502, 503, 504]);
 function isRetryableUploadFailure(error: unknown): boolean {
   if (error instanceof TypeError && /fetch|network/i.test(error.message)) return true;
   if (!error || typeof error !== "object") return false;
-  const candidate = error as { status?: number | string; statusCode?: number | string };
+  const candidate = error as {
+    status?: number | string;
+    statusCode?: number | string;
+    message?: string;
+    originalError?: unknown;
+    cause?: unknown;
+  };
+  if (candidate.message && /failed to fetch|fetch failed|networkerror|network request failed/i.test(candidate.message)) return true;
   const status = Number(candidate.statusCode ?? candidate.status);
-  return RETRYABLE_UPLOAD_STATUS_CODES.has(status);
+  return RETRYABLE_UPLOAD_STATUS_CODES.has(status)
+    || (candidate.originalError !== undefined && isRetryableUploadFailure(candidate.originalError))
+    || (candidate.cause !== undefined && isRetryableUploadFailure(candidate.cause));
 }
 
 const waitBeforeUploadRetry = (milliseconds: number) =>
