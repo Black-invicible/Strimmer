@@ -15,6 +15,54 @@ export interface StrimmerNotification {
 
 import { DEFAULT_NOTIFICATION_PREFERENCES, type NotificationPreferences } from "../domain/preferences";
 
+const VAPID_PUBLIC_KEY = "BNk43AcJm-acHfrKyV-SOYwkkCgmptYJ_zKAKre5cPnhOvcgeffSNzxu1edw83tIlC_a8SlPwzllfaWfoTPCdj0";
+
+function urlBase64ToUint8Array(value: string): Uint8Array {
+  const padding = "=".repeat((4 - value.length % 4) % 4);
+  const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = window.atob(base64);
+  return Uint8Array.from(raw, (character) => character.charCodeAt(0));
+}
+
+export async function registerPushDevice(userId: string): Promise<void> {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    throw new Error("Push notifications are not supported by this browser. Open Strimmer in Chrome on Android.");
+  }
+  if (!window.isSecureContext) throw new Error("Push notifications require a secure HTTPS connection.");
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") throw new Error("Notification permission was not granted. Enable notifications for Strimmer in Chrome settings.");
+
+  const registration = await navigator.serviceWorker.ready;
+  let subscription = await registration.pushManager.getSubscription();
+  if (!subscription) {
+    subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) as BufferSource,
+    });
+  }
+  const serialized = subscription.toJSON();
+  const endpoint = subscription.endpoint;
+  const { error } = await supabase.from("strimmer_push_subscriptions").upsert({
+    user_id: userId,
+    endpoint,
+    subscription: serialized,
+    device_label: /Android/i.test(navigator.userAgent) ? "Android device (Chrome)" : navigator.userAgent.slice(0, 120),
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "endpoint" });
+  if (error) throw new Error("Your browser subscription was created, but Strimmer could not save this device: " + error.message);
+}
+
+export async function removePushDevice(): Promise<void> {
+  if (!("serviceWorker" in navigator)) return;
+  const registration = await navigator.serviceWorker.ready;
+  const subscription = await registration.pushManager.getSubscription();
+  if (!subscription) return;
+  const endpoint = subscription.endpoint;
+  const { error } = await supabase.from("strimmer_push_subscriptions").delete().eq("endpoint", endpoint);
+  if (error) throw new Error(error.message);
+  await subscription.unsubscribe();
+}
+
 export async function getNotifications(userId: string): Promise<StrimmerNotification[]> {
   const { data, error } = await supabase
     .from("strimmer_notifications")
