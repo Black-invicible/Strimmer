@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
-import { Bookmark, Camera, Check, Heart, MessageCircle, Pause, Play, Plus, RefreshCw, Send, Share2, Volume2, VolumeX, X, Film } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Bookmark, Camera, Check, Heart, MessageCircle, Play, Plus, RefreshCw, Send, Share2, Volume2, VolumeX, X, Film } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import { addShortComment, followShortCreator, getShortComments, getShorts, publishShort, setShortLike, setShortSaved, type ShortComment, type ShortItem } from "../data/shorts-service";
 import "./shorts.css";
@@ -41,6 +40,8 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
   const [publishing, setPublishing] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const videoRefs = useRef(new Map<string, HTMLVideoElement>());
+  const previewUrl = useMemo(() => file ? URL.createObjectURL(file) : "", [file]);
+  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
   const feedRef = useRef<HTMLDivElement>(null);
 
   const refresh = useCallback(async () => {
@@ -48,10 +49,10 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
     try {
       const rows = await getShorts(user?.id);
       setItems(rows);
-      if (!activeId && rows[0]) setActiveId(rows[0].id);
+      setActiveId((current) => current || rows[0]?.id || null);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Shorts could not be loaded."); }
     finally { setLoading(false); }
-  }, [user?.id, activeId]);
+  }, [user?.id]);
   useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => {
     if (!user) { setFollowing([]); return; }
@@ -157,8 +158,6 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
       else { await navigator.clipboard.writeText(url); setNotice("Short link copied."); }
     } catch (cause) { if (!(cause instanceof DOMException && cause.name === "AbortError")) setError("Sharing is not available on this device."); }
   }
-  const active = items.find((item) => item.id === activeId);
-
   return <main className="shorts-page">
     <header className="shorts-heading">
       <div><p className="eyebrow">STRIMMER ORIGINALS</p><h1><Film size={27} /> Shorts</h1><p>Quick moments. Big creativity.</p></div>
@@ -200,7 +199,7 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
         <div className="shorts-modal-head"><div><p className="eyebrow">CREATE SOMETHING</p><h2 id="shorts-create-title">Publish a Short</h2></div><button className="icon-button" onClick={() => setComposerOpen(false)} aria-label="Close"><X /></button></div>
         <form onSubmit={(event) => void submitShort(event)}>
           <label className="shorts-upload-zone"><Camera size={25} /><strong>{file ? file.name : "Choose or record a video"}</strong><span>MP4, WebM or MOV · Up to 60 seconds · 100 MB max</span><input type="file" accept="video/mp4,video/webm,video/quicktime,video/x-m4v" capture="environment" onChange={(event) => void chooseVideo(event)} /></label>
-          {file && <video className="shorts-upload-preview" src={URL.createObjectURL(file)} controls playsInline />}
+          {file && <video className="shorts-upload-preview" src={previewUrl} controls playsInline />}
           <label className="shorts-field">Caption<textarea value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={2200} rows={3} placeholder="Give your Short a voice…" /></label>
           <label className="shorts-field">Hashtags<input value={tags} onChange={(event) => setTags(event.target.value)} placeholder="#music #art #comedy" /></label>
           {uploadError && <p className="global-error" role="alert">{uploadError}</p>}
