@@ -90,7 +90,7 @@ export function CallsPage({ user, onBack }: { user: User; onBack: () => void }) 
             await sendCallSignal(session.id, user.id, otherId, "answer", answer as unknown as Record<string, unknown>);
             setStatus("Ringing… connecting your media");
           } else if (signal.signal_type === "answer" && isCaller) {
-            await connection.setRemoteDescription(new RTCSessionDescription(signal.payload as RTCSessionDescriptionInit));
+            await connection.setRemoteDescription(new RTCSessionDescription(signal.payload as unknown as RTCSessionDescriptionInit));
             for (const candidate of pendingIce.current.splice(0)) await connection.addIceCandidate(new RTCIceCandidate(candidate));
           } else if (signal.signal_type === "ice-candidate") {
             const candidate = signal.payload as unknown as RTCIceCandidateInit;
