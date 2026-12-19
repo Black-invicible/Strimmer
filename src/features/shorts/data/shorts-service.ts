@@ -1,0 +1,119 @@
+import { supabase } from "../../../core/lib/supabase";
+
+const MEDIA_BUCKET = "strimmer-post-media";
+const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+const MAX_DURATION_SECONDS = 60;
+
+export interface ShortComment {
+  id: string;
+  short_id: string;
+  author_id: string;
+  body: string;
+  created_at: string;
+  profiles: { display_name: string; username: string | null; avatar_url: string | null } | null;
+}
+export interface ShortItem {
+  id: string;
+  creator_id: string;
+  caption: string;
+  tags: string[];
+  video_path: string;
+  mime_type: string;
+  duration_seconds: number;
+  visibility: "public" | "followers";
+  created_at: string;
+  video_url: string;
+  profiles: { id: string; username: string | null; display_name: string; avatar_url: string | null } | null;
+  likes: number;
+  comments_count: number;
+  liked_by_me: boolean;
+  saved_by_me: boolean;
+}
+
+export async function getShorts(userId?: string): Promise<ShortItem[]> {
+  const { data, error } = await supabase.from("shorts")
+    .select("id,creator_id,caption,tags,video_path,mime_type,duration_seconds,visibility,created_at,profiles!shorts_creator_id_fkey(id,username,display_name,avatar_url)")
+    .eq("visibility", "public").order("created_at", { ascending: false }).limit(60);
+  if (error) throw new Error(error.message);
+  const ids = (data ?? []).map((row) => row.id);
+  if (!ids.length) return [];
+  const [reactions, comments, saves] = await Promise.all([
+    supabase.from("short_reactions").select("short_id,user_id").in("short_id", ids),
+    supabase.from("short_comments").select("short_id").in("short_id", ids),
+    userId ? supabase.from("short_saves").select("short_id").eq("user_id", userId).in("short_id", ids) : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (reactions.error) throw new Error(reactions.error.message);
+  if (comments.error) throw new Error(comments.error.message);
+  if (saves.error) throw new Error(saves.error.message);
+  return (data ?? []).map((row) => {
+    const ownReactions = (reactions.data ?? []).filter((item) => item.short_id === row.id);
+    return {
+      ...row,
+      video_url: supabase.storage.from(MEDIA_BUCKET).getPublicUrl(row.video_path).data.publicUrl,
+      likes: ownReactions.length,
+      comments_count: (comments.data ?? []).filter((item) => item.short_id === row.id).length,
+      liked_by_me: Boolean(userId && ownReactions.some((item) => item.user_id === userId)),
+      saved_by_me: Boolean((saves.data ?? []).some((item) => item.short_id === row.id)),
+    };
+  });
+}
+
+export async function publishShort(userId: string, file: File, caption: string, tags: string[], duration: number) {
+  if (!file.type.startsWith("video/")) throw new Error("Choose a video file.");
+  if (file.size > MAX_VIDEO_BYTES) throw new Error("Videos must be 100 MB or smaller.");
+  if (!Number.isFinite(duration) || duration <= 0 || duration > MAX_DURATION_SECONDS) throw new Error("Strimmer Shorts videos must be 60 seconds or less.");
+  const allowed = ["video/mp4", "video/webm", "video/quicktime", "video/x-m4v"];
+  if (!allowed.includes(file.type)) throw new Error("Use an MP4, WebM or MOV video.");
+  const extension = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const path = `${userId}/short-${crypto.randomUUID()}.${extension}`;
+  const { error: uploadError } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, { contentType: file.type, upsert: false });
+  if (uploadError) throw new Error(uploadError.message);
+  const { data, error } = await supabase.from("shorts").insert({
+    creator_id: userId, caption: caption.trim().slice(0, 2200),
+    tags: tags.map((tag) => tag.replace(/^#/, "").trim()).filter(Boolean).slice(0, 12),
+    video_path: path, mime_type: file.type, duration_seconds: Number(duration.toFixed(2)), visibility: "public",
+  }).select("id").single();
+  if (error) {
+    // Cleanup is best-effort; never replace the original database error.
+    await supabase.storage.from(MEDIA_BUCKET).remove([path]).catch(() => undefined);
+    throw new Error(error.message);
+  }
+  return data;
+}
+
+export async function setShortLike(shortId: string, userId: string, liked: boolean) {
+  const query = supabase.from("short_reactions");
+  const result = liked
+    ? await query.upsert({ short_id: shortId, user_id: userId, reaction: "like" }, { onConflict: "short_id,user_id" })
+    : await query.delete().eq("short_id", shortId).eq("user_id", userId);
+  if (result.error) throw new Error(result.error.message);
+}
+export async function setShortSaved(shortId: string, userId: string, saved: boolean) {
+  const result = saved
+    ? await supabase.from("short_saves").upsert({ short_id: shortId, user_id: userId }, { onConflict: "short_id,user_id" })
+    : await supabase.from("short_saves").delete().eq("short_id", shortId).eq("user_id", userId);
+  if (result.error) throw new Error(result.error.message);
+}
+export async function getShortComments(shortId: string): Promise<ShortComment[]> {
+  const { data, error } = await supabase.from("short_comments")
+    .select("id,short_id,author_id,body,created_at,profiles!short_comments_author_id_fkey(display_name,username,avatar_url)")
+    .eq("short_id", shortId).order("created_at", { ascending: true }).limit(100);
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+export async function addShortComment(shortId: string, authorId: string, body: string) {
+  const value = body.trim();
+  if (!value) throw new Error("Write a comment first.");
+  if (value.length > 1000) throw new Error("Comments can contain up to 1,000 characters.");
+  const { data, error } = await supabase.from("short_comments")
+    .insert({ short_id: shortId, author_id: authorId, body: value })
+    .select("id,short_id,author_id,body,created_at,profiles!short_comments_author_id_fkey(display_name,username,avatar_url)").single();
+  if (error) throw new Error(error.message);
+  return data;
+}
+export async function followShortCreator(creatorId: string, followerId: string, following: boolean) {
+  const result = following
+    ? await supabase.from("creator_follows").upsert({ creator_id: creatorId, follower_id: followerId }, { onConflict: "creator_id,follower_id" })
+    : await supabase.from("creator_follows").delete().eq("creator_id", creatorId).eq("follower_id", followerId);
+  if (result.error) throw new Error(result.error.message);
+}
