@@ -17,6 +17,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      strimmer_native_push_tokens: {
+        Row: { id: string; user_id: string; token: string; platform: string; created_at: string; updated_at: string; last_used_at: string | null }
+        Insert: { id?: string; user_id: string; token: string; platform: string; created_at?: string; updated_at?: string; last_used_at?: string | null }
+        Update: { id?: string; user_id?: string; token?: string; platform?: string; created_at?: string; updated_at?: string; last_used_at?: string | null }
+        Relationships: []
+      }
       shorts: {
         Row: { id: string; creator_id: string; caption: string; tags: string[]; video_path: string; mime_type: string; duration_seconds: number; visibility: string; created_at: string; updated_at: string }
         Insert: { id?: string; creator_id: string; caption?: string; tags?: string[]; video_path: string; mime_type: string; duration_seconds: number; visibility?: string; created_at?: string; updated_at?: string }
