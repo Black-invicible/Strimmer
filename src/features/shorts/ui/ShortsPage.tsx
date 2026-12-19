@@ -238,7 +238,7 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
                     <div className="shorts-author">
                       <span className="shorts-avatar">{creator?.avatar_url ? <img src={creator.avatar_url} alt="" /> : initials(creator?.display_name || "Strimmer")}</span>
                       <span className="shorts-author-copy"><strong>{creator?.display_name || "Strimmer creator"}</strong><small>@{creator?.username || "creator"}</small></span>
-                    </button>
+                    </div>
                     {!isOwn && <button type="button" className={isFollowing ? "shorts-follow is-following" : "shorts-follow"} onClick={() => void toggleFollow(item)} aria-label={isFollowing ? "Unfollow creator" : "Follow creator"}>{isFollowing ? <Check size={15} /> : <Plus size={16} />}</button>}
                   </div>
                   {item.caption && <p className="shorts-description">{item.caption}</p>}
