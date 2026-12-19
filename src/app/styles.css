@@ -1002,7 +1002,7 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
  .app-menu-toggle { display:inline-flex; min-width:76px; height:36px; }
  .app-menu-toggle small { display:inline; }
  .app-breadcrumb { display:none; }
- .app-mobile-dock { position:fixed; z-index:45; right:0; bottom:0; left:0; display:grid; grid-template-columns:repeat(4,1fr); gap:4px; padding:7px 8px calc(7px + env(safe-area-inset-bottom,0px)); border-top:1px solid #d9b66d30; background:rgba(12,12,17,.97); backdrop-filter:blur(18px); }
+ .app-mobile-dock { position:fixed; z-index:45; right:0; bottom:0; left:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; padding:7px 8px calc(7px + env(safe-area-inset-bottom,0px)); border-top:1px solid #d9b66d30; background:rgba(12,12,17,.97); backdrop-filter:blur(18px); }
  .app-dock-link { display:grid; min-height:48px; align-content:center; justify-items:center; gap:2px; border:0; border-radius:9px; color:#aaa5b0; background:transparent; text-decoration:none; }
  .app-dock-link span { font-size:1.15rem; line-height:1.1; }
  .app-dock-link small { font-size:.57rem; font-weight:700; }
@@ -1175,3 +1175,6 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
  .social-post-actions .social-action { min-width:45px; flex:1; }
  .messages-send-button { width:44px; height:44px; flex-basis:44px; }
 }
+
+/* Strimmer v1 release announcement */
+.release-notice-backdrop{position:fixed;inset:0;z-index:1800;display:grid;place-items:center;padding:18px;background:rgba(0,0,0,.78);backdrop-filter:blur(10px)}.release-notice{width:min(100%,480px);padding:clamp(24px,5vw,38px);border:1px solid rgba(217,182,109,.42);border-radius:22px;background:radial-gradient(circle at 90% 0,rgba(217,182,109,.16),transparent 38%),#111116;box-shadow:0 30px 100px #000c;text-align:left}.release-notice-mark{width:54px;height:54px;display:grid;place-items:center;margin-bottom:22px;border-radius:16px;background:linear-gradient(135deg,#ffe9a9,#d9b66d,#88621d);color:#17130b}.release-notice h2{margin:9px 0 12px;color:#fff;font:700 clamp(2rem,7vw,2.7rem)/1.05 "Space Grotesk",sans-serif;letter-spacing:-.05em}.release-notice>p:not(.eyebrow){color:#c4c0b9;line-height:1.65}.release-next{display:flex;gap:12px;align-items:flex-start;margin:22px 0;padding:15px;border:1px solid rgba(217,182,109,.25);border-radius:13px;background:rgba(217,182,109,.07)}.release-next-dot{width:9px;height:9px;margin-top:5px;border-radius:50%;background:#d9b66d;box-shadow:0 0 14px #d9b66d}.release-next span:last-child{display:grid;gap:5px}.release-next strong{color:#f3d28c}.release-next small,.release-note-foot{color:#a5a2a0;font-size:.77rem;line-height:1.5}.release-notice>.button{width:100%;display:flex;justify-content:center;gap:10px;margin-bottom:12px}.release-note-foot{display:block;text-align:center}

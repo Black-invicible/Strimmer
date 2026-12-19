@@ -8,15 +8,16 @@ import { CreatorStudioPage } from "../features/creator-studio/ui/CreatorStudioPa
 import { MarketplacePage } from "../features/marketplace/ui/MarketplacePage";
 import { MessagesPage } from "../features/messaging/ui/MessagesPage";
 import { WatchPage } from "../features/watch/ui/WatchPage";
+import { ShortsPage } from "../features/shorts/ui/ShortsPage";
 import { StudyPage } from "../features/study/ui/StudyPage";
 import { TourGuide } from "../features/tour/ui/TourGuide";
 import { AdminControlCentrePage } from "../features/admin/ui/AdminControlCentrePage";
 import { supabase } from "../core/lib/supabase";
-import { House, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn } from "lucide-react";
+import { House, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Film, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn } from "lucide-react";
 
 const navGroups = [
   { title: "Workspace", items: [{ path: "/", label: "Home", icon: House }, { path: "/discover", label: "Discover", icon: Search }] },
-  { title: "Create & explore", items: [{ path: "/watch", label: "Listen & Watch", icon: Play }, { path: "/study", label: "Study", icon: BookOpen }, { path: "/marketplace", label: "Marketplace", icon: ShoppingBag }, { path: "/auctions", label: "Auctions", icon: Gavel }, { path: "/creator-studio", label: "Creator Studio", icon: Sparkles }] },
+  { title: "Create & explore", items: [{ path: "/shorts", label: "Strimmer Shorts", icon: Film }, { path: "/watch", label: "Listen & Watch", icon: Play }, { path: "/study", label: "Study", icon: BookOpen }, { path: "/marketplace", label: "Marketplace", icon: ShoppingBag }, { path: "/auctions", label: "Auctions", icon: Gavel }, { path: "/creator-studio", label: "Creator Studio", icon: Sparkles }] },
   { title: "Connect", items: [{ path: "/messages", label: "Messages", icon: MessageCircle }, { path: "/notifications", label: "Notifications", icon: Bell }] },
 ];
 
@@ -52,6 +53,7 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="/account" element={user ? <AccountCategoriesPage onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/settings" element={<SettingsPage user={user} />} />
     <Route path="/admin" element={user ? <AdminControlCentrePage /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
+    <Route path="/shorts" element={<ShortsPage user={user} onSignIn={() => openAuth("login")} />} />
     <Route path="/watch" element={<WatchPage />} />
     <Route path="/study" element={<StudyPage user={user} onSignIn={() => openAuth("login")} />} />
     <Route path="/auctions" element={<PlannedFeaturePage title="Auctions" description="A dedicated space for original art listings, bids and collector activity." />} />
@@ -66,6 +68,15 @@ export function App() {
   const [accountError, setAccountError] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [showReleaseNotice, setShowReleaseNotice] = useState(false);
+  useEffect(() => {
+    try { if (window.localStorage.getItem("strimmer-v1-release-notice-dismissed") !== "yes") setShowReleaseNotice(true); }
+    catch { setShowReleaseNotice(true); }
+  }, []);
+  function dismissReleaseNotice() {
+    try { window.localStorage.setItem("strimmer-v1-release-notice-dismissed", "yes"); } catch { /* storage may be unavailable */ }
+    setShowReleaseNotice(false);
+  }
   useEffect(() => {
     let active = true;
     if (!user) { setIsAdmin(false); return () => { active = false; }; }
@@ -101,10 +112,12 @@ export function App() {
     <nav className="app-mobile-dock" aria-label="Quick navigation">
       <NavLink to="/" end className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><House size={19} /><small>Home</small></NavLink>
       <NavLink to="/discover" className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><Search size={19} /><small>Discover</small></NavLink>
+      <NavLink to="/shorts" className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><Film size={19} /><small>Shorts</small></NavLink>
       <NavLink to="/messages" className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><MessageCircle size={19} /><small>Messages</small></NavLink>
       <button className="app-dock-link" type="button" onClick={() => setSidebarOpen(true)}><Menu size={19} /><small>More</small></button>
     </nav>
     </section>
     <AuthDialog open={authOpen} initialMode={authMode} onClose={() => setAuthOpen(false)} />
+    {showReleaseNotice && <div className="release-notice-backdrop" role="presentation"><section className="release-notice" role="dialog" aria-modal="true" aria-labelledby="release-notice-title"><span className="release-notice-mark"><Film size={25} /></span><p className="eyebrow">STRIMMER · VERSION 1.0</p><h2 id="release-notice-title">Version 1 is here.</h2><p>We’ve completed the first major chapter of Strimmer. Explore the creative community, publish your work, and enjoy the new Strimmer Shorts experience.</p><div className="release-next"><span className="release-next-dot" /><span><strong>Version 1.1 is on its way</strong><small>More powerful features. A better experience. More possibilities.</small></span></div><button className="button button-gold" type="button" onClick={dismissReleaseNotice}>Let’s explore Strimmer <span aria-hidden="true">→</span></button><small className="release-note-foot">This message will not appear again on this device after you close it.</small></section></div>}
   </div>;
 }
