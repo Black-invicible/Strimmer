@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1005037971050",
+    "project_id": "strimmer-2490e",
+    "storage_bucket": "strimmer-2490e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1005037971050:android:8894c05fd1a450e32f4c13",
+        "android_client_info": {
+          "package_name": "org.blackorganization.strimmer"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBv0EUvRoonofH2uMwaIVNH_zHNAxxnXPo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,10 +1,10 @@
 import { useEffect } from "react";
-import { supabase } from "../../core/lib/supabase";
+import { supabase } from "../../../core/lib/supabase";
 import {
   areDesktopNotificationsEnabled,
   isDesktopShell,
   showDesktopNotification,
-} from "./native-notification-service";
+} from "../data/native-notification-service";
 
 interface NativeNotificationBridgeProps {
   userId: string | null;

@@ -13,6 +13,7 @@ import {
 } from "../data/notification-service";
 import type { NotificationPreferences } from "../domain/preferences";
 import { areDesktopNotificationsEnabled, disableDesktopNotifications, enableDesktopNotifications, isDesktopShell } from "../data/native-notification-service";
+import { disableNativePush, enableNativePush, isAndroidNativeApp, isNativePushDeviceRegistered } from "../data/native-push-service";
 
 interface NotificationCenterPageProps { user: User; onBack: () => void; }
 
@@ -34,6 +35,8 @@ export function NotificationCenterPage({ user, onBack }: NotificationCenterPageP
   const [pushBusy, setPushBusy] = useState(false);
   const [pushEnabled, setPushEnabled] = useState(false);
   const [desktopEnabled, setDesktopEnabled] = useState(() => areDesktopNotificationsEnabled());
+  const [nativePushEnabled, setNativePushEnabled] = useState(false);
+  const [nativePushBusy, setNativePushBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -85,6 +88,27 @@ export function NotificationCenterPage({ user, onBack }: NotificationCenterPageP
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Windows notifications could not be enabled.");
+    }
+  }
+
+  async function toggleNativePush() {
+    setNativePushBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      if (nativePushEnabled) {
+        await disableNativePush();
+        setNativePushEnabled(false);
+        setNotice("Firebase push notifications have been disabled on this Android device.");
+      } else {
+        await enableNativePush(user.id);
+        setNativePushEnabled(true);
+        setNotice("This Android device is registered with Firebase. Strimmer can now send native push alerts.");
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Android push notifications could not be updated.");
+    } finally {
+      setNativePushBusy(false);
     }
   }
 
