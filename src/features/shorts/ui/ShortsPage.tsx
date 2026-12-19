@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
-import { Bookmark, Camera, Check, Heart, MessageCircle, Play, Plus, RefreshCw, Send, Share2, Volume2, VolumeX, X, Film, Music2, MoreHorizontal, Search, Clapperboard } from "lucide-react";
+import { Bookmark, Camera, Check, Heart, MessageCircle, Play, Plus, RefreshCw, Send, Share2, Volume2, VolumeX, X, Film, Music2, Search, Clapperboard } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import { addShortComment, followShortCreator, getShortComments, getShorts, publishShort, setShortLike, setShortSaved, type ShortComment, type ShortItem } from "../data/shorts-service";
 import "./shorts.css";
@@ -200,7 +200,7 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
         <nav className="shorts-feed-tabs" aria-label="Short video feeds">
           <button type="button" className={feedMode === "following" ? "is-active" : ""} onClick={() => setFeedMode("following")}>Following</button><i />
           <button type="button" className={feedMode === "for-you" ? "is-active" : ""} onClick={() => setFeedMode("for-you")}>For You</button>
-          {feedMode === "saved" && <><i /><button type="button" className="is-active">Saved</button></>}
+          {feedMode === "saved" && <><i /><button type="button" className={feedMode === "saved" ? "is-active" : ""} onClick={() => setFeedMode("saved")}>Saved</button></>}
         </nav>
         <div className="shorts-top-actions">
           <button type="button" aria-label="Refresh feed" title="Refresh feed" onClick={() => void refresh()} disabled={loading}><RefreshCw size={19} className={loading ? "spin-icon" : ""} /></button>
@@ -235,7 +235,7 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
                 {paused[item.id] && <button className="shorts-play-overlay" onClick={() => setPaused((old) => ({ ...old, [item.id]: false }))} aria-label="Play video"><Play size={48} fill="currentColor" /></button>}
                 <div className="shorts-video-info">
                   <div className="shorts-author-row">
-                    <button className="shorts-author" type="button" onClick={() => { window.location.href = "/profile/" + (creator?.username || item.creator_id); }}>
+                    <div className="shorts-author">
                       <span className="shorts-avatar">{creator?.avatar_url ? <img src={creator.avatar_url} alt="" /> : initials(creator?.display_name || "Strimmer")}</span>
                       <span className="shorts-author-copy"><strong>{creator?.display_name || "Strimmer creator"}</strong><small>@{creator?.username || "creator"}</small></span>
                     </button>
@@ -250,7 +250,6 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
                   <button type="button" onClick={() => void openComments(item)} aria-label="Open comments" title="Comments"><span className="shorts-action-icon"><MessageCircle /></span><small>{compactCount(item.comments_count)}</small></button>
                   <button type="button" className={item.saved_by_me ? "is-saved" : ""} onClick={() => void handleSave(item)} aria-label={item.saved_by_me ? "Remove saved video" : "Save video"} title="Save"><span className="shorts-action-icon"><Bookmark fill={item.saved_by_me ? "currentColor" : "none"} /></span><small>{item.saved_by_me ? "Saved" : "Save"}</small></button>
                   <button type="button" onClick={() => void share(item)} aria-label="Share video" title="Share"><span className="shorts-action-icon"><Share2 /></span><small>Share</small></button>
-                  <button type="button" className="shorts-more-action" aria-label="More video actions" title="More" onClick={() => setNotice("More creator tools are coming to Strimmer Shorts.")}><span className="shorts-action-icon"><MoreHorizontal /></span></button>
                   <span className="shorts-record-disc"><Music2 size={19} /></span>
                 </aside>
                 <div className="shorts-progress"><span /></div>
