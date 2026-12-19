@@ -17,6 +17,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      shorts: {
+        Row: { id: string; creator_id: string; caption: string; tags: string[]; video_path: string; mime_type: string; duration_seconds: number; visibility: string; created_at: string; updated_at: string }
+        Insert: { id?: string; creator_id: string; caption?: string; tags?: string[]; video_path: string; mime_type: string; duration_seconds: number; visibility?: string; created_at?: string; updated_at?: string }
+        Update: { id?: string; creator_id?: string; caption?: string; tags?: string[]; video_path?: string; mime_type?: string; duration_seconds?: number; visibility?: string; created_at?: string; updated_at?: string }
+        Relationships: [{ foreignKeyName: "shorts_creator_id_fkey"; columns: ["creator_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }]
+      }
+      short_reactions: {
+        Row: { id: string; short_id: string; user_id: string; reaction: string; created_at: string }
+        Insert: { id?: string; short_id: string; user_id: string; reaction?: string; created_at?: string }
+        Update: { id?: string; short_id?: string; user_id?: string; reaction?: string; created_at?: string }
+        Relationships: [{ foreignKeyName: "short_reactions_short_id_fkey"; columns: ["short_id"]; isOneToOne: false; referencedRelation: "shorts"; referencedColumns: ["id"] }, { foreignKeyName: "short_reactions_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }]
+      }
+      short_comments: {
+        Row: { id: string; short_id: string; author_id: string; body: string; created_at: string }
+        Insert: { id?: string; short_id: string; author_id: string; body: string; created_at?: string }
+        Update: { id?: string; short_id?: string; author_id?: string; body?: string; created_at?: string }
+        Relationships: [{ foreignKeyName: "short_comments_short_id_fkey"; columns: ["short_id"]; isOneToOne: false; referencedRelation: "shorts"; referencedColumns: ["id"] }, { foreignKeyName: "short_comments_author_id_fkey"; columns: ["author_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }]
+      }
+      short_saves: {
+        Row: { id: string; short_id: string; user_id: string; created_at: string }
+        Insert: { id?: string; short_id: string; user_id: string; created_at?: string }
+        Update: { id?: string; short_id?: string; user_id?: string; created_at?: string }
+        Relationships: [{ foreignKeyName: "short_saves_short_id_fkey"; columns: ["short_id"]; isOneToOne: false; referencedRelation: "shorts"; referencedColumns: ["id"] }, { foreignKeyName: "short_saves_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }]
+      }
       companies: {
         Row: {
           category: string | null
