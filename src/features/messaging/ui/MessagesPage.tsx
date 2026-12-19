@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
-import { ArrowLeft, Search, RefreshCw, Send, MessageCircle } from "lucide-react";
+import { ArrowLeft, Search, RefreshCw, Send, MessageCircle, Phone, Video } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import { searchPublicProfiles } from "../../identity/data/public-profile-service";
+import { addCallMessage, createDirectCall, type CallKind } from "../../calls/data/calls-service";
 
 type Conversation = import("../../../core/database.types").Database["public"]["Tables"]["direct_conversations"]["Row"];
 type Message = import("../../../core/database.types").Database["public"]["Tables"]["direct_messages"]["Row"];
@@ -12,6 +13,7 @@ type Member = { id: string; username: string | null; display_name: string; avata
 interface MessagesPageProps { user: User; onBack: () => void; }
 
 export function MessagesPage({ user, onBack }: MessagesPageProps) {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [members, setMembers] = useState<Record<string, Member>>({});
@@ -143,6 +145,18 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
     return () => { active = false; };
   }, [searchParams, user.id]);
 
+  async function startCall(callType: CallKind) {
+    if (!selected || !peerId) return;
+    setError(""); setNotice("");
+    try {
+      const call = await createDirectCall(selected.id, user.id, peerId, callType);
+      let invitationSaved = true;
+      try { await addCallMessage(selected.id, user.id, call.id, callType); } catch { invitationSaved = false; }
+      setNotice(invitationSaved ? `${callType === "video" ? "Video" : "Audio"} call invitation sent.` : "Call started. The invitation could not be added to the chat, but the incoming call alert is active.");
+      navigate("/calls/" + call.id);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "The call could not be started."); }
+  }
+
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selected || !draft.trim() || sending) return;
@@ -182,8 +196,8 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
       </aside>
       <section className="messages-thread">
         {selected ? <>
-          <header className="messages-thread-header"><span className="messages-avatar">{peer?.avatar_url ? <img src={peer.avatar_url} alt="" /> : (peer?.display_name || "S").slice(0,1)}</span><div><strong>{peer?.display_name || peer?.username || "Strimmer member"}</strong><small>@{peer?.username || "member"}</small></div></header>
-          <div className="messages-timeline" aria-live="polite">{messages.length === 0 ? <div className="messages-empty"><h3>Start the conversation.</h3><p>Send a message to {peer?.display_name || "this member"}.</p></div> : messages.map((message) => <article className={message.sender_id === user.id ? "message-bubble is-mine" : "message-bubble"} key={message.id}><p>{message.deleted_at ? "This message was deleted." : message.body}</p><time>{new Date(message.created_at).toLocaleString()}</time>{message.edited_at && <small>Edited</small>}</article>)}</div>
+          <header className="messages-thread-header"><span className="messages-avatar">{peer?.avatar_url ? <img src={peer.avatar_url} alt="" /> : (peer?.display_name || "S").slice(0,1)}</span><div><strong>{peer?.display_name || peer?.username || "Strimmer member"}</strong><small>@{peer?.username || "member"}</small></div><div className="messages-call-actions"><button className="icon-button" type="button" onClick={() => void startCall("audio")} aria-label="Start audio call" title="Audio call"><Phone size={18} /></button><button className="icon-button" type="button" onClick={() => void startCall("video")} aria-label="Start video call" title="Video call"><Video size={18} /></button></div></header>
+          <div className="messages-timeline" aria-live="polite">{messages.length === 0 ? <div className="messages-empty"><h3>Start the conversation.</h3><p>Send a message to {peer?.display_name || "this member"}.</p></div> : messages.map((message) => { const callId = message.body.split("/calls/")[1]?.slice(0, 36); return <article className={message.sender_id === user.id ? "message-bubble is-mine" : "message-bubble"} key={message.id}><p>{message.deleted_at ? "This message was deleted." : callId ? "📞 Strimmer call invitation" : message.body}</p>{callId && <button className="button button-gold" type="button" onClick={() => navigate("/calls/" + callId)}>Join call</button>}<time>{new Date(message.created_at).toLocaleString()}</time>{message.edited_at && <small>Edited</small>}</article>; })}</div>
           <form className="messages-composer" onSubmit={(event) => void sendMessage(event)}>
             <textarea value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={5000} rows={2} placeholder="Write a message…" aria-label="Write a message" onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (draft.trim() && !sending) event.currentTarget.form?.requestSubmit(); } }} />
             <button className="icon-button messages-send-button" type="submit" disabled={sending || !draft.trim()} aria-label={sending ? "Sending message" : "Send message"} title="Send message · Enter">{sending ? <RefreshCw size={19} className="spin-icon" /> : <Send size={19} />}</button>
