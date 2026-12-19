@@ -9,6 +9,8 @@ import { MarketplacePage } from "../features/marketplace/ui/MarketplacePage";
 import { MessagesPage } from "../features/messaging/ui/MessagesPage";
 import { WatchPage } from "../features/watch/ui/WatchPage";
 import { ShortsPage } from "../features/shorts/ui/ShortsPage";
+import { CallsPage } from "../features/calls/ui/CallsPage";
+import { IncomingCalls } from "../features/calls/ui/IncomingCalls";
 import { StudyPage } from "../features/study/ui/StudyPage";
 import { TourGuide } from "../features/tour/ui/TourGuide";
 import { AdminControlCentrePage } from "../features/admin/ui/AdminControlCentrePage";
@@ -49,6 +51,7 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="/creator-studio" element={user ? <CreatorStudioPage user={user} onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/notifications" element={user ? <NotificationCenterPage user={user} onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/messages" element={user ? <MessagesPage user={user} onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
+    <Route path="/calls/:callId" element={user ? <CallsPage user={user} onBack={() => navigate("/messages")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/profile" element={user ? <ProfilePage onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/account" element={user ? <AccountCategoriesPage onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/settings" element={<SettingsPage user={user} />} />
@@ -118,6 +121,7 @@ export function App() {
     </nav>
     </section>
     <AuthDialog open={authOpen} initialMode={authMode} onClose={() => setAuthOpen(false)} />
+    <IncomingCalls user={user} />
     {showReleaseNotice && <div className="release-notice-backdrop" role="presentation"><section className="release-notice" role="dialog" aria-modal="true" aria-labelledby="release-notice-title"><span className="release-notice-mark"><Film size={25} /></span><p className="eyebrow">STRIMMER · VERSION 1.0</p><h2 id="release-notice-title">Version 1 is here.</h2><p>We’ve completed the first major chapter of Strimmer. Explore the creative community, publish your work, and enjoy the new Strimmer Shorts experience.</p><div className="release-next"><span className="release-next-dot" /><span><strong>Version 1.1 is on its way</strong><small>More powerful features. A better experience. More possibilities.</small></span></div><button className="button button-gold" type="button" onClick={dismissReleaseNotice}>Let’s explore Strimmer <span aria-hidden="true">→</span></button><small className="release-note-foot">This message will not appear again on this device after you close it.</small></section></div>}
   </div>;
 }
