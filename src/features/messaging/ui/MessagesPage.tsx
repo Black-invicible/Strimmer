@@ -150,9 +150,9 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
     setError(""); setNotice("");
     try {
       const call = await createDirectCall(selected.id, user.id, peerId, callType);
-      try { await addCallMessage(selected.id, user.id, call.id, callType); }
-      catch { setNotice("Call started. The invitation could not be added to the chat, but the incoming call alert is active."); }
-      if (!notice) setNotice(`${callType === "video" ? "Video" : "Audio"} call invitation sent.`);
+      let invitationSaved = true;
+      try { await addCallMessage(selected.id, user.id, call.id, callType); } catch { invitationSaved = false; }
+      setNotice(invitationSaved ? `${callType === "video" ? "Video" : "Audio"} call invitation sent.` : "Call started. The invitation could not be added to the chat, but the incoming call alert is active.");
       navigate("/calls/" + call.id);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "The call could not be started."); }
   }
