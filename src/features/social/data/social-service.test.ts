@@ -15,6 +15,17 @@ describe("uploadPostMediaWithRetry", () => {
     expect(wait).toHaveBeenCalledWith(700);
   });
 
+  it("retries fetch errors wrapped by the Storage SDK", async () => {
+    const upload = vi.fn()
+      .mockResolvedValueOnce({ error: new Error("Failed to fetch") })
+      .mockResolvedValueOnce({ error: null });
+
+    await uploadPostMediaWithRetry(upload, async () => undefined);
+
+    expect(upload).toHaveBeenCalledTimes(2);
+    expect(upload).toHaveBeenNthCalledWith(2, true);
+  });
+
   it("retries temporary storage server errors", async () => {
     const upload = vi.fn()
       .mockResolvedValueOnce({ error: { statusCode: "503", message: "Storage unavailable" } })
