@@ -12,6 +12,7 @@ on:
       - "vite.config.ts"
       - "tsconfig.json"
       - "src-tauri/**"
+      - "android/**"
       - "scripts/make-icon.py"
       - ".github/workflows/native-release.yml"
   workflow_dispatch:
