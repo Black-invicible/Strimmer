@@ -2,21 +2,6 @@ name: Build Strimmer Android APK
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main, typescript-rebuild]
-    paths:
-      - "index.html"
-      - "src/**"
-      - "public/**"
-      - "assets/**"
-      - "story.html"
-      - "creator.html"
-      - "package.json"
-      - "capacitor.config.json"
-      - "vite.config.ts"
-      - "tsconfig.json"
-      - "scripts/**"
-      - ".github/workflows/build-android.yml"
 
 jobs:
   android:
@@ -30,9 +15,14 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install icon generator
+        run: python -m pip install pillow
       - name: Install app build tools
         run: npm install
-      - name: Build the TypeScript web application
+      - name: Build the Strimmer web application
         run: npm run build:web
       - name: Generate Android project when not yet initialized
         run: |
@@ -42,6 +32,8 @@ jobs:
           fi
       - name: Sync Android app
         run: npx cap sync android
+      - name: Apply Strimmer launcher icon
+        run: python scripts/make-icon.py
       - name: Build installable APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
