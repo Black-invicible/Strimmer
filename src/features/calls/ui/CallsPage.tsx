@@ -83,7 +83,7 @@ export function CallsPage({ user, onBack }: { user: User; onBack: () => void }) 
           const connection = pcRef.current;
           if (!connection) return;
           if (signal.signal_type === "offer" && !isCaller) {
-            await connection.setRemoteDescription(new RTCSessionDescription(signal.payload as RTCSessionDescriptionInit));
+            await connection.setRemoteDescription(new RTCSessionDescription(signal.payload as unknown as RTCSessionDescriptionInit));
             for (const candidate of pendingIce.current.splice(0)) await connection.addIceCandidate(new RTCIceCandidate(candidate));
             const answer = await connection.createAnswer();
             await connection.setLocalDescription(answer);
@@ -93,7 +93,7 @@ export function CallsPage({ user, onBack }: { user: User; onBack: () => void }) 
             await connection.setRemoteDescription(new RTCSessionDescription(signal.payload as RTCSessionDescriptionInit));
             for (const candidate of pendingIce.current.splice(0)) await connection.addIceCandidate(new RTCIceCandidate(candidate));
           } else if (signal.signal_type === "ice-candidate") {
-            const candidate = signal.payload as RTCIceCandidateInit;
+            const candidate = signal.payload as unknown as RTCIceCandidateInit;
             if (connection.remoteDescription) await connection.addIceCandidate(new RTCIceCandidate(candidate));
             else pendingIce.current.push(candidate);
           } else if (signal.signal_type === "hangup") {
