@@ -6,6 +6,8 @@ import {
   getNotifications,
   markAllNotificationsRead,
   markNotificationRead,
+  registerPushDevice,
+  removePushDevice,
   saveNotificationPreferences,
   type StrimmerNotification,
 } from "../data/notification-service";
@@ -28,6 +30,8 @@ export function NotificationCenterPage({ user, onBack }: NotificationCenterPageP
   const [preferences, setPreferences] = useState<NotificationPreferences | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushEnabled, setPushEnabled] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -49,6 +53,50 @@ export function NotificationCenterPage({ user, onBack }: NotificationCenterPageP
   }, [user.id]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  useEffect(() => {
+    let active = true;
+    async function checkPushStatus() {
+      try {
+        if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
+        const registration = await navigator.serviceWorker.ready;
+        const subscription = await registration.pushManager.getSubscription();
+        if (active) setPushEnabled(Boolean(subscription));
+      } catch { /* Push support may be unavailable in this browser. */ }
+    }
+    void checkPushStatus();
+    return () => { active = false; };
+  }, []);
+
+  async function enablePush() {
+    setPushBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await registerPushDevice(user.id);
+      setPushEnabled(true);
+      setNotice("This device is registered. Strimmer can now send push notifications to it.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "This device could not be registered for push notifications.");
+    } finally {
+      setPushBusy(false);
+    }
+  }
+
+  async function disablePush() {
+    setPushBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await removePushDevice();
+      setPushEnabled(false);
+      setNotice("Push notifications have been disabled for this device.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "This device could not be removed.");
+    } finally {
+      setPushBusy(false);
+    }
+  }
 
   async function readOne(item: StrimmerNotification) {
     if (item.is_read) return;
@@ -80,6 +128,7 @@ export function NotificationCenterPage({ user, onBack }: NotificationCenterPageP
 
   async function changePreference(key: keyof NotificationPreferences, value: boolean) {
     if (!preferences) return;
+    const previous = preferences;
     const next = { ...preferences, [key]: value };
     setPreferences(next);
     setSaving(true);
@@ -88,7 +137,7 @@ export function NotificationCenterPage({ user, onBack }: NotificationCenterPageP
       await saveNotificationPreferences(user.id, next);
       setNotice("Notification preferences saved.");
     } catch (cause) {
-      setPreferences(preferences);
+      setPreferences(previous);
       setError(cause instanceof Error ? cause.message : "Preferences could not be saved.");
     } finally {
       setSaving(false);
@@ -123,6 +172,15 @@ export function NotificationCenterPage({ user, onBack }: NotificationCenterPageP
               </button>
             ))}
           </div>
+        )}
+      </section>
+      <section className="notification-section">
+        <h2>Push notifications on this device</h2>
+        <p className="identity-muted">Receive Strimmer alerts even when the website is not open.</p>
+        {pushEnabled ? (
+          <button className="button button-outline" type="button" disabled={pushBusy} onClick={() => void disablePush()}>{pushBusy ? "Updating…" : "Disable push on this device"}</button>
+        ) : (
+          <button className="button button-gold" type="button" disabled={pushBusy} onClick={() => void enablePush()}>{pushBusy ? "Registering device…" : "Register this device for push"}</button>
         )}
       </section>
       {preferences && (
