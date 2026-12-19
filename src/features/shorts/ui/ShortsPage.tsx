@@ -23,7 +23,7 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [onlyFollowing, setOnlyFollowing] = useState(false);
+  const [feedMode, setFeedMode] = useState<"for-you" | "following" | "saved">("for-you");
   const [following, setFollowing] = useState<string[]>([]);
   const [muted, setMuted] = useState(true);
   const [paused, setPaused] = useState<Record<string, boolean>>({});
@@ -65,11 +65,19 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
     const channel = supabase.channel("strimmer-shorts-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "shorts" }, () => { void refresh(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "short_reactions" }, () => { void refresh(); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "short_comments" }, () => { void refresh(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "short_comments" }, (payload) => {
+        void refresh();
+        const changedShortId = String((payload.new as { short_id?: string } | null)?.short_id ?? (payload.old as { short_id?: string } | null)?.short_id ?? "");
+        if (commentsFor && changedShortId === commentsFor) void getShortComments(commentsFor).then(setComments).catch(() => undefined);
+      })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, [refresh]);
-  const visibleItems = useMemo(() => onlyFollowing ? items.filter((item) => following.includes(item.creator_id)) : items, [items, onlyFollowing, following]);
+  }, [refresh, commentsFor]);
+  const visibleItems = useMemo(() => {
+    if (feedMode === "following") return items.filter((item) => following.includes(item.creator_id));
+    if (feedMode === "saved") return items.filter((item) => item.saved_by_me);
+    return items;
+  }, [items, feedMode, following]);
 
   useEffect(() => {
     const root = feedRef.current;
@@ -164,12 +172,12 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
       <button className="button button-gold shorts-create" type="button" onClick={() => user ? setComposerOpen(true) : onSignIn()}><Plus size={18} /> Create Short</button>
     </header>
     <div className="shorts-toolbar">
-      <div className="shorts-tabs"><button type="button" className={!onlyFollowing ? "is-active" : ""} onClick={() => setOnlyFollowing(false)}>For you</button><button type="button" className={onlyFollowing ? "is-active" : ""} onClick={() => setOnlyFollowing(true)}>Following</button></div>
+      <div className="shorts-tabs"><button type="button" className={feedMode === "for-you" ? "is-active" : ""} onClick={() => setFeedMode("for-you")}>For you</button><button type="button" className={feedMode === "following" ? "is-active" : ""} onClick={() => setFeedMode("following")}>Following</button><button type="button" className={feedMode === "saved" ? "is-active" : ""} onClick={() => setFeedMode("saved")}>Saved</button></div>
       <button className="icon-button" type="button" onClick={() => void refresh()} disabled={loading} aria-label="Refresh Shorts"><RefreshCw size={17} className={loading ? "spin-icon" : ""} /></button>
     </div>
     {error && <p className="global-error" role="alert">{error}</p>}
     {notice && <p className="social-notice" role="status">{notice}</p>}
-    {loading ? <div className="shorts-empty"><RefreshCw className="spin-icon" /><p>Loading Shorts…</p></div> : visibleItems.length === 0 ? <div className="shorts-empty"><Film size={34} /><h2>{onlyFollowing ? "Your following feed is quiet." : "The first Short is waiting."}</h2><p>{onlyFollowing ? "Follow creators to see their Shorts here." : "Upload a vertical video and share your first moment with Strimmer."}</p><button className="button button-gold" onClick={() => user ? setComposerOpen(true) : onSignIn()}><Plus size={17} /> Create the first Short</button></div> : (
+    {loading ? <div className="shorts-empty"><RefreshCw className="spin-icon" /><p>Loading Shorts…</p></div> : visibleItems.length === 0 ? <div className="shorts-empty"><Film size={34} /><h2>{feedMode === "following" ? "Your following feed is quiet." : feedMode === "saved" ? "No saved Shorts yet." : "The first Short is waiting."}</h2><p>{feedMode === "following" ? "Follow creators to see their Shorts here." : feedMode === "saved" ? "Tap the bookmark on any Short and it will appear here." : "Upload a vertical video and share your first moment with Strimmer."}</p><button className="button button-gold" onClick={() => user ? setComposerOpen(true) : onSignIn()}><Plus size={17} /> Create the first Short</button></div> : (
       <div className="shorts-feed" ref={feedRef}>
         {visibleItems.map((item) => {
           const creator = item.profiles;
