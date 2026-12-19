@@ -31,10 +31,13 @@ export interface ShortItem {
 }
 
 export async function getShorts(userId?: string): Promise<ShortItem[]> {
+  // RLS already limits this query to public Shorts, the signed-in creator's
+  // own Shorts, and Shorts from creators they follow. Do not hard-filter to
+  // public here or the creator/followers cannot see follower-only posts.
   const { data, error } = await supabase.from("shorts")
     .select("id,creator_id,caption,tags,video_path,mime_type,duration_seconds,visibility,created_at,profiles!shorts_creator_id_fkey(id,username,display_name,avatar_url)")
-    .eq("visibility", "public").order("created_at", { ascending: false }).limit(60);
-  if (error) throw new Error(error.message);
+    .order("created_at", { ascending: false }).limit(60);
+  if (error) throw new Error("Could not load Shorts: " + error.message);
   const ids = (data ?? []).map((row) => row.id);
   if (!ids.length) return [];
   const [reactions, comments, saves] = await Promise.all([
@@ -42,9 +45,9 @@ export async function getShorts(userId?: string): Promise<ShortItem[]> {
     supabase.from("short_comments").select("short_id").in("short_id", ids),
     userId ? supabase.from("short_saves").select("short_id").eq("user_id", userId).in("short_id", ids) : Promise.resolve({ data: [], error: null }),
   ]);
-  if (reactions.error) throw new Error(reactions.error.message);
-  if (comments.error) throw new Error(comments.error.message);
-  if (saves.error) throw new Error(saves.error.message);
+  if (reactions.error) throw new Error("Could not load Short reactions: " + reactions.error.message);
+  if (comments.error) throw new Error("Could not load Short comments: " + comments.error.message);
+  if (saves.error) throw new Error("Could not load saved Shorts: " + saves.error.message);
   return (data ?? []).map((row) => {
     const ownReactions = (reactions.data ?? []).filter((item) => item.short_id === row.id);
     return {
@@ -65,22 +68,40 @@ export async function publishShort(userId: string, file: File, caption: string, 
   const allowed = ["video/mp4", "video/webm", "video/quicktime", "video/x-m4v"];
   if (!allowed.includes(file.type)) throw new Error("Use an MP4, WebM or MOV video.");
   const extension = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "");
-  const path = `${userId}/short-${crypto.randomUUID()}.${extension}`;
-  const { error: uploadError } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, { contentType: file.type, upsert: false });
-  if (uploadError) throw new Error(uploadError.message);
-  const { data, error } = await supabase.from("shorts").insert({
-    creator_id: userId, caption: caption.trim().slice(0, 2200),
-    tags: tags.map((tag) => tag.replace(/^#/, "").trim()).filter(Boolean).slice(0, 12),
-    video_path: path, mime_type: file.type, duration_seconds: Number(duration.toFixed(2)), visibility: "public",
-  }).select("id").single();
-  if (error) {
-    // A lost response may mean the row was committed. Keep its media object in that case.
-    const responseWasLost = error.message.toLowerCase().includes("fetch");
-    if (!responseWasLost) await supabase.storage.from(MEDIA_BUCKET).remove([path]).catch(() => undefined);
-    throw new Error(responseWasLost
-      ? "The connection was interrupted while publishing. Refresh Shorts before trying again so you do not create a duplicate."
-      : error.message);
+  const path = userId + "/short-" + crypto.randomUUID() + "." + extension;
+
+  const { error: uploadError } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, {
+    contentType: file.type, upsert: false, cacheControl: "3600",
+  });
+  if (uploadError) {
+    throw new Error("Video upload failed: " + uploadError.message);
   }
+
+  const payload = {
+    creator_id: userId,
+    caption: caption.trim().slice(0, 2200),
+    tags: tags.map((tag) => tag.replace(/^#/, "").trim()).filter(Boolean).slice(0, 12),
+    video_path: path,
+    mime_type: file.type,
+    duration_seconds: Number(duration.toFixed(2)),
+    visibility: "public",
+  };
+  const { data, error } = await supabase.from("shorts").insert(payload).select("id").single();
+  if (error) {
+    // A network timeout can happen after Postgres committed the insert.
+    // Look for the unique uploaded path before deciding whether to clean up.
+    const recovered = await supabase.from("shorts").select("id")
+      .eq("creator_id", userId).eq("video_path", path).maybeSingle();
+    if (recovered.data?.id) return recovered.data;
+    const responseWasLost = /fetch|network|timeout|connection/i.test(error.message);
+    if (!responseWasLost && !recovered.error) {
+      await supabase.storage.from(MEDIA_BUCKET).remove([path]).catch(() => undefined);
+    }
+    throw new Error(responseWasLost
+      ? "The connection was interrupted while saving your Short. Refresh the feed before retrying; the upload may already have been saved."
+      : "Your video uploaded, but the Short record could not be saved: " + error.message);
+  }
+  if (!data?.id) throw new Error("The video uploaded, but Strimmer did not confirm the published Short. Refresh before retrying.");
   return data;
 }
 
