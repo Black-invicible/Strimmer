@@ -22,8 +22,7 @@
   "bundle": {
     "active": true,
     "targets": [
-      "nsis",
-      "msi"
+      "nsis"
     ],
     "category": "SocialNetworking",
     "shortDescription": "Discover, create and connect on Strimmer",
