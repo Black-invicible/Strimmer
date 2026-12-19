@@ -61,6 +61,21 @@ export function NotificationCenterPage({ user, onBack }: NotificationCenterPageP
 
   useEffect(() => {
     let active = true;
+    async function checkNativePushStatus() {
+      if (!isAndroidNativeApp()) return;
+      try {
+        const registered = await isNativePushDeviceRegistered(user.id);
+        if (active) setNativePushEnabled(registered);
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? cause.message : "Android push status could not be checked.");
+      }
+    }
+    void checkNativePushStatus();
+    return () => { active = false; };
+  }, [user.id]);
+
+  useEffect(() => {
+    let active = true;
     async function checkPushStatus() {
       try {
         if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
@@ -218,6 +233,20 @@ export function NotificationCenterPage({ user, onBack }: NotificationCenterPageP
           </div>
         )}
       </section>
+      {isAndroidNativeApp() && (
+        <section className="notification-section">
+          <h2>Android push notifications</h2>
+          <p className="identity-muted">Receive Firebase-powered Strimmer alerts on your Android phone, including when the app is in the background.</p>
+          <button
+            className={nativePushEnabled ? "button button-outline" : "button button-gold"}
+            type="button"
+            disabled={nativePushBusy}
+            onClick={() => void toggleNativePush()}
+          >
+            {nativePushBusy ? "Registering device…" : nativePushEnabled ? "Disable Android push notifications" : "Enable Android push notifications"}
+          </button>
+        </section>
+      )}
       <section className="notification-section">
         <h2>Push notifications on this device</h2>
         <p className="identity-muted">Receive Strimmer alerts even when the website is not open.</p>
