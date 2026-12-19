@@ -1002,7 +1002,7 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
  .app-menu-toggle { display:inline-flex; min-width:76px; height:36px; }
  .app-menu-toggle small { display:inline; }
  .app-breadcrumb { display:none; }
- .app-mobile-dock { position:fixed; z-index:45; right:0; bottom:0; left:0; display:grid; grid-template-columns:repeat(4,1fr); gap:4px; padding:7px 8px calc(7px + env(safe-area-inset-bottom,0px)); border-top:1px solid #d9b66d30; background:rgba(12,12,17,.97); backdrop-filter:blur(18px); }
+ .app-mobile-dock { position:fixed; z-index:45; right:0; bottom:0; left:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; padding:7px 8px calc(7px + env(safe-area-inset-bottom,0px)); border-top:1px solid #d9b66d30; background:rgba(12,12,17,.97); backdrop-filter:blur(18px); }
  .app-dock-link { display:grid; min-height:48px; align-content:center; justify-items:center; gap:2px; border:0; border-radius:9px; color:#aaa5b0; background:transparent; text-decoration:none; }
  .app-dock-link span { font-size:1.15rem; line-height:1.1; }
  .app-dock-link small { font-size:.57rem; font-weight:700; }
