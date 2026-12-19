@@ -4,7 +4,7 @@ on:
   push:
     branches: [typescript-rebuild]
   pull_request:
-    branches: [main]
+    branches: [main, typescript-rebuild]
     paths:
       - "src/**"
       - "package.json"
