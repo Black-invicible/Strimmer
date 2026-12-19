@@ -200,7 +200,7 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
         <nav className="shorts-feed-tabs" aria-label="Short video feeds">
           <button type="button" className={feedMode === "following" ? "is-active" : ""} onClick={() => setFeedMode("following")}>Following</button><i />
           <button type="button" className={feedMode === "for-you" ? "is-active" : ""} onClick={() => setFeedMode("for-you")}>For You</button>
-          {feedMode === "saved" && <><i /><button type="button" className={feedMode === "saved" ? "is-active" : ""} onClick={() => setFeedMode("saved")}>Saved</button></>}
+          <i /><button type="button" className={feedMode === "saved" ? "is-active" : ""} onClick={() => setFeedMode("saved")}>Saved</button>
         </nav>
         <div className="shorts-top-actions">
           <button type="button" aria-label="Refresh feed" title="Refresh feed" onClick={() => void refresh()} disabled={loading}><RefreshCw size={19} className={loading ? "spin-icon" : ""} /></button>
