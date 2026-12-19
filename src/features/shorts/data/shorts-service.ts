@@ -74,9 +74,12 @@ export async function publishShort(userId: string, file: File, caption: string, 
     video_path: path, mime_type: file.type, duration_seconds: Number(duration.toFixed(2)), visibility: "public",
   }).select("id").single();
   if (error) {
-    // Cleanup is best-effort; never replace the original database error.
-    await supabase.storage.from(MEDIA_BUCKET).remove([path]).catch(() => undefined);
-    throw new Error(error.message);
+    // A lost response may mean the row was committed. Keep its media object in that case.
+    const responseWasLost = error.message.toLowerCase().includes("fetch");
+    if (!responseWasLost) await supabase.storage.from(MEDIA_BUCKET).remove([path]).catch(() => undefined);
+    throw new Error(responseWasLost
+      ? "The connection was interrupted while publishing. Refresh Shorts before trying again so you do not create a duplicate."
+      : error.message);
   }
   return data;
 }
@@ -90,9 +93,9 @@ export async function setShortLike(shortId: string, userId: string, liked: boole
 }
 export async function setShortSaved(shortId: string, userId: string, saved: boolean) {
   const result = saved
-    ? await supabase.from("short_saves").upsert({ short_id: shortId, user_id: userId }, { onConflict: "short_id,user_id" })
+    ? await supabase.from("short_saves").insert({ short_id: shortId, user_id: userId })
     : await supabase.from("short_saves").delete().eq("short_id", shortId).eq("user_id", userId);
-  if (result.error) throw new Error(result.error.message);
+  if (result.error && !(saved && result.error.code === "23505")) throw new Error(result.error.message);
 }
 export async function getShortComments(shortId: string): Promise<ShortComment[]> {
   const { data, error } = await supabase.from("short_comments")
@@ -113,7 +116,7 @@ export async function addShortComment(shortId: string, authorId: string, body: s
 }
 export async function followShortCreator(creatorId: string, followerId: string, following: boolean) {
   const result = following
-    ? await supabase.from("creator_follows").upsert({ creator_id: creatorId, follower_id: followerId }, { onConflict: "creator_id,follower_id" })
+    ? await supabase.from("creator_follows").insert({ creator_id: creatorId, follower_id: followerId })
     : await supabase.from("creator_follows").delete().eq("creator_id", creatorId).eq("follower_id", followerId);
-  if (result.error) throw new Error(result.error.message);
+  if (result.error && !(following && result.error.code === "23505")) throw new Error(result.error.message);
 }
