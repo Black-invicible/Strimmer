@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
-import { ArrowLeft, Mic, MicOff, PhoneOff, Video, VideoOff, Volume2, RefreshCw } from "lucide-react";
+import { ArrowLeft, Mic, MicOff, PhoneOff, Video, VideoOff, Volume2 } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import { getCall, getCallSignals, sendCallSignal, updateCall, type CallSession, type CallSignal } from "../data/calls-service";
 import "./calls.css";
@@ -63,7 +63,11 @@ export function CallsPage({ user, onBack }: { user: User; onBack: () => void }) 
           } else remote.addTrack(event.track);
           setRemoteReady(true);
           if (remoteVideo.current) remoteVideo.current.srcObject = remote;
-          if (remoteAudio.current) remoteAudio.current.srcObject = remote;
+          if (remoteAudio.current) {
+            remoteAudio.current.srcObject = remote;
+            void remoteAudio.current.play().catch(() => setError("Your browser blocked call audio. Tap the call screen once to allow sound."));
+          }
+          if (remoteVideo.current) void remoteVideo.current.play().catch(() => setError("Your browser could not start the other person's video."));
         };
         local.getTracks().forEach(track => pc.addTrack(track, local));
         pc.onicecandidate = (event) => {
@@ -71,10 +75,17 @@ export function CallsPage({ user, onBack }: { user: User; onBack: () => void }) 
         };
         pc.onconnectionstatechange = () => {
           if (!alive) return;
-          if (pc.connectionState === "connected") setStatus("Connected");
-          else if (pc.connectionState === "connecting") setStatus("Connecting…");
-          else if (pc.connectionState === "failed") setStatus("Connection failed. Check your network or try again.");
-          else if (pc.connectionState === "disconnected") setStatus("Connection interrupted…");
+          if (pc.connectionState === "connected") setStatus("Connected — media link established");
+          else if (pc.connectionState === "connecting") setStatus("Connecting audio and video…");
+          else if (pc.connectionState === "failed") setStatus("Media connection failed. This network may require a TURN relay.");
+          else if (pc.connectionState === "disconnected") setStatus("Media connection interrupted…");
+        };
+        pc.oniceconnectionstatechange = () => {
+          if (!alive) return;
+          if (pc.iceConnectionState === "checking") setStatus("Checking network route…");
+          else if (pc.iceConnectionState === "connected" || pc.iceConnectionState === "completed") setStatus("Network route found — starting media…");
+          else if (pc.iceConnectionState === "failed") setStatus("Could not connect the two devices. A TURN relay is likely required on this network.");
+          else if (pc.iceConnectionState === "disconnected") setStatus("Network route interrupted — reconnecting…");
         };
 
         const handleSignal = async (signal: CallSignal) => {
@@ -166,7 +177,8 @@ export function CallsPage({ user, onBack }: { user: User; onBack: () => void }) 
   return <main className="calls-page"><section className="calls-panel">
     <header className="calls-top"><span className="calls-brand">STRIMMER CALLS</span><span className="calls-status">{status}</span></header>
     <div className="calls-video-stage">
-      {call?.call_type === "video" ? <><video ref={remoteVideo} className="calls-remote" autoPlay playsInline /><video ref={localVideo} className="calls-local" autoPlay playsInline muted /></> : <div className="calls-avatar"><Volume2 size={52} /><p style={{fontSize:16}}>Voice call</p><audio ref={remoteAudio} autoPlay /></div>}
+      {call?.call_type === "video" ? <><video ref={remoteVideo} className="calls-remote" autoPlay playsInline muted /><video ref={localVideo} className="calls-local" autoPlay playsInline muted /></> : <div className="calls-avatar"><Volume2 size={52} /><p style={{fontSize:16}}>Voice call</p></div>}
+      <audio ref={remoteAudio} autoPlay playsInline />
       {!remoteReady && <p className="calls-empty">Waiting for the other person to connect…</p>}
     </div>
     {error && <p className="calls-error" role="alert">{error}</p>}
