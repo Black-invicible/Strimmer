@@ -5,6 +5,44 @@ const POST_MEDIA_BUCKET = "strimmer-post-media";
 const CREATIONS_BUCKET = "strimmer-creations";
 const MAX_POST_MEDIA_BYTES = 100 * 1024 * 1024;
 
+const RETRYABLE_UPLOAD_STATUS_CODES = new Set([408, 429, 500, 502, 503, 504]);
+
+function isRetryableUploadFailure(error: unknown): boolean {
+  if (error instanceof TypeError && /fetch|network/i.test(error.message)) return true;
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { status?: number | string; statusCode?: number | string };
+  const status = Number(candidate.statusCode ?? candidate.status);
+  return RETRYABLE_UPLOAD_STATUS_CODES.has(status);
+}
+
+const waitBeforeUploadRetry = (milliseconds: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
+
+/**
+ * Mobile connections can drop a large upload after the browser's CORS preflight.
+ * Reuse one object path and upsert on retries so a successful upload whose
+ * response was lost can safely be repeated without creating duplicate objects.
+ */
+export async function uploadPostMediaWithRetry(
+  upload: (upsert: boolean) => Promise<{ error?: unknown | null }>,
+  wait: (milliseconds: number) => Promise<void> = waitBeforeUploadRetry,
+): Promise<void> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const result = await upload(attempt > 0);
+      if (!result.error) return;
+      lastError = result.error;
+      if (!isRetryableUploadFailure(result.error)) throw result.error;
+    } catch (error) {
+      lastError = error;
+      if (!isRetryableUploadFailure(error) || attempt === 2) throw error;
+    }
+    if (attempt < 2) await wait(700 * (attempt + 1));
+  }
+  throw lastError instanceof Error ? lastError : new Error("The media upload could not be completed.");
+}
+
 export async function getSocialFeed() {
   const { data, error } = await supabase
     .from("social_posts")
@@ -64,12 +102,14 @@ export async function publishPost(authorId: string, body: string, file?: File | 
       if (file.size > MAX_POST_MEDIA_BYTES) throw new Error("Images and videos must be 100 MB or smaller.");
       const extension = (file.name.split(".").pop() || (mediaType === "image" ? "jpg" : "mp4"))
         .toLowerCase().replace(/[^a-z0-9]/g, "");
-      mediaPath = `${authorId}/${crypto.randomUUID()}.${extension}`;
-      const { error: uploadError } = await supabase.storage.from(POST_MEDIA_BUCKET).upload(mediaPath, file, {
-        contentType: file.type,
-        upsert: false,
-      });
-      if (uploadError) throw new Error(uploadError.message);
+      const uploadPath = `${authorId}/${crypto.randomUUID()}.${extension}`;
+      mediaPath = uploadPath;
+      await uploadPostMediaWithRetry((upsert) =>
+        supabase.storage.from(POST_MEDIA_BUCKET).upload(uploadPath, file, {
+          contentType: file.type,
+          upsert,
+        }),
+      );
     }
 
     stage = "saving the post";
