@@ -39,7 +39,7 @@
  const pushPrefs={private_messages:true,group_messages:true,social_activity:true,account_alerts:true};
  const prefIds={private_messages:"pref-private-messages",group_messages:"pref-group-messages",social_activity:"pref-social-activity",account_alerts:"pref-account-alerts"};
  const pushDeviceStatus=$("push-device-status"),pushDeviceList=$("push-device-list"),registerPushButton=$("register-push-device");
- const vapidPublicKey=window.STRIMMER_VAPID_PUBLIC_KEY||"";
+ const vapidPublicKey=window.STRIMMER_VAPID_PUBLIC_KEY||"BNk43AcJm-acHfrKyV-SOYwkkCgmptYJ_zKAKre5cPnhOvcgeffSNzxu1edw83tIlC_a8SlPwzllfaWfoTPCdj0";
  function pushCategory(item){if(["conversation","message"].includes(item?.target_type))return"private_messages";if(item?.target_type==="group")return"group_messages";if(["security","account","auth","art-auction","art-payout"].includes(item?.target_type))return"account_alerts";return"social_activity";}
  function syncPreferenceInputs(){for(const [key,id] of Object.entries(prefIds)){const el=$(id);if(el)el.checked=pushPrefs[key];}}
  async function loadPushSettings(){
