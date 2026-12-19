@@ -44,7 +44,7 @@ export async function updateCall(callId: string, values: Record<string, unknown>
   if (error) throw error;
   return data as CallSession;
 }
-export async function sendCallSignal(callId: string, senderId: string, recipientId: string, type: CallSignal["signal_type"], payload: Record<string, unknown> = {}) {
+export async function sendCallSignal(callId: string, senderId: string, recipientId: string, type: CallSignal["signal_type"], payload: object = {}) {
   const { error } = await db.from("strimmer_call_signals").insert({
     call_id: callId, sender_id: senderId, recipient_id: recipientId, signal_type: type, payload
   });
