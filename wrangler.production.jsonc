@@ -11,3 +11,6 @@
   "workers_dev": false,
   "preview_urls": false
 }
+
+// Production redeploy: deploy the approved TypeScript rebuild to the existing
+// strimmer Worker, which already owns strimmer.blackorganization.org.
