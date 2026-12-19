@@ -12,6 +12,7 @@ import {
   type StrimmerNotification,
 } from "../data/notification-service";
 import type { NotificationPreferences } from "../domain/preferences";
+import { areDesktopNotificationsEnabled, disableDesktopNotifications, enableDesktopNotifications, isDesktopShell } from "../data/native-notification-service";
 
 interface NotificationCenterPageProps { user: User; onBack: () => void; }
 
@@ -32,6 +33,7 @@ export function NotificationCenterPage({ user, onBack }: NotificationCenterPageP
   const [saving, setSaving] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushEnabled, setPushEnabled] = useState(false);
+  const [desktopEnabled, setDesktopEnabled] = useState(() => areDesktopNotificationsEnabled());
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -67,6 +69,24 @@ export function NotificationCenterPage({ user, onBack }: NotificationCenterPageP
     void checkPushStatus();
     return () => { active = false; };
   }, []);
+
+  async function toggleDesktopNotifications() {
+    setError("");
+    setNotice("");
+    try {
+      if (desktopEnabled) {
+        disableDesktopNotifications();
+        setDesktopEnabled(false);
+        setNotice("Windows desktop notifications are disabled for this app.");
+      } else {
+        await enableDesktopNotifications();
+        setDesktopEnabled(true);
+        setNotice("Windows desktop notifications are enabled. Alerts will appear when Strimmer is in the background.");
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Windows notifications could not be enabled.");
+    }
+  }
 
   async function enablePush() {
     setPushBusy(true);

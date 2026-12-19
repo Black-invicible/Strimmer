@@ -15,6 +15,7 @@ import { StudyPage } from "../features/study/ui/StudyPage";
 import { TourGuide } from "../features/tour/ui/TourGuide";
 import { AdminControlCentrePage } from "../features/admin/ui/AdminControlCentrePage";
 import { supabase } from "../core/lib/supabase";
+import { NativeNotificationBridge } from "../features/notifications/ui/NativeNotificationBridge";
 import { House, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Film, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn } from "lucide-react";
 
 const navGroups = [
@@ -100,7 +101,7 @@ export function App() {
   const visibleNavGroups = isAdmin ? [...navGroups, { title: "Administration", items: [{ path: "/admin", label: "Admin Control Centre", icon: Shield }] }] : navGroups;
   const allNavItems = [...visibleNavGroups.flatMap(group => group.items), { path: "/settings", label: "Settings", icon: SettingsIcon }];
   const currentTitle = allNavItems.find(item => item.path === location.pathname)?.label || "Strimmer";
-  return <div className="strimmer-app-shell">
+  return <div className="strimmer-app-shell"><NativeNotificationBridge userId={user?.id ?? null} />
     {sidebarOpen && <button className="app-sidebar-scrim" aria-label="Close navigation" onClick={() => setSidebarOpen(false)} />}
     <aside className={sidebarOpen ? "app-sidebar is-open" : "app-sidebar"}>
       <Link className="app-brand" to="/" onClick={() => setSidebarOpen(false)}>STRIMMER<span>.</span><small>CREATIVE UNIVERSE</small></Link>
