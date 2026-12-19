@@ -20,7 +20,7 @@ export interface ShortItem {
   video_path: string;
   mime_type: string;
   duration_seconds: number;
-  visibility: "public" | "followers";
+  visibility: string;
   created_at: string;
   video_url: string;
   profiles: { id: string; username: string | null; display_name: string; avatar_url: string | null } | null;
