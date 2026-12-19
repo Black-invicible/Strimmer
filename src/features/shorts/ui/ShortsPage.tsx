@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
-import { Bookmark, Camera, Check, Heart, MessageCircle, Play, Plus, RefreshCw, Send, Share2, Volume2, VolumeX, X, Film } from "lucide-react";
+import { Bookmark, Camera, Check, Heart, MessageCircle, Play, Plus, RefreshCw, Send, Share2, Volume2, VolumeX, X, Film, Music2, MoreHorizontal, Search, Clapperboard } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import { addShortComment, followShortCreator, getShortComments, getShorts, publishShort, setShortLike, setShortSaved, type ShortComment, type ShortItem } from "../data/shorts-service";
 import "./shorts.css";
@@ -17,6 +17,11 @@ function durationOf(file: File): Promise<number> {
   });
 }
 function initials(name: string) { return name.trim().slice(0, 1).toUpperCase() || "S"; }
+function compactCount(value: number) {
+  if (value >= 1000000) return (value / 1000000).toFixed(value >= 10000000 ? 0 : 1).replace(/\.0$/, "") + "M";
+  if (value >= 1000) return (value / 1000).toFixed(value >= 10000 ? 0 : 1).replace(/\.0$/, "") + "K";
+  return String(value);
+}
 
 export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
   const [items, setItems] = useState<ShortItem[]>([]);
@@ -40,27 +45,32 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
   const [publishing, setPublishing] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const videoRefs = useRef(new Map<string, HTMLVideoElement>());
+  const feedRef = useRef<HTMLDivElement>(null);
   const previewUrl = useMemo(() => file ? URL.createObjectURL(file) : "", [file]);
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
-  const feedRef = useRef<HTMLDivElement>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true); setError("");
     try {
       const rows = await getShorts(user?.id);
       setItems(rows);
-      setActiveId((current) => current || rows[0]?.id || null);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Shorts could not be loaded."); }
-    finally { setLoading(false); }
+      setActiveId((current) => current && rows.some((row) => row.id === current) ? current : rows[0]?.id || null);
+      return rows;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Shorts could not be loaded.");
+      return null;
+    } finally { setLoading(false); }
   }, [user?.id]);
+
   useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => {
     if (!user) { setFollowing([]); return; }
     let live = true;
     void supabase.from("creator_follows").select("creator_id").eq("follower_id", user.id)
-      .then(({ data }) => { if (live) setFollowing((data ?? []).map((row) => row.creator_id)); });
+      .then(({ data, error: followError }) => { if (live && !followError) setFollowing((data ?? []).map((row) => row.creator_id)); });
     return () => { live = false; };
   }, [user?.id]);
+
   useEffect(() => {
     const channel = supabase.channel("strimmer-shorts-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "shorts" }, () => { void refresh(); })
@@ -73,6 +83,7 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [refresh, commentsFor]);
+
   const visibleItems = useMemo(() => {
     if (feedMode === "following") return items.filter((item) => following.includes(item.creator_id));
     if (feedMode === "saved") return items.filter((item) => item.saved_by_me);
@@ -89,6 +100,7 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
     root.querySelectorAll("[data-short-id]").forEach((element) => observer.observe(element));
     return () => observer.disconnect();
   }, [visibleItems]);
+
   useEffect(() => {
     for (const [id, video] of videoRefs.current) {
       if (id === activeId && !paused[id]) void video.play().catch(() => setPaused((old) => ({ ...old, [id]: true })));
@@ -96,10 +108,19 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
     }
   }, [activeId, paused, visibleItems]);
 
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.hidden) videoRefs.current.forEach((video) => video.pause());
+      else if (activeId && !paused[activeId]) void videoRefs.current.get(activeId)?.play().catch(() => undefined);
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [activeId, paused]);
+
   async function handleLike(item: ShortItem) {
     if (!user) { onSignIn(); return; }
     const next = !item.liked_by_me;
-    setItems((old) => old.map((row) => row.id === item.id ? { ...row, liked_by_me: next, likes: row.likes + (next ? 1 : -1) } : row));
+    setItems((old) => old.map((row) => row.id === item.id ? { ...row, liked_by_me: next, likes: Math.max(0, row.likes + (next ? 1 : -1)) } : row));
     try { await setShortLike(item.id, user.id, next); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Like could not be saved."); void refresh(); }
   }
@@ -107,11 +128,11 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
     if (!user) { onSignIn(); return; }
     const next = !item.saved_by_me;
     setItems((old) => old.map((row) => row.id === item.id ? { ...row, saved_by_me: next } : row));
-    try { await setShortSaved(item.id, user.id, next); setNotice(next ? "Short saved to your collection." : "Short removed from saved."); }
+    try { await setShortSaved(item.id, user.id, next); setNotice(next ? "Saved to your collection." : "Removed from saved."); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Save could not be updated."); void refresh(); }
   }
   async function openComments(item: ShortItem) {
-    setCommentsFor(item.id); setComments([]);
+    setCommentsFor(item.id); setComments([]); setCommentDraft("");
     try { setComments(await getShortComments(item.id)); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Comments could not be loaded."); }
   }
@@ -152,74 +173,113 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
     if (!file || !duration) { setUploadError("Select a video of 60 seconds or less."); return; }
     setPublishing(true); setUploadError("");
     try {
-      await publishShort(user.id, file, caption, tags.split(/[\s,]+/).filter(Boolean), duration);
+      const published = await publishShort(user.id, file, caption, tags.split(/[\s,]+/).filter(Boolean), duration);
+      const rows = await getShorts(user.id);
+      if (!rows.some((row) => row.id === published.id)) {
+        throw new Error("Your video was uploaded, but it is not appearing in the feed yet. Refresh Shorts; if it remains missing, contact support with the upload time.");
+      }
+      setItems(rows); setActiveId(published.id);
       setComposerOpen(false); setFile(null); setDuration(0); setCaption(""); setTags("");
-      await refresh(); setNotice("Your Short is live.");
-      feedRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+      setNotice("Your Short is published and now appears in the feed.");
+      requestAnimationFrame(() => feedRef.current?.querySelector('[data-short-id="' + published.id + '"]')?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } catch (cause) { setUploadError(cause instanceof Error ? cause.message : "Your Short could not be published."); }
     finally { setPublishing(false); }
   }
   async function share(item: ShortItem) {
-    const url = `${window.location.origin}/shorts?short=${item.id}`;
+    const url = window.location.origin + "/shorts?short=" + item.id;
     try {
       if (navigator.share) await navigator.share({ title: "Strimmer Short", text: item.caption, url });
       else { await navigator.clipboard.writeText(url); setNotice("Short link copied."); }
     } catch (cause) { if (!(cause instanceof DOMException && cause.name === "AbortError")) setError("Sharing is not available on this device."); }
   }
+
   return <main className="shorts-page">
-    <header className="shorts-heading">
-      <div><p className="eyebrow">STRIMMER ORIGINALS</p><h1><Film size={27} /> Shorts</h1><p>Quick moments. Big creativity.</p></div>
-      <button className="button button-gold shorts-create" type="button" onClick={() => user ? setComposerOpen(true) : onSignIn()}><Plus size={18} /> Create Short</button>
-    </header>
-    <div className="shorts-toolbar">
-      <div className="shorts-tabs"><button type="button" className={feedMode === "for-you" ? "is-active" : ""} onClick={() => setFeedMode("for-you")}>For you</button><button type="button" className={feedMode === "following" ? "is-active" : ""} onClick={() => setFeedMode("following")}>Following</button><button type="button" className={feedMode === "saved" ? "is-active" : ""} onClick={() => setFeedMode("saved")}>Saved</button></div>
-      <button className="icon-button" type="button" onClick={() => void refresh()} disabled={loading} aria-label="Refresh Shorts"><RefreshCw size={17} className={loading ? "spin-icon" : ""} /></button>
-    </div>
-    {error && <p className="global-error" role="alert">{error}</p>}
-    {notice && <p className="social-notice" role="status">{notice}</p>}
-    {loading ? <div className="shorts-empty"><RefreshCw className="spin-icon" /><p>Loading Shorts…</p></div> : visibleItems.length === 0 ? <div className="shorts-empty"><Film size={34} /><h2>{feedMode === "following" ? "Your following feed is quiet." : feedMode === "saved" ? "No saved Shorts yet." : "The first Short is waiting."}</h2><p>{feedMode === "following" ? "Follow creators to see their Shorts here." : feedMode === "saved" ? "Tap the bookmark on any Short and it will appear here." : "Upload a vertical video and share your first moment with Strimmer."}</p><button className="button button-gold" onClick={() => user ? setComposerOpen(true) : onSignIn()}><Plus size={17} /> Create the first Short</button></div> : (
-      <div className="shorts-feed" ref={feedRef}>
-        {visibleItems.map((item) => {
-          const creator = item.profiles;
-          const isFollowing = following.includes(item.creator_id);
-          return <article className="shorts-card" data-short-id={item.id} key={item.id}>
-            <video ref={(node) => { if (node) videoRefs.current.set(item.id, node); else videoRefs.current.delete(item.id); }} src={item.video_url} loop playsInline muted={muted} preload="metadata" onClick={() => setPaused((old) => ({ ...old, [item.id]: !old[item.id] }))} onPlay={() => setPaused((old) => ({ ...old, [item.id]: false }))} onPause={() => setPaused((old) => ({ ...old, [item.id]: true }))} />
-            <div className="shorts-gradient" />
-            {paused[item.id] && <button className="shorts-play-overlay" onClick={() => setPaused((old) => ({ ...old, [item.id]: false }))} aria-label="Play Short"><Play size={48} fill="currentColor" /></button>}
-            <div className="shorts-topline"><span>STRIMMER SHORTS</span><button type="button" onClick={() => setMuted((old) => !old)} aria-label={muted ? "Unmute" : "Mute"}>{muted ? <VolumeX /> : <Volume2 />}</button></div>
-            <div className="shorts-caption"><div className="shorts-creator"><span className="shorts-avatar">{creator?.avatar_url ? <img src={creator.avatar_url} alt="" /> : initials(creator?.display_name || "Strimmer")}</span><span><strong>{creator?.display_name || "Strimmer creator"}</strong><small>{creator?.username ? "@" + creator.username : "Creator"}</small></span>
-              {user && user.id !== item.creator_id && <button type="button" className="shorts-follow" onClick={() => void toggleFollow(item)}>{isFollowing ? <><Check size={14} /> Following</> : <><Plus size={14} /> Follow</>}</button>}</div>
-              {item.caption && <p>{item.caption}</p>}{item.tags.length > 0 && <div className="shorts-tags">{item.tags.map((tag) => <span key={tag}>#{tag}</span>)}</div>}
-            </div>
-            <div className="shorts-actions">
-              <button type="button" className={item.liked_by_me ? "is-liked" : ""} onClick={() => void handleLike(item)} aria-label="Like Short"><Heart fill={item.liked_by_me ? "currentColor" : "none"} /><small>{item.likes}</small></button>
-              <button type="button" onClick={() => void openComments(item)} aria-label="Comments"><MessageCircle /><small>{item.comments_count}</small></button>
-              <button type="button" className={item.saved_by_me ? "is-saved" : ""} onClick={() => void handleSave(item)} aria-label="Save Short"><Bookmark fill={item.saved_by_me ? "currentColor" : "none"} /><small>Save</small></button>
-              <button type="button" onClick={() => void share(item)} aria-label="Share Short"><Share2 /><small>Share</small></button>
-              <div className="shorts-disc"><Film size={21} /></div>
-            </div>
-          </article>;
-        })}
+    <section className="shorts-app">
+      <header className="shorts-topbar">
+        <div className="shorts-brand"><span className="shorts-brand-mark"><Clapperboard size={18} /></span><strong>strimmer<span>.</span></strong></div>
+        <nav className="shorts-feed-tabs" aria-label="Short video feeds">
+          <button type="button" className={feedMode === "following" ? "is-active" : ""} onClick={() => setFeedMode("following")}>Following</button><i />
+          <button type="button" className={feedMode === "for-you" ? "is-active" : ""} onClick={() => setFeedMode("for-you")}>For You</button>
+          {feedMode === "saved" && <><i /><button type="button" className="is-active">Saved</button></>}
+        </nav>
+        <div className="shorts-top-actions">
+          <button type="button" aria-label="Refresh feed" title="Refresh feed" onClick={() => void refresh()} disabled={loading}><RefreshCw size={19} className={loading ? "spin-icon" : ""} /></button>
+          <button type="button" aria-label="Discover creators" title="Discover creators" onClick={() => { window.location.href = "/discover"; }}><Search size={20} /></button>
+          <button type="button" className="shorts-upload-trigger" aria-label="Create a Short" title="Create a Short" onClick={() => user ? setComposerOpen(true) : onSignIn()}><Plus size={20} /></button>
+        </div>
+      </header>
+      <div className="shorts-content">
+        <div className="shorts-mode-switch" role="group" aria-label="Feed filter">
+          <button type="button" className={feedMode === "for-you" ? "is-active" : ""} onClick={() => setFeedMode("for-you")}>For You</button>
+          <button type="button" className={feedMode === "following" ? "is-active" : ""} onClick={() => setFeedMode("following")}>Following</button>
+          <button type="button" className={feedMode === "saved" ? "is-active" : ""} onClick={() => setFeedMode("saved")}>Saved</button>
+        </div>
+        {error && <p className="shorts-alert" role="alert">{error}<button type="button" onClick={() => setError("")} aria-label="Dismiss error"><X size={15} /></button></p>}
+        {notice && <p className="shorts-toast" role="status">{notice}<button type="button" onClick={() => setNotice("")} aria-label="Dismiss notice"><X size={14} /></button></p>}
+        {loading ? <div className="shorts-state"><RefreshCw className="spin-icon" size={30} /><strong>Loading your next moment…</strong></div> : visibleItems.length === 0 ? (
+          <div className="shorts-state shorts-empty-state"><span className="shorts-empty-icon"><Film size={34} /></span>
+            <h2>{feedMode === "following" ? "Your Following feed is waiting." : feedMode === "saved" ? "No saved Shorts yet." : "The feed is ready for its first moment."}</h2>
+            <p>{feedMode === "following" ? "Follow creators and their new videos will appear here." : feedMode === "saved" ? "Tap the bookmark on any video to keep it here." : "Be the first to share a video with the Strimmer community."}</p>
+            <button className="shorts-primary-button" type="button" onClick={() => feedMode === "saved" ? setFeedMode("for-you") : user ? setComposerOpen(true) : onSignIn()}><Plus size={18} /> {feedMode === "saved" ? "Explore videos" : "Create a Short"}</button>
+          </div>
+        ) : (
+          <div className="shorts-feed" ref={feedRef}>
+            {visibleItems.map((item) => {
+              const creator = item.profiles;
+              const isFollowing = following.includes(item.creator_id);
+              const isOwn = user?.id === item.creator_id;
+              return <article className="shorts-card" data-short-id={item.id} key={item.id}>
+                <video ref={(node) => { if (node) videoRefs.current.set(item.id, node); else videoRefs.current.delete(item.id); }} src={item.video_url} loop playsInline muted={muted} preload="metadata" onClick={() => setPaused((old) => ({ ...old, [item.id]: !old[item.id] }))} onPlay={() => setPaused((old) => ({ ...old, [item.id]: false }))} onPause={() => setPaused((old) => ({ ...old, [item.id]: true }))} />
+                <div className="shorts-video-shade" />
+                <div className="shorts-video-top"><span className="shorts-live-mark"><span /> SHORTS</span><button type="button" onClick={() => setMuted((old) => !old)} aria-label={muted ? "Turn sound on" : "Mute video"} title={muted ? "Sound on" : "Mute"}>{muted ? <VolumeX size={20} /> : <Volume2 size={20} />}</button></div>
+                {paused[item.id] && <button className="shorts-play-overlay" onClick={() => setPaused((old) => ({ ...old, [item.id]: false }))} aria-label="Play video"><Play size={48} fill="currentColor" /></button>}
+                <div className="shorts-video-info">
+                  <div className="shorts-author-row">
+                    <button className="shorts-author" type="button" onClick={() => { window.location.href = "/profile/" + (creator?.username || item.creator_id); }}>
+                      <span className="shorts-avatar">{creator?.avatar_url ? <img src={creator.avatar_url} alt="" /> : initials(creator?.display_name || "Strimmer")}</span>
+                      <span className="shorts-author-copy"><strong>{creator?.display_name || "Strimmer creator"}</strong><small>@{creator?.username || "creator"}</small></span>
+                    </button>
+                    {!isOwn && <button type="button" className={isFollowing ? "shorts-follow is-following" : "shorts-follow"} onClick={() => void toggleFollow(item)} aria-label={isFollowing ? "Unfollow creator" : "Follow creator"}>{isFollowing ? <Check size={15} /> : <Plus size={16} />}</button>}
+                  </div>
+                  {item.caption && <p className="shorts-description">{item.caption}</p>}
+                  {item.tags.length > 0 && <div className="shorts-tags">{item.tags.map((tag) => <span key={tag}>#{tag}</span>)}</div>}
+                  <div className="shorts-sound"><Music2 size={14} /><span>Original audio · {creator?.display_name || "Strimmer creator"}</span></div>
+                </div>
+                <aside className="shorts-action-rail" aria-label="Video actions">
+                  <button type="button" className={item.liked_by_me ? "is-liked" : ""} onClick={() => void handleLike(item)} aria-label={item.liked_by_me ? "Unlike video" : "Like video"} title="Like"><span className="shorts-action-icon"><Heart fill={item.liked_by_me ? "currentColor" : "none"} /></span><small>{compactCount(item.likes)}</small></button>
+                  <button type="button" onClick={() => void openComments(item)} aria-label="Open comments" title="Comments"><span className="shorts-action-icon"><MessageCircle /></span><small>{compactCount(item.comments_count)}</small></button>
+                  <button type="button" className={item.saved_by_me ? "is-saved" : ""} onClick={() => void handleSave(item)} aria-label={item.saved_by_me ? "Remove saved video" : "Save video"} title="Save"><span className="shorts-action-icon"><Bookmark fill={item.saved_by_me ? "currentColor" : "none"} /></span><small>{item.saved_by_me ? "Saved" : "Save"}</small></button>
+                  <button type="button" onClick={() => void share(item)} aria-label="Share video" title="Share"><span className="shorts-action-icon"><Share2 /></span><small>Share</small></button>
+                  <button type="button" className="shorts-more-action" aria-label="More video actions" title="More" onClick={() => setNotice("More creator tools are coming to Strimmer Shorts.")}><span className="shorts-action-icon"><MoreHorizontal /></span></button>
+                  <span className="shorts-record-disc"><Music2 size={19} /></span>
+                </aside>
+                <div className="shorts-progress"><span /></div>
+              </article>;
+            })}
+          </div>
+        )}
       </div>
-    )}
-    {composerOpen && <div className="shorts-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setComposerOpen(false); }}>
+    </section>
+
+    {composerOpen && <div className="shorts-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !publishing) setComposerOpen(false); }}>
       <section className="shorts-modal" role="dialog" aria-modal="true" aria-labelledby="shorts-create-title">
-        <div className="shorts-modal-head"><div><p className="eyebrow">CREATE SOMETHING</p><h2 id="shorts-create-title">Publish a Short</h2></div><button className="icon-button" onClick={() => setComposerOpen(false)} aria-label="Close"><X /></button></div>
+        <div className="shorts-modal-head"><div><p className="eyebrow">CREATE ON STRIMMER</p><h2 id="shorts-create-title">Upload a Short</h2></div><button className="shorts-close-button" type="button" onClick={() => setComposerOpen(false)} aria-label="Close upload"><X /></button></div>
         <form onSubmit={(event) => void submitShort(event)}>
-          <label className="shorts-upload-zone"><Camera size={25} /><strong>{file ? file.name : "Choose or record a video"}</strong><span>MP4, WebM or MOV · Up to 60 seconds · 100 MB max</span><input type="file" accept="video/mp4,video/webm,video/quicktime,video/x-m4v" capture="environment" onChange={(event) => void chooseVideo(event)} /></label>
+          <label className="shorts-upload-zone"><span className="shorts-upload-icon"><Camera size={27} /></span><strong>{file ? file.name : "Choose or record a video"}</strong><span>MP4, WebM or MOV · Up to 60 seconds · 100 MB max</span><input type="file" accept="video/mp4,video/webm,video/quicktime,video/x-m4v" capture="environment" onChange={(event) => void chooseVideo(event)} /></label>
           {file && <video className="shorts-upload-preview" src={previewUrl} controls playsInline />}
-          <label className="shorts-field">Caption<textarea value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={2200} rows={3} placeholder="Give your Short a voice…" /></label>
+          <label className="shorts-field">Caption<textarea value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={2200} rows={3} placeholder="Describe this moment…" /></label>
           <label className="shorts-field">Hashtags<input value={tags} onChange={(event) => setTags(event.target.value)} placeholder="#music #art #comedy" /></label>
-          {uploadError && <p className="global-error" role="alert">{uploadError}</p>}
-          <div className="shorts-modal-footer"><span>{duration ? `${Math.round(duration)}s video ready` : "Vertical videos work best."}</span><button className="button button-gold" type="submit" disabled={publishing || !file || !duration}>{publishing ? <><RefreshCw className="spin-icon" size={16} /> Publishing…</> : <><Send size={16} /> Publish Short</>}</button></div>
+          {uploadError && <p className="shorts-alert" role="alert">{uploadError}</p>}
+          <div className="shorts-modal-footer"><span>{duration ? Math.round(duration) + "s video ready" : "Vertical videos work best."}</span><button className="shorts-primary-button" type="submit" disabled={publishing || !file || !duration}>{publishing ? <><RefreshCw className="spin-icon" size={16} /> Publishing…</> : <><Send size={16} /> Publish Short</>}</button></div>
         </form>
       </section>
     </div>}
+
     {commentsFor && <div className="shorts-modal-backdrop shorts-comments-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCommentsFor(null); }}>
-      <section className="shorts-comments-panel" role="dialog" aria-modal="true" aria-label="Short comments">
-        <div className="shorts-modal-head"><h2>Comments</h2><button className="icon-button" onClick={() => setCommentsFor(null)} aria-label="Close comments"><X /></button></div>
-        <div className="shorts-comments-list">{comments.length ? comments.map((comment) => <article key={comment.id}><strong>{comment.profiles?.display_name || "Strimmer member"}</strong><p>{comment.body}</p></article>) : <p className="identity-muted">No comments yet. Start the conversation.</p>}</div>
-        <form className="shorts-comment-form" onSubmit={(event) => void sendComment(event)}><input value={commentDraft} onChange={(event) => setCommentDraft(event.target.value)} maxLength={1000} placeholder="Add a comment…" /><button className="button button-gold" disabled={commentBusy || !commentDraft.trim()} aria-label="Send comment"><Send size={17} /></button></form>
+      <section className="shorts-comments-panel" role="dialog" aria-modal="true" aria-label="Comments">
+        <div className="shorts-modal-head"><div><h2>Comments <span>{comments.length}</span></h2><small>Join the conversation</small></div><button className="shorts-close-button" onClick={() => setCommentsFor(null)} aria-label="Close comments"><X /></button></div>
+        <div className="shorts-comments-list">{comments.length ? comments.map((comment) => <article key={comment.id}><span className="shorts-comment-avatar">{initials(comment.profiles?.display_name || "S")}</span><div><strong>{comment.profiles?.display_name || "Strimmer member"}</strong><p>{comment.body}</p><small>{new Date(comment.created_at).toLocaleDateString()}</small></div></article>) : <div className="shorts-no-comments"><MessageCircle size={28} /><strong>No comments yet</strong><span>Be the first to say something.</span></div>}</div>
+        <form className="shorts-comment-form" onSubmit={(event) => void sendComment(event)}><input value={commentDraft} onChange={(event) => setCommentDraft(event.target.value)} maxLength={1000} placeholder="Add a comment…" /><button type="submit" disabled={commentBusy || !commentDraft.trim()} aria-label="Send comment"><Send size={19} /></button></form>
       </section>
     </div>}
   </main>;
