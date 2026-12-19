@@ -25,7 +25,7 @@ export function IncomingCalls({ user }: { user: User | null }) {
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "strimmer_calls", filter: "callee_id=eq." + user.id }, (payload) => {
         const row = payload.new as CallSession;
-        if (active && row.id === incoming?.id && row.status !== "ringing") setIncoming(null);
+        if (active && row.status !== "ringing") setIncoming((current) => current?.id === row.id ? null : current);
       }).subscribe();
     return () => { active = false; void supabase.removeChannel(channel); };
   }, [user?.id]);
