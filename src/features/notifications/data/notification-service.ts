@@ -45,7 +45,7 @@ export async function registerPushDevice(userId: string): Promise<void> {
   const { error } = await supabase.from("strimmer_push_subscriptions").upsert({
     user_id: userId,
     endpoint,
-    subscription: serialized,
+    subscription: JSON.parse(JSON.stringify(serialized)),
     device_label: /Android/i.test(navigator.userAgent) ? "Android device (Chrome)" : navigator.userAgent.slice(0, 120),
     updated_at: new Date().toISOString(),
   }, { onConflict: "endpoint" });
