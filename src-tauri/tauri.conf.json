@@ -11,10 +11,10 @@
     "windows": [
       {
         "title": "Strimmer",
-        "width": 1280,
-        "height": 820,
-        "minWidth": 900,
-        "minHeight": 620,
+        "width": 1100,
+        "height": 700,
+        "minWidth": 720,
+        "minHeight": 540,
         "resizable": true
       }
     ]
@@ -22,8 +22,7 @@
   "bundle": {
     "active": true,
     "targets": [
-      "nsis",
-      "msi"
+      "nsis"
     ],
     "category": "SocialNetworking",
     "shortDescription": "Discover, create and connect on Strimmer",
