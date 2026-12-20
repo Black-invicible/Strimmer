@@ -1587,3 +1587,10 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 .status-holiday-note img{display:block;width:100%;height:auto;max-height:220px;object-fit:cover}
 .status-official-library{margin-bottom:8px}
 .status-official-library .status-library-track{border-color:rgba(217,182,109,.3)}
+
+.status-sticker-library{margin:10px 0;padding:12px;border:1px solid rgba(217,182,109,.22);border-radius:14px;background:rgba(255,255,255,.025)}
+.status-sticker-library>strong{display:block;font-size:.82rem;margin-bottom:9px}
+.status-sticker-library>div{display:flex;gap:9px;flex-wrap:wrap}
+.status-sticker-library button{width:58px;height:58px;padding:5px;border:1px solid var(--line,#303039);border-radius:12px;background:rgba(255,255,255,.04);cursor:pointer}
+.status-sticker-library button.selected{border-color:#d9b66d;box-shadow:0 0 0 2px rgba(217,182,109,.18)}
+.status-sticker-library img{width:100%;height:100%;object-fit:contain}
