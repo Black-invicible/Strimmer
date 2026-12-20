@@ -11,6 +11,8 @@ type Message = import("../../../core/database.types").Database["public"]["Tables
 type MessageReaction = import("../../../core/database.types").Database["public"]["Tables"]["direct_message_reactions"]["Row"];
 const QUICK_REACTIONS = ["❤️", "😂", "👍", "🙏"];
 type Member = { id: string; username: string | null; display_name: string; avatar_url: string | null };
+type CommunityEmoji = { id: string; title: string; preview_url: string };
+type CommunitySticker = { id: string; title: string; preview_url: string };
 
 interface MessagesPageProps { user: User; onBack: () => void; }
 
@@ -26,6 +28,8 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   const [search, setSearch] = useState("");
   const [people, setPeople] = useState<Member[]>([]);
   const [draft, setDraft] = useState("");
+  const [communityEmojis, setCommunityEmojis] = useState<CommunityEmoji[]>([]);
+  const [communityStickers, setCommunityStickers] = useState<CommunitySticker[]>([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -69,7 +73,18 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
       .select("*").eq("conversation_id", selected.id).order("created_at", { ascending: true }).limit(150);
     if (queryError) { setError(queryError.message); return; }
     const rows = data ?? [];
-    setMessages(rows);
+    const stickerIds = rows.filter((message) => message.message_type === "sticker" && message.body.startsWith("asset:")).map((message) => message.body.slice(6));
+    let stickerUrls = new Map<string, string>();
+    if (stickerIds.length) {
+      const { data: assets } = await (supabase as any).from("strimmer_community_assets").select("id,storage_path").in("id", [...new Set(stickerIds)]).eq("asset_type", "sticker").eq("is_published", true);
+      for (const asset of assets || []) {
+        const { data: signed } = await supabase.storage.from("strimmer-community-assets").createSignedUrl(asset.storage_path, 3600);
+        if (signed?.signedUrl) stickerUrls.set(asset.id, signed.signedUrl);
+      }
+    }
+    setMessages(rows.map((message) => message.message_type === "sticker" && message.body.startsWith("asset:")
+      ? { ...message, body: stickerUrls.get(message.body.slice(6)) || "Sticker unavailable" }
+      : message));
     if (rows.length) {
       const { data: reactionRows, error: reactionError } = await supabase.from("direct_message_reactions")
         .select("*").in("message_id", rows.map((message) => message.id));
@@ -79,6 +94,23 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   }, [selected?.id]);
 
   useEffect(() => { void loadInbox(); }, [loadInbox]);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const { data, error: assetError } = await (supabase as any).from("strimmer_community_assets")
+        .select("id,asset_type,title,storage_path").in("asset_type", ["emoji", "sticker"]).eq("is_published", true).order("created_at", { ascending: false }).limit(80);
+      if (assetError || !active) return;
+      const rows = await Promise.all((data || []).map(async (asset: any) => {
+        const { data: signed } = await supabase.storage.from("strimmer-community-assets").createSignedUrl(asset.storage_path, 3600);
+        return signed?.signedUrl ? { id: asset.id, title: asset.title, preview_url: signed.signedUrl, asset_type: asset.asset_type } : null;
+      }));
+      if (!active) return;
+      setCommunityEmojis(rows.filter((asset: any) => asset?.asset_type === "emoji"));
+      setCommunityStickers(rows.filter((asset: any) => asset?.asset_type === "sticker"));
+    })();
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const conversationId = searchParams.get("conversation");
@@ -208,6 +240,21 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
     finally { setSending(false); }
   }
 
+  async function sendCommunitySticker(sticker: CommunitySticker) {
+    if (!selected || sending) return;
+    setSending(true); setError(""); setNotice("");
+    try {
+      const { error: sendError } = await (supabase as any).from("direct_messages").upsert({
+        conversation_id: selected.id, sender_id: user.id, body: "asset:" + sticker.id, message_type: "sticker", client_message_id: crypto.randomUUID(), reply_to_message_id: replyTo?.id ?? null,
+      }, { onConflict: "client_message_id", ignoreDuplicates: true });
+      if (sendError) throw sendError;
+      setReplyTo(null);
+      await Promise.all([loadMessages(), loadInbox()]);
+      setNotice("Sticker sent.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "The sticker could not be sent."); }
+    finally { setSending(false); }
+  }
+
   async function toggleMessageReaction(messageId: string, emoji: string) {
     const existing = reactions.find((item) => item.message_id === messageId && item.user_id === user.id);
     try {
@@ -271,6 +318,8 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
           {showLatestButton && <button className="messages-latest-button" type="button" onClick={() => { shouldStickToLatestRef.current = true; timelineRef.current?.scrollTo({ top: timelineRef.current.scrollHeight, behavior: "smooth" }); setShowLatestButton(false); }}>↓ Latest message</button>}
           {replyTo && <div className="messages-reply-composer"><div><strong>Replying to {replyTo.sender_id === user.id ? "yourself" : peer?.display_name || "member"}</strong><span>{replyTo.deleted_at ? "Deleted message" : replyTo.body.slice(0, 140)}</span></div><button type="button" onClick={() => setReplyTo(null)} aria-label="Cancel reply">×</button></div>}
           <form className="messages-composer" onSubmit={(event) => void sendMessage(event)}>
+            {communityEmojis.length > 0 && <div className="messages-community-emojis" aria-label="Strimmer custom emojis">{communityEmojis.map((emoji) => <button type="button" key={emoji.id} title={emoji.title} aria-label={"Insert " + emoji.title} onClick={() => setDraft((current) => current + emoji.title)}><img src={emoji.preview_url} alt="" /><span>{emoji.title}</span></button>)}</div>}
+            {communityStickers.length > 0 && <div className="messages-community-stickers" aria-label="Strimmer stickers">{communityStickers.map((sticker) => <button type="button" key={sticker.id} title={"Send " + sticker.title} disabled={sending} onClick={() => void sendCommunitySticker(sticker)}><img src={sticker.preview_url} alt={sticker.title} /></button>)}</div>}
             <textarea value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={5000} rows={2} placeholder="Write a message…" aria-label="Write a message" onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (draft.trim() && !sending) event.currentTarget.form?.requestSubmit(); } }} />
             <button className="icon-button messages-send-button" type="submit" disabled={sending || !draft.trim()} aria-label={sending ? "Sending message" : "Send message"} title="Send message · Enter">{sending ? <RefreshCw size={19} className="spin-icon" /> : <Send size={19} />}</button>
           </form>
