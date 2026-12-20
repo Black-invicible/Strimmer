@@ -64,7 +64,14 @@ export function AuthDialog({ open, initialMode, onClose }: AuthDialogProps) {
       if (error) throw error;
       onClose();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Passkey sign-in failed. Try your password or another registered device.");
+      const code = typeof cause === "object" && cause !== null && "code" in cause ? String((cause as { code?: unknown }).code) : "";
+      if (code === "passkey_disabled") {
+        setError("Passkey sign-in is currently turned off for Strimmer. Please use your password while the administrator enables passkeys.");
+      } else if (code === "webauthn_credential_not_found") {
+        setError("No passkey is registered for this account yet. Sign in with your password, then open your Profile and register this device.");
+      } else {
+        setError(cause instanceof Error ? cause.message : "Passkey sign-in failed. Try your password or another registered device.");
+      }
     } finally {
       setBusy(false);
     }
