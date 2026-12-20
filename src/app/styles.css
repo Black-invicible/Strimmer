@@ -1423,3 +1423,14 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 .status-viewer-list strong{min-width:0;overflow:hidden;color:#f1eee8;font-size:.7rem;text-overflow:ellipsis;white-space:nowrap}
 .status-viewer-list small{margin-left:auto;color:#aaa;font-size:.62rem}
 .status-viewer-list p{margin:0;color:#aaa;font-size:.68rem}
+
+
+/* Status audience picker */
+.status-audience-label{display:grid;gap:6px;color:var(--text-muted,#aaa);font-size:.75rem;font-weight:700}
+.status-audience-label select,.status-audience-picker>input{width:100%;min-height:40px;padding:9px 11px;border:1px solid #ffffff25;border-radius:9px;background:#101016;color:inherit}
+.status-audience-picker{display:grid;gap:8px;padding:10px;border:1px solid #ffffff20;border-radius:10px;background:#0d0d12}
+.status-audience-results{display:grid;gap:6px;max-height:160px;overflow:auto}
+.status-audience-results label{display:flex;align-items:center;gap:9px;padding:6px;border-radius:7px;color:#eee;font-size:.78rem}
+.status-audience-results label input{accent-color:#d8b66f}
+.status-audience-results small{margin-left:5px;color:#aaa}
+.status-audience-picker>small{color:#d8b66f;font-size:.7rem}
