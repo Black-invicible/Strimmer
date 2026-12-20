@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { requestPasswordReset, resendSignupConfirmation } from "../data/auth-service";
 import { useAuth } from "../application/AuthProvider";
+import { supabase } from "../../../core/lib/supabase";
 
 type AuthMode = "login" | "join";
 
@@ -49,6 +50,21 @@ export function AuthDialog({ open, initialMode, onClose }: AuthDialogProps) {
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Authentication failed. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handlePasskeySignIn() {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const { error } = await supabase.auth.signInWithPasskey();
+      if (error) throw error;
+      onClose();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Passkey sign-in failed. Try your password or another registered device.");
     } finally {
       setBusy(false);
     }
@@ -122,6 +138,11 @@ export function AuthDialog({ open, initialMode, onClose }: AuthDialogProps) {
           {message && <p className="auth-feedback success" role="status">{message}</p>}
           <button className="button button-gold auth-submit" type="submit" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Log in to Strimmer" : "Create my account"}</button>
         </form>
+        {mode === "login" && (
+          <button className="button button-outline auth-passkey-button" type="button" onClick={() => void handlePasskeySignIn()} disabled={busy}>
+            {busy ? "Please wait…" : "⌁  Sign in with fingerprint / passkey"}
+          </button>
+        )}
         {mode === "login" && (
           <div className="auth-utilities">
             <button type="button" onClick={handleReset} disabled={busy}>Forgot password?</button>
