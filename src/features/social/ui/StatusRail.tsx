@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../../../core/lib/supabase";
 
-type StatusRow = { id:string; user_id:string; media_path:string|null; media_type:"image"|"video"|"text"; caption:string; created_at:string; expires_at:string };
+type StatusRow = { id:string; user_id:string; media_path:string|null; media_type:"image"|"video"|"text"; caption:string; audio_path:string|null; audio_start_seconds:number|null; audio_end_seconds:number|null; created_at:string; expires_at:string };
 type Person = { id:string; display_name:string; username:string|null; avatar_url:string|null };
 type StatusItem = StatusRow & { person:Person };
 type StatusComment = { id:string; status_id:string; author_id:string; body:string; created_at:string; author?:Person };
@@ -12,6 +12,13 @@ type StatusViewer = { viewer_id:string; viewed_at:string; person?:Person };
 export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_url?:string|null;display_name?:string|null}|null }) {
   const [items,setItems]=useState<StatusItem[]>([]);
   const [file,setFile]=useState<File|null>(null);
+  const [musicFile,setMusicFile]=useState<File|null>(null);
+  const [musicStart,setMusicStart]=useState(0);
+  const [musicEnd,setMusicEnd]=useState(30);
+  const [musicDuration,setMusicDuration]=useState(0);
+  const [musicPreviewUrl,setMusicPreviewUrl]=useState("");
+  const [audioUrls,setAudioUrls]=useState<Record<string,string>>({});
+  const statusAudioRef=useRef<HTMLAudioElement|null>(null);
   const [textMode,setTextMode]=useState(false);
   const [textContent,setTextContent]=useState("");
   const [caption,setCaption]=useState("");
@@ -35,7 +42,7 @@ export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_
 
   async function refresh() {
     if(!user){setItems([]);return;}
-    const {data,error:qError}=await db.from("strimmer_statuses").select("id,user_id,media_path,media_type,caption,created_at,expires_at").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:true}).limit(300);
+    const {data,error:qError}=await db.from("strimmer_statuses").select("id,user_id,media_path,media_type,caption,audio_path,audio_start_seconds,audio_end_seconds,created_at,expires_at").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:true}).limit(300);
     if(qError)throw qError;
     const rows=(data??[]) as StatusRow[];
     const ids=[...new Set(rows.map(x=>x.user_id))];
@@ -46,6 +53,8 @@ export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_
     setItems(rows.flatMap(x=>{const person=map.get(x.user_id);return person?[{...x,person}]:[];}));
   }
   useEffect(()=>{void refresh().catch(e=>setError(e.message||"Statuses could not load."));},[user?.id]);
+  useEffect(()=>{if(!musicFile){setMusicPreviewUrl("");setMusicDuration(0);return;}const url=URL.createObjectURL(musicFile);setMusicPreviewUrl(url);return()=>URL.revokeObjectURL(url);},[musicFile]);
+  useEffect(()=>()=>{statusAudioRef.current?.pause();},[]);
   useEffect(()=>{
     let active=true;
     const term=audienceSearch.trim();
@@ -70,20 +79,25 @@ export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_
     const kind=textMode?"text":file?.type.startsWith("video/")?"video":file?.type.startsWith("image/")?"image":null;
     if(!kind){setError("Choose an image or video.");return;}
     if(file&&file.size>50*1024*1024){setError("Status files must be 50 MB or smaller.");return;}
+    if(musicFile&&(!musicFile.type.startsWith("audio/")||musicFile.size>15*1024*1024)){setError("Choose an audio file no larger than 15 MB.");return;}
+    if(musicFile&&(!musicDuration||musicStart<0||musicEnd<=musicStart||musicEnd>musicDuration||musicEnd-musicStart>30)){setError("Choose a valid music section of up to 30 seconds.");return;}
     if(visibility==="selected"&&!selectedAudience.length){setError("Choose at least one person for this status.");return;}
     setBusy(true);setError("");
     const ext=(file?.name.split(".").pop()||(kind==="image"?"jpg":"mp4")).toLowerCase().replace(/[^a-z0-9]/g,"");
     const path=textMode?null:user.id+"/"+crypto.randomUUID()+"."+ext;
+    const audioExt=(musicFile?.name.split(".").pop()||"mp3").toLowerCase().replace(/[^a-z0-9]/g,"");
+    const audioPath=musicFile?user.id+"/"+crypto.randomUUID()+"."+audioExt:null;
     try{
       if(file&&path){const {error:uploadError}=await db.storage.from("strimmer-statuses").upload(path,file,{contentType:file.type});if(uploadError)throw uploadError;}
+      if(musicFile&&audioPath){const {error:audioUploadError}=await db.storage.from("strimmer-statuses").upload(audioPath,musicFile,{contentType:musicFile.type});if(audioUploadError)throw audioUploadError;}
       const body=textMode?textContent.trim():caption.trim();
-      const {data:created,error:insertError}=await db.from("strimmer_statuses").insert({user_id:user.id,media_path:path,media_type:kind,caption:body,visibility}).select("id").single();
-      if(insertError){if(path)await db.storage.from("strimmer-statuses").remove([path]);throw insertError;}
+      const {data:created,error:insertError}=await db.from("strimmer_statuses").insert({user_id:user.id,media_path:path,media_type:kind,caption:body,visibility,audio_path:audioPath,audio_start_seconds:musicFile?musicStart:null,audio_end_seconds:musicFile?musicEnd:null}).select("id").single();
+      if(insertError){if(path)await db.storage.from("strimmer-statuses").remove([path]);if(audioPath)await db.storage.from("strimmer-statuses").remove([audioPath]);throw insertError;}
       if(visibility==="selected"){
         const {error:audienceError}=await db.from("strimmer_status_audience").insert(selectedAudience.map(member_id=>({status_id:created.id,member_id})));
-        if(audienceError){await db.from("strimmer_statuses").delete().eq("id",created.id);if(path)await db.storage.from("strimmer-statuses").remove([path]);throw audienceError;}
+        if(audienceError){await db.from("strimmer_statuses").delete().eq("id",created.id);if(path)await db.storage.from("strimmer-statuses").remove([path]);if(audioPath)await db.storage.from("strimmer-statuses").remove([audioPath]);throw audienceError;}
       }
-      setFile(null);setCaption("");setTextContent("");setTextMode(false);setVisibility("everyone");setAudienceSearch("");setSelectedAudience([]);
+      setFile(null);setMusicFile(null);setMusicStart(0);setMusicEnd(30);setCaption("");setTextContent("");setTextMode(false);setVisibility("everyone");setAudienceSearch("");setSelectedAudience([]);
       const picker=document.getElementById("strimmer-status-file") as HTMLInputElement|null;if(picker)picker.value="";
       await refresh();
     }catch(e){setError(e instanceof Error?e.message:"Status could not be published.");}finally{setBusy(false);}
@@ -92,10 +106,11 @@ export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_
     const group=groups.find(g=>g.personId===personId);if(!group)return;
     const next:Record<string,string>={};
     for(const item of group.statuses){
-      if(!item.media_path||item.media_type==="text")continue;
+      if(!item.media_path||item.media_type==="text"){}else{
       const seconds=Math.max(60,Math.min(3600,Math.floor((new Date(item.expires_at).getTime()-Date.now())/1000)));
       const {data,error:urlError}=await db.storage.from("strimmer-statuses").createSignedUrl(item.media_path,seconds);
-      if(urlError){setError(urlError.message);return;}next[item.id]=data.signedUrl;
+      if(urlError){setError(urlError.message);return;}next[item.id]=data.signedUrl;}
+      if(item.audio_path){const audioSeconds=Math.max(60,Math.min(3600,Math.floor((new Date(item.expires_at).getTime()-Date.now())/1000)));const {data:audioData,error:audioError}=await db.storage.from("strimmer-statuses").createSignedUrl(item.audio_path,audioSeconds);if(audioError){setError(audioError.message);return;}setAudioUrls(prev=>({...prev,[item.id]:audioData.signedUrl}));}
     }
     setUrls(prev=>({...prev,...next}));setViewer({personId,index:0});setError("");
   }
@@ -162,12 +177,12 @@ export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_
       {groups.find(g=>g.personId===user?.id)&&<button className="status-person-card" type="button" onClick={()=>void openGroup(user!.id)}><span className="status-person-ring">{profile?.avatar_url?<img src={profile.avatar_url} alt=""/>:"Y"}</span><strong>Your updates</strong><small>{groups.find(g=>g.personId===user?.id)?.statuses.length} updates</small></button>}
       {!groups.length&&<p className="status-empty">No active statuses yet. Share the first moment.</p>}
     </div>
-    {(file||textMode)&&<div className={textMode?"status-publish-panel status-text-composer":"status-publish-panel"}>{textMode?<textarea value={textContent} onChange={e=>setTextContent(e.target.value)} maxLength={500} placeholder="What is on your mind?"/>:<><span>{file?.name}</span><input value={caption} onChange={e=>setCaption(e.target.value)} maxLength={500} placeholder="Add a caption (optional)"/></>}<label className="status-audience-label">Who can see this status?<select value={visibility} onChange={e=>setVisibility(e.target.value as "everyone"|"followers"|"selected")}><option value="everyone">Everyone</option><option value="followers">My followers</option><option value="selected">Only selected people</option></select></label>{visibility==="selected"&&<div className="status-audience-picker"><input value={audienceSearch} onChange={e=>setAudienceSearch(e.target.value)} placeholder="Search members by name or username"/><div className="status-audience-results">{audienceResults.map(person=><label key={person.id}><input type="checkbox" checked={selectedAudience.includes(person.id)} onChange={e=>setSelectedAudience(ids=>e.target.checked?[...ids,person.id]:ids.filter(id=>id!==person.id))}/><span>{person.display_name||person.username||"Member"} {person.username&&<small>@{person.username}</small>}</span></label>)}</div><small>{selectedAudience.length} selected</small></div>}<button className="button button-gold" type="button" disabled={busy||(visibility==="selected"&&!selectedAudience.length)} onClick={()=>void publish()}>{busy?"Posting…":"Share status"}</button><button className="text-button" type="button" onClick={()=>{setFile(null);setTextMode(false);}}>Cancel</button></div>}}
+    {(file||textMode)&&<div className={textMode?"status-publish-panel status-text-composer":"status-publish-panel"}>{textMode?<textarea value={textContent} onChange={e=>setTextContent(e.target.value)} maxLength={500} placeholder="What is on your mind?"/>:<><span>{file?.name}</span><input value={caption} onChange={e=>setCaption(e.target.value)} maxLength={500} placeholder="Add a caption (optional)"/></>}<div className="status-music-picker"><label>＋ Add music (optional)<input type="file" accept="audio/*" onChange={e=>{setMusicFile(e.target.files?.[0]??null);setMusicDuration(0);setMusicStart(0);setMusicEnd(30);}}/></label>{musicFile&&<><strong>{musicFile.name}</strong><audio src={musicPreviewUrl} controls onLoadedMetadata={e=>{const d=e.currentTarget.duration;setMusicDuration(d);setMusicEnd(Math.min(30,Math.floor(d)));}}/><div className="status-music-trim"><label>Start (sec)<input type="number" min="0" max={Math.max(0,musicDuration-1)} value={musicStart} onChange={e=>setMusicStart(Number(e.target.value))}/></label><label>End (sec)<input type="number" min="1" max={musicDuration} value={musicEnd} onChange={e=>setMusicEnd(Number(e.target.value))}/></label></div><small>Choose up to 30 seconds. {musicDuration?`Track length: ${Math.floor(musicDuration)} seconds`:"Loading track length…"}</small><button type="button" className="text-button" onClick={()=>setMusicFile(null)}>Remove music</button></>}</div><label className="status-audience-label">Who can see this status?<select value={visibility} onChange={e=>setVisibility(e.target.value as "everyone"|"followers"|"selected")}><option value="everyone">Everyone</option><option value="followers">My followers</option><option value="selected">Only selected people</option></select></label>{visibility==="selected"&&<div className="status-audience-picker"><input value={audienceSearch} onChange={e=>setAudienceSearch(e.target.value)} placeholder="Search members by name or username"/><div className="status-audience-results">{audienceResults.map(person=><label key={person.id}><input type="checkbox" checked={selectedAudience.includes(person.id)} onChange={e=>setSelectedAudience(ids=>e.target.checked?[...ids,person.id]:ids.filter(id=>id!==person.id))}/><span>{person.display_name||person.username||"Member"} {person.username&&<small>@{person.username}</small>}</span></label>)}</div><small>{selectedAudience.length} selected</small></div>}<button className="button button-gold" type="button" disabled={busy||(visibility==="selected"&&!selectedAudience.length)} onClick={()=>void publish()}>{busy?"Posting…":"Share status"}</button><button className="text-button" type="button" onClick={()=>{setFile(null);setTextMode(false);}}>Cancel</button></div>}}
     {error&&<p className="status-error" role="alert">{error}</p>}
     {current&&viewer&&<div className="status-whatsapp-backdrop" onClick={()=>setViewer(null)}><section className={paused?"status-whatsapp-viewer is-paused":"status-whatsapp-viewer"} role="dialog" aria-modal="true" aria-label="Status viewer" onClick={e=>e.stopPropagation()}>
       <div className="status-progress-row">{currentGroup?.statuses.map((s,i)=><span key={s.id} className={i<viewer.index?"done":i===viewer.index?"current":""}/>) }</div>
       <header className="status-whatsapp-header"><Link to={"/discover?profile="+current.person.id}>{current.person.avatar_url?<img src={current.person.avatar_url} alt=""/>:null}<strong>{current.person.display_name||current.person.username||"Member"}</strong></Link><small>{new Date(current.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</small><button type="button" onClick={()=>setViewer(null)} aria-label="Close">×</button></header>
-      <div className="status-whatsapp-stage" onPointerDown={()=>setPaused(true)} onPointerUp={()=>setPaused(false)} onPointerCancel={()=>setPaused(false)}><button className="status-nav-hit previous" aria-label="Previous status" onClick={()=>move(-1)}/>{current.media_type==="text"?<div key={current.id} className="status-text-stage">{current.caption}</div>:current.media_type==="video"?<video key={current.id} src={urls[current.id]} autoPlay controls playsInline onEnded={()=>move(1)}/>:<img key={current.id} src={urls[current.id]} alt={current.caption||"Status"}/>}<button className="status-nav-hit next" aria-label="Next status" onClick={()=>move(1)}/>{current.caption&&<p className="status-whatsapp-caption">{current.caption}</p>}{floatingReaction&&<div key={floatingReaction.key} className="status-sticker-burst" aria-hidden="true">{[0,1,2,3,4,5,6].map((n)=><span key={n} style={{animationDelay:`${n*55}ms`}}>{floatingReaction.emoji}</span>)}</div>}</div>
+      <div className="status-whatsapp-stage" onPointerDown={()=>setPaused(true)} onPointerUp={()=>setPaused(false)} onPointerCancel={()=>setPaused(false)}><button className="status-nav-hit previous" aria-label="Previous status" onClick={()=>move(-1)}/>{current.media_type==="text"?<div key={current.id} className="status-text-stage">{current.caption}</div>:current.media_type==="video"?<video key={current.id} src={urls[current.id]} autoPlay controls playsInline onEnded={()=>move(1)}/>:<img key={current.id} src={urls[current.id]} alt={current.caption||"Status"}/>}<button className="status-nav-hit next" aria-label="Next status" onClick={()=>move(1)}/>{current.caption&&<p className="status-whatsapp-caption">{current.caption}</p>}{current.audio_path&&audioUrls[current.id]&&<div className="status-music-playback"><span>♫ Music</span><audio ref={statusAudioRef} key={current.id} src={audioUrls[current.id]} controls onPlay={e=>{const a=e.currentTarget;if(a.currentTime< (current.audio_start_seconds??0)||a.currentTime>=(current.audio_end_seconds??30))a.currentTime=current.audio_start_seconds??0;}} onTimeUpdate={e=>{const a=e.currentTarget;if(a.currentTime>=(current.audio_end_seconds??30)){a.pause();a.currentTime=current.audio_start_seconds??0;}}}/><small>{current.audio_start_seconds??0}s – {current.audio_end_seconds??30}s</small></div>}{floatingReaction&&<div key={floatingReaction.key} className="status-sticker-burst" aria-hidden="true">{[0,1,2,3,4,5,6].map((n)=><span key={n} style={{animationDelay:`${n*55}ms`}}>{floatingReaction.emoji}</span>)}</div>}</div>
       <div className="status-response-panel">{current.user_id===user?.id&&<div className="status-viewer-summary"><button type="button" onClick={()=>setShowViewers(v=>!v)}>◉ {statusViewers.length} {statusViewers.length===1?"view":"views"} · {showViewers?"Hide viewers":"See viewers"}</button>{showViewers&&<div className="status-viewer-list">{statusViewers.length?statusViewers.map(v=><div key={v.viewer_id}><span className="status-viewer-avatar">{v.person?.avatar_url?<img src={v.person.avatar_url} alt=""/>:(v.person?.display_name||"M").slice(0,1).toUpperCase()}</span><strong>{v.person?.display_name||v.person?.username||"Strimmer member"}</strong><small>{new Date(v.viewed_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</small></div>):<p>No views yet. Members who open this status will appear here.</p>}</div>}</div>}<div className="status-reaction-row">{["❤️","😂","😮","😢","🔥","👏"].map(x=><button type="button" key={x} className={reaction===x?"selected":""} onClick={()=>void react(x)}>{x}</button>)}<small>{Object.values(reactionCounts).reduce((a,b)=>a+b,0)} reactions</small></div>
         <div className="status-comments-list">{comments.map(c=><p key={c.id}><strong>{c.author?.display_name||c.author?.username||"Member"}</strong> {c.body}</p>)}</div>
         <form onSubmit={e=>{e.preventDefault();void sendComment();}}><input value={comment} onChange={e=>setComment(e.target.value)} placeholder={user?"Reply to status…":"Sign in to reply"} disabled={!user}/><button type="submit" disabled={!user||!comment.trim()}>Send</button></form>
