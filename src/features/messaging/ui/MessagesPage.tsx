@@ -27,6 +27,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const timelineRef = useRef<HTMLDivElement>(null);
+  const shouldStickToLatestRef = useRef(true);
   const [showLatestButton, setShowLatestButton] = useState(false);
 
   const peerId = selected ? (selected.user_a === user.id ? selected.user_b : selected.user_a) : "";
@@ -80,11 +81,20 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   useEffect(() => { void loadMessages(); }, [loadMessages]);
 
   useEffect(() => {
+    shouldStickToLatestRef.current = true;
+    setShowLatestButton(false);
+  }, [selected?.id]);
+
+  useEffect(() => {
     const timeline = timelineRef.current;
     if (!timeline) return;
-    timeline.scrollTo({ top: timeline.scrollHeight, behavior: "smooth" });
-    setShowLatestButton(false);
-  }, [messages, selected?.id]);
+    if (shouldStickToLatestRef.current) {
+      timeline.scrollTo({ top: timeline.scrollHeight, behavior: "smooth" });
+      setShowLatestButton(false);
+    } else {
+      setShowLatestButton(true);
+    }
+  }, [messages]);
 
   useEffect(() => {
     if (!selected) return;
@@ -206,8 +216,8 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
       <section className="messages-thread">
         {selected ? <>
           <header className="messages-thread-header"><span className="messages-avatar">{peer?.avatar_url ? <img src={peer.avatar_url} alt="" /> : (peer?.display_name || "S").slice(0,1)}</span><div><strong>{peer?.display_name || peer?.username || "Strimmer member"}</strong><small>@{peer?.username || "member"}</small></div><div className="messages-call-actions"><button className="icon-button" type="button" onClick={() => void startCall("audio")} aria-label="Start audio call" title="Audio call"><Phone size={18} /></button><button className="icon-button" type="button" onClick={() => void startCall("video")} aria-label="Start video call" title="Video call"><Video size={18} /></button></div></header>
-          <div className="messages-timeline" aria-live="polite" ref={timelineRef} onScroll={(event) => { const node = event.currentTarget; setShowLatestButton(node.scrollHeight - node.scrollTop - node.clientHeight > 100); }}>{messages.length === 0 ? <div className="messages-empty"><h3>Start the conversation.</h3><p>Send a message to {peer?.display_name || "this member"}.</p></div> : messages.map((message) => { const callId = message.body.split("/calls/")[1]?.slice(0, 36); return <article className={message.sender_id === user.id ? "message-bubble is-mine" : "message-bubble"} key={message.id}><p>{message.deleted_at ? "This message was deleted." : callId ? "📞 Strimmer call invitation" : message.body}</p>{callId && <button className="button button-gold" type="button" onClick={() => navigate("/calls/" + callId)}>Join call</button>}<time>{new Date(message.created_at).toLocaleString()}</time>{message.edited_at && <small>Edited</small>}</article>; })}</div>
-          {showLatestButton && <button className="messages-latest-button" type="button" onClick={() => timelineRef.current?.scrollTo({ top: timelineRef.current.scrollHeight, behavior: "smooth" })}>↓ Latest message</button>}
+          <div className="messages-timeline" aria-live="polite" ref={timelineRef} onScroll={(event) => { const node = event.currentTarget; const distanceFromLatest = node.scrollHeight - node.scrollTop - node.clientHeight; const nearLatest = distanceFromLatest <= 100; shouldStickToLatestRef.current = nearLatest; setShowLatestButton(!nearLatest); }}>{messages.length === 0 ? <div className="messages-empty"><h3>Start the conversation.</h3><p>Send a message to {peer?.display_name || "this member"}.</p></div> : messages.map((message) => { const callId = message.body.split("/calls/")[1]?.slice(0, 36); return <article className={message.sender_id === user.id ? "message-bubble is-mine" : "message-bubble"} key={message.id}><p>{message.deleted_at ? "This message was deleted." : callId ? "📞 Strimmer call invitation" : message.body}</p>{callId && <button className="button button-gold" type="button" onClick={() => navigate("/calls/" + callId)}>Join call</button>}<time>{new Date(message.created_at).toLocaleString()}</time>{message.edited_at && <small>Edited</small>}</article>; })}</div>
+          {showLatestButton && <button className="messages-latest-button" type="button" onClick={() => { shouldStickToLatestRef.current = true; timelineRef.current?.scrollTo({ top: timelineRef.current.scrollHeight, behavior: "smooth" }); setShowLatestButton(false); }}>↓ Latest message</button>}
           <form className="messages-composer" onSubmit={(event) => void sendMessage(event)}>
             <textarea value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={5000} rows={2} placeholder="Write a message…" aria-label="Write a message" onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (draft.trim() && !sending) event.currentTarget.form?.requestSubmit(); } }} />
             <button className="icon-button messages-send-button" type="submit" disabled={sending || !draft.trim()} aria-label={sending ? "Sending message" : "Send message"} title="Send message · Enter">{sending ? <RefreshCw size={19} className="spin-icon" /> : <Send size={19} />}</button>
