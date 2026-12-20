@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import { AuthDialog, useAuth } from "../features/identity";
+import { MemberQrCard } from "../features/identity/ui/MemberQrCard";
 
 
 
