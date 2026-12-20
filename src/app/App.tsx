@@ -31,15 +31,47 @@ function AuthRequired({ onSignIn }: { onSignIn: () => void }) {
   return <main className="feature-placeholder container"><section className="feature-placeholder-panel"><p className="eyebrow">YOUR STRIMMER ACCOUNT</p><h1>Sign in to continue.</h1><p>This area is available to signed-in members.</p><button className="button button-gold" type="button" onClick={onSignIn}>Log in</button></section></main>;
 }
 function SettingsPage({ user }: { user: User | null }) {
+  const [theme, setTheme] = useState(() => {
+    try { return window.localStorage.getItem("strimmer-theme") || "dark-gold"; }
+    catch { return "dark-gold"; }
+  });
+  useEffect(() => {
+    document.documentElement.dataset.strimmerTheme = theme;
+    try { window.localStorage.setItem("strimmer-theme", theme); } catch { /* storage may be unavailable */ }
+  }, [theme]);
+  const themes = [
+    { id: "dark-gold", name: "Obsidian Gold", detail: "Black and gold", swatch: ["#08090c", "#d9b66d"] },
+    { id: "light", name: "Classic Light", detail: "White and black", swatch: ["#ffffff", "#171717"] },
+    { id: "ocean", name: "Ocean", detail: "Midnight and cyan", swatch: ["#071722", "#49c8e8"] },
+    { id: "violet", name: "Royal Violet", detail: "Deep plum and violet", swatch: ["#160d20", "#b69aff"] },
+    { id: "emerald", name: "Emerald", detail: "Forest and green", swatch: ["#071811", "#56d69a"] },
+  ];
   const settings = [
     { path: "/profile", icon: UserRound, title: "Personal profile", description: "Update your name, username, bio and profile details." },
     { path: "/account", icon: Shield, title: "Account and creator type", description: "Manage your account category and creator identity." },
     { path: "/notifications", icon: Bell, title: "Notifications", description: "View your activity alerts and notification preferences." },
   ];
-  return <main className="settings-page"><div className="settings-heading"><p className="eyebrow">PREFERENCES & CONTROL</p><h1>Settings</h1><p>Manage your Strimmer account and workspace.</p></div>
+  return <main className="settings-page">
+    <div className="settings-heading"><p className="eyebrow">PREFERENCES & CONTROL</p><h1>Settings</h1><p>Make Strimmer feel like your own space.</p></div>
     <section className="settings-account-card"><div className="settings-account-avatar">{(user?.email?.[0] || "S").toUpperCase()}</div><div><strong>{user?.user_metadata?.display_name || user?.email || "Guest account"}</strong><p>{user ? "Strimmer member account" : "You are browsing as a guest"}</p></div></section>
+    <section className="strimmer-theme-panel" aria-labelledby="strimmer-theme-title">
+      <div><p className="eyebrow">PERSONALISE</p><h2 id="strimmer-theme-title">Appearance</h2><p>Choose a look for your Strimmer workspace. Your choice stays on this device.</p></div>
+      <div className="strimmer-theme-options" role="group" aria-label="Colour themes">
+        {themes.map(item => <button type="button" key={item.id} className={theme === item.id ? "strimmer-theme-choice is-selected" : "strimmer-theme-choice"} onClick={() => setTheme(item.id)} aria-pressed={theme === item.id}>
+          <span className="strimmer-theme-swatch"><i style={{ background: item.swatch[0] }} /><i style={{ background: item.swatch[1] }} /></span>
+          <span><strong>{item.name}</strong><small>{item.detail}</small></span>
+          <span className="strimmer-theme-check" aria-hidden="true">{theme === item.id ? "✓" : ""}</span>
+        </button>)}
+      </div>
+    </section>
     <div className="settings-list">{settings.map(item => <Link to={item.path} className="settings-row" key={item.path}><span className="settings-row-icon"><item.icon size={19} /></span><span className="settings-row-copy"><strong>{item.title}</strong><small>{item.description}</small></span><span className="settings-row-arrow">›</span></Link>)}</div>
-    <p className="settings-note">Additional privacy, security, appearance and app preferences can be added here as those controls become available.</p>
+    <section className="strimmer-about-panel">
+      <h2>About Strimmer</h2>
+      <p>Strimmer is a creative platform built by Black Organization.</p>
+      <a href="https://blackorganization.org" target="_blank" rel="noreferrer">Visit blackorganization.org ↗</a>
+      <a href="mailto:blackorganizationctblack@gmail.com?subject=Strimmer%20feedback">Send feedback to the Strimmer team ↗</a>
+    </section>
+    <p className="settings-note">Biometric app unlock and tracked referral rewards need secure platform and server-side support. They are not enabled yet; we will not show a fake security or referral switch.</p>
   </main>;
 }
 function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: ReturnType<typeof useAuth>["profile"]; openAuth: (mode: "login" | "join") => void }) {

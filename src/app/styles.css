@@ -1208,3 +1208,67 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
  .profile-avatar-buttons{gap:6px}
  .profile-avatar-buttons button{padding:0 10px;font-size:.7rem}
 }
+
+
+/* Strimmer appearance themes: dark gold is the signature default. */
+:root[data-strimmer-theme="light"] {
+  color-scheme: light;
+  color: #171717;
+  background: #fff;
+  --gold: #171717;
+  --muted: #666;
+  --panel: #f5f5f5;
+  --line: rgba(0,0,0,.13);
+}
+:root[data-strimmer-theme="light"] body,
+:root[data-strimmer-theme="light"] .strimmer-app-shell,
+:root[data-strimmer-theme="light"] .app-main-column,
+:root[data-strimmer-theme="light"] .app-content { color:#171717; background:#fff; }
+:root[data-strimmer-theme="light"] .app-topbar,
+:root[data-strimmer-theme="light"] .app-sidebar,
+:root[data-strimmer-theme="light"] .settings-account-card,
+:root[data-strimmer-theme="light"] .settings-row,
+:root[data-strimmer-theme="light"] .profile-panel,
+:root[data-strimmer-theme="light"] .messages-workspace,
+:root[data-strimmer-theme="light"] .messages-sidebar,
+:root[data-strimmer-theme="light"] .messages-thread { color:#171717; background:#fff; border-color:#e5e5e5; }
+:root[data-strimmer-theme="light"] :is(.app-nav-link,.app-breadcrumb,.app-sidebar-user,.settings-row-copy strong,.profile-panel h2,.profile-field,.messages-thread-header,.messages-inbox-title h2,.messages-conversation,.message-bubble p,.messages-empty h2,.messages-empty h3) { color:#171717; }
+:root[data-strimmer-theme="light"] :is(.profile-field input,.profile-field textarea,.messages-search input,.messages-composer textarea) { color:#171717; background:#fff; border-color:#d8d8d8; }
+:root[data-strimmer-theme="light"] .message-bubble { background:#f1f1f1; border-color:#ddd; }
+:root[data-strimmer-theme="light"] .message-bubble.is-mine { background:#e9e9e9; border-color:#ccc; }
+:root[data-strimmer-theme="light"] .app-brand { color:#171717; }
+:root[data-strimmer-theme="light"] .button-gold { color:#fff; background:#171717; }
+:root[data-strimmer-theme="light"] .app-mobile-dock { background:#fff; border-color:#ddd; }
+:root[data-strimmer-theme="ocean"] { --gold:#49c8e8; --panel:#0e202b; --line:rgba(140,220,245,.15); }
+:root[data-strimmer-theme="violet"] { --gold:#b69aff; --panel:#1b1227; --line:rgba(190,160,255,.16); }
+:root[data-strimmer-theme="emerald"] { --gold:#56d69a; --panel:#0e2118; --line:rgba(110,220,160,.16); }
+:root[data-strimmer-theme="ocean"] body,
+:root[data-strimmer-theme="violet"] body,
+:root[data-strimmer-theme="emerald"] body { background:#080b10; }
+:root[data-strimmer-theme="ocean"] .app-sidebar,
+:root[data-strimmer-theme="ocean"] .app-topbar,
+:root[data-strimmer-theme="ocean"] .profile-panel,
+:root[data-strimmer-theme="violet"] .app-sidebar,
+:root[data-strimmer-theme="violet"] .app-topbar,
+:root[data-strimmer-theme="violet"] .profile-panel,
+:root[data-strimmer-theme="emerald"] .app-sidebar,
+:root[data-strimmer-theme="emerald"] .app-topbar,
+:root[data-strimmer-theme="emerald"] .profile-panel { background:var(--panel); }
+
+.strimmer-theme-panel,.strimmer-about-panel { margin:18px 0; padding:22px; border:1px solid var(--line); border-radius:14px; background:var(--panel); }
+.strimmer-theme-panel h2,.strimmer-about-panel h2 { margin:4px 0 8px; font:600 1.25rem "Space Grotesk",sans-serif; }
+.strimmer-theme-panel p,.strimmer-about-panel p { color:var(--muted); font-size:.85rem; line-height:1.6; }
+.strimmer-theme-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:9px; margin-top:18px; }
+.strimmer-theme-choice { display:flex; align-items:center; gap:11px; min-width:0; padding:12px; text-align:left; border:1px solid var(--line); border-radius:11px; color:inherit; background:transparent; }
+.strimmer-theme-choice.is-selected { border-color:var(--gold); box-shadow:0 0 0 1px var(--gold) inset; }
+.strimmer-theme-choice>span:nth-child(2) { display:grid; gap:4px; min-width:0; flex:1; }
+.strimmer-theme-choice strong { font-size:.82rem; }
+.strimmer-theme-choice small { color:var(--muted); font-size:.7rem; }
+.strimmer-theme-swatch { display:flex; width:42px; height:30px; overflow:hidden; border:1px solid var(--line); border-radius:8px; }
+.strimmer-theme-swatch i { flex:1; }
+.strimmer-theme-check { color:var(--gold); font-weight:800; }
+.strimmer-about-panel a { display:inline-block; margin:8px 18px 0 0; color:var(--gold); font-size:.84rem; font-weight:700; }
+.messages-thread { position:relative; }
+.messages-latest-button { position:absolute; z-index:2; right:22px; bottom:88px; padding:9px 13px; border:1px solid var(--gold); border-radius:999px; color:#17130b; background:var(--gold); box-shadow:0 5px 20px #0005; font-size:.75rem; font-weight:700; }
+:root[data-strimmer-theme="light"] .messages-latest-button { color:#fff; background:#171717; border-color:#171717; }
+@media(max-width:600px) { .strimmer-theme-panel,.strimmer-about-panel { padding:17px; } .messages-latest-button { right:14px; bottom:78px; } }
