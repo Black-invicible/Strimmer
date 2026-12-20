@@ -2,13 +2,15 @@
 export function createMessageListRenderer({ escapeHtml = value => String(value ?? ""), renderMedia = async () => "", renderVoice = () => "" } = {}) {
   const esc = value => escapeHtml(value);
   // Linkify only after HTML escaping so user text can never inject markup.
-  const linkify = value => String(value ?? "").replace(/((?:https?:\\/\\/|www\\.)[^\\s<]+|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+(?:com|org|net|io|co|ng|uk|app|dev|site|me|info|biz|edu|gov)(?:\\/[^\\s<]*)?)/gi, raw => {
-    const url = raw.replace(/[.,!?;:)}\\]]+$/, "");
+  const urlPattern = /((?:https?:\/\/|www\.)[^\s<]+|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:com|org|net|io|co|ng|uk|app|dev|site|me|info|biz|edu|gov)(?:\/[^\s<]*)?)/gi;
+  const linkify = value => String(value ?? "").replace(urlPattern, raw => {
+    const url = raw.replace(/[.,!?;:)}\]]+$/, "");
     const trailing = raw.slice(url.length);
     if (!url) return raw;
-    const href = /^https?:\\/\\//i.test(url) ? url : "https://" + url;
+    const href = /^https?:\/\//i.test(url) ? url : "https://" + url;
     return '<a class="strimmer-auto-link" href="' + href + '" target="_blank" rel="noopener noreferrer">' + url + '</a>' + trailing;
   });
+
   return async function renderMessageList(messages, { reactions = [], starredIds = new Set(), viewerId } = {}) {
     return (await Promise.all((messages || []).map(async message => {
       const rows = reactions.filter(row => row.message_id === message.id);
