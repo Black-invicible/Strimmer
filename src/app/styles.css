@@ -1565,3 +1565,20 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 .strimmer-auto-link{color:#e8c477;text-decoration:underline;text-decoration-color:#d9b66d88;text-underline-offset:3px;overflow-wrap:anywhere;cursor:pointer}
 .strimmer-auto-link:hover{color:#ffe5a6;text-decoration-color:currentColor}
 :root[data-strimmer-theme="light"] .strimmer-auto-link{color:#805b16;text-decoration-color:#805b1688}
+
+
+/* Administrator-managed community asset library */
+.admin-community-upload{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;padding:18px;border:1px solid var(--line,#303039);border-radius:18px;background:rgba(255,255,255,.025);margin:18px 0 22px}
+.admin-community-upload label{display:grid;gap:7px;font-size:.86rem;color:var(--muted,#a5a5ad)}
+.admin-community-upload input,.admin-community-upload select{width:100%;min-width:0;border:1px solid var(--line,#383840);border-radius:10px;background:var(--surface,#101116);color:inherit;padding:11px}
+.admin-community-upload>button{align-self:end}
+.admin-community-assets-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.admin-community-asset{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;padding:13px;border:1px solid var(--line,#303039);border-radius:15px;background:rgba(255,255,255,.025)}
+.admin-community-asset>img,.admin-community-asset-icon{width:64px;height:64px;object-fit:cover;border-radius:12px;background:rgba(217,182,109,.1);display:grid;place-items:center;font-size:2rem}
+.admin-community-asset>audio{width:64px;max-width:64px}
+.admin-community-asset>div:nth-child(2){min-width:0}
+.admin-community-asset strong,.admin-community-asset small{display:block;overflow-wrap:anywhere}
+.admin-community-asset small{color:var(--muted,#a5a5ad);margin-top:4px}
+.admin-community-asset p{font-size:.8rem;color:var(--muted,#a5a5ad);margin:6px 0 0}
+.admin-community-asset-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:12px;border-top:1px solid var(--line,#303039);padding-top:9px}
+@media(max-width:520px){.admin-community-upload{grid-template-columns:1fr}.admin-community-asset{grid-template-columns:52px minmax(0,1fr)}.admin-community-asset>img,.admin-community-asset-icon{width:52px;height:52px}}
