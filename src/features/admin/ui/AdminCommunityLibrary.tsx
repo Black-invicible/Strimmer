@@ -4,6 +4,12 @@ import { supabase } from "../../../core/lib/supabase";
 type AssetType = "music" | "sticker" | "emoji" | "greeting" | "resource";
 type CommunityAsset = { id: string; asset_type: AssetType; title: string; description: string; storage_path: string; mime_type: string; is_published: boolean; created_at: string; preview_url?: string | null };
 
+const FALLBACK_MIME: Record<string, string> = { mp3:"audio/mpeg",mp2:"audio/mpeg",m4a:"audio/x-m4a",aac:"audio/aac",wav:"audio/wav",ogg:"audio/ogg",opus:"audio/opus",flac:"audio/flac",aif:"audio/aiff",aiff:"audio/aiff",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",gif:"image/gif",svg:"image/svg+xml",mp4:"video/mp4",webm:"video/webm",pdf:"application/pdf",txt:"text/plain" };
+function contentTypeFor(file: File) {
+  const extension = file.name.split(".").pop()?.toLowerCase() || "";
+  return file.type || FALLBACK_MIME[extension] || "application/octet-stream";
+}
+
 const ACCEPT: Record<AssetType, string> = {
   music: "audio/*", sticker: "image/*", emoji: "image/*", greeting: "image/*", resource: "image/*,audio/*,video/*,.pdf,.txt",
 };
@@ -47,11 +53,11 @@ export function AdminCommunityLibrary() {
       if (!auth.user) throw new Error("Sign in with the administrator account first.");
       const ext = (file.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "");
       path = auth.user.id + "/" + crypto.randomUUID() + "." + ext;
-      const { error: uploadError } = await supabase.storage.from("strimmer-community-assets").upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false });
+      const { error: uploadError } = await supabase.storage.from("strimmer-community-assets").upload(path, file, { contentType: contentTypeFor(file), upsert: false });
       if (uploadError) throw uploadError;
       const { error: insertError } = await (supabase as any).from("strimmer_community_assets").insert({
         asset_type: type, title: title.trim(), description: description.trim().slice(0, 500),
-        storage_path: path, mime_type: file.type || "application/octet-stream", is_published: true, created_by: auth.user.id,
+        storage_path: path, mime_type: contentTypeFor(file), is_published: true, created_by: auth.user.id,
       });
       if (insertError) { await supabase.storage.from("strimmer-community-assets").remove([path]); throw insertError; }
       setTitle(""); setDescription(""); setFile(null);
