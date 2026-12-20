@@ -211,11 +211,11 @@ export function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [showReleaseNotice, setShowReleaseNotice] = useState(false);
   useEffect(() => {
-    try { if (window.localStorage.getItem("strimmer-v1-release-notice-dismissed") !== "yes") setShowReleaseNotice(true); }
+    try { if (window.localStorage.getItem("strimmer-v1-1-release-notice-dismissed") !== "yes") setShowReleaseNotice(true); }
     catch { setShowReleaseNotice(true); }
   }, []);
   function dismissReleaseNotice() {
-    try { window.localStorage.setItem("strimmer-v1-release-notice-dismissed", "yes"); } catch { /* storage may be unavailable */ }
+    try { window.localStorage.setItem("strimmer-v1-1-release-notice-dismissed", "yes"); } catch { /* storage may be unavailable */ }
     setShowReleaseNotice(false);
   }
   useEffect(() => {
@@ -260,6 +260,6 @@ export function App() {
     </section>
     <AuthDialog open={authOpen} initialMode={authMode} onClose={() => setAuthOpen(false)} />
     <IncomingCalls user={user} />
-    {showReleaseNotice && <div className="release-notice-backdrop" role="presentation"><section className="release-notice" role="dialog" aria-modal="true" aria-labelledby="release-notice-title"><span className="release-notice-mark release-v11-mark"><Film size={25} /><i aria-hidden="true" /></span><p className="eyebrow">STRIMMER · THE NEXT CHAPTER</p><h2 id="release-notice-title">Version 1.1 is here.</h2><p>A better Strimmer experience has arrived. Enjoy music playlists, smoother creative discovery and improvements built around the community.</p><div className="release-next"><span className="release-next-dot" /><span><strong>🎄 Merry Christmas & Happy New Year in advance!</strong><small>From everyone at Strimmer, we wish you joy, creativity, peace and a brilliant year ahead. Thank you for being part of our journey. ✨🥂</small></span></div><button className="button button-gold" type="button" onClick={dismissReleaseNotice}>Let’s explore Strimmer <span aria-hidden="true">→</span></button><small className="release-note-foot">This message will not appear again on this device after you close it.</small></section></div>}
+    {showReleaseNotice && <div className="release-notice-backdrop" role="presentation"><section className="release-notice" role="dialog" aria-modal="true" aria-labelledby="release-notice-title"><span className="release-notice-mark release-v11-mark"><Film size={25} /><i aria-hidden="true" /></span><p className="eyebrow">STRIMMER · THE NEXT CHAPTER</p><h2 id="release-notice-title">Version 1.1 is here.</h2><p>Version 1.1 brings a more connected creative experience: build music playlists, discover independent audio, share richer status updates and enjoy a smoother community experience.</p><div className="release-feature-grid"><article><span>♫</span><strong>Music Playlists</strong><small>Create, organise and follow playlists from Strimmer creators.</small></article><article><span>◉</span><strong>Better Status</strong><small>Share photo, video and text moments with music and reactions.</small></article><article><span>✦</span><strong>More Audio Support</strong><small>Upload a wider range of audio formats in Creator Studio.</small></article></div><div className="release-next"><span className="release-next-dot" /><span><strong>🎄 Merry Christmas & Happy New Year in advance!</strong><small>From everyone at Strimmer, we wish you joy, creativity, peace and a brilliant year ahead. Thank you for being part of our journey. ✨🥂</small></span></div><div className="release-actions"><Link className="button button-gold" to="/watch" onClick={dismissReleaseNotice}>Explore music playlists <span aria-hidden="true">→</span></Link><button className="release-secondary" type="button" onClick={dismissReleaseNotice}>Continue to Strimmer</button></div><small className="release-note-foot">This message will not appear again on this device after you close it.</small></section></div>}
   </div>;
 }
