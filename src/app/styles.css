@@ -1373,3 +1373,39 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 .message-bubble:target{outline:2px solid var(--gold);outline-offset:3px}
 :root[data-strimmer-theme="light"] .message-reply-preview{background:#f2f2f2}
 :root[data-strimmer-theme="light"] .message-reaction-count{background:#f4f4f4}
+
+
+/* Status viewer: WhatsApp-inspired full-screen moments and floating reactions */
+.status-whatsapp-backdrop{padding:0;place-items:center}
+.status-whatsapp-viewer{width:min(100vw,480px);height:min(100dvh,920px);border:1px solid #ffffff12;border-radius:18px;box-shadow:0 24px 90px #000b}
+.status-progress-row{top:9px;left:10px;right:10px;height:3px;gap:3px}
+.status-progress-row span{background:#ffffff55}
+.status-progress-row span.current::after{animation-duration:5s}
+.status-whatsapp-header{padding-top:18px}
+.status-whatsapp-stage{overflow:hidden;touch-action:pan-y}
+.status-whatsapp-stage>img{object-fit:cover}
+.status-whatsapp-stage>video{object-fit:contain}
+.status-nav-hit{cursor:pointer;touch-action:pan-y}
+.status-reaction-row{justify-content:space-between;gap:6px}
+.status-reaction-row button{width:40px;height:40px;flex:0 0 40px;transition:transform .16s ease,background .16s ease,border-color .16s ease}
+.status-reaction-row button:active{transform:scale(.82)}
+.status-reaction-row button.selected{transform:scale(1.08);box-shadow:0 0 0 3px #d9b66d22}
+.status-sticker-burst{position:absolute;z-index:5;inset:12% 8% 18%;display:grid;place-items:center;pointer-events:none}
+.status-sticker-burst span{position:absolute;display:block;font-size:clamp(2.1rem,8vw,3.6rem);filter:drop-shadow(0 5px 12px #0009);opacity:0;animation:status-sticker-fly 1.15s cubic-bezier(.18,.75,.25,1) both}
+.status-sticker-burst span:nth-child(1){--fly-x:-92px;--fly-y:-115px;--fly-r:-24deg}
+.status-sticker-burst span:nth-child(2){--fly-x:0px;--fly-y:-150px;--fly-r:8deg}
+.status-sticker-burst span:nth-child(3){--fly-x:102px;--fly-y:-92px;--fly-r:25deg}
+.status-sticker-burst span:nth-child(4){--fly-x:-125px;--fly-y:12px;--fly-r:-34deg}
+.status-sticker-burst span:nth-child(5){--fly-x:125px;--fly-y:22px;--fly-r:34deg}
+.status-sticker-burst span:nth-child(6){--fly-x:-70px;--fly-y:125px;--fly-r:-16deg}
+.status-sticker-burst span:nth-child(7){--fly-x:75px;--fly-y:130px;--fly-r:18deg}
+@keyframes status-sticker-fly{0%{transform:translate3d(0,45px,0) scale(.15) rotate(0);opacity:0}14%{opacity:1}72%{opacity:1}100%{transform:translate3d(var(--fly-x),var(--fly-y),0) scale(1.12) rotate(var(--fly-r));opacity:0}}
+.status-person-ring{position:relative;border:2px solid transparent;background:linear-gradient(#14141a,#14141a) padding-box,linear-gradient(135deg,#d9b66d,#f8e4a6,#b9822e) border-box}
+.status-person-card:focus-visible .status-person-ring,.status-person-card:hover .status-person-ring{box-shadow:0 0 0 3px #d9b66d26}
+.status-add-avatar{position:relative;border:2px solid var(--gold)}
+.status-add-card small{font-weight:700}
+.status-whatsapp-caption{z-index:1;pointer-events:none}
+.status-response-panel form input:focus{outline:1px solid #d9b66d;border-color:#d9b66d}
+.status-response-panel form button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:560px){.status-whatsapp-viewer{width:100vw;height:100dvh;border:0;border-radius:0}.status-whatsapp-backdrop{padding:0}.status-sticker-burst span{font-size:2.8rem}}
+@media(prefers-reduced-motion:reduce){.status-sticker-burst span{animation-duration:.01ms!important}.status-reaction-row button{transition:none}}
