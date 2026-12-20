@@ -69,6 +69,68 @@ function SettingsPage({ user }: { user: User | null }) {
     { id: "violet", name: "Royal Violet", detail: "Deep plum and violet", swatch: ["#160d20", "#b69aff"] },
     { id: "emerald", name: "Emerald", detail: "Forest and green", swatch: ["#071811", "#56d69a"] },
   ];
+  const [passkeys, setPasskeys] = useState<Array<{ id: string; friendly_name?: string; created_at: string; last_used_at?: string }>>([]);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [passkeyMessage, setPasskeyMessage] = useState("");
+  const [passkeyError, setPasskeyError] = useState("");
+
+  async function refreshPasskeys() {
+    const { data, error } = await supabase.auth.passkey.list();
+    if (error) throw error;
+    setPasskeys(data ?? []);
+  }
+
+  useEffect(() => {
+    let active = true;
+    if (!user) { setPasskeys([]); return () => { active = false; }; }
+    void supabase.auth.passkey.list().then(({ data, error }) => {
+      if (!active) return;
+      if (error) setPasskeyError(error.message);
+      else setPasskeys(data ?? []);
+    }).catch((cause) => {
+      if (active) setPasskeyError(cause instanceof Error ? cause.message : "Could not load your passkeys.");
+    });
+    return () => { active = false; };
+  }, [user?.id]);
+
+  async function registerPasskey() {
+    if (!user || passkeys.length >= 10 || passkeyBusy) return;
+    setPasskeyBusy(true); setPasskeyError(""); setPasskeyMessage("");
+    try {
+      const { data, error } = await supabase.auth.registerPasskey();
+      if (error) throw error;
+      await refreshPasskeys();
+      setPasskeyMessage(`Passkey registered${data?.friendly_name ? ` for ${data.friendly_name}` : ""}. You can now use your device's supported biometric or screen-lock method to sign in.`);
+    } catch (cause) {
+      setPasskeyError(cause instanceof Error ? cause.message : "Passkey registration failed. Check that passkeys are enabled for Strimmer.");
+    } finally { setPasskeyBusy(false); }
+  }
+
+  async function renamePasskey(passkey: { id: string; friendly_name?: string }) {
+    const name = window.prompt("Give this passkey a name (for example, My phone):", passkey.friendly_name || "My device");
+    if (!name?.trim()) return;
+    setPasskeyBusy(true); setPasskeyError(""); setPasskeyMessage("");
+    try {
+      const { error } = await supabase.auth.passkey.update({ passkeyId: passkey.id, friendlyName: name.trim().slice(0, 120) });
+      if (error) throw error;
+      await refreshPasskeys();
+      setPasskeyMessage("Passkey name updated.");
+    } catch (cause) { setPasskeyError(cause instanceof Error ? cause.message : "Could not rename this passkey."); }
+    finally { setPasskeyBusy(false); }
+  }
+
+  async function removePasskey(passkey: { id: string; friendly_name?: string }) {
+    if (!window.confirm(`Remove ${passkey.friendly_name || "this passkey"} from your Strimmer account? You may need your password or another passkey to sign in again.`)) return;
+    setPasskeyBusy(true); setPasskeyError(""); setPasskeyMessage("");
+    try {
+      const { error } = await supabase.auth.passkey.delete({ passkeyId: passkey.id });
+      if (error) throw error;
+      await refreshPasskeys();
+      setPasskeyMessage("Passkey removed.");
+    } catch (cause) { setPasskeyError(cause instanceof Error ? cause.message : "Could not remove this passkey."); }
+    finally { setPasskeyBusy(false); }
+  }
+
   const settings = [
     { path: "/profile", icon: UserRound, title: "Personal profile", description: "Update your name, username, bio and profile details." },
     { path: "/account", icon: Shield, title: "Account and creator type", description: "Manage your account category and creator identity." },
@@ -79,6 +141,21 @@ function SettingsPage({ user }: { user: User | null }) {
   return <main className="settings-page">
     <div className="settings-heading"><p className="eyebrow">PREFERENCES & CONTROL</p><h1>Settings</h1><p>Make Strimmer feel like your own space.</p></div>
     <section className="settings-account-card"><div className="settings-account-avatar">{(user?.email?.[0] || "S").toUpperCase()}</div><div><strong>{user?.user_metadata?.display_name || user?.email || "Guest account"}</strong><p>{user ? "Strimmer member account" : "You are browsing as a guest"}</p></div></section>
+    <section className="settings-security-panel">
+      <div className="settings-security-heading"><div><p className="eyebrow">PASSWORDLESS ACCESS</p><h2>Fingerprint & passkey login</h2><p>Register passkeys after signing in. Your device verifies you with its available fingerprint reader, Face ID, Windows Hello, PIN or security key.</p></div><span className="settings-passkey-count">{passkeys.length}/10</span></div>
+      {passkeyError && <p className="auth-feedback error" role="alert">{passkeyError}</p>}
+      {passkeyMessage && <p className="auth-feedback success" role="status">{passkeyMessage}</p>}
+      <div className="settings-passkey-list">
+        {passkeys.map((item) => <div className="settings-passkey-row" key={item.id}><span className="settings-passkey-icon">⌁</span><span className="settings-passkey-copy"><strong>{item.friendly_name || "Registered passkey"}</strong><small>Added {new Date(item.created_at).toLocaleDateString()}{item.last_used_at ? ` · Last used ${new Date(item.last_used_at).toLocaleDateString()}` : ""}</small></span><button type="button" className="text-button" onClick={() => void renamePasskey(item)} disabled={passkeyBusy}>Rename</button><button type="button" className="text-button danger-text" onClick={() => void removePasskey(item)} disabled={passkeyBusy}>Remove</button></div>)}
+        {!passkeys.length && <p className="identity-muted">No passkeys registered yet. Register one on this device to enable quicker sign-in.</p>}
+      </div>
+      <button className="button button-gold" type="button" onClick={() => void registerPasskey()} disabled={!user || passkeyBusy || passkeys.length >= 10}>{passkeyBusy ? "Please wait…" : passkeys.length >= 10 ? "10 passkeys registered" : "＋ Register a passkey"}</button>
+      <p className="settings-note">Strimmer allows up to 10 passkeys per account. A passkey is a device credential, not a record of one specific finger; your device manages which enrolled biometric or screen-lock method approves it. Keep your password or another recovery method available.</p>
+    </section>
+    <section className="settings-qr-grid">
+      <MemberQrCard value={window.location.origin} title="Strimmer app QR" description="Scan to open the Strimmer creative universe." fileName="strimmer-app-qr.png" />
+      {user && <MemberQrCard value={`${window.location.origin}/discover?profile=${encodeURIComponent(user.id)}`} title="Your member QR" description="Let people scan this code to find your Strimmer profile." fileName="my-strimmer-profile-qr.png" />}
+    </section>
     <section className="strimmer-theme-panel" aria-labelledby="strimmer-theme-title">
       <div><p className="eyebrow">PERSONALISE</p><h2 id="strimmer-theme-title">Appearance</h2><p>Choose a look for your Strimmer workspace. Your choice stays on this device.</p></div>
       <div className="strimmer-theme-options" role="group" aria-label="Colour themes">
