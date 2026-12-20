@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Share2 } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../application/AuthProvider";
 import { getPublicProfile, searchPublicProfiles, setProfileFollow } from "../data/public-profile-service";
@@ -24,6 +25,7 @@ export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
   const [loading, setLoading] = useState(true);
   const [busyFollow, setBusyFollow] = useState(false);
   const [error, setError] = useState("");
+  const [shareNotice, setShareNotice] = useState("");
 
   const loadMembers = useCallback(async () => {
     setLoading(true);
@@ -110,6 +112,20 @@ export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
                 </div>
               </header>
               <p className="public-profile-bio">{selected.profile.bio || "This member has not added a bio yet."}</p>
+              <div className="public-profile-meta"><span>Member since {new Date(selected.profile.created_at).toLocaleDateString(undefined, { month: "long", year: "numeric" })}</span><button className="public-profile-share" type="button" onClick={() => {
+                const url = `${window.location.origin}/discover?profile=${encodeURIComponent(selected.profile!.id)}`;
+                const share = async () => {
+                  if (navigator.share) {
+                    try { await navigator.share({ title: `${selected.profile!.display_name} on Strimmer`, text: "View this Strimmer profile.", url }); setShareNotice("Profile shared."); }
+                    catch (cause) { if (cause instanceof Error && cause.name !== "AbortError") setShareNotice("Could not open the share menu."); }
+                  } else {
+                    try { await navigator.clipboard.writeText(url); setShareNotice("Profile link copied."); }
+                    catch { setShareNotice("Your browser could not copy the profile link."); }
+                  }
+                };
+                void share();
+              }}><Share2 size={15} /> Share profile</button></div>
+              {shareNotice && <p className="public-profile-share-notice" role="status">{shareNotice}</p>}
               <div className="public-profile-stats">
                 <div><strong>{selected.followers}</strong><span>Followers</span></div>
                 <div><strong>{selected.following}</strong><span>Following</span></div>
