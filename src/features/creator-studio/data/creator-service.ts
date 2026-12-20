@@ -9,7 +9,7 @@ const MIME_BY_EXTENSION: Record<string, string> = {
   txt: "text/plain", rtf: "text/rtf", html: "text/html", ppt: "application/vnd.ms-powerpoint",
   pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", svg: "image/svg+xml",
-  mp3: "audio/mpeg", ogg: "audio/ogg", wav: "audio/wav", aac: "audio/aac", flac: "audio/flac", m4a: "audio/mp4",
+  mp3: "audio/mpeg", mp2: "audio/mpeg", ogg: "audio/ogg", opus: "audio/opus", wav: "audio/wav", wave: "audio/wav", aac: "audio/aac", flac: "audio/flac", m4a: "audio/mp4", mp4: "audio/mp4", aif: "audio/aiff", aiff: "audio/aiff", amr: "audio/amr", "3gp": "audio/3gpp", "3g2": "audio/3gpp2", mid: "audio/midi", midi: "audio/midi", caf: "audio/x-caf", wma: "audio/x-ms-wma", ac3: "audio/ac3", ape: "audio/ape", mka: "audio/x-matroska",
 };
 type CreationRow = Database["public"]["Tables"]["creations"]["Row"];
 
