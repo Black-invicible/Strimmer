@@ -64,7 +64,7 @@ export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_
     setItems(rows.flatMap(x=>{const person=map.get(x.user_id);return person?[{...x,person}]:[];}));
   }
   useEffect(()=>{void refresh().catch(e=>setError(e.message||"Statuses could not load."));},[user?.id]);
-  useEffect(()=>{if(!musicFile){if(!selectedLibraryTrack)setMusicPreviewUrl("");setMusicDuration(0);return;}const url=URL.createObjectURL(musicFile);setMusicPreviewUrl(url);return()=>URL.revokeObjectURL(url);},[musicFile,selectedLibraryTrack]);
+  useEffect(()=>{if(!musicFile){if(!selectedLibraryTrack&&!selectedCommunityTrack)setMusicPreviewUrl("");setMusicDuration(0);return;}const url=URL.createObjectURL(musicFile);setMusicPreviewUrl(url);return()=>URL.revokeObjectURL(url);},[musicFile,selectedLibraryTrack,selectedCommunityTrack]);
   useEffect(()=>()=>{statusAudioRef.current?.pause();},[]);
   useEffect(()=>{let active=true;void getPublishedMarketplaceCreations().then(rows=>{if(active)setMusicLibrary(rows.filter(x=>(x.category==="Music"||x.category==="Audio")&&Number(x.price)===0&&Boolean(x.file_path)));}).catch(()=>undefined);void db.from("strimmer_community_assets").select("id,title,description,storage_path").eq("asset_type","music").eq("is_published",true).order("created_at",{ascending:false}).limit(60).then(async({data,error}:any)=>{if(!active||error)return;const rows=await Promise.all((data??[]).map(async(a:any)=>{const {data:signed}=await db.storage.from("strimmer-community-assets").createSignedUrl(a.storage_path,3600);return signed?.signedUrl?{...a,preview_url:signed.signedUrl}:null;}));if(active)setCommunityMusicAssets(rows.filter(Boolean));});return()=>{active=false;};},[]);
   useEffect(()=>{
