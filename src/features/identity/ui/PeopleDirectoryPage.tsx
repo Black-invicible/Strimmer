@@ -5,6 +5,7 @@ import { useAuth } from "../application/AuthProvider";
 import { getPublicProfile, searchPublicProfiles, setProfileFollow } from "../data/public-profile-service";
 import type { PublicProfileData, PublicProfileSummary } from "../domain/public-profile";
 import { AccountCategoryBadge } from "./AccountCategoryBadge";
+import { MemberQrCard } from "./MemberQrCard";
 
 interface PeopleDirectoryPageProps {
   onBack(): void;
@@ -126,6 +127,7 @@ export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
                 void share();
               }}><Share2 size={15} /> Share profile</button></div>
               {shareNotice && <p className="public-profile-share-notice" role="status">{shareNotice}</p>}
+              <MemberQrCard value={`${window.location.origin}/discover?profile=${encodeURIComponent(selected.profile.id)}`} title="Member QR code" description="Scan to open this member's public Strimmer profile." fileName={`strimmer-${selected.profile.username || "member"}-qr.png`} />
               <div className="public-profile-stats">
                 <div><strong>{selected.followers}</strong><span>Followers</span></div>
                 <div><strong>{selected.following}</strong><span>Following</span></div>
