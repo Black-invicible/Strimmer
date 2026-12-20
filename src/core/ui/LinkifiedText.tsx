@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-const URL_PATTERN = /((?:https?:\/\/|www\.)[^\s<]+|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:com|org|net|io|co|ng|uk|app|dev|site|me|info|biz|edu|gov)(?:\/[^\s<]*)?)/gi;
+const URL_PATTERN = /((?:https?:\/\/|www\.)[^\s<]+|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?:\/[^\s<]*)?)/gi;
 const TRAILING_PUNCTUATION = /[.,!?;:)}\]]+$/;
 
 export function LinkifiedText({ text, className }: { text: string; className?: string }) {
