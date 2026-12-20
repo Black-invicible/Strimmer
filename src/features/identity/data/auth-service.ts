@@ -93,12 +93,20 @@ export async function signUp(input: SignUpInput) {
     throw new Error("Enter a display name with at least 2 characters.");
   }
 
+  let referralUsername = "";
+  try {
+    const fromUrl = new URLSearchParams(window.location.search).get("ref") || "";
+    referralUsername = fromUrl || window.localStorage.getItem("strimmer-referral-username") || "";
+    referralUsername = referralUsername.trim().toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 24);
+    if (fromUrl && referralUsername) window.localStorage.setItem("strimmer-referral-username", referralUsername);
+  } catch { /* referral attribution is optional when browser storage is unavailable */ }
+
   const { data, error } = await supabase.auth.signUp({
     email: input.email.trim(),
     password: input.password,
     options: {
       emailRedirectTo: `${window.location.origin}/?auth=confirmed`,
-      data: { display_name: displayName },
+      data: { display_name: displayName, ...(referralUsername ? { referral_username: referralUsername } : {}) },
     },
   });
   if (error) throw error;
