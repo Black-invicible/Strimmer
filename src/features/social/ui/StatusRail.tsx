@@ -145,7 +145,7 @@ export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_
       void db.from("strimmer_status_views").upsert({status_id:current.id,viewer_id:user.id},{onConflict:"status_id,viewer_id"}).then(({error:e}:{error:any})=>{if(e)setError(e.message);});
     }
   },[current?.id,user?.id]);
-  useEffect(()=>{if(!current||current.media_type==="video"||!viewer||paused)return;const timer=window.setTimeout(()=>move(1),5000);return()=>window.clearTimeout(timer);},[current?.id,viewer?.personId,viewer?.index,paused]);
+  useEffect(()=>{if(!current||current.media_type==="video"||!viewer||paused)return;const duration=current.audio_path?Math.max(5000,((current.audio_end_seconds??30)-(current.audio_start_seconds??0))*1000):5000;const timer=window.setTimeout(()=>move(1),duration);return()=>window.clearTimeout(timer);},[current?.id,current?.audio_path,current?.audio_start_seconds,current?.audio_end_seconds,viewer?.personId,viewer?.index,paused]);
   useEffect(()=>{if(!floatingReaction)return;const timer=window.setTimeout(()=>setFloatingReaction(null),1450);return()=>window.clearTimeout(timer);},[floatingReaction]);
   async function sendComment(){
     if(!user||!current||!comment.trim())return;
