@@ -21,7 +21,7 @@ export async function getStrimmerPlaylists(): Promise<StrimmerPlaylist[]> {
     .order("created_at", { ascending: false }).limit(60);
   if (error) throw new Error(error.message);
   const rows = data ?? [];
-  const ownerIds = [...new Set(rows.map((r: any) => r.owner_id))];
+  const ownerIds: string[] = [...new Set<string>(rows.map((r: any) => String(r.owner_id)))];
   const { data: profiles, error: profileError } = await supabase.from("profiles").select("id,display_name,username").in("id", ownerIds);
   if (profileError) throw new Error(profileError.message);
   const names = new Map((profiles ?? []).map((p: any) => [p.id, p.display_name || p.username || "Strimmer member"]));
