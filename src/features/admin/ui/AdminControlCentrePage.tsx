@@ -48,20 +48,35 @@ export function AdminControlCentrePage() {
 
   const loadManualPayments = useCallback(async () => {
     setPaymentsBusy(true); setPaymentsError("");
-    const { data, error: invokeError } = await supabase.functions.invoke("strimmer-manual-payments-admin", { body: { action: "list" } });
-    if (invokeError || data?.error) setPaymentsError(invokeError?.message || String(data?.error || "Payment queue could not load."));
-    else setManualPayments((data?.submissions || []) as any[]);
-    setPaymentsBusy(false);
+    try {
+      const { data, error: queryError } = await (supabase as any)
+        .from("strimmer_manual_payment_submissions")
+        .select("id,target_type,target_id,buyer_id,amount,currency,sender_name,transfer_reference,receipt_path,status,admin_note,created_at")
+        .order("created_at", { ascending: false }).limit(100);
+      if (queryError) throw queryError;
+      const rows = (data || []) as any[];
+      const buyerIds = [...new Set(rows.map((row) => String(row.buyer_id)))];
+      const { data: buyers, error: buyerError } = buyerIds.length
+        ? await supabase.from("profiles").select("id,display_name,username").in("id", buyerIds)
+        : { data: [], error: null };
+      if (buyerError) throw buyerError;
+      const buyerMap = new Map((buyers || []).map((buyer: any) => [buyer.id, buyer]));
+      const submissions = await Promise.all(rows.map(async (row) => {
+        const { data: receipt } = await supabase.storage.from("strimmer-payment-receipts").createSignedUrl(row.receipt_path, 900);
+        return { ...row, buyer: buyerMap.get(row.buyer_id) || null, receipt_url: receipt?.signedUrl || null };
+      }));
+      setManualPayments(submissions);
+    } catch (cause) {
+      setPaymentsError(cause instanceof Error ? cause.message : "Payment queue could not load.");
+    } finally { setPaymentsBusy(false); }
   }, []);
   async function reviewManualPayment(id: string, decision: "approved" | "rejected", note: string) {
     if (decision === "approved" && !window.confirm("Have you checked the actual OPay transaction in the receiving account? Approval unlocks the buyer's content.")) return;
-    const { data, error: invokeError } = await supabase.functions.invoke("strimmer-manual-payments-admin", {
-      body: { action: "review", submission_id: id, decision, admin_note: note },
+    setPaymentsError("");
+    const { error: rpcError } = await (supabase as any).rpc("strimmer_admin_review_manual_payment", {
+      p_submission_id: id, p_decision: decision, p_admin_note: note,
     });
-    if (invokeError || data?.error) {
-      setPaymentsError(invokeError?.message || String(data?.error || "Could not review this payment."));
-      return;
-    }
+    if (rpcError) { setPaymentsError(rpcError.message || "Could not review this payment."); return; }
     await loadManualPayments();
   }
 
