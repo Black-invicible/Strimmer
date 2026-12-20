@@ -1409,3 +1409,5 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 .status-response-panel form button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:560px){.status-whatsapp-viewer{width:100vw;height:100dvh;border:0;border-radius:0}.status-whatsapp-backdrop{padding:0}.status-sticker-burst span{font-size:2.8rem}}
 @media(prefers-reduced-motion:reduce){.status-sticker-burst span{animation-duration:.01ms!important}.status-reaction-row button{transition:none}}
+
+.status-whatsapp-viewer.is-paused .status-progress-row span.current::after{animation-play-state:paused}
