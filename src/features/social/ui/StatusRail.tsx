@@ -59,7 +59,7 @@ export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_
     setItems(rows.flatMap(x=>{const person=map.get(x.user_id);return person?[{...x,person}]:[];}));
   }
   useEffect(()=>{void refresh().catch(e=>setError(e.message||"Statuses could not load."));},[user?.id]);
-  useEffect(()=>{if(!musicFile){setMusicPreviewUrl("");setMusicDuration(0);return;}const url=URL.createObjectURL(musicFile);setMusicPreviewUrl(url);return()=>URL.revokeObjectURL(url);},[musicFile]);
+  useEffect(()=>{if(!musicFile){if(!selectedLibraryTrack)setMusicPreviewUrl("");setMusicDuration(0);return;}const url=URL.createObjectURL(musicFile);setMusicPreviewUrl(url);return()=>URL.revokeObjectURL(url);},[musicFile,selectedLibraryTrack]);
   useEffect(()=>()=>{statusAudioRef.current?.pause();},[]);
   useEffect(()=>{let active=true;void getPublishedMarketplaceCreations().then(rows=>{if(active)setMusicLibrary(rows.filter(x=>(x.category==="Music"||x.category==="Audio")&&Number(x.price)===0&&Boolean(x.file_path)));}).catch(()=>undefined);return()=>{active=false;};},[]);
   useEffect(()=>{
