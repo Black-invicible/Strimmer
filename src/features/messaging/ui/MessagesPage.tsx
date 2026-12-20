@@ -8,6 +8,8 @@ import { addCallMessage, createDirectCall, type CallKind } from "../../calls/dat
 
 type Conversation = import("../../../core/database.types").Database["public"]["Tables"]["direct_conversations"]["Row"];
 type Message = import("../../../core/database.types").Database["public"]["Tables"]["direct_messages"]["Row"];
+type MessageReaction = import("../../../core/database.types").Database["public"]["Tables"]["direct_message_reactions"]["Row"];
+const QUICK_REACTIONS = ["❤️", "😂", "👍", "🙏"];
 type Member = { id: string; username: string | null; display_name: string; avatar_url: string | null };
 
 interface MessagesPageProps { user: User; onBack: () => void; }
@@ -18,6 +20,8 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [members, setMembers] = useState<Record<string, Member>>({});
   const [messages, setMessages] = useState<Message[]>([]);
+  const [reactions, setReactions] = useState<MessageReaction[]>([]);
+  const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [selected, setSelected] = useState<Conversation | null>(null);
   const [search, setSearch] = useState("");
   const [people, setPeople] = useState<Member[]>([]);
@@ -64,7 +68,14 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
     const { data, error: queryError } = await supabase.from("direct_messages")
       .select("*").eq("conversation_id", selected.id).order("created_at", { ascending: true }).limit(150);
     if (queryError) { setError(queryError.message); return; }
-    setMessages(data ?? []);
+    const rows = data ?? [];
+    setMessages(rows);
+    if (rows.length) {
+      const { data: reactionRows, error: reactionError } = await supabase.from("direct_message_reactions")
+        .select("*").in("message_id", rows.map((message) => message.id));
+      if (reactionError) { setError(reactionError.message); return; }
+      setReactions(reactionRows ?? []);
+    } else setReactions([]);
   }, [selected?.id]);
 
   useEffect(() => { void loadInbox(); }, [loadInbox]);
@@ -100,6 +111,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
     if (!selected) return;
     const channel = supabase.channel("strimmer-messages-" + selected.id)
       .on("postgres_changes", { event: "*", schema: "public", table: "direct_messages", filter: "conversation_id=eq." + selected.id }, () => { void loadMessages(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "direct_message_reactions" }, () => { void loadMessages(); })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [selected?.id, loadMessages]);
@@ -117,7 +129,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   }, [search, user.id]);
 
   async function openConversation(otherId: string) {
-    setError(""); setNotice("");
+    setError(""); setNotice(""); setReplyTo(null);
     try {
       const [user_a, user_b] = [user.id, otherId].sort();
       const existing = await supabase.from("direct_conversations").select("*")
@@ -185,14 +197,40 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
     try {
       const { error: sendError } = await supabase.from("direct_messages").upsert({
         conversation_id: selected.id, sender_id: user.id, body, message_type: "text", client_message_id: clientId,
+        reply_to_message_id: replyTo?.id ?? null,
       }, { onConflict: "client_message_id", ignoreDuplicates: true });
       if (sendError) throw sendError;
       // The database trigger updates last_message_at after a successful message insert.
-      setDraft("");
+      setDraft(""); setReplyTo(null);
       await Promise.all([loadMessages(), loadInbox()]);
       setNotice("Message sent.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Your message could not be sent."); }
     finally { setSending(false); }
+  }
+
+  async function toggleMessageReaction(messageId: string, emoji: string) {
+    const existing = reactions.find((item) => item.message_id === messageId && item.user_id === user.id);
+    try {
+      if (existing?.reaction === emoji) {
+        const { error: removeError } = await supabase.from("direct_message_reactions").delete().eq("id", existing.id);
+        if (removeError) throw removeError;
+      } else if (existing) {
+        const { error: updateError } = await supabase.from("direct_message_reactions").update({ reaction: emoji }).eq("id", existing.id);
+        if (updateError) throw updateError;
+      } else {
+        const { error: addError } = await supabase.from("direct_message_reactions").insert({ message_id: messageId, user_id: user.id, reaction: emoji });
+        if (addError) throw addError;
+      }
+      await loadMessages();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Reaction could not be saved.");
+    }
+  }
+
+  function beginReply(message: Message) {
+    setReplyTo(message);
+    setDraft((current) => current);
+    window.setTimeout(() => document.querySelector<HTMLTextAreaElement>(".messages-composer textarea")?.focus(), 0);
   }
 
   return <main className="messages-page container-fluid">
@@ -216,8 +254,22 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
       <section className="messages-thread">
         {selected ? <>
           <header className="messages-thread-header"><span className="messages-avatar">{peer?.avatar_url ? <img src={peer.avatar_url} alt="" /> : (peer?.display_name || "S").slice(0,1)}</span><div><strong>{peer?.display_name || peer?.username || "Strimmer member"}</strong><small>@{peer?.username || "member"}</small></div><div className="messages-call-actions"><button className="icon-button" type="button" onClick={() => void startCall("audio")} aria-label="Start audio call" title="Audio call"><Phone size={18} /></button><button className="icon-button" type="button" onClick={() => void startCall("video")} aria-label="Start video call" title="Video call"><Video size={18} /></button></div></header>
-          <div className="messages-timeline" aria-live="polite" ref={timelineRef} onScroll={(event) => { const node = event.currentTarget; const distanceFromLatest = node.scrollHeight - node.scrollTop - node.clientHeight; const nearLatest = distanceFromLatest <= 100; shouldStickToLatestRef.current = nearLatest; setShowLatestButton(!nearLatest); }}>{messages.length === 0 ? <div className="messages-empty"><h3>Start the conversation.</h3><p>Send a message to {peer?.display_name || "this member"}.</p></div> : messages.map((message) => { const callId = message.body.split("/calls/")[1]?.slice(0, 36); return <article className={message.sender_id === user.id ? "message-bubble is-mine" : "message-bubble"} key={message.id}><p>{message.deleted_at ? "This message was deleted." : callId ? "📞 Strimmer call invitation" : message.body}</p>{callId && <button className="button button-gold" type="button" onClick={() => navigate("/calls/" + callId)}>Join call</button>}<time>{new Date(message.created_at).toLocaleString()}</time>{message.edited_at && <small>Edited</small>}</article>; })}</div>
+          <div className="messages-timeline" aria-live="polite" ref={timelineRef} onScroll={(event) => { const node = event.currentTarget; const distanceFromLatest = node.scrollHeight - node.scrollTop - node.clientHeight; const nearLatest = distanceFromLatest <= 100; shouldStickToLatestRef.current = nearLatest; setShowLatestButton(!nearLatest); }}>{messages.length === 0 ? <div className="messages-empty"><h3>Start the conversation.</h3><p>Send a message to {peer?.display_name || "this member"}.</p></div> : messages.map((message) => {
+            const callId = message.body.split("/calls/")[1]?.slice(0, 36);
+            const quoted = messages.find((item) => item.id === message.reply_to_message_id);
+            const messageReactions = reactions.filter((item) => item.message_id === message.id);
+            const groupedReactions = [...new Set(messageReactions.map((item) => item.reaction))];
+            return <article className={message.sender_id === user.id ? "message-bubble is-mine" : "message-bubble"} key={message.id} id={"message-" + message.id}>
+              {quoted && <button className="message-reply-preview" type="button" onClick={() => document.getElementById("message-" + quoted.id)?.scrollIntoView({ behavior: "smooth", block: "center" })}><strong>↩ Replying to {quoted.sender_id === user.id ? "you" : peer?.display_name || "member"}</strong><span>{quoted.deleted_at ? "Deleted message" : quoted.body.slice(0, 120)}</span></button>}
+              <p>{message.deleted_at ? "This message was deleted." : callId ? "📞 Strimmer call invitation" : message.body}</p>
+              {callId && <button className="button button-gold" type="button" onClick={() => navigate("/calls/" + callId)}>Join call</button>}
+              <div className="message-inline-actions"><button type="button" className="message-reply-action" onClick={() => beginReply(message)} aria-label="Reply to message">↩ Reply</button><div className="message-quick-reactions">{QUICK_REACTIONS.map((emoji) => { const mine = messageReactions.some((item) => item.user_id === user.id && item.reaction === emoji); return <button type="button" key={emoji} className={mine ? "message-quick-reaction is-active" : "message-quick-reaction"} onClick={() => void toggleMessageReaction(message.id, emoji)} aria-label={"React " + emoji}>{emoji}</button>; })}</div></div>
+              {groupedReactions.length > 0 && <div className="message-reaction-summary">{groupedReactions.map((emoji) => <button type="button" key={emoji} className={messageReactions.some((item) => item.user_id === user.id && item.reaction === emoji) ? "message-reaction-count is-active" : "message-reaction-count"} onClick={() => void toggleMessageReaction(message.id, emoji)}>{emoji} {messageReactions.filter((item) => item.reaction === emoji).length}</button>)}</div>}
+              <time>{new Date(message.created_at).toLocaleString()}</time>{message.edited_at && <small>Edited</small>}
+            </article>;
+          })}</div>
           {showLatestButton && <button className="messages-latest-button" type="button" onClick={() => { shouldStickToLatestRef.current = true; timelineRef.current?.scrollTo({ top: timelineRef.current.scrollHeight, behavior: "smooth" }); setShowLatestButton(false); }}>↓ Latest message</button>}
+          {replyTo && <div className="messages-reply-composer"><div><strong>Replying to {replyTo.sender_id === user.id ? "yourself" : peer?.display_name || "member"}</strong><span>{replyTo.deleted_at ? "Deleted message" : replyTo.body.slice(0, 140)}</span></div><button type="button" onClick={() => setReplyTo(null)} aria-label="Cancel reply">×</button></div>}
           <form className="messages-composer" onSubmit={(event) => void sendMessage(event)}>
             <textarea value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={5000} rows={2} placeholder="Write a message…" aria-label="Write a message" onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (draft.trim() && !sending) event.currentTarget.form?.requestSubmit(); } }} />
             <button className="icon-button messages-send-button" type="submit" disabled={sending || !draft.trim()} aria-label={sending ? "Sending message" : "Send message"} title="Send message · Enter">{sending ? <RefreshCw size={19} className="spin-icon" /> : <Send size={19} />}</button>
