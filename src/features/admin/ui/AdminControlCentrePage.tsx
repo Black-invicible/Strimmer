@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../../core/lib/supabase";
 import { AdminCommunityLibrary } from "./AdminCommunityLibrary";
+import { AdminAnnouncementCentre } from "./AdminAnnouncementCentre";
 
 type AdminStats = {
   members: number; posts: number; active_statuses: number; pending_creations: number;
@@ -99,6 +100,7 @@ export function AdminControlCentrePage() {
     <div className="admin-centre-section-heading"><div><p className="eyebrow">LIVE OVERVIEW</p><h2>Platform at a glance</h2></div><span>{busy ? "Updating…" : "Connected to Strimmer database"}</span></div>
     <section className="admin-metrics-grid">{metrics.map(item => <article className="admin-metric-card" key={item.key}><span>{item.label}</span><strong>{busy ? "—" : (stats?.[item.key] ?? 0).toLocaleString()}</strong><small>{item.detail}</small></article>)}</section>
     <AdminCommunityLibrary />
+    <AdminAnnouncementCentre />
     <section className="admin-centre-section">
       <div className="admin-centre-section-heading"><div><p className="eyebrow">PAYMENT OPERATIONS</p><h2>OPay receipt verification</h2><p>Verify each transfer in the receiving OPay account before approving. Uploaded receipts alone are not proof of payment.</p></div><button type="button" className="button button-outline" onClick={() => void loadManualPayments()} disabled={paymentsBusy}>{paymentsBusy ? "Refreshing…" : "Refresh receipts"}</button></div>
       {paymentsError && <p className="global-error" role="alert">{paymentsError}</p>}
