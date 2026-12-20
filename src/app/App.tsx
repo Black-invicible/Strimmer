@@ -14,6 +14,7 @@ import { IncomingCalls } from "../features/calls/ui/IncomingCalls";
 import { StudyPage } from "../features/study/ui/StudyPage";
 import { TourGuide } from "../features/tour/ui/TourGuide";
 import { AdminControlCentrePage } from "../features/admin/ui/AdminControlCentrePage";
+import { FeedbackPage } from "../features/feedback/ui/FeedbackPage";
 import { supabase } from "../core/lib/supabase";
 import { NativeNotificationBridge } from "../features/notifications/ui/NativeNotificationBridge";
 import { House, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Film, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn } from "lucide-react";
@@ -50,6 +51,7 @@ function SettingsPage({ user }: { user: User | null }) {
     { path: "/profile", icon: UserRound, title: "Personal profile", description: "Update your name, username, bio and profile details." },
     { path: "/account", icon: Shield, title: "Account and creator type", description: "Manage your account category and creator identity." },
     { path: "/notifications", icon: Bell, title: "Notifications", description: "View your activity alerts and notification preferences." },
+    { path: "/feedback", icon: MessageCircle, title: "Send feedback", description: "Share an idea, report a bug or tell us what needs improving." },
   ];
   return <main className="settings-page">
     <div className="settings-heading"><p className="eyebrow">PREFERENCES & CONTROL</p><h1>Settings</h1><p>Make Strimmer feel like your own space.</p></div>
@@ -88,6 +90,7 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="/profile" element={user ? <ProfilePage onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/account" element={user ? <AccountCategoriesPage onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/settings" element={<SettingsPage user={user} />} />
+    <Route path="/feedback" element={user ? <FeedbackPage user={user} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/admin" element={user ? <AdminControlCentrePage /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/shorts" element={<ShortsPage user={user} onSignIn={() => openAuth("login")} />} />
     <Route path="/watch" element={<WatchPage />} />
