@@ -14,8 +14,8 @@ const EXTENSIONS_BY_CATEGORY: Record<CreationCategory, string[]> = {
   Ebooks: ["epub", "pdf", "doc", "docx", "txt", "rtf"],
   Stories: ["html", "ppt", "pptx", "pdf", "epub", "doc", "docx", "txt"],
   Art: ["png", "jpg", "jpeg", "webp", "gif", "svg"],
-  Audio: ["mp3", "ogg", "wav", "aac", "flac", "m4a"],
-  Music: ["mp3", "ogg", "wav", "aac", "flac", "m4a"],
+  Audio: ["mp3", "mp2", "ogg", "opus", "wav", "wave", "aac", "m4a", "mp4", "flac", "aif", "aiff", "amr", "3gp", "3g2", "mid", "midi", "caf", "wma", "ac3", "ape", "mka"],
+  Music: ["mp3", "mp2", "ogg", "opus", "wav", "wave", "aac", "m4a", "mp4", "flac", "aif", "aiff", "amr", "3gp", "3g2", "mid", "midi", "caf", "wma", "ac3", "ape", "mka"],
 };
 
 export const MAX_CREATION_FILE_BYTES = 50 * 1024 * 1024;
