@@ -24,6 +24,10 @@ export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_
   const [reactionCounts,setReactionCounts]=useState<Record<string,number>>({});
   const [statusViewers,setStatusViewers]=useState<StatusViewer[]>([]);
   const [showViewers,setShowViewers]=useState(false);
+  const [visibility,setVisibility]=useState<"everyone"|"followers"|"selected">("everyone");
+  const [audienceSearch,setAudienceSearch]=useState("");
+  const [audienceResults,setAudienceResults]=useState<Person[]>([]);
+  const [selectedAudience,setSelectedAudience]=useState<string[]>([]);
   const [error,setError]=useState("");
   const db=supabase as any;
 
@@ -40,6 +44,18 @@ export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_
     setItems(rows.flatMap(x=>{const person=map.get(x.user_id);return person?[{...x,person}]:[];}));
   }
   useEffect(()=>{void refresh().catch(e=>setError(e.message||"Statuses could not load."));},[user?.id]);
+  useEffect(()=>{
+    let active=true;
+    const term=audienceSearch.trim();
+    if(!user||visibility!=="selected"||term.length<2){setAudienceResults([]);return;}
+    const timer=window.setTimeout(async()=>{
+      const {data,error:e}=await db.from("profiles").select("id,display_name,username,avatar_url").neq("id",user.id).or("username.ilike.%"+term+"%,display_name.ilike.%"+term+"%").limit(12);
+      if(!active)return;
+      if(e){setError(e.message);return;}
+      setAudienceResults((data??[]) as Person[]);
+    },250);
+    return()=>{active=false;window.clearTimeout(timer);};
+  },[audienceSearch,visibility,user?.id]);
 
   const groups=useMemo(()=>{const map=new Map<string,StatusItem[]>();for(const item of items){const group=map.get(item.user_id)??[];group.push(item);map.set(item.user_id,group);}return [...map.entries()].map(([personId,statuses])=>({personId,person:statuses[0].person,statuses}));},[items]);
   const currentGroup=viewer?groups.find(g=>g.personId===viewer.personId):null;
@@ -56,9 +72,14 @@ export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_
     try{
       const {error:uploadError}=await db.storage.from("strimmer-statuses").upload(path,file,{contentType:file.type});
       if(uploadError)throw uploadError;
-      const {error:insertError}=await db.from("strimmer_statuses").insert({user_id:user.id,media_path:path,media_type:kind,caption:caption.trim()});
+      const {data:created,error:insertError}=await db.from("strimmer_statuses").insert({user_id:user.id,media_path:path,media_type:kind,caption:caption.trim(),visibility}).select("id").single();
       if(insertError){await db.storage.from("strimmer-statuses").remove([path]);throw insertError;}
-      setFile(null);setCaption("");
+      if(visibility==="selected"){
+        if(!selectedAudience.length){await db.from("strimmer_statuses").delete().eq("id",created.id);await db.storage.from("strimmer-statuses").remove([path]);throw new Error("Choose at least one person for this status.");}
+        const {error:audienceError}=await db.from("strimmer_status_audience").insert(selectedAudience.map(member_id=>({status_id:created.id,member_id})));
+        if(audienceError){await db.from("strimmer_statuses").delete().eq("id",created.id);await db.storage.from("strimmer-statuses").remove([path]);throw audienceError;}
+      }
+      setFile(null);setCaption("");setVisibility("everyone");setAudienceSearch("");setSelectedAudience([]);
       const picker=document.getElementById("strimmer-status-file") as HTMLInputElement|null;if(picker)picker.value="";
       await refresh();
     }catch(e){setError(e instanceof Error?e.message:"Status could not be published.");}finally{setBusy(false);}
