@@ -1496,3 +1496,14 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 .music-playlist-add>button:disabled{opacity:.45}
 @media(max-width:850px){.music-playlist-create{grid-template-columns:1fr 1fr}.music-playlist-create .button{justify-self:start}}
 @media(max-width:560px){.music-playlists{padding:14px}.music-playlist-create{grid-template-columns:1fr}.music-playlist-create label{padding:3px 0}.music-playlists-heading>span{width:48px;height:48px;font-size:1.5rem}}
+
+
+/* Version 1.1 glowing orbital release mark */
+.release-v11-mark{position:relative;isolation:isolate;overflow:visible}
+.release-v11-mark>svg{position:relative;z-index:2}
+.release-v11-mark:before{content:"";position:absolute;inset:-7px;border:2px solid transparent;border-top-color:#fff1b7;border-right-color:#e2b44f;border-radius:50%;filter:drop-shadow(0 0 5px #ffe7a0) drop-shadow(0 0 12px #d9a83e);animation:strimmer-release-orbit 2.2s linear infinite}
+.release-v11-mark:after{content:"";position:absolute;inset:-13px;border:1px solid #e8bd5b55;border-radius:50%;box-shadow:0 0 16px #d9b66d55;animation:strimmer-release-pulse 2.2s ease-in-out infinite}
+.release-v11-mark>i{position:absolute;z-index:3;top:-9px;right:1px;width:8px;height:8px;border-radius:50%;background:#fff5cf;box-shadow:0 0 7px 3px #f4d17a,0 0 18px 6px #d9a83e;transform-origin:-15px 36px;animation:strimmer-release-orbit 2.2s linear infinite}
+@keyframes strimmer-release-orbit{to{transform:rotate(360deg)}}
+@keyframes strimmer-release-pulse{0%,100%{opacity:.35;transform:scale(.94)}50%{opacity:1;transform:scale(1.06)}}
+@media(prefers-reduced-motion:reduce){.release-v11-mark:before,.release-v11-mark:after,.release-v11-mark>i{animation:none}}
