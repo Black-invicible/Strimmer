@@ -1,24 +1,45 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
-import { AccountCategoriesPage, AuthDialog, PeopleDirectoryPage, ProfilePage, useAuth } from "../features/identity";
-import { InvitePage } from "../features/identity/ui/InvitePage";
-import { SocialFeedPage } from "../features/social/ui/SocialFeedPage";
-import { NotificationCenterPage } from "../features/notifications/ui/NotificationCenterPage";
-import { CreatorStudioPage } from "../features/creator-studio/ui/CreatorStudioPage";
-import { MarketplacePage } from "../features/marketplace/ui/MarketplacePage";
-import { MessagesPage } from "../features/messaging/ui/MessagesPage";
-import { WatchPage } from "../features/watch/ui/WatchPage";
-import { ShortsPage } from "../features/shorts/ui/ShortsPage";
-import { CallsPage } from "../features/calls/ui/CallsPage";
+import { AuthDialog, useAuth } from "../features/identity";
+
+
+
+
+
+
+
+
+
 import { IncomingCalls } from "../features/calls/ui/IncomingCalls";
-import { StudyPage } from "../features/study/ui/StudyPage";
+
 import { TourGuide } from "../features/tour/ui/TourGuide";
-import { AdminControlCentrePage } from "../features/admin/ui/AdminControlCentrePage";
-import { FeedbackPage } from "../features/feedback/ui/FeedbackPage";
+
+
 import { supabase } from "../core/lib/supabase";
 import { NativeNotificationBridge } from "../features/notifications/ui/NativeNotificationBridge";
 import { House, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Film, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn } from "lucide-react";
+
+
+const AccountCategoriesPage = lazy(() => import("../features/identity/ui/AccountCategoriesPage").then((module) => ({ default: module.AccountCategoriesPage })));
+const ProfilePage = lazy(() => import("../features/identity/ui/ProfilePage").then((module) => ({ default: module.ProfilePage })));
+const PeopleDirectoryPage = lazy(() => import("../features/identity/ui/PeopleDirectoryPage").then((module) => ({ default: module.PeopleDirectoryPage })));
+const InvitePage = lazy(() => import("../features/identity/ui/InvitePage").then((module) => ({ default: module.InvitePage })));
+const SocialFeedPage = lazy(() => import("../features/social/ui/SocialFeedPage").then((module) => ({ default: module.SocialFeedPage })));
+const NotificationCenterPage = lazy(() => import("../features/notifications/ui/NotificationCenterPage").then((module) => ({ default: module.NotificationCenterPage })));
+const CreatorStudioPage = lazy(() => import("../features/creator-studio/ui/CreatorStudioPage").then((module) => ({ default: module.CreatorStudioPage })));
+const MarketplacePage = lazy(() => import("../features/marketplace/ui/MarketplacePage").then((module) => ({ default: module.MarketplacePage })));
+const MessagesPage = lazy(() => import("../features/messaging/ui/MessagesPage").then((module) => ({ default: module.MessagesPage })));
+const WatchPage = lazy(() => import("../features/watch/ui/WatchPage").then((module) => ({ default: module.WatchPage })));
+const ShortsPage = lazy(() => import("../features/shorts/ui/ShortsPage").then((module) => ({ default: module.ShortsPage })));
+const CallsPage = lazy(() => import("../features/calls/ui/CallsPage").then((module) => ({ default: module.CallsPage })));
+const StudyPage = lazy(() => import("../features/study/ui/StudyPage").then((module) => ({ default: module.StudyPage })));
+const AdminControlCentrePage = lazy(() => import("../features/admin/ui/AdminControlCentrePage").then((module) => ({ default: module.AdminControlCentrePage })));
+const FeedbackPage = lazy(() => import("../features/feedback/ui/FeedbackPage").then((module) => ({ default: module.FeedbackPage })));
+
+function RouteLoadingFallback() {
+  return <main className="route-loading container" role="status" aria-live="polite"><span className="route-loading-spinner" /><p>Loading your Strimmer space…</p></main>;
+}
 
 const navGroups = [
   { title: "Workspace", items: [{ path: "/", label: "Home", icon: House }, { path: "/discover", label: "Discover", icon: Search }] },
@@ -80,7 +101,7 @@ function SettingsPage({ user }: { user: User | null }) {
 }
 function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: ReturnType<typeof useAuth>["profile"]; openAuth: (mode: "login" | "join") => void }) {
   const navigate = useNavigate();
-  return <Routes>
+  return <Suspense fallback={<RouteLoadingFallback />}><Routes>
     <Route path="/" element={<SocialFeedPage user={user} profile={profile} onSignIn={() => openAuth("login")} />} />
     <Route path="/feed" element={<Navigate to="/" replace />} />
     <Route path="/discover" element={<PeopleDirectoryPage onBack={() => navigate("/")} />} />
@@ -100,7 +121,7 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="/study" element={<StudyPage user={user} onSignIn={() => openAuth("login")} />} />
     <Route path="/auctions" element={<PlannedFeaturePage title="Auctions" description="A dedicated space for original art listings, bids and collector activity." />} />
     <Route path="*" element={<Navigate to="/" replace />} />
-  </Routes>;
+  </Routes></Suspense>;
 }
 export function App() {
   const { user, profile, loading, signOutCurrentUser } = useAuth();
