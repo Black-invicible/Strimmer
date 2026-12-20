@@ -4,6 +4,7 @@ import { Heart, ThumbsUp, MessageCircle, Send, ImagePlus, X, RefreshCw, UserRoun
 import { Link, useSearchParams } from "react-router-dom";
 import type { StrimmerProfile } from "../../identity/domain/profile";
 import { StatusRail } from "./StatusRail";
+import { LinkifiedText } from "../../../core/ui/LinkifiedText";
 import { getSocialFeed, publishPost } from "../data/social-service";
 import { addPostComment, getPostComments, getPostEngagement, setPostReaction, type PostReaction } from "../data/engagement-service";
 
@@ -243,7 +244,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                     </Link>
                     {user && author?.id && author.id !== user.id && <Link className="social-post-message-link" to={`/messages?to=${author.id}`} aria-label="Send a message" title="Message this creator"><Send size={16} /></Link>}
                   </div>
-                  {post.body && <p className="social-post-body">{post.body}</p>}
+                  {post.body && <p className="social-post-body"><LinkifiedText text={post.body} /></p>}
                   {post.media_url && post.media_type === "image" && <img className="social-post-media" src={post.media_url} alt="Image shared in post" loading="lazy" />}
                   {post.media_url && post.media_type === "video" && <video className="social-post-media" src={post.media_url} controls playsInline preload="metadata" />}
                   {post.creation?.file_url && (() => {
@@ -270,7 +271,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                       {(comments[post.id] ?? []).map((comment) => (
                         <div className="social-comment" key={comment.id}>
                           <strong>{comment.profiles?.display_name || "Strimmer member"}</strong>
-                          <p>{comment.body}</p>
+                          <p><LinkifiedText text={comment.body} /></p>
                         </div>
                       ))}
                       {(comments[post.id] ?? []).length === 0 && <p className="identity-muted">No comments yet. Start the conversation.</p>}
