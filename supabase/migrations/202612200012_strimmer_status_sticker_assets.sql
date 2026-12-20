@@ -1,0 +1,2 @@
+alter table public.strimmer_statuses add column if not exists media_asset_id uuid references public.strimmer_community_assets(id) on delete set null;
+create index if not exists strimmer_statuses_media_asset_idx on public.strimmer_statuses(media_asset_id) where media_asset_id is not null;
