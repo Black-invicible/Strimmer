@@ -12,6 +12,11 @@ describe("creation draft validation", () => {
     expect(validateCreationDraft(base)).toBeNull();
     expect(validateCreationDraft({ ...base, file: fakeFile("slides.pptx") })).toBeNull();
   });
+  it("accepts common audio formats including M4A and Opus", () => {
+    expect(validateCreationDraft({ ...base, category: "Audio", file: fakeFile("voice.m4a") })).toBeNull();
+    expect(validateCreationDraft({ ...base, category: "Music", file: fakeFile("track.opus") })).toBeNull();
+    expect(validateCreationDraft({ ...base, category: "Music", file: fakeFile("recording.aiff") })).toBeNull();
+  });
   it("rejects unsupported category and file combinations", () => {
     expect(validateCreationDraft({ ...base, category: "Music", file: fakeFile("story.html") })).toContain("not supported");
   });
