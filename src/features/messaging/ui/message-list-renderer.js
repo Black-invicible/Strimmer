@@ -1,6 +1,14 @@
 // Pure presentation boundary for the direct-message timeline.
 export function createMessageListRenderer({ escapeHtml = value => String(value ?? ""), renderMedia = async () => "", renderVoice = () => "" } = {}) {
   const esc = value => escapeHtml(value);
+  // Linkify only after HTML escaping so user text can never inject markup.
+  const linkify = value => String(value ?? "").replace(/((?:https?:\\/\\/|www\\.)[^\\s<]+|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+(?:com|org|net|io|co|ng|uk|app|dev|site|me|info|biz|edu|gov)(?:\\/[^\\s<]*)?)/gi, raw => {
+    const url = raw.replace(/[.,!?;:)}\\]]+$/, "");
+    const trailing = raw.slice(url.length);
+    if (!url) return raw;
+    const href = /^https?:\\/\\//i.test(url) ? url : "https://" + url;
+    return '<a class="strimmer-auto-link" href="' + href + '" target="_blank" rel="noopener noreferrer">' + url + '</a>' + trailing;
+  });
   return async function renderMessageList(messages, { reactions = [], starredIds = new Set(), viewerId } = {}) {
     return (await Promise.all((messages || []).map(async message => {
       const rows = reactions.filter(row => row.message_id === message.id);
@@ -23,7 +31,7 @@ export function createMessageListRenderer({ escapeHtml = value => String(value ?
           : (["image", "video", "file"].includes(message.message_type)
             ? media
             : (sticker ? '<span class="chat-sticker-art">' + esc(message.body) + '</span>' : esc(message.body))));
-      const quote = reply ? '<div class="message-reply-quote">↪ ' + esc(reply.deleted_at ? "Deleted message" : String(reply.body || "").slice(0, 120)) + '</div>' : "";
+      const quote = reply ? '<div class="message-reply-quote">↪ ' + (reply.deleted_at ? esc("Deleted message") : linkify(esc(String(reply.body || "").slice(0, 120)))) + '</div>' : "";
       const id = esc(message.id);
       const actions = '<div class="message-action-wrap"><button class="message-more-button" type="button" data-chat-action="menu" data-id="' + id + '" aria-label="Message options" aria-expanded="false">⌄</button><div class="message-action-row hidden" data-message-menu="' + id + '">' +
         '<button data-chat-action="reply" data-id="' + id + '">↩ Reply</button><button data-chat-action="react" data-id="' + id + '">☺ React</button><button data-chat-action="forward" data-id="' + id + '">⇢ Forward</button><button data-chat-action="copy" data-id="' + id + '">▢ Copy</button>' +
