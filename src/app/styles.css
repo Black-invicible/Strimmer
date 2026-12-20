@@ -1545,3 +1545,17 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
  .status-holiday-note small{font-size:.59rem}
  .whatsapp-inspired-status .status-rail-items{gap:15px}
 }
+
+
+/* Version 1.1 release experience */
+.release-notice{width:min(100%,540px);max-height:min(92dvh,860px);overflow:auto}
+.release-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:18px 0}
+.release-feature-grid article{display:grid;align-content:start;gap:7px;min-width:0;padding:13px 11px;border:1px solid #ffffff17;border-radius:13px;background:linear-gradient(145deg,#ffffff0b,#ffffff03)}
+.release-feature-grid article>span{display:grid;width:31px;height:31px;place-items:center;border:1px solid #d9b66d55;border-radius:9px;color:#f0d18b;background:#d9b66d12;font-size:1.05rem}
+.release-feature-grid strong{color:#f5ead4;font-size:.73rem}
+.release-feature-grid small{color:#aaa5a0;font-size:.64rem;line-height:1.45}
+.release-actions{display:grid;gap:8px;margin:4px 0 12px}
+.release-actions>.button{display:flex;width:100%;justify-content:center;gap:9px}
+.release-secondary{padding:9px;border:1px solid #ffffff20;border-radius:10px;color:#c5bfb6;background:#ffffff06;font-size:.75rem;font-weight:700;cursor:pointer}
+.release-secondary:hover{border-color:#d9b66d66;color:#f3d28c}
+@media(max-width:460px){.release-feature-grid{grid-template-columns:1fr}.release-feature-grid article{grid-template-columns:32px 1fr;align-items:center;column-gap:9px}.release-feature-grid article>span{grid-row:span 2}.release-feature-grid small{grid-column:2}}
