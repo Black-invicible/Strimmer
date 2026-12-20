@@ -91,9 +91,9 @@ export function AdminCommunityLibrary() {
     {notice && <p className="auth-feedback success" role="status">{notice}</p>}
     <form className="admin-community-upload" onSubmit={(event) => void upload(event)}>
       <label>Asset category<select value={type} onChange={(event) => setType(event.target.value as AssetType)}><option value="music">Music for Status</option><option value="sticker">Stickers</option><option value="emoji">Custom emojis</option><option value="greeting">Greeting artwork / banners</option><option value="resource">Other useful resources</option></select></label>
-      <label>Title<input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} placeholder="e.g. Strimmer Christmas greeting" required /></label>
+      <label>Title<input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} placeholder={type === "emoji" ? "e.g. 🖤 or ✨" : "e.g. Strimmer Christmas greeting"} required /></label>
       <label>Description<input value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} placeholder="Tell members what this asset is for" /></label>
-      <label>Choose file<input id="admin-community-asset-file" type="file" accept={ACCEPT[type]} onChange={(event) => setFile(event.target.files?.[0] || null)} required /></label>
+      {type === "emoji" && <small>For custom emojis, use the actual emoji character as the title. Members can insert it into their messages.</small>}<label>Choose file<input id="admin-community-asset-file" type="file" accept={ACCEPT[type]} onChange={(event) => setFile(event.target.files?.[0] || null)} required /></label>
       {file && <small>{file.name} · {(file.size / 1024 / 1024).toFixed(1)} MB</small>}
       <button className="button button-gold" type="submit" disabled={busy || !file || !title.trim()}>{busy ? "Uploading…" : "Upload & publish asset"}</button>
     </form>
