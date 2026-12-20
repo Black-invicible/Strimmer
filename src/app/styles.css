@@ -1318,3 +1318,36 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 .public-profile-share { display:inline-flex; align-items:center; gap:7px; padding:8px 11px; border:1px solid var(--line); border-radius:9px; color:var(--gold); background:transparent; font-size:.76rem; font-weight:700; }
 .public-profile-share:hover { border-color:var(--gold); background:rgba(217,182,109,.08); }
 .public-profile-share-notice { margin:0 0 14px; color:var(--muted); font-size:.76rem; }
+
+
+/* Passkey security and locally generated QR identity cards */
+.settings-security-panel { margin: 20px 0; padding: 25px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.settings-security-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.settings-security-heading h2 { margin: 8px 0; font: 600 1.35rem "Space Grotesk",sans-serif; }
+.settings-security-heading p:not(.eyebrow) { max-width: 720px; color: var(--muted); font-size: .86rem; line-height: 1.65; }
+.settings-passkey-count { flex: 0 0 auto; padding: 7px 11px; border: 1px solid rgba(217,182,109,.35); border-radius: 99px; color: var(--gold); font-size: .8rem; font-weight: 700; }
+.settings-passkey-list { display: grid; gap: 9px; margin: 18px 0; }
+.settings-passkey-row { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.settings-passkey-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 36px; border-radius: 9px; color: var(--gold); background: rgba(217,182,109,.1); font-size: 1.35rem; }
+.settings-passkey-copy { display: grid; flex: 1; gap: 4px; min-width: 0; }
+.settings-passkey-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.settings-passkey-copy small { color: var(--muted); font-size: .72rem; }
+.auth-passkey-button { width: 100%; margin-top: 12px; border-color: rgba(217,182,109,.35); color: var(--gold); }
+.settings-qr-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(260px,1fr)); gap: 14px; margin: 20px 0; }
+.member-qr-card { display: grid; grid-template-columns: minmax(0,1fr) 132px; align-items: center; gap: 14px; min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.member-qr-copy h3 { margin: 8px 0; font: 600 1.12rem "Space Grotesk",sans-serif; }
+.member-qr-copy p:not(.eyebrow) { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.55; }
+.member-qr-art { display: grid; place-items: center; min-width: 0; min-height: 132px; padding: 6px; border-radius: 8px; background: #fff; }
+.member-qr-art img { display: block; width: 100%; max-width: 120px; height: auto; image-rendering: pixelated; }
+.member-qr-art p { margin: 0; color: #333; font-size: .7rem; text-align: center; }
+.member-qr-download { grid-column: 1 / -1; justify-self: start; text-decoration: none; font-size: .78rem; }
+.public-profile-view .member-qr-card { max-width: 540px; margin: 20px 0; }
+@media (max-width: 560px) {
+  .settings-security-panel { padding: 18px; }
+  .settings-passkey-row { flex-wrap: wrap; }
+  .settings-passkey-copy { flex-basis: calc(100% - 50px); }
+  .settings-passkey-row button { margin-left: 48px; }
+  .member-qr-card { grid-template-columns: minmax(0,1fr) 108px; padding: 14px; }
+  .member-qr-art { min-height: 108px; }
+  .member-qr-art img { max-width: 98px; }
+}
