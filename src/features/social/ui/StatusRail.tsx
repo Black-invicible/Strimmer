@@ -64,29 +64,30 @@ export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_
   const current=currentGroup?.statuses[viewer?.index??0]??null;
 
   async function publish(){
-    if(!user||!file||busy)return;
-    const kind=file.type.startsWith("video/")?"video":file.type.startsWith("image/")?"image":null;
+    if(!user||busy)return;
+    if(textMode&&!textContent.trim()){setError("Write something before sharing your text status.");return;}
+    if(!textMode&&!file)return;
+    const kind=textMode?"text":file?.type.startsWith("video/")?"video":file?.type.startsWith("image/")?"image":null;
     if(!kind){setError("Choose an image or video.");return;}
-    if(file.size>50*1024*1024){setError("Status files must be 50 MB or smaller.");return;}
+    if(file&&file.size>50*1024*1024){setError("Status files must be 50 MB or smaller.");return;}
+    if(visibility==="selected"&&!selectedAudience.length){setError("Choose at least one person for this status.");return;}
     setBusy(true);setError("");
-    const ext=(file.name.split(".").pop()|| (kind==="image"?"jpg":"mp4")).toLowerCase().replace(/[^a-z0-9]/g,"");
-    const path=user.id+"/"+crypto.randomUUID()+"."+ext;
+    const ext=(file?.name.split(".").pop()||(kind==="image"?"jpg":"mp4")).toLowerCase().replace(/[^a-z0-9]/g,"");
+    const path=textMode?null:user.id+"/"+crypto.randomUUID()+"."+ext;
     try{
-      const {error:uploadError}=await db.storage.from("strimmer-statuses").upload(path,file,{contentType:file.type});
-      if(uploadError)throw uploadError;
-      const {data:created,error:insertError}=await db.from("strimmer_statuses").insert({user_id:user.id,media_path:path,media_type:kind,caption:caption.trim(),visibility}).select("id").single();
-      if(insertError){await db.storage.from("strimmer-statuses").remove([path]);throw insertError;}
+      if(file&&path){const {error:uploadError}=await db.storage.from("strimmer-statuses").upload(path,file,{contentType:file.type});if(uploadError)throw uploadError;}
+      const body=textMode?textContent.trim():caption.trim();
+      const {data:created,error:insertError}=await db.from("strimmer_statuses").insert({user_id:user.id,media_path:path,media_type:kind,caption:body,visibility}).select("id").single();
+      if(insertError){if(path)await db.storage.from("strimmer-statuses").remove([path]);throw insertError;}
       if(visibility==="selected"){
-        if(!selectedAudience.length){await db.from("strimmer_statuses").delete().eq("id",created.id);await db.storage.from("strimmer-statuses").remove([path]);throw new Error("Choose at least one person for this status.");}
         const {error:audienceError}=await db.from("strimmer_status_audience").insert(selectedAudience.map(member_id=>({status_id:created.id,member_id})));
-        if(audienceError){await db.from("strimmer_statuses").delete().eq("id",created.id);await db.storage.from("strimmer-statuses").remove([path]);throw audienceError;}
+        if(audienceError){await db.from("strimmer_statuses").delete().eq("id",created.id);if(path)await db.storage.from("strimmer-statuses").remove([path]);throw audienceError;}
       }
-      setFile(null);setCaption("");setVisibility("everyone");setAudienceSearch("");setSelectedAudience([]);
+      setFile(null);setCaption("");setTextContent("");setTextMode(false);setVisibility("everyone");setAudienceSearch("");setSelectedAudience([]);
       const picker=document.getElementById("strimmer-status-file") as HTMLInputElement|null;if(picker)picker.value="";
       await refresh();
     }catch(e){setError(e instanceof Error?e.message:"Status could not be published.");}finally{setBusy(false);}
   }
-
   async function openGroup(personId:string){
     const group=groups.find(g=>g.personId===personId);if(!group)return;
     const next:Record<string,string>={};
