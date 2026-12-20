@@ -18,6 +18,8 @@ export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_
   const [comments,setComments]=useState<StatusComment[]>([]);
   const [comment,setComment]=useState("");
   const [reaction,setReaction]=useState<string|null>(null);
+  const [floatingReaction,setFloatingReaction]=useState<{emoji:string;key:string}|null>(null);
+  const [paused,setPaused]=useState(false);
   const [reactionCounts,setReactionCounts]=useState<Record<string,number>>({});
   const [error,setError]=useState("");
   const db=supabase as any;
@@ -84,7 +86,8 @@ export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_
     setReactionCounts((rs??[]).reduce((a:Record<string,number>,x:{reaction:string})=>({...a,[x.reaction]:(a[x.reaction]??0)+1}),{}));
   }
   useEffect(()=>{if(current){void loadEngagement(current.id);setComment("");}},[current?.id]);
-  useEffect(()=>{if(!current||current.media_type==="video"||!viewer)return;const timer=window.setTimeout(()=>move(1),5000);return()=>window.clearTimeout(timer);},[current?.id,viewer?.personId,viewer?.index]);
+  useEffect(()=>{if(!current||current.media_type==="video"||!viewer||paused)return;const timer=window.setTimeout(()=>move(1),5000);return()=>window.clearTimeout(timer);},[current?.id,viewer?.personId,viewer?.index,paused]);
+  useEffect(()=>{if(!floatingReaction)return;const timer=window.setTimeout(()=>setFloatingReaction(null),1450);return()=>window.clearTimeout(timer);},[floatingReaction]);
   async function sendComment(){
     if(!user||!current||!comment.trim())return;
     const {error:e}=await db.from("strimmer_status_comments").insert({status_id:current.id,author_id:user.id,body:comment.trim()});
@@ -94,7 +97,9 @@ export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_
     if(!user||!current)return;
     const next=reaction===value?null:value;
     const result=next?await db.from("strimmer_status_reactions").upsert({status_id:current.id,user_id:user.id,reaction:next},{onConflict:"status_id,user_id"}):await db.from("strimmer_status_reactions").delete().eq("status_id",current.id).eq("user_id",user.id);
-    if(result.error){setError(result.error.message);return;}await loadEngagement(current.id);
+    if(result.error){setError(result.error.message);return;}
+    if(next)setFloatingReaction({emoji:value,key:crypto.randomUUID()});
+    await loadEngagement(current.id);
   }
   function move(direction:number){
     if(!viewer||!currentGroup)return;
@@ -106,7 +111,7 @@ export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_
   }
 
   return <section className="strimmer-status-rail" aria-label="Member statuses">
-    <div className="status-rail-heading"><div><p className="eyebrow">MOMENTS</p><h2>Statuses</h2></div><span>Disappear after 15 hours</span></div>
+    <div className="status-rail-heading"><div><p className="eyebrow">MOMENTS</p><h2>Statuses</h2></div><span>Disappears after 24 hours</span></div>
     <div className="status-rail-items">
       <label className="status-add-card"><span className="status-add-avatar">{profile?.avatar_url?<img src={profile.avatar_url} alt=""/>:(profile?.display_name||user?.email||"S").slice(0,1).toUpperCase()}</span><strong>Your status</strong><small>＋ Add a moment</small>{user&&<input id="strimmer-status-file" type="file" accept="image/*,video/*" onChange={e=>setFile(e.target.files?.[0]??null)}/>}</label>
       {groups.filter(g=>g.personId!==user?.id).map(g=><button className="status-person-card" type="button" key={g.personId} onClick={()=>void openGroup(g.personId)}><span className="status-person-ring">{g.person.avatar_url?<img src={g.person.avatar_url} alt=""/>:(g.person.display_name||"S").slice(0,1).toUpperCase()}</span><strong>{g.person.display_name||g.person.username||"Member"}</strong><small>{g.statuses.length} update{g.statuses.length===1?"":"s"}</small></button>)}
@@ -116,9 +121,9 @@ export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_
     {file&&<div className="status-publish-panel"><span>{file.name}</span><input value={caption} onChange={e=>setCaption(e.target.value)} maxLength={500} placeholder="Add a caption (optional)"/><button className="button button-gold" type="button" disabled={busy} onClick={()=>void publish()}>{busy?"Posting…":"Share status"}</button><button className="text-button" type="button" onClick={()=>setFile(null)}>Cancel</button></div>}
     {error&&<p className="status-error" role="alert">{error}</p>}
     {current&&viewer&&<div className="status-whatsapp-backdrop" onClick={()=>setViewer(null)}><section className="status-whatsapp-viewer" role="dialog" aria-modal="true" aria-label="Status viewer" onClick={e=>e.stopPropagation()}>
-      <div className="status-progress-row">{currentGroup?.statuses.map((s,i)=><span key={s.id} className={i<viewer.index?"done":i===viewer.index?"current":""}/>)}</div>
+      <div className="status-progress-row">{currentGroup?.statuses.map((s,i)=><span key={s.id} className={i<viewer.index?"done":i===viewer.index?"current":""} style={i===viewer.index?{animationPlayState:paused?"paused":"running"}:undefined}/>) }</div>
       <header className="status-whatsapp-header"><Link to={"/discover?profile="+current.person.id}>{current.person.avatar_url?<img src={current.person.avatar_url} alt=""/>:null}<strong>{current.person.display_name||current.person.username||"Member"}</strong></Link><small>{new Date(current.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</small><button type="button" onClick={()=>setViewer(null)} aria-label="Close">×</button></header>
-      <div className="status-whatsapp-stage"><button className="status-nav-hit previous" aria-label="Previous status" onClick={()=>move(-1)}/>{current.media_type==="video"?<video key={current.id} src={urls[current.id]} autoPlay controls playsInline onEnded={()=>move(1)}/>:<img key={current.id} src={urls[current.id]} alt={current.caption||"Status"}/>}<button className="status-nav-hit next" aria-label="Next status" onClick={()=>move(1)}/>{current.caption&&<p className="status-whatsapp-caption">{current.caption}</p>}</div>
+      <div className="status-whatsapp-stage" onPointerDown={()=>setPaused(true)} onPointerUp={()=>setPaused(false)} onPointerCancel={()=>setPaused(false)}><button className="status-nav-hit previous" aria-label="Previous status" onClick={()=>move(-1)}/>{current.media_type==="video"?<video key={current.id} src={urls[current.id]} autoPlay controls playsInline onEnded={()=>move(1)}/>:<img key={current.id} src={urls[current.id]} alt={current.caption||"Status"}/>}<button className="status-nav-hit next" aria-label="Next status" onClick={()=>move(1)}/>{current.caption&&<p className="status-whatsapp-caption">{current.caption}</p>}{floatingReaction&&<div key={floatingReaction.key} className="status-sticker-burst" aria-hidden="true">{[0,1,2,3,4,5,6].map((n)=><span key={n} style={{"--burst-index":n} as React.CSSProperties}>{floatingReaction.emoji}</span>)}</div>}</div>
       <div className="status-response-panel"><div className="status-reaction-row">{["❤️","😂","😮","😢","🔥","👏"].map(x=><button type="button" key={x} className={reaction===x?"selected":""} onClick={()=>void react(x)}>{x}</button>)}<small>{Object.values(reactionCounts).reduce((a,b)=>a+b,0)} reactions</small></div>
         <div className="status-comments-list">{comments.map(c=><p key={c.id}><strong>{c.author?.display_name||c.author?.username||"Member"}</strong> {c.body}</p>)}</div>
         <form onSubmit={e=>{e.preventDefault();void sendComment();}}><input value={comment} onChange={e=>setComment(e.target.value)} placeholder={user?"Reply to status…":"Sign in to reply"} disabled={!user}/><button type="submit" disabled={!user||!comment.trim()}>Send</button></form>
