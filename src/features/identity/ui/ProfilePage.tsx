@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { profileToForm } from "../data/profile-service";
 import type { ProfileFormValues } from "../domain/profile";
 import { useAuth } from "../application/AuthProvider";
@@ -7,17 +7,33 @@ interface ProfilePageProps {
   onBack(): void;
 }
 
+const AVATAR_MAX_BYTES = 3 * 1024 * 1024;
+const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
 export function ProfilePage({ onBack }: ProfilePageProps) {
   const { user, profile, updateCurrentProfile, uploadCurrentAvatar } = useAuth();
   const [form, setForm] = useState<ProfileFormValues | null>(profile ? profileToForm(profile) : null);
   const [busy, setBusy] = useState(false);
   const [avatarBusy, setAvatarBusy] = useState(false);
+  const [selectedAvatar, setSelectedAvatar] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const avatarInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (profile) setForm(profileToForm(profile));
   }, [profile]);
+
+  useEffect(() => {
+    if (!selectedAvatar) {
+      setAvatarPreview("");
+      return;
+    }
+    const previewUrl = URL.createObjectURL(selectedAvatar);
+    setAvatarPreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [selectedAvatar]);
 
   if (!user || !profile || !form) {
     return (
@@ -34,16 +50,34 @@ export function ProfilePage({ onBack }: ProfilePageProps) {
     setError("");
   }
 
-  async function handleAvatarChange(file: File | undefined) {
+  function handleAvatarSelection(file: File | undefined) {
     if (!file) return;
+    setMessage("");
+    setError("");
+    if (!AVATAR_TYPES.includes(file.type)) {
+      setSelectedAvatar(null);
+      setError("Choose a JPG, PNG, WEBP or GIF image.");
+      return;
+    }
+    if (file.size > AVATAR_MAX_BYTES) {
+      setSelectedAvatar(null);
+      setError("Your profile image must be 3 MB or smaller.");
+      return;
+    }
+    setSelectedAvatar(file);
+  }
+
+  async function handleAvatarChange() {
+    if (!selectedAvatar) return;
     setAvatarBusy(true);
     setError("");
     setMessage("");
     try {
-      await uploadCurrentAvatar(file);
-      setMessage("Your profile image has been updated.");
+      await uploadCurrentAvatar(selectedAvatar);
+      setSelectedAvatar(null);
+      setMessage("Your profile photo is live. Looking good!");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "We could not upload your profile image.");
+      setError(cause instanceof Error ? cause.message : "We could not upload your profile image. Please try again.");
     } finally {
       setAvatarBusy(false);
     }
@@ -71,10 +105,51 @@ export function ProfilePage({ onBack }: ProfilePageProps) {
     <main className="profile-page">
       <button className="text-button" type="button" onClick={onBack}>← Back to Strimmer</button>
       <section className="profile-heading">
-        <div className="profile-avatar">
-          {profile.avatar_url ? <img src={profile.avatar_url} alt="" /> : <span>{initials}</span>}
+        <div className="profile-avatar-control">
+          <div className="profile-avatar">
+            {avatarPreview || profile.avatar_url
+              ? <img src={avatarPreview || profile.avatar_url || ""} alt="Profile preview" />
+              : <span>{initials}</span>}
+          </div>
+          <div className="profile-avatar-actions">
+            <strong>Make it yours</strong>
+            <p>Choose a photo that helps people recognise you.</p>
+            <div className="profile-avatar-buttons">
+              <button
+                className="button button-outline profile-avatar-choose"
+                type="button"
+                onClick={() => avatarInput.current?.click()}
+                disabled={avatarBusy}
+              >
+                {selectedAvatar ? "Choose another" : "Choose photo"}
+              </button>
+              {selectedAvatar && (
+                <button
+                  className="button button-gold profile-avatar-upload"
+                  type="button"
+                  onClick={() => void handleAvatarChange()}
+                  disabled={avatarBusy}
+                >
+                  {avatarBusy ? "Uploading…" : "Upload photo"}
+                </button>
+              )}
+            </div>
+            <small>JPG, PNG, WEBP or GIF · Up to 3 MB</small>
+            {selectedAvatar && <small className="profile-avatar-filename">{selectedAvatar.name}</small>}
+          </div>
+          <input
+            ref={avatarInput}
+            className="profile-avatar-input"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            aria-label="Choose a profile photo"
+            onChange={(event) => {
+              handleAvatarSelection(event.currentTarget.files?.[0]);
+              event.currentTarget.value = "";
+            }}
+          />
         </div>
-        <div>
+        <div className="profile-heading-copy">
           <p className="eyebrow">Your identity</p>
           <h1>Build your profile.</h1>
           <p>Set up how people discover and recognise you across Strimmer.</p>
