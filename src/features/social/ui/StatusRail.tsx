@@ -10,6 +10,8 @@ type Person = { id:string; display_name:string; username:string|null; avatar_url
 type StatusItem = StatusRow & { person:Person };
 type StatusComment = { id:string; status_id:string; author_id:string; body:string; created_at:string; author?:Person };
 type StatusViewer = { viewer_id:string; viewed_at:string; person?:Person };
+const STATUS_AUDIO_EXTENSIONS = new Set(["mp3","mp2","ogg","opus","wav","wave","aac","m4a","mp4","flac","aif","aiff","amr","3gp","3g2","mid","midi","caf","wma","ac3","ape","mka"]);
+const STATUS_AUDIO_MIME_BY_EXTENSION: Record<string,string> = { mp3:"audio/mpeg",mp2:"audio/mpeg",ogg:"audio/ogg",opus:"audio/opus",wav:"audio/wav",wave:"audio/wav",aac:"audio/aac",m4a:"audio/mp4",mp4:"audio/mp4",flac:"audio/flac",aif:"audio/aiff",aiff:"audio/aiff",amr:"audio/amr","3gp":"audio/3gpp","3g2":"audio/3gpp2",mid:"audio/midi",midi:"audio/midi",caf:"audio/x-caf",wma:"audio/x-ms-wma",ac3:"audio/ac3",ape:"audio/ape",mka:"audio/x-matroska" };
 
 export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_url?:string|null;display_name?:string|null}|null }) {
   const [items,setItems]=useState<StatusItem[]>([]);
@@ -87,7 +89,7 @@ export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_
     if(!kind){setError("Choose an image or video.");return;}
     if(file&&file.size>50*1024*1024){setError("Status files must be 50 MB or smaller.");return;}
     if(musicFile&&selectedLibraryTrack){setError("Choose either an uploaded track or a library track, not both.");return;}
-    if(musicFile&&(!musicFile.type.startsWith("audio/")||musicFile.size>15*1024*1024)){setError("Choose an audio file no larger than 15 MB.");return;}
+    if(musicFile&&(!(musicFile.type.startsWith("audio/")||STATUS_AUDIO_EXTENSIONS.has(musicFile.name.split(".").pop()?.toLowerCase()??""))||musicFile.size>15*1024*1024)){setError("Choose a supported audio file no larger than 15 MB.");return;}
     if((musicFile||selectedLibraryTrack)&&(!musicDuration||musicStart<0||musicEnd<=musicStart||musicEnd>musicDuration||musicEnd-musicStart>30)){setError("Choose a valid music section of up to 30 seconds.");return;}
     if(visibility==="selected"&&!selectedAudience.length){setError("Choose at least one person for this status.");return;}
     setBusy(true);setError("");
@@ -97,7 +99,7 @@ export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_
     const audioPath=musicFile?user.id+"/"+crypto.randomUUID()+"."+audioExt:null;
     try{
       if(file&&path){const {error:uploadError}=await db.storage.from("strimmer-statuses").upload(path,file,{contentType:file.type});if(uploadError)throw uploadError;}
-      if(musicFile&&audioPath){const {error:audioUploadError}=await db.storage.from("strimmer-statuses").upload(audioPath,musicFile,{contentType:musicFile.type});if(audioUploadError)throw audioUploadError;}
+      if(musicFile&&audioPath){const audioExtension=musicFile.name.split(".").pop()?.toLowerCase()??"";const audioContentType=musicFile.type||STATUS_AUDIO_MIME_BY_EXTENSION[audioExtension]||"application/octet-stream";const {error:audioUploadError}=await db.storage.from("strimmer-statuses").upload(audioPath,musicFile,{contentType:audioContentType});if(audioUploadError)throw audioUploadError;}
       const body=textMode?textContent.trim():caption.trim();
       const {data:created,error:insertError}=await db.from("strimmer_statuses").insert({user_id:user.id,media_path:path,media_type:kind,caption:body,visibility,audio_path:audioPath,audio_creation_id:selectedLibraryTrack?.id??null,audio_start_seconds:(musicFile||selectedLibraryTrack)?musicStart:null,audio_end_seconds:(musicFile||selectedLibraryTrack)?musicEnd:null}).select("id").single();
       if(insertError){if(path)await db.storage.from("strimmer-statuses").remove([path]);if(audioPath)await db.storage.from("strimmer-statuses").remove([audioPath]);throw insertError;}
