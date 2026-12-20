@@ -2,7 +2,7 @@
 export function createMessageListRenderer({ escapeHtml = value => String(value ?? ""), renderMedia = async () => "", renderVoice = () => "" } = {}) {
   const esc = value => escapeHtml(value);
   // Linkify only after HTML escaping so user text can never inject markup.
-  const urlPattern = /((?:https?:\/\/|www\.)[^\s<]+|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:com|org|net|io|co|ng|uk|app|dev|site|me|info|biz|edu|gov)(?:\/[^\s<]*)?)/gi;
+  const urlPattern = /((?:https?:\/\/|www\.)[^\s<]+|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?:\/[^\s<]*)?)/gi;
   const linkify = value => String(value ?? "").replace(urlPattern, raw => {
     const url = raw.replace(/[.,!?;:)}\]]+$/, "");
     const trailing = raw.slice(url.length);
