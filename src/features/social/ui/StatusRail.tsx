@@ -7,6 +7,7 @@ type StatusRow = { id:string; user_id:string; media_path:string; media_type:"ima
 type Person = { id:string; display_name:string; username:string|null; avatar_url:string|null };
 type StatusItem = StatusRow & { person:Person };
 type StatusComment = { id:string; status_id:string; author_id:string; body:string; created_at:string; author?:Person };
+type StatusViewer = { viewer_id:string; viewed_at:string; person?:Person };
 
 export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_url?:string|null;display_name?:string|null}|null }) {
   const [items,setItems]=useState<StatusItem[]>([]);
@@ -21,6 +22,8 @@ export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_
   const [floatingReaction,setFloatingReaction]=useState<{emoji:string;key:string}|null>(null);
   const [paused,setPaused]=useState(false);
   const [reactionCounts,setReactionCounts]=useState<Record<string,number>>({});
+  const [statusViewers,setStatusViewers]=useState<StatusViewer[]>([]);
+  const [showViewers,setShowViewers]=useState(false);
   const [error,setError]=useState("");
   const db=supabase as any;
 
@@ -85,7 +88,23 @@ export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_
     setReaction((rs??[]).find((x:{user_id:string})=>x.user_id===user?.id)?.reaction??null);
     setReactionCounts((rs??[]).reduce((a:Record<string,number>,x:{reaction:string})=>({...a,[x.reaction]:(a[x.reaction]??0)+1}),{}));
   }
-  useEffect(()=>{if(current){void loadEngagement(current.id);setComment("");}},[current?.id]);
+  useEffect(()=>{
+    if(!current||!user)return;
+    void loadEngagement(current.id);setComment("");setStatusViewers([]);setShowViewers(false);
+    if(current.user_id===user.id){
+      void (async()=>{
+        const {data,error:e}=await db.from("strimmer_status_views").select("viewer_id,viewed_at").eq("status_id",current.id).order("viewed_at",{ascending:false});
+        if(e){setError(e.message);return;}
+        const rows=(data??[]) as StatusViewer[];
+        const ids=[...new Set(rows.map(x=>x.viewer_id))];
+        const {data:ps}=ids.length?await db.from("profiles").select("id,display_name,username,avatar_url").in("id",ids):{data:[]};
+        const byId=new Map<string,Person>((ps??[]).map((p:Person)=>[p.id,p]));
+        setStatusViewers(rows.map(x=>({...x,person:byId.get(x.viewer_id)})));
+      })();
+    }else{
+      void db.from("strimmer_status_views").upsert({status_id:current.id,viewer_id:user.id},{onConflict:"status_id,viewer_id"}).then(({error:e}:{error:any})=>{if(e)setError(e.message);});
+    }
+  },[current?.id,user?.id]);
   useEffect(()=>{if(!current||current.media_type==="video"||!viewer||paused)return;const timer=window.setTimeout(()=>move(1),5000);return()=>window.clearTimeout(timer);},[current?.id,viewer?.personId,viewer?.index,paused]);
   useEffect(()=>{if(!floatingReaction)return;const timer=window.setTimeout(()=>setFloatingReaction(null),1450);return()=>window.clearTimeout(timer);},[floatingReaction]);
   async function sendComment(){
@@ -124,7 +143,7 @@ export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_
       <div className="status-progress-row">{currentGroup?.statuses.map((s,i)=><span key={s.id} className={i<viewer.index?"done":i===viewer.index?"current":""}/>) }</div>
       <header className="status-whatsapp-header"><Link to={"/discover?profile="+current.person.id}>{current.person.avatar_url?<img src={current.person.avatar_url} alt=""/>:null}<strong>{current.person.display_name||current.person.username||"Member"}</strong></Link><small>{new Date(current.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</small><button type="button" onClick={()=>setViewer(null)} aria-label="Close">×</button></header>
       <div className="status-whatsapp-stage" onPointerDown={()=>setPaused(true)} onPointerUp={()=>setPaused(false)} onPointerCancel={()=>setPaused(false)}><button className="status-nav-hit previous" aria-label="Previous status" onClick={()=>move(-1)}/>{current.media_type==="video"?<video key={current.id} src={urls[current.id]} autoPlay controls playsInline onEnded={()=>move(1)}/>:<img key={current.id} src={urls[current.id]} alt={current.caption||"Status"}/>}<button className="status-nav-hit next" aria-label="Next status" onClick={()=>move(1)}/>{current.caption&&<p className="status-whatsapp-caption">{current.caption}</p>}{floatingReaction&&<div key={floatingReaction.key} className="status-sticker-burst" aria-hidden="true">{[0,1,2,3,4,5,6].map((n)=><span key={n} style={{animationDelay:`${n*55}ms`}}>{floatingReaction.emoji}</span>)}</div>}</div>
-      <div className="status-response-panel"><div className="status-reaction-row">{["❤️","😂","😮","😢","🔥","👏"].map(x=><button type="button" key={x} className={reaction===x?"selected":""} onClick={()=>void react(x)}>{x}</button>)}<small>{Object.values(reactionCounts).reduce((a,b)=>a+b,0)} reactions</small></div>
+      <div className="status-response-panel">{current.user_id===user?.id&&<div className="status-viewer-summary"><button type="button" onClick={()=>setShowViewers(v=>!v)}>◉ {statusViewers.length} {statusViewers.length===1?"view":"views"} · {showViewers?"Hide viewers":"See viewers"}</button>{showViewers&&<div className="status-viewer-list">{statusViewers.length?statusViewers.map(v=><div key={v.viewer_id}><span className="status-viewer-avatar">{v.person?.avatar_url?<img src={v.person.avatar_url} alt=""/>:(v.person?.display_name||"M").slice(0,1).toUpperCase()}</span><strong>{v.person?.display_name||v.person?.username||"Strimmer member"}</strong><small>{new Date(v.viewed_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</small></div>):<p>No views yet. Members who open this status will appear here.</p>}</div>}</div>}<div className="status-reaction-row">{["❤️","😂","😮","😢","🔥","👏"].map(x=><button type="button" key={x} className={reaction===x?"selected":""} onClick={()=>void react(x)}>{x}</button>)}<small>{Object.values(reactionCounts).reduce((a,b)=>a+b,0)} reactions</small></div>
         <div className="status-comments-list">{comments.map(c=><p key={c.id}><strong>{c.author?.display_name||c.author?.username||"Member"}</strong> {c.body}</p>)}</div>
         <form onSubmit={e=>{e.preventDefault();void sendComment();}}><input value={comment} onChange={e=>setComment(e.target.value)} placeholder={user?"Reply to status…":"Sign in to reply"} disabled={!user}/><button type="submit" disabled={!user||!comment.trim()}>Send</button></form>
       </div>
