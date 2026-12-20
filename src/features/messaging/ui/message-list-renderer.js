@@ -30,7 +30,7 @@ export function createMessageListRenderer({ escapeHtml = value => String(value ?
           ? '<span class="voice-note-label">🎙 Voice message</span>' + media
           : (["image", "video", "file"].includes(message.message_type)
             ? media
-            : (sticker ? '<span class="chat-sticker-art">' + esc(message.body) + '</span>' : esc(message.body))));
+            : (sticker ? '<span class="chat-sticker-art">' + esc(message.body) + '</span>' : linkify(esc(message.body)))));
       const quote = reply ? '<div class="message-reply-quote">↪ ' + (reply.deleted_at ? esc("Deleted message") : linkify(esc(String(reply.body || "").slice(0, 120)))) + '</div>' : "";
       const id = esc(message.id);
       const actions = '<div class="message-action-wrap"><button class="message-more-button" type="button" data-chat-action="menu" data-id="' + id + '" aria-label="Message options" aria-expanded="false">⌄</button><div class="message-action-row hidden" data-message-menu="' + id + '">' +
