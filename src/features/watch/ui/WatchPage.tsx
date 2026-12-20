@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { getFreeCreationDownloadUrl, getPublishedMarketplaceCreations, recordCreationEvent } from "../../marketplace/data/marketplace-service";
 import type { MarketplaceCreation } from "../../marketplace/domain/marketplace";
 import { filterWatchMedia, type WatchMediaKind } from "../domain/watch";
+import { MusicPlaylistsPanel } from "./MusicPlaylistsPanel";
 
 function mediaLabel(item: MarketplaceCreation) {
   const extension = item.file_name?.split(".").pop()?.toUpperCase() || "MEDIA";
@@ -73,6 +74,8 @@ export function WatchPage() {
       <div className="watch-now-playing-copy"><span className="watch-live-dot" /><div><small>NOW PLAYING</small><strong>{items.find((item) => item.id === playingId)?.title || "Strimmer audio"}</strong><span>{items.find((item) => item.id === playingId)?.creator.display_name || "Strimmer creator"}</span></div></div>
       <audio ref={audioRef} controls preload="none" src={streamUrl} onEnded={() => setPlayingId("")} onError={() => setError("The audio stream expired or could not be loaded. Press play again to get a fresh link.")}>Your browser does not support audio playback.</audio>
     </section>}
+
+    <MusicPlaylistsPanel tracks={items} />
 
     <section className="watch-library">
       <div className="watch-library-heading"><div><p className="eyebrow">The creator library</p><h2>Find your next sound.</h2></div><button className="text-button" type="button" onClick={() => void refresh()}>Refresh library ↻</button></div>
