@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { profileToForm } from "../data/profile-service";
 import type { ProfileFormValues } from "../domain/profile";
 import { useAuth } from "../application/AuthProvider";
+import { supabase } from "../../../core/lib/supabase";
 
 interface ProfilePageProps {
   onBack(): void;
@@ -15,6 +16,7 @@ export function ProfilePage({ onBack }: ProfilePageProps) {
   const [form, setForm] = useState<ProfileFormValues | null>(profile ? profileToForm(profile) : null);
   const [busy, setBusy] = useState(false);
   const [avatarBusy, setAvatarBusy] = useState(false);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
   const [selectedAvatar, setSelectedAvatar] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState("");
   const [message, setMessage] = useState("");
@@ -80,6 +82,27 @@ export function ProfilePage({ onBack }: ProfilePageProps) {
       setError(cause instanceof Error ? cause.message : "We could not upload your profile image. Please try again.");
     } finally {
       setAvatarBusy(false);
+    }
+  }
+
+
+  async function handleRegisterPasskey() {
+    setPasskeyBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const { data, error: passkeyError } = await supabase.auth.registerPasskey();
+      if (passkeyError) throw passkeyError;
+      setMessage("Passkey registered successfully" + (data?.friendly_name ? ": " + data.friendly_name : "") + ". You can now use it to sign in.");
+    } catch (cause) {
+      const code = typeof cause === "object" && cause !== null && "code" in cause ? String((cause as { code?: unknown }).code) : "";
+      if (code === "passkey_disabled") {
+        setError("Passkeys are not enabled in Strimmer's authentication settings yet. The platform administrator must enable them in Supabase → Authentication → Passkeys.");
+      } else {
+        setError(cause instanceof Error ? cause.message : "Could not register a passkey on this device.");
+      }
+    } finally {
+      setPasskeyBusy(false);
     }
   }
 
@@ -174,6 +197,15 @@ export function ProfilePage({ onBack }: ProfilePageProps) {
             <textarea value={form.bio} onChange={(event) => change("bio", event.target.value)} maxLength={280} rows={4} placeholder="Tell the Strimmer community a little about yourself." />
             <small>{form.bio.length}/280 characters</small>
           </label>
+        </section>
+
+
+        <section className="profile-panel">
+          <h2>Fingerprint and passkey sign-in</h2>
+          <p className="profile-help">Register a passkey on this device using its biometrics, screen lock or password manager. Your account email must be confirmed.</p>
+          <button className="button button-outline" type="button" onClick={() => void handleRegisterPasskey()} disabled={passkeyBusy}>
+            {passkeyBusy ? "Setting up passkey…" : "＋ Register this device"}
+          </button>
         </section>
 
         <section className="profile-panel">
