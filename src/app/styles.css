@@ -1411,3 +1411,15 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 @media(prefers-reduced-motion:reduce){.status-sticker-burst span{animation-duration:.01ms!important}.status-reaction-row button{transition:none}}
 
 .status-whatsapp-viewer.is-paused .status-progress-row span.current::after{animation-play-state:paused}
+
+
+/* Status audience / read receipts */
+.status-viewer-summary{display:grid;gap:8px;padding:0 2px}
+.status-viewer-summary>button{justify-self:start;padding:5px 0;border:0;color:#e8c77e;background:transparent;font-size:.7rem;font-weight:750;cursor:pointer}
+.status-viewer-list{display:grid;gap:8px;max-height:150px;overflow:auto;padding:9px;border:1px solid #ffffff18;border-radius:10px;background:#09090e}
+.status-viewer-list>div{display:flex;align-items:center;gap:9px;min-width:0}
+.status-viewer-avatar{display:grid;width:29px;height:29px;flex:0 0 29px;place-items:center;overflow:hidden;border-radius:50%;color:#17130b;background:#d9b66d;font-size:.7rem;font-weight:800}
+.status-viewer-avatar img{width:100%;height:100%;object-fit:cover}
+.status-viewer-list strong{min-width:0;overflow:hidden;color:#f1eee8;font-size:.7rem;text-overflow:ellipsis;white-space:nowrap}
+.status-viewer-list small{margin-left:auto;color:#aaa;font-size:.62rem}
+.status-viewer-list p{margin:0;color:#aaa;font-size:.68rem}
