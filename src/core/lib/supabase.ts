@@ -18,6 +18,7 @@ export const supabase = createClient<Database>(
       autoRefreshToken: true,
       detectSessionInUrl: true,
       flowType: "pkce",
+      experimental: { passkey: true },
       storageKey: "sb-xtxhbfiuxytlsjzbxmgz-auth-token",
     },
     realtime: {
