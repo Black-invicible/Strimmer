@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../../../core/lib/supabase";
 
-type StatusRow = { id:string; user_id:string; media_path:string; media_type:"image"|"video"; caption:string; created_at:string; expires_at:string };
+type StatusRow = { id:string; user_id:string; media_path:string|null; media_type:"image"|"video"|"text"; caption:string; created_at:string; expires_at:string };
 type Person = { id:string; display_name:string; username:string|null; avatar_url:string|null };
 type StatusItem = StatusRow & { person:Person };
 type StatusComment = { id:string; status_id:string; author_id:string; body:string; created_at:string; author?:Person };
@@ -12,6 +12,8 @@ type StatusViewer = { viewer_id:string; viewed_at:string; person?:Person };
 export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_url?:string|null;display_name?:string|null}|null }) {
   const [items,setItems]=useState<StatusItem[]>([]);
   const [file,setFile]=useState<File|null>(null);
+  const [textMode,setTextMode]=useState(false);
+  const [textContent,setTextContent]=useState("");
   const [caption,setCaption]=useState("");
   const [busy,setBusy]=useState(false);
   const [viewer,setViewer]=useState<{personId:string;index:number}|null>(null);
@@ -89,6 +91,7 @@ export function StatusRail({ user, profile }: { user:User|null; profile:{avatar_
     const group=groups.find(g=>g.personId===personId);if(!group)return;
     const next:Record<string,string>={};
     for(const item of group.statuses){
+      if(!item.media_path||item.media_type==="text")continue;
       const seconds=Math.max(60,Math.min(3600,Math.floor((new Date(item.expires_at).getTime()-Date.now())/1000)));
       const {data,error:urlError}=await db.storage.from("strimmer-statuses").createSignedUrl(item.media_path,seconds);
       if(urlError){setError(urlError.message);return;}next[item.id]=data.signedUrl;
