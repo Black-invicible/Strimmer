@@ -1458,3 +1458,12 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 .status-music-playback{position:absolute;z-index:4;right:12px;bottom:12px;left:12px;display:grid;gap:5px;padding:10px 12px;border:1px solid #ffffff2a;border-radius:10px;background:#09090ee8;backdrop-filter:blur(12px)}
 .status-music-playback>span{color:#f0d28f;font-size:.7rem;font-weight:800}
 .status-music-playback>small{color:#bbb;font-size:.62rem}
+
+.status-library-results{display:grid;gap:6px;max-height:190px;overflow:auto}
+.status-library-track{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;text-align:left;color:#eee;background:#111118}
+.status-library-track.selected{border-color:var(--gold);background:rgba(217,182,109,.1)}
+.status-library-track>span:first-child{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border-radius:7px;color:#17130b;background:var(--gold);font-size:1rem}
+.status-library-track>span:nth-child(2){display:grid;min-width:0;flex:1;gap:3px}
+.status-library-track strong{overflow:hidden;font-size:.73rem;text-overflow:ellipsis;white-space:nowrap}
+.status-library-track small{color:var(--muted);font-size:.65rem}
+.status-music-picker>input[aria-label="Search music library"]{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:7px;color:#fff;background:#111;font:inherit;font-size:.75rem}
