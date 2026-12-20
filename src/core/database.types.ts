@@ -716,6 +716,12 @@ export type Database = {
           },
         ]
       }
+      strimmer_referrals: {
+        Row: { id: string; inviter_id: string; invitee_id: string; referral_username: string; created_at: string }
+        Insert: { id?: string; inviter_id: string; invitee_id: string; referral_username: string; created_at?: string }
+        Update: { id?: string; inviter_id?: string; invitee_id?: string; referral_username?: string; created_at?: string }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
