@@ -13,10 +13,19 @@ package_dir.mkdir(parents=True, exist_ok=True)
 )
 manifest = root / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
 text = manifest.read_text(encoding="utf-8")
-permission = '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />'
-if permission not in text:
-    text = text.replace("<manifest", "<manifest", 1)
-    insert_at = text.find(">", text.find("<manifest")) + 1
-    text = text[:insert_at] + "\n    " + permission + text[insert_at:]
+permissions = [
+    '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
+    '<uses-permission android:name="android.permission.WRITE_SETTINGS" />',
+]
+changed = False
+for permission in permissions:
+    if permission not in text:
+        if not changed:
+            insert_at = text.find(">", text.find("<manifest")) + 1
+            text = text[:insert_at] + "\n    " + permission + text[insert_at:]
+            changed = True
+        else:
+            text = text.replace("</manifest>", "    " + permission + "\n</manifest>")
+if changed:
     manifest.write_text(text, encoding="utf-8")
 print("Installed Strimmer Android brightness and media-volume controls.")
