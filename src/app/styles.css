@@ -1725,3 +1725,22 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 .message-menu-reactions{display:flex;align-items:center;justify-content:space-around;gap:5px;padding:5px 4px 8px;border-bottom:1px solid #ffffff18;margin-bottom:4px}
 .message-menu-reactions button{justify-content:center;width:38px;min-height:38px;padding:4px;font-size:1.25rem}
 .message-menu-reactions button.is-active{background:#d9ae4b26}
+
+/* Strimmer integrated web browser */
+.strimmer-browser-page{display:flex;flex-direction:column;gap:14px;min-height:calc(100dvh - 76px);padding:20px;max-width:1500px;margin:0 auto}
+.strimmer-browser-header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.strimmer-browser-title{display:flex;align-items:center;gap:11px;min-width:150px}
+.strimmer-browser-title h1{margin:0;font-size:1.3rem}
+.strimmer-browser-title .eyebrow{margin:0 0 3px}
+.strimmer-browser-mark{display:grid;place-items:center;width:42px;height:42px;border:1px solid #d9b66d55;border-radius:13px;color:#d9b66d;background:#d9b66d12}
+.strimmer-browser-address{display:flex;align-items:center;gap:10px;flex:1;min-width:220px;max-width:850px;padding:6px 8px 6px 13px;border:1px solid var(--line);border-radius:13px;background:var(--panel,#111)}
+.strimmer-browser-address input{flex:1;min-width:0;border:0;outline:0;color:var(--text,#fff);background:transparent;font:inherit;font-size:.9rem}
+.strimmer-browser-address button{padding:9px 18px;border:0;border-radius:9px;color:#17130b;background:#d9b66d;font-weight:800}
+.strimmer-browser-actions{display:flex;gap:7px}
+.strimmer-browser-actions button{display:grid;place-items:center;width:39px;height:39px;border:1px solid var(--line);border-radius:10px;color:var(--text,#fff);background:var(--panel,#111)}
+.strimmer-browser-frame-wrap{display:flex;flex:1;flex-direction:column;min-height:560px;overflow:hidden;border:1px solid var(--line);border-radius:15px;background:#fff}
+.strimmer-browser-frame{width:100%;flex:1;min-height:560px;border:0;background:#fff}
+.strimmer-browser-frame-note{display:flex;justify-content:center;align-items:center;gap:5px;padding:9px;color:#888;background:#101015;font-size:.75rem}
+.strimmer-browser-frame-note button{display:inline-flex;align-items:center;gap:4px;border:0;color:#d9b66d;background:transparent;font:inherit;font-weight:700}
+.strimmer-browser-error{margin:0;color:#ff7777;font-size:.85rem}
+@media(max-width:760px){.strimmer-browser-page{min-height:calc(100dvh - 58px);padding:12px 10px}.strimmer-browser-header{gap:10px}.strimmer-browser-title{width:100%}.strimmer-browser-address{order:2;flex-basis:100%;max-width:none}.strimmer-browser-actions{position:absolute;right:12px;top:12px}.strimmer-browser-frame-wrap,.strimmer-browser-frame{min-height:calc(100dvh - 205px)}}
