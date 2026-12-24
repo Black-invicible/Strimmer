@@ -167,14 +167,14 @@ export function AuthDialog({ open, initialMode, onClose }: AuthDialogProps) {
           <button className="button button-gold auth-submit" type="submit" disabled={busy || (isCloudflareTurnstileConfigured && !turnstileToken)}>{busy ? "Please wait…" : mode === "login" ? "Log in to Strimmer" : "Create my account"}</button>
         </form>
         {mode === "login" && (
-          <button className="button button-outline auth-passkey-button" type="button" onClick={() => void handlePasskeySignIn()} disabled={busy || !turnstileToken}>
+          <button className="button button-outline auth-passkey-button" type="button" onClick={() => void handlePasskeySignIn()} disabled={busy || (isCloudflareTurnstileConfigured && !turnstileToken)}>
             {busy ? "Please wait…" : "⌁  Sign in with fingerprint / passkey"}
           </button>
         )}
         {mode === "login" && (
           <div className="auth-utilities">
-            <button type="button" onClick={handleReset} disabled={busy || !turnstileToken}>Forgot password?</button>
-            <button type="button" onClick={handleResend} disabled={busy || !turnstileToken}>Resend confirmation</button>
+            <button type="button" onClick={handleReset} disabled={busy || (isCloudflareTurnstileConfigured && !turnstileToken)}>Forgot password?</button>
+            <button type="button" onClick={handleResend} disabled={busy || (isCloudflareTurnstileConfigured && !turnstileToken)}>Resend confirmation</button>
           </div>
         )}
         <p className="auth-privacy">Your account access is secured by Strimmer's Supabase authentication and database permissions.</p>
