@@ -77,7 +77,7 @@ export function CloudflareTurnstile({ onToken, resetSignal }: CloudflareTurnstil
   }, [resetSignal]);
 
   if (!siteKey) {
-    return <p className="auth-feedback error" role="alert">Cloudflare verification is not configured. Strimmer account access will be available after the Turnstile site key is added to the deployment settings.</p>;
+    return <p className="auth-privacy">Cloudflare Turnstile is ready to activate once its public site key is added to Strimmer's deployment settings.</p>;
   }
 
   return <div className="auth-turnstile" aria-label="Cloudflare security verification">
