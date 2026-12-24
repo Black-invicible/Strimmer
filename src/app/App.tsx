@@ -18,7 +18,7 @@ import { TourGuide } from "../features/tour/ui/TourGuide";
 
 
 import { supabase } from "../core/lib/supabase";
-import { hasNativeDeviceControls, setNativeDeviceBrightness, setNativeDeviceVolume } from "../shared/lib/device-controls";
+import { hasNativeDeviceControls, openNativeNetworkSettings, setNativeDeviceBrightness, setNativeDeviceVolume } from "../shared/lib/device-controls";
 import { NativeNotificationBridge } from "../features/notifications/ui/NativeNotificationBridge";
 import { PlatformAnnouncementBanner } from "../features/notifications/ui/PlatformAnnouncementBanner";
 import { House, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Film, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn, Globe, Wifi, Bluetooth, Signal, Plane, Flashlight, BatteryCharging, Sun, Volume2, Cast, RotateCcw, Monitor, Smartphone, Gauge, HardDrive, Radio, X, Moon, BellOff } from "lucide-react";
@@ -295,8 +295,8 @@ function StrimmerControlCentre({ onClose, brightness, setBrightness, volume, set
         {tiles.map(tile => {
           const active = Boolean(toggles[tile.id]);
           const Icon = tile.icon;
-          return <button key={tile.id} type="button" aria-pressed={active} onClick={() => !tile.coming && setToggles(value => ({ ...value, [tile.id]: !value[tile.id] }))} style={{ minHeight: 94, textAlign: "left", padding: 15, borderRadius: 18, border: active ? "1px solid rgba(218,180,98,.55)" : "1px solid rgba(255,255,255,.1)", background: active ? "linear-gradient(135deg, rgba(184,143,63,.3), rgba(218,180,98,.1))" : "rgba(255,255,255,.055)", color: "#f7f2e8", opacity: tile.coming ? .72 : 1, cursor: tile.coming ? "default" : "pointer" }}>
-            <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}><Icon size={21} color={active ? "#f0ce83" : "#c6c2b9"}/><span style={{ fontSize: 10, color: tile.coming ? "#d9b66d" : active ? "#e9c77c" : "rgba(255,255,255,.45)" }}>{tile.coming ? "SOON" : active ? "ON" : "OFF"}</span></span>
+          return <button key={tile.id} type="button" aria-pressed={active} onClick={async () => { if (tile.coming) return; if (tile.id === "wifi" || tile.id === "mobile") { try { const opened = await openNativeNetworkSettings(); if (!opened) setDeviceControlError("Open your device quick settings to switch Wi-Fi or mobile data. Browsers cannot change network hardware directly."); else setDeviceControlError(""); } catch (cause) { setDeviceControlError(cause instanceof Error ? cause.message : "Could not open network settings."); } return; } setToggles(value => ({ ...value, [tile.id]: !value[tile.id] })); }} style={{ minHeight: 94, textAlign: "left", padding: 15, borderRadius: 18, border: active ? "1px solid rgba(218,180,98,.55)" : "1px solid rgba(255,255,255,.1)", background: active ? "linear-gradient(135deg, rgba(184,143,63,.3), rgba(218,180,98,.1))" : "rgba(255,255,255,.055)", color: "#f7f2e8", opacity: tile.coming ? .72 : 1, cursor: tile.coming ? "default" : "pointer" }}>
+            <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}><Icon size={21} color={active ? "#f0ce83" : "#c6c2b9"}/><span style={{ fontSize: 10, color: tile.coming ? "#d9b66d" : active ? "#e9c77c" : "rgba(255,255,255,.45)" }}>{tile.coming ? "SOON" : tile.id === "wifi" || tile.id === "mobile" ? "OPEN" : active ? "ON" : "OFF"}</span></span>
             <strong style={{ display: "block", marginTop: 12, fontSize: 14 }}>{tile.label}</strong><small style={{ display: "block", marginTop: 3, color: "rgba(255,255,255,.55)", fontSize: 11 }}>{tile.detail}</small>
           </button>;
         })}
@@ -308,7 +308,7 @@ function StrimmerControlCentre({ onClose, brightness, setBrightness, volume, set
       {deviceControlError && <p role="alert" style={{ margin: "12px 0 0", color: "#ffb6a8", fontSize: 12 }}>{deviceControlError}</p>}
       <div style={{ marginTop: 14, padding: 15, borderRadius: 16, background: "rgba(218,180,98,.08)", border: "1px solid rgba(218,180,98,.2)" }}>
         <strong style={{ color: "#e8c77f", display: "flex", alignItems: "center", gap: 8 }}><Gauge size={17}/> Strimmer Data</strong>
-        <p style={{ margin: "7px 0 0", color: "rgba(255,255,255,.62)", fontSize: 12, lineHeight: 1.6 }}>Your Strimmer data, Blacktooth connection, hotspot sharing and device integrations will be developed in stages. These switches are currently a visual preview and do not control your phone or PC's actual network hardware.</p>
+        <p style={{ margin: "7px 0 0", color: "rgba(255,255,255,.62)", fontSize: 12, lineHeight: 1.6 }}>Wi-Fi and mobile data open your device's real network settings. Android opens the Internet panel; Windows opens Network settings. Strimmer continues using whichever network your device has enabled.</p>
       </div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginTop: 16, color: "rgba(255,255,255,.4)", fontSize: 11 }}><span style={{ display: "flex", alignItems: "center", gap: 6 }}><Smartphone size={14}/> Phone</span><span style={{ display: "flex", alignItems: "center", gap: 6 }}><Monitor size={14}/> Tablet · Laptop · Desktop · Wide displays</span><span style={{ display: "flex", alignItems: "center", gap: 6 }}><HardDrive size={14}/> More tools coming</span></div>
     </section>
