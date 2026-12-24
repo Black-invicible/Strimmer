@@ -18,6 +18,8 @@ declare global {
   }
 }
 
+export const isCloudflareTurnstileConfigured = Boolean(import.meta.env.VITE_CLOUDFLARE_TURNSTILE_SITE_KEY);
+
 interface CloudflareTurnstileProps {
   onToken(token: string): void;
   resetSignal: number;
