@@ -1720,3 +1720,8 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
  .message-context-menu button{min-height:46px;font-size:.92rem}
  .message-bubble.message-menu-open::after{pointer-events:none}
 }
+
+.message-inline-actions{display:none}
+.message-menu-reactions{display:flex;align-items:center;justify-content:space-around;gap:5px;padding:5px 4px 8px;border-bottom:1px solid #ffffff18;margin-bottom:4px}
+.message-menu-reactions button{justify-content:center;width:38px;min-height:38px;padding:4px;font-size:1.25rem}
+.message-menu-reactions button.is-active{background:#d9ae4b26}
