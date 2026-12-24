@@ -1,8 +1,13 @@
 package org.blackorganization.strimmer;
 
 import android.content.Context;
+import android.content.Intent;
 import android.media.AudioManager;
+import android.net.Uri;
+import android.provider.Settings;
 import android.view.WindowManager;
+import com.getcapacitor.ActivityCallback;
+import com.getcapacitor.ActivityResult;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -13,17 +18,42 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 public class StrimmerDeviceControlsPlugin extends Plugin {
     @PluginMethod
     public void setBrightness(PluginCall call) {
-        JSObject result = new JSObject();
+        int value = Math.max(0, Math.min(100, call.getInt("value", 75)));
+        if (!Settings.System.canWrite(getContext())) {
+            Intent intent = new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS,
+                Uri.parse("package:" + getContext().getPackageName()));
+            startActivityForResult(call, intent, "brightnessPermissionResult");
+            return;
+        }
+        applyBrightness(call, value);
+    }
+
+    @ActivityCallback
+    private void brightnessPermissionResult(PluginCall call, ActivityResult result) {
+        if (!Settings.System.canWrite(getContext())) {
+            call.reject("Allow Strimmer to modify system settings to control device brightness, then move the slider again.");
+            return;
+        }
+        applyBrightness(call, Math.max(0, Math.min(100, call.getInt("value", 75))));
+    }
+
+    private void applyBrightness(PluginCall call, int value) {
         try {
-            int value = Math.max(0, Math.min(100, call.getInt("value", 75)));
+            int systemValue = Math.round(value * 255.0f / 100.0f);
+            boolean saved = Settings.System.putInt(getContext().getContentResolver(),
+                Settings.System.SCREEN_BRIGHTNESS, systemValue);
+            if (!saved) {
+                call.reject("Android did not accept the system brightness setting.");
+                return;
+            }
             getActivity().runOnUiThread(() -> {
                 WindowManager.LayoutParams attributes = getActivity().getWindow().getAttributes();
-                attributes.screenBrightness = value / 100.0f;
+                attributes.screenBrightness = -1.0f;
                 getActivity().getWindow().setAttributes(attributes);
-                call.resolve(result);
+                call.resolve(new JSObject());
             });
         } catch (Exception error) {
-            call.reject("Could not change Strimmer screen brightness: " + error.getMessage());
+            call.reject("Could not change device screen brightness: " + error.getMessage());
         }
     }
 
