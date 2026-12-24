@@ -280,7 +280,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
     window.setTimeout(() => document.querySelector<HTMLTextAreaElement>(".messages-composer textarea")?.focus(), 0);
   }
 
-  return <main className="messages-page container-fluid">
+  return <main className={selected ? "messages-page container-fluid chat-open" : "messages-page container-fluid"}>
     <div className="messages-page-heading"><button className="icon-button messages-back-button" type="button" onClick={onBack} aria-label="Back to Strimmer" title="Back to Strimmer"><ArrowLeft size={19} /></button><p className="eyebrow">Stay connected</p><h1>Messages</h1><p>Your private conversations, in one place.</p></div>
     {error && <p className="global-error" role="alert">{error}</p>}
     {notice && <p className="social-notice" role="status">{notice}</p>}
@@ -300,7 +300,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
       </aside>
       <section className="messages-thread">
         {selected ? <>
-          <header className="messages-thread-header"><span className="messages-avatar">{peer?.avatar_url ? <img src={peer.avatar_url} alt="" /> : (peer?.display_name || "S").slice(0,1)}</span><div><strong>{peer?.display_name || peer?.username || "Strimmer member"}</strong><small>@{peer?.username || "member"}</small></div><div className="messages-call-actions"><button className="icon-button" type="button" onClick={() => void startCall("audio")} aria-label="Start audio call" title="Audio call"><Phone size={18} /></button><button className="icon-button" type="button" onClick={() => void startCall("video")} aria-label="Start video call" title="Video call"><Video size={18} /></button></div></header>
+          <header className="messages-thread-header"><button className="messages-thread-back" type="button" onClick={() => { setSelected(null); setReplyTo(null); setError(""); setNotice(""); }} aria-label="Back to conversations" title="Back to conversations"><ArrowLeft size={22} /></button><span className="messages-avatar">{peer?.avatar_url ? <img src={peer.avatar_url} alt="" /> : (peer?.display_name || "S").slice(0,1)}</span><div><strong>{peer?.display_name || peer?.username || "Strimmer member"}</strong><small>@{peer?.username || "member"}</small></div><div className="messages-call-actions"><button className="icon-button" type="button" onClick={() => void startCall("audio")} aria-label="Start audio call" title="Audio call"><Phone size={18} /></button><button className="icon-button" type="button" onClick={() => void startCall("video")} aria-label="Start video call" title="Video call"><Video size={18} /></button></div></header>
           <div className="messages-timeline" aria-live="polite" ref={timelineRef} onScroll={(event) => { const node = event.currentTarget; const distanceFromLatest = node.scrollHeight - node.scrollTop - node.clientHeight; const nearLatest = distanceFromLatest <= 100; shouldStickToLatestRef.current = nearLatest; setShowLatestButton(!nearLatest); }}>{messages.length === 0 ? <div className="messages-empty"><h3>Start the conversation.</h3><p>Send a message to {peer?.display_name || "this member"}.</p></div> : messages.map((message) => {
             const callId = message.body.split("/calls/")[1]?.slice(0, 36);
             const quoted = messages.find((item) => item.id === message.reply_to_message_id);
