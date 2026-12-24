@@ -20,7 +20,7 @@ import { TourGuide } from "../features/tour/ui/TourGuide";
 import { supabase } from "../core/lib/supabase";
 import { NativeNotificationBridge } from "../features/notifications/ui/NativeNotificationBridge";
 import { PlatformAnnouncementBanner } from "../features/notifications/ui/PlatformAnnouncementBanner";
-import { House, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Film, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn } from "lucide-react";
+import { House, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Film, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn, Globe } from "lucide-react";
 
 
 const AccountCategoriesPage = lazy(() => import("../features/identity/ui/AccountCategoriesPage").then((module) => ({ default: module.AccountCategoriesPage })));
@@ -38,13 +38,14 @@ const CallsPage = lazy(() => import("../features/calls/ui/CallsPage").then((modu
 const StudyPage = lazy(() => import("../features/study/ui/StudyPage").then((module) => ({ default: module.StudyPage })));
 const AdminControlCentrePage = lazy(() => import("../features/admin/ui/AdminControlCentrePage").then((module) => ({ default: module.AdminControlCentrePage })));
 const FeedbackPage = lazy(() => import("../features/feedback/ui/FeedbackPage").then((module) => ({ default: module.FeedbackPage })));
+const BrowserPage = lazy(() => import("../features/browser/ui/BrowserPage"));
 
 function RouteLoadingFallback() {
   return <main className="route-loading container" role="status" aria-live="polite"><span className="route-loading-spinner" /><p>Loading your Strimmer space…</p></main>;
 }
 
 const navGroups = [
-  { title: "Workspace", items: [{ path: "/", label: "Home", icon: House }, { path: "/discover", label: "Discover", icon: Search }] },
+  { title: "Workspace", items: [{ path: "/", label: "Home", icon: House }, { path: "/discover", label: "Discover", icon: Search }, { path: "/browser", label: "Browser", icon: Globe }] },
   { title: "Create & explore", items: [{ path: "/shorts", label: "Strimmer Shorts", icon: Film }, { path: "/watch", label: "Listen & Watch", icon: Play }, { path: "/study", label: "Study", icon: BookOpen }, { path: "/marketplace", label: "Marketplace", icon: ShoppingBag }, { path: "/auctions", label: "Auctions", icon: Gavel }, { path: "/creator-studio", label: "Creator Studio", icon: Sparkles }] },
   { title: "Connect", items: [{ path: "/messages", label: "Messages", icon: MessageCircle }, { path: "/notifications", label: "Notifications", icon: Bell }] },
 ];
@@ -184,6 +185,7 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="/" element={<SocialFeedPage user={user} profile={profile} onSignIn={() => openAuth("login")} />} />
     <Route path="/feed" element={<Navigate to="/" replace />} />
     <Route path="/discover" element={<PeopleDirectoryPage onBack={() => navigate("/")} />} />
+    <Route path="/browser" element={<BrowserPage />} />
     <Route path="/marketplace" element={<MarketplacePage onBack={() => navigate("/")} />} />
     <Route path="/creator-studio" element={user ? <CreatorStudioPage user={user} onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/notifications" element={user ? <NotificationCenterPage user={user} onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
