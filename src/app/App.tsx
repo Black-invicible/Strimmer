@@ -18,6 +18,7 @@ import { TourGuide } from "../features/tour/ui/TourGuide";
 
 
 import { supabase } from "../core/lib/supabase";
+import { hasNativeDeviceControls, setNativeDeviceBrightness, setNativeDeviceVolume } from "../shared/lib/device-controls";
 import { NativeNotificationBridge } from "../features/notifications/ui/NativeNotificationBridge";
 import { PlatformAnnouncementBanner } from "../features/notifications/ui/PlatformAnnouncementBanner";
 import { House, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Film, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn, Globe, Wifi, Bluetooth, Signal, Plane, Flashlight, BatteryCharging, Sun, Volume2, Cast, RotateCcw, Monitor, Smartphone, Gauge, HardDrive, Radio, X, Moon, BellOff } from "lucide-react";
@@ -301,9 +302,10 @@ function StrimmerControlCentre({ onClose, brightness, setBrightness, volume, set
         })}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 250px), 1fr))", gap: 12, marginTop: 14 }}>
-        <div style={{ padding: 16, borderRadius: 18, background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.09)" }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span style={{ display: "flex", alignItems: "center", gap: 9 }}><Sun size={18}/> Strimmer brightness</span><strong>{brightness}%</strong></div><input aria-label="Strimmer screen brightness" type="range" min="10" max="100" value={brightness} onChange={event => setBrightness(Number(event.target.value))} style={{ width: "100%", accentColor: "#d9b66d", marginTop: 14 }}/><small style={{ color: "rgba(255,255,255,.48)" }}>Dims or brightens the Strimmer app display. Device-wide brightness needs native OS permission.</small></div>
-        <div style={{ padding: 16, borderRadius: 18, background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.09)" }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span style={{ display: "flex", alignItems: "center", gap: 9 }}><Volume2 size={18}/> Strimmer media volume</span><strong>{volume}%</strong></div><input aria-label="Strimmer media volume" type="range" min="0" max="100" value={volume} onChange={event => setVolume(Number(event.target.value))} style={{ width: "100%", accentColor: "#d9b66d", marginTop: 14 }}/><small style={{ color: "rgba(255,255,255,.48)" }}>Controls audio and video played inside Strimmer. Your device's master volume remains separate.</small></div>
+        <div style={{ padding: 16, borderRadius: 18, background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.09)" }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span style={{ display: "flex", alignItems: "center", gap: 9 }}><Sun size={18}/> Strimmer brightness</span><strong>{brightness}%</strong></div><input aria-label="Strimmer screen brightness" type="range" min="10" max="100" value={brightness} onChange={event => setBrightness(Number(event.target.value))} style={{ width: "100%", accentColor: "#d9b66d", marginTop: 14 }}/><small style={{ color: "rgba(255,255,255,.48)" }}>Changes actual Android app-screen brightness or supported Windows laptop display brightness. Browser mode dims the Strimmer interface only.</small></div>
+        <div style={{ padding: 16, borderRadius: 18, background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.09)" }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span style={{ display: "flex", alignItems: "center", gap: 9 }}><Volume2 size={18}/> Strimmer media volume</span><strong>{volume}%</strong></div><input aria-label="Strimmer media volume" type="range" min="0" max="100" value={volume} onChange={event => setVolume(Number(event.target.value))} style={{ width: "100%", accentColor: "#d9b66d", marginTop: 14 }}/><small style={{ color: "rgba(255,255,255,.48)" }}>Changes Android media volume or Windows master output volume in the installed Strimmer app. Browser mode controls Strimmer media only.</small></div>
       </div>
+      {deviceControlError && <p role="alert" style={{ margin: "12px 0 0", color: "#ffb6a8", fontSize: 12 }}>{deviceControlError}</p>}
       <div style={{ marginTop: 14, padding: 15, borderRadius: 16, background: "rgba(218,180,98,.08)", border: "1px solid rgba(218,180,98,.2)" }}>
         <strong style={{ color: "#e8c77f", display: "flex", alignItems: "center", gap: 8 }}><Gauge size={17}/> Strimmer Data</strong>
         <p style={{ margin: "7px 0 0", color: "rgba(255,255,255,.62)", fontSize: 12, lineHeight: 1.6 }}>Your Strimmer data, Blacktooth connection, hotspot sharing and device integrations will be developed in stages. These switches are currently a visual preview and do not control your phone or PC's actual network hardware.</p>
@@ -331,8 +333,15 @@ function StrimmerWorkspaceApp() {
     try { const saved = window.localStorage.getItem("strimmer-media-volume"); return saved === null ? 62 : Math.min(100, Math.max(0, Number(saved))); }
     catch { return 62; }
   });
+  const [deviceControlError, setDeviceControlError] = useState("");
   useEffect(() => {
     try { window.localStorage.setItem("strimmer-screen-brightness", String(brightness)); } catch { /* storage may be unavailable */ }
+    if (hasNativeDeviceControls()) {
+      void setNativeDeviceBrightness(brightness).then(() => setDeviceControlError("")).catch((cause) => {
+        setDeviceControlError(cause instanceof Error ? cause.message : "Could not change device brightness.");
+      });
+      return;
+    }
     const shade = document.createElement("div");
     shade.setAttribute("aria-hidden", "true");
     Object.assign(shade.style, { position: "fixed", inset: "0", zIndex: "2999", pointerEvents: "none", background: "#000", opacity: String(1 - brightness / 100), transition: "opacity 100ms linear" });
@@ -341,6 +350,12 @@ function StrimmerWorkspaceApp() {
   }, [brightness]);
   useEffect(() => {
     try { window.localStorage.setItem("strimmer-media-volume", String(volume)); } catch { /* storage may be unavailable */ }
+    if (hasNativeDeviceControls()) {
+      void setNativeDeviceVolume(volume).then(() => setDeviceControlError("")).catch((cause) => {
+        setDeviceControlError(cause instanceof Error ? cause.message : "Could not change device volume.");
+      });
+      return;
+    }
     const applyVolume = (root: ParentNode) => {
       root.querySelectorAll("audio, video").forEach((element) => {
         try { (element as HTMLMediaElement).volume = volume / 100; } catch { /* media may be controlled by the browser */ }
