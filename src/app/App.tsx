@@ -20,7 +20,7 @@ import { TourGuide } from "../features/tour/ui/TourGuide";
 import { supabase } from "../core/lib/supabase";
 import { NativeNotificationBridge } from "../features/notifications/ui/NativeNotificationBridge";
 import { PlatformAnnouncementBanner } from "../features/notifications/ui/PlatformAnnouncementBanner";
-import { House, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Film, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn, Globe } from "lucide-react";
+import { House, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Film, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn, Globe, Wifi, Bluetooth, Signal, Plane, Flashlight, BatteryCharging, Sun, Volume2, Cast, RotateCcw, Monitor, Smartphone, Gauge, HardDrive, Radio, X, Moon, BellOff } from "lucide-react";
 
 
 const AccountCategoriesPage = lazy(() => import("../features/identity/ui/AccountCategoriesPage").then((module) => ({ default: module.AccountCategoriesPage })));
@@ -264,6 +264,57 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes></Suspense>;
 }
+function StrimmerControlCentre({ onClose }: { onClose: () => void }) {
+  const [toggles, setToggles] = useState<Record<string, boolean>>({ wifi: true, mobile: true, hotspot: false, airplane: false, silent: false, dark: true });
+  const [brightness, setBrightness] = useState(78);
+  const [volume, setVolume] = useState(62);
+  const [deviceWidth, setDeviceWidth] = useState(() => typeof window === "undefined" ? 1280 : window.innerWidth);
+  useEffect(() => {
+    const update = () => setDeviceWidth(window.innerWidth);
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+  const deviceLabel = deviceWidth < 600 ? "Phone layout" : deviceWidth < 900 ? "Small tablet layout" : deviceWidth < 1280 ? "Laptop layout" : deviceWidth < 1600 ? "Desktop layout" : "Wide desktop layout";
+  const tiles = [
+    { id: "mobile", label: "Strimmer Data", detail: "Mobile data", icon: Signal, primary: true },
+    { id: "wifi", label: "Wi-Fi", detail: "Strimmer network", icon: Wifi, primary: true },
+    { id: "blacktooth", label: "Blacktooth", detail: "Coming soon", icon: Bluetooth, primary: true, coming: true },
+    { id: "hotspot", label: "Hotspot", detail: "Share connection", icon: Radio },
+    { id: "airplane", label: "Airplane mode", detail: "Connection mode", icon: Plane },
+    { id: "cast", label: "Screen cast", detail: "Connect a display", icon: Cast, coming: true },
+    { id: "flashlight", label: "Flashlight", detail: "Quick light", icon: Flashlight, coming: true },
+    { id: "silent", label: "Silent mode", detail: "Quiet notifications", icon: BellOff },
+    { id: "dark", label: "Dark appearance", detail: "Display theme", icon: Moon },
+  ];
+  return <div role="presentation" onPointerDown={event => { if (event.target === event.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 3000, background: "rgba(0,0,0,.58)", backdropFilter: "blur(10px)", display: "flex", justifyContent: "center", alignItems: "flex-start", padding: "max(12px, env(safe-area-inset-top)) 12px 12px", overflowY: "auto" }}>
+    <section role="dialog" aria-modal="true" aria-label="Strimmer Control Centre" style={{ width: "min(100%, 980px)", maxHeight: "calc(100dvh - 24px)", overflowY: "auto", borderRadius: 28, padding: "clamp(18px, 3vw, 30px)", color: "#f7f2e8", background: "linear-gradient(145deg, rgba(31,29,24,.98), rgba(9,11,15,.99) 70%)", border: "1px solid rgba(218,180,98,.32)", boxShadow: "0 28px 100px rgba(0,0,0,.5)" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 20 }}>
+        <div><p style={{ margin: 0, color: "#d9b66d", fontSize: 11, letterSpacing: ".2em", fontWeight: 800 }}>STRIMMER SYSTEM</p><h2 style={{ margin: "6px 0 3px", fontSize: "clamp(1.4rem, 4vw, 2rem)" }}>Control Centre</h2><p style={{ margin: 0, color: "rgba(255,255,255,.56)", fontSize: 12 }}>{deviceLabel} · Adapts to your screen</p></div>
+        <button type="button" onClick={onClose} aria-label="Close Control Centre" style={{ width: 42, height: 42, borderRadius: 14, color: "#f7e6bd", background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.12)", cursor: "pointer" }}><X size={20}/></button>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 185px), 1fr))", gap: 10 }}>
+        {tiles.map(tile => {
+          const active = Boolean(toggles[tile.id]);
+          const Icon = tile.icon;
+          return <button key={tile.id} type="button" aria-pressed={active} onClick={() => !tile.coming && setToggles(value => ({ ...value, [tile.id]: !value[tile.id] }))} style={{ minHeight: 94, textAlign: "left", padding: 15, borderRadius: 18, border: active ? "1px solid rgba(218,180,98,.55)" : "1px solid rgba(255,255,255,.1)", background: active ? "linear-gradient(135deg, rgba(184,143,63,.3), rgba(218,180,98,.1))" : "rgba(255,255,255,.055)", color: "#f7f2e8", opacity: tile.coming ? .72 : 1, cursor: tile.coming ? "default" : "pointer" }}>
+            <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}><Icon size={21} color={active ? "#f0ce83" : "#c6c2b9"}/><span style={{ fontSize: 10, color: tile.coming ? "#d9b66d" : active ? "#e9c77c" : "rgba(255,255,255,.45)" }}>{tile.coming ? "SOON" : active ? "ON" : "OFF"}</span></span>
+            <strong style={{ display: "block", marginTop: 12, fontSize: 14 }}>{tile.label}</strong><small style={{ display: "block", marginTop: 3, color: "rgba(255,255,255,.55)", fontSize: 11 }}>{tile.detail}</small>
+          </button>;
+        })}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 250px), 1fr))", gap: 12, marginTop: 14 }}>
+        <div style={{ padding: 16, borderRadius: 18, background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.09)" }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span style={{ display: "flex", alignItems: "center", gap: 9 }}><Sun size={18}/> Brightness</span><strong>{brightness}%</strong></div><input aria-label="Screen brightness preview" type="range" min="10" max="100" value={brightness} onChange={event => setBrightness(Number(event.target.value))} style={{ width: "100%", accentColor: "#d9b66d", marginTop: 14 }}/><small style={{ color: "rgba(255,255,255,.48)" }}>Preview control only — does not change device brightness.</small></div>
+        <div style={{ padding: 16, borderRadius: 18, background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.09)" }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span style={{ display: "flex", alignItems: "center", gap: 9 }}><Volume2 size={18}/> Volume</span><strong>{volume}%</strong></div><input aria-label="Volume preview" type="range" min="0" max="100" value={volume} onChange={event => setVolume(Number(event.target.value))} style={{ width: "100%", accentColor: "#d9b66d", marginTop: 14 }}/><small style={{ color: "rgba(255,255,255,.48)" }}>Preview control only — does not change system volume.</small></div>
+      </div>
+      <div style={{ marginTop: 14, padding: 15, borderRadius: 16, background: "rgba(218,180,98,.08)", border: "1px solid rgba(218,180,98,.2)" }}>
+        <strong style={{ color: "#e8c77f", display: "flex", alignItems: "center", gap: 8 }}><Gauge size={17}/> Strimmer Data</strong>
+        <p style={{ margin: "7px 0 0", color: "rgba(255,255,255,.62)", fontSize: 12, lineHeight: 1.6 }}>Your Strimmer data, Blacktooth connection, hotspot sharing and device integrations will be developed in stages. These switches are currently a visual preview and do not control your phone or PC's actual network hardware.</p>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginTop: 16, color: "rgba(255,255,255,.4)", fontSize: 11 }}><span style={{ display: "flex", alignItems: "center", gap: 6 }}><Smartphone size={14}/> Phone</span><span style={{ display: "flex", alignItems: "center", gap: 6 }}><Monitor size={14}/> Tablet · Laptop · Desktop · Wide displays</span><span style={{ display: "flex", alignItems: "center", gap: 6 }}><HardDrive size={14}/> More tools coming</span></div>
+    </section>
+  </div>;
+}
+
 function StrimmerWorkspaceApp() {
   const { user, profile, loading, signOutCurrentUser } = useAuth();
   const [authOpen, setAuthOpen] = useState(false);
@@ -273,6 +324,8 @@ function StrimmerWorkspaceApp() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [showReleaseNotice, setShowReleaseNotice] = useState(false);
+  const [controlCentreOpen, setControlCentreOpen] = useState(false);
+  const touchStartY = useState({ value: 0 })[0];
   useEffect(() => {
     try { if (window.localStorage.getItem("strimmer-v1-1-release-notice-dismissed") !== "yes") setShowReleaseNotice(true); }
     catch { setShowReleaseNotice(true); }
@@ -301,7 +354,7 @@ function StrimmerWorkspaceApp() {
   const visibleNavGroups = isAdmin ? [...navGroups, { title: "Administration", items: [{ path: "/admin", label: "Admin Control Centre", icon: Shield }] }] : navGroups;
   const allNavItems = [...visibleNavGroups.flatMap(group => group.items), { path: "/settings", label: "Settings", icon: SettingsIcon }];
   const currentTitle = allNavItems.find(item => item.path === location.pathname)?.label || "Strimmer";
-  return <div className="strimmer-app-shell"><NativeNotificationBridge userId={user?.id ?? null} />
+  return <div className="strimmer-app-shell" onTouchStart={event => { touchStartY.value = event.touches[0]?.clientY ?? 0; }} onTouchEnd={event => { const endY = event.changedTouches[0]?.clientY ?? 0; if (touchStartY.value < 90 && endY - touchStartY.value > 90) setControlCentreOpen(true); }}><NativeNotificationBridge userId={user?.id ?? null} />
     {sidebarOpen && <button className="app-sidebar-scrim" aria-label="Close navigation" onClick={() => setSidebarOpen(false)} />}
     <aside className={sidebarOpen ? "app-sidebar is-open" : "app-sidebar"}>
       <Link className="app-brand" to="/" onClick={() => setSidebarOpen(false)}>STRIMMER<span>.</span><small>CREATIVE UNIVERSE</small></Link>
@@ -311,7 +364,7 @@ function StrimmerWorkspaceApp() {
         <div className="app-sidebar-user"><div className="app-user-avatar">{(profile?.display_name?.[0] || user?.email?.[0] || "S").toUpperCase()}</div><div className="app-user-copy"><strong>{profile?.display_name || (user ? user.email : "Guest")}</strong><small>{user ? "Strimmer account" : "Explore as guest"}</small></div><button title={user ? "Sign out" : "Log in"} onClick={() => void handleAccountAction()} disabled={loading || accountBusy}>{user ? <LogOut size={17} /> : <LogIn size={17} />}</button></div>
       </div>
     </aside>
-    <section className="app-main-column"><header className="app-topbar"><div className="app-topbar-left"><button className="app-menu-toggle" onClick={() => setSidebarOpen(true)} aria-label="Open navigation"><Menu size={18} /><small>MENU</small></button><span className="app-breadcrumb">Workspace <i>/</i> <strong>{currentTitle}</strong></span></div><div className="app-topbar-actions"><Link to="/notifications" aria-label="Notifications" className="app-topbar-icon" title="Notifications"><Bell size={18} /></Link><TourGuide userId={user?.id ?? null} />{user ? <Link to="/profile" className="app-topbar-profile">{profile?.display_name || "My account"}</Link> : <button className="button button-gold" onClick={() => openAuth("join")}>Join Strimmer</button>}</div></header>
+    <section className="app-main-column"><header className="app-topbar"><div className="app-topbar-left"><button className="app-menu-toggle" onClick={() => setSidebarOpen(true)} aria-label="Open navigation"><Menu size={18} /><small>MENU</small></button><span className="app-breadcrumb">Workspace <i>/</i> <strong>{currentTitle}</strong></span></div><div className="app-topbar-actions"><button type="button" aria-label="Open Strimmer Control Centre" title="Control Centre" className="app-topbar-icon" onClick={() => setControlCentreOpen(true)}><Wifi size={18} /></button><Link to="/notifications" aria-label="Notifications" className="app-topbar-icon" title="Notifications"><Bell size={18} /></Link><TourGuide userId={user?.id ?? null} />{user ? <Link to="/profile" className="app-topbar-profile">{profile?.display_name || "My account"}</Link> : <button className="button button-gold" onClick={() => openAuth("join")}>Join Strimmer</button>}</div></header>
       {accountError && <p className="global-error" role="alert">{accountError}</p>}<PlatformAnnouncementBanner /><div className="app-content"><AppRoutes user={user} profile={profile} openAuth={openAuth} /></div><footer className="app-footer"><span>STRIMMER</span><span>{loading ? "Restoring your account…" : "Built by Black Organization"}</span></footer>
     <nav className="app-mobile-dock" aria-label="Quick navigation">
       <NavLink to="/" end className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><House size={19} /><small>Home</small></NavLink>
@@ -321,6 +374,7 @@ function StrimmerWorkspaceApp() {
       <button className="app-dock-link" type="button" onClick={() => setSidebarOpen(true)}><Menu size={19} /><small>More</small></button>
     </nav>
     </section>
+    {controlCentreOpen && <StrimmerControlCentre onClose={() => setControlCentreOpen(false)} />}
     <AuthDialog open={authOpen} initialMode={authMode} onClose={() => setAuthOpen(false)} />
     <IncomingCalls user={user} />
     {showReleaseNotice && <div className="release-notice-backdrop" role="presentation"><section className="release-notice" role="dialog" aria-modal="true" aria-labelledby="release-notice-title"><span className="release-notice-mark release-v11-mark"><Film size={25} /><i aria-hidden="true" /></span><p className="eyebrow">STRIMMER · THE NEXT CHAPTER</p><h2 id="release-notice-title">Version 1.1 is here.</h2><p>Version 1.1 brings a more connected creative experience: build music playlists, discover independent audio, share richer status updates and enjoy a smoother community experience.</p><div className="release-feature-grid"><article><span>♫</span><strong>Music Playlists</strong><small>Create, organise and follow playlists from Strimmer creators.</small></article><article><span>◉</span><strong>Better Status</strong><small>Share photo, video and text moments with music and reactions.</small></article><article><span>✦</span><strong>More Audio Support</strong><small>Upload a wider range of audio formats in Creator Studio.</small></article></div><div className="release-next"><span className="release-next-dot" /><span><strong>🎄 Merry Christmas & Happy New Year in advance!</strong><small>From everyone at Strimmer, we wish you joy, creativity, peace and a brilliant year ahead. Thank you for being part of our journey. ✨🥂</small></span></div><div className="release-actions"><Link className="button button-gold" to="/watch" onClick={dismissReleaseNotice}>Explore music playlists <span aria-hidden="true">→</span></Link><button className="release-secondary" type="button" onClick={dismissReleaseNotice}>Continue to Strimmer</button></div><small className="release-note-foot">This message will not appear again on this device after you close it.</small></section></div>}
