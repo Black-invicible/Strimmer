@@ -264,51 +264,14 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes></Suspense>;
 }
-function StrimmerControlCentre({ onClose }: { onClose: () => void }) {
+function StrimmerControlCentre({ onClose, brightness, setBrightness, volume, setVolume }: { onClose: () => void; brightness: number; setBrightness: (value: number) => void; volume: number; setVolume: (value: number) => void }) {
   const [toggles, setToggles] = useState<Record<string, boolean>>({ wifi: true, mobile: true, hotspot: false, airplane: false, silent: false, dark: true });
-  const [brightness, setBrightness] = useState(() => {
-    try { return Math.min(100, Math.max(10, Number(window.localStorage.getItem("strimmer-screen-brightness")) || 78)); }
-    catch { return 78; }
-  });
-  const [volume, setVolume] = useState(() => {
-    try { const saved = window.localStorage.getItem("strimmer-media-volume"); return saved === null ? 62 : Math.min(100, Math.max(0, Number(saved))); }
-    catch { return 62; }
-  });
   const [deviceWidth, setDeviceWidth] = useState(() => typeof window === "undefined" ? 1280 : window.innerWidth);
   useEffect(() => {
     const update = () => setDeviceWidth(window.innerWidth);
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
   }, []);
-  useEffect(() => {
-    try { window.localStorage.setItem("strimmer-screen-brightness", String(brightness)); } catch { /* storage may be unavailable */ }
-    const shade = document.createElement("div");
-    shade.setAttribute("aria-hidden", "true");
-    Object.assign(shade.style, { position: "fixed", inset: "0", zIndex: "2999", pointerEvents: "none", background: "#000", opacity: String(1 - brightness / 100), transition: "opacity 100ms linear" });
-    document.body.appendChild(shade);
-    return () => shade.remove();
-  }, [brightness]);
-  useEffect(() => {
-    try { window.localStorage.setItem("strimmer-media-volume", String(volume)); } catch { /* storage may be unavailable */ }
-    const applyVolume = (root: ParentNode) => {
-      root.querySelectorAll("audio, video").forEach((element) => {
-        try { (element as HTMLMediaElement).volume = volume / 100; } catch { /* media may be controlled by the browser */ }
-      });
-    };
-    applyVolume(document);
-    const observer = new MutationObserver((records) => {
-      records.forEach((record) => record.addedNodes.forEach((node) => {
-        if (node instanceof HTMLElement) {
-          if (node.matches("audio, video")) {
-            try { (node as HTMLMediaElement).volume = volume / 100; } catch { /* media may be controlled by the browser */ }
-          }
-          applyVolume(node);
-        }
-      }));
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-    return () => observer.disconnect();
-  }, [volume]);
   const deviceLabel = deviceWidth < 600 ? "Phone layout" : deviceWidth < 900 ? "Small tablet layout" : deviceWidth < 1280 ? "Laptop layout" : deviceWidth < 1600 ? "Desktop layout" : "Wide desktop layout";
   const tiles = [
     { id: "mobile", label: "Strimmer Data", detail: "Mobile data", icon: Signal, primary: true },
@@ -360,6 +323,43 @@ function StrimmerWorkspaceApp() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [showReleaseNotice, setShowReleaseNotice] = useState(false);
   const [controlCentreOpen, setControlCentreOpen] = useState(false);
+  const [brightness, setBrightness] = useState(() => {
+    try { return Math.min(100, Math.max(10, Number(window.localStorage.getItem("strimmer-screen-brightness")) || 78)); }
+    catch { return 78; }
+  });
+  const [volume, setVolume] = useState(() => {
+    try { const saved = window.localStorage.getItem("strimmer-media-volume"); return saved === null ? 62 : Math.min(100, Math.max(0, Number(saved))); }
+    catch { return 62; }
+  });
+  useEffect(() => {
+    try { window.localStorage.setItem("strimmer-screen-brightness", String(brightness)); } catch { /* storage may be unavailable */ }
+    const shade = document.createElement("div");
+    shade.setAttribute("aria-hidden", "true");
+    Object.assign(shade.style, { position: "fixed", inset: "0", zIndex: "2999", pointerEvents: "none", background: "#000", opacity: String(1 - brightness / 100), transition: "opacity 100ms linear" });
+    document.body.appendChild(shade);
+    return () => shade.remove();
+  }, [brightness]);
+  useEffect(() => {
+    try { window.localStorage.setItem("strimmer-media-volume", String(volume)); } catch { /* storage may be unavailable */ }
+    const applyVolume = (root: ParentNode) => {
+      root.querySelectorAll("audio, video").forEach((element) => {
+        try { (element as HTMLMediaElement).volume = volume / 100; } catch { /* media may be controlled by the browser */ }
+      });
+    };
+    applyVolume(document);
+    const observer = new MutationObserver((records) => {
+      records.forEach((record) => record.addedNodes.forEach((node) => {
+        if (node instanceof HTMLElement) {
+          if (node.matches("audio, video")) {
+            try { (node as HTMLMediaElement).volume = volume / 100; } catch { /* media may be controlled by the browser */ }
+          }
+          applyVolume(node);
+        }
+      }));
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [volume]);
   const touchStartY = useState({ value: 0 })[0];
   useEffect(() => {
     try { if (window.localStorage.getItem("strimmer-v1-1-release-notice-dismissed") !== "yes") setShowReleaseNotice(true); }
@@ -409,7 +409,7 @@ function StrimmerWorkspaceApp() {
       <button className="app-dock-link" type="button" onClick={() => setSidebarOpen(true)}><Menu size={19} /><small>More</small></button>
     </nav>
     </section>
-    {controlCentreOpen && <StrimmerControlCentre onClose={() => setControlCentreOpen(false)} />}
+    {controlCentreOpen && <StrimmerControlCentre onClose={() => setControlCentreOpen(false)} brightness={brightness} setBrightness={setBrightness} volume={volume} setVolume={setVolume} />}
     <AuthDialog open={authOpen} initialMode={authMode} onClose={() => setAuthOpen(false)} />
     <IncomingCalls user={user} />
     {showReleaseNotice && <div className="release-notice-backdrop" role="presentation"><section className="release-notice" role="dialog" aria-modal="true" aria-labelledby="release-notice-title"><span className="release-notice-mark release-v11-mark"><Film size={25} /><i aria-hidden="true" /></span><p className="eyebrow">STRIMMER · THE NEXT CHAPTER</p><h2 id="release-notice-title">Version 1.1 is here.</h2><p>Version 1.1 brings a more connected creative experience: build music playlists, discover independent audio, share richer status updates and enjoy a smoother community experience.</p><div className="release-feature-grid"><article><span>♫</span><strong>Music Playlists</strong><small>Create, organise and follow playlists from Strimmer creators.</small></article><article><span>◉</span><strong>Better Status</strong><small>Share photo, video and text moments with music and reactions.</small></article><article><span>✦</span><strong>More Audio Support</strong><small>Upload a wider range of audio formats in Creator Studio.</small></article></div><div className="release-next"><span className="release-next-dot" /><span><strong>🎄 Merry Christmas & Happy New Year in advance!</strong><small>From everyone at Strimmer, we wish you joy, creativity, peace and a brilliant year ahead. Thank you for being part of our journey. ✨🥂</small></span></div><div className="release-actions"><Link className="button button-gold" to="/watch" onClick={dismissReleaseNotice}>Explore music playlists <span aria-hidden="true">→</span></Link><button className="release-secondary" type="button" onClick={dismissReleaseNotice}>Continue to Strimmer</button></div><small className="release-note-foot">This message will not appear again on this device after you close it.</small></section></div>}
