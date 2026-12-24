@@ -291,9 +291,9 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
         const ext = blob.type.includes("mp4") ? "m4a" : "webm";
         const path = user.id + "/" + selected.id + "/" + crypto.randomUUID() + "-voice." + ext;
         try {
-          const { error: uploadError } = await supabase.storage.from("strimmer-chat-media").upload(path, blob, { contentType: blob.type || "audio/webm" });
+          const { error: uploadError } = await supabase.storage.from("strimmer-chat-media").upload(path, blob, { contentType: (blob.type || "audio/webm").split(";")[0] });
           if (uploadError) throw uploadError;
-          const { error: insertError } = await (supabase as any).from("direct_messages").insert({ conversation_id: selected.id, sender_id: user.id, body: "", message_type: "voice", attachment_path: path, attachment_type: blob.type || "audio/webm", attachment_name: "Voice message", client_message_id: crypto.randomUUID(), reply_to_message_id: replyTo?.id ?? null });
+          const { error: insertError } = await (supabase as any).from("direct_messages").insert({ conversation_id: selected.id, sender_id: user.id, body: "", message_type: "voice", attachment_path: path, attachment_type: (blob.type || "audio/webm").split(";")[0], attachment_name: "Voice message", client_message_id: crypto.randomUUID(), reply_to_message_id: replyTo?.id ?? null });
           if (insertError) throw insertError;
           setReplyTo(null); await Promise.all([loadMessages(), loadInbox()]); setNotice("Voice message sent.");
         } catch (cause) { setError(cause instanceof Error ? cause.message : "Voice message could not be sent."); }
