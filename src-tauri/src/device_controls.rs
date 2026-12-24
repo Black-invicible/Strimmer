@@ -67,3 +67,21 @@ fn run_powershell(script: &str) -> Result<(), String> {
         })
     }
 }
+
+
+#[tauri::command]
+pub fn open_network_settings() -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        use std::process::Command;
+        Command::new("cmd")
+            .args(["/C", "start", "", "ms-settings:network"])
+            .spawn()
+            .map(|_| ())
+            .map_err(|error| format!("Could not open Windows network settings: {error}"))
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Err("Opening the native network settings panel is currently supported on Windows desktop and Android.".into())
+    }
+}
