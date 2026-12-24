@@ -77,6 +77,9 @@ function AuctionEmbeddedView() {
 
 function AuctionsWorkspacePage() {
   const [showAuction, setShowAuction] = useState(false);
+  const [auctionZoom, setAuctionZoom] = useState(1);
+  const zoomIn = () => setAuctionZoom(value => Math.min(1.8, Math.round((value + 0.1) * 10) / 10));
+  const zoomOut = () => setAuctionZoom(value => Math.max(0.6, Math.round((value - 0.1) * 10) / 10));
   return <main className="feature-placeholder container">
     <section className="feature-placeholder-panel" style={{ maxWidth: 920, margin: "0 auto", padding: "clamp(28px, 6vw, 64px)", borderRadius: 28, background: "radial-gradient(circle at 85% 10%, rgba(218,180,98,.18), transparent 34%), linear-gradient(145deg, #171510, #090a0d 72%)", border: "1px solid rgba(218,180,98,.24)", boxShadow: "0 24px 80px rgba(0,0,0,.28)" }}>
       <p className="eyebrow" style={{ letterSpacing: ".22em", color: "#d9b66d" }}>THE STRIMMER AUCTION HOUSE</p>
@@ -93,11 +96,23 @@ function AuctionsWorkspacePage() {
       </div>}
     </section>
     {showAuction && <section style={{ margin: "22px auto 0", maxWidth: 1200, borderRadius: 20, overflow: "hidden", border: "1px solid rgba(218,180,98,.24)", background: "#08090c", boxShadow: "0 18px 60px rgba(0,0,0,.28)" }}>
-      <iframe title="Strimmer Auction workspace" src="https://auction.blackorganization.org/?strimmer_embed=1" style={{ display: "block", width: "100%", height: "min(78vh, 920px)", minHeight: 620, border: 0, background: "#08090c" }} allow="payment *; clipboard-read; clipboard-write" />
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12, padding: "12px 16px", background: "#15130f", borderBottom: "1px solid rgba(218,180,98,.2)" }}>
+        <div><strong style={{ color: "#e5c77f", fontSize: ".94rem" }}>Auction workspace</strong><p style={{ margin: "3px 0 0", color: "rgba(255,255,255,.6)", fontSize: ".78rem" }}>Best experienced on a desktop or laptop. On touch screens, use these zoom controls or your device's pinch gesture.</p></div>
+        <div role="group" aria-label="Auction screen zoom controls" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <button type="button" aria-label="Zoom out" title="Zoom out" onClick={zoomOut} disabled={auctionZoom <= 0.6} style={{ width: 38, height: 36, borderRadius: 10, border: "1px solid rgba(218,180,98,.35)", color: "#f5e4b7", background: "#242016", fontSize: 21, cursor: "pointer" }}>−</button>
+          <button type="button" aria-label="Reset zoom" title="Reset zoom" onClick={() => setAuctionZoom(1)} style={{ minWidth: 62, height: 36, borderRadius: 10, border: "1px solid rgba(218,180,98,.25)", color: "#f5e4b7", background: "#242016", fontSize: 12, cursor: "pointer" }}>{Math.round(auctionZoom * 100)}%</button>
+          <button type="button" aria-label="Zoom in" title="Zoom in" onClick={zoomIn} disabled={auctionZoom >= 1.8} style={{ width: 38, height: 36, borderRadius: 10, border: "1px solid rgba(218,180,98,.35)", color: "#f5e4b7", background: "#242016", fontSize: 21, cursor: "pointer" }}>+</button>
+        </div>
+      </div>
+      <div style={{ height: "min(78vh, 920px)", minHeight: 560, overflow: "auto", WebkitOverflowScrolling: "touch", touchAction: "pan-x pan-y pinch-zoom", background: "#08090c" }}>
+        <div style={{ width: `${auctionZoom * 100}%`, height: `${auctionZoom * 100}%`, minHeight: 560 }}>
+          <iframe title="Strimmer Auction workspace" src="https://auction.blackorganization.org/?strimmer_embed=1" style={{ display: "block", width: `${100 / auctionZoom}%`, height: `${100 / auctionZoom}%`, minHeight: 560, border: 0, background: "#08090c" }} allow="payment *; clipboard-read; clipboard-write" />
+        </div>
+      </div>
+      <p style={{ margin: 0, padding: "10px 16px", color: "rgba(255,255,255,.55)", background: "#11100d", fontSize: ".75rem" }}>Tip: tap + or − to resize the auction view. Reset returns it to 100%.</p>
     </section>}
   </main>;
 }
-
 function AuthRequired({ onSignIn }: { onSignIn: () => void }) {
   return <main className="feature-placeholder container"><section className="feature-placeholder-panel"><p className="eyebrow">YOUR STRIMMER ACCOUNT</p><h1>Sign in to continue.</h1><p>This area is available to signed-in members.</p><button className="button button-gold" type="button" onClick={onSignIn}>Log in</button></section></main>;
 }
