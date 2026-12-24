@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
-import { ArrowLeft, Search, RefreshCw, Send, MessageCircle, Phone, Video } from "lucide-react";
+import { ArrowLeft, Search, RefreshCw, Send, MessageCircle, Phone, Video, Paperclip, Camera, Mic, Square, FileText } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import { searchPublicProfiles } from "../../identity/data/public-profile-service";
 import { addCallMessage, createDirectCall, type CallKind } from "../../calls/data/calls-service";
@@ -37,6 +37,13 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   const timelineRef = useRef<HTMLDivElement>(null);
   const shouldStickToLatestRef = useRef(true);
   const [showLatestButton, setShowLatestButton] = useState(false);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const recordingChunksRef = useRef<Blob[]>([]);
+  const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
 
   const peerId = selected ? (selected.user_a === user.id ? selected.user_b : selected.user_a) : "";
   const peer = peerId ? members[peerId] : undefined;
@@ -82,6 +89,12 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
         if (signed?.signedUrl) stickerUrls.set(asset.id, signed.signedUrl);
       }
     }
+    const mediaRows = rows.filter((message: any) => message.attachment_path);
+    const signedRows = await Promise.all(mediaRows.map(async (message: any) => {
+      const { data: signed } = await supabase.storage.from("strimmer-chat-media").createSignedUrl(message.attachment_path, 3600);
+      return signed?.signedUrl ? [message.id, signed.signedUrl] as const : null;
+    }));
+    setMediaUrls(Object.fromEntries(signedRows.filter((entry): entry is readonly [string, string] => Boolean(entry))));
     setMessages(rows.map((message) => message.message_type === "sticker" && message.body.startsWith("asset:")
       ? { ...message, body: stickerUrls.get(message.body.slice(6)) || "Sticker unavailable" }
       : message));
@@ -240,6 +253,55 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
     finally { setSending(false); }
   }
 
+  async function sendAttachment(file: File) {
+    if (!selected || uploadingMedia) return;
+    const mime = file.type || "";
+    const allowed = ["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm","video/quicktime","application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-powerpoint","application/vnd.openxmlformats-officedocument.presentationml.presentation","text/plain","text/csv","application/rtf","text/rtf","application/vnd.ms-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"];
+    if (!allowed.includes(mime)) { setError("Unsupported file type. Choose an image, video, PDF, Office document or text file."); return; }
+    if (!file.size || file.size > 25 * 1024 * 1024) { setError("Files must be between 1 byte and 25 MB."); return; }
+    const kind = mime.startsWith("image/") ? "image" : mime.startsWith("video/") ? "video" : "file";
+    setUploadingMedia(true); setError("");
+    const safeName = file.name.replaceAll("/", "_").replaceAll("\\", "_").slice(0, 100) || "attachment";
+    const path = user.id + "/" + selected.id + "/" + crypto.randomUUID() + "-" + safeName;
+    try {
+      const { error: uploadError } = await supabase.storage.from("strimmer-chat-media").upload(path, file, { contentType: mime });
+      if (uploadError) throw uploadError;
+      const { error: insertError } = await (supabase as any).from("direct_messages").insert({ conversation_id: selected.id, sender_id: user.id, body: "", message_type: kind, attachment_path: path, attachment_type: mime, attachment_name: safeName, client_message_id: crypto.randomUUID(), reply_to_message_id: replyTo?.id ?? null });
+      if (insertError) throw insertError;
+      setReplyTo(null); await Promise.all([loadMessages(), loadInbox()]); setNotice("Attachment sent.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Attachment could not be sent."); }
+    finally { setUploadingMedia(false); }
+  }
+
+  async function toggleVoiceRecording() {
+    if (recording) { recorderRef.current?.stop(); return; }
+    if (!selected || uploadingMedia) return;
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") { setError("Voice recording is not supported in this browser."); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((type) => MediaRecorder.isTypeSupported(type));
+      const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      recordingChunksRef.current = [];
+      recorder.ondataavailable = (event) => { if (event.data.size) recordingChunksRef.current.push(event.data); };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((track) => track.stop());
+        const blob = new Blob(recordingChunksRef.current, { type: recorder.mimeType || "audio/webm" });
+        if (!blob.size || !selected) { setRecording(false); return; }
+        setUploadingMedia(true);
+        const ext = blob.type.includes("mp4") ? "m4a" : "webm";
+        const path = user.id + "/" + selected.id + "/" + crypto.randomUUID() + "-voice." + ext;
+        try {
+          const { error: uploadError } = await supabase.storage.from("strimmer-chat-media").upload(path, blob, { contentType: blob.type || "audio/webm" });
+          if (uploadError) throw uploadError;
+          const { error: insertError } = await (supabase as any).from("direct_messages").insert({ conversation_id: selected.id, sender_id: user.id, body: "", message_type: "voice", attachment_path: path, attachment_type: blob.type || "audio/webm", attachment_name: "Voice message", client_message_id: crypto.randomUUID(), reply_to_message_id: replyTo?.id ?? null });
+          if (insertError) throw insertError;
+          setReplyTo(null); await Promise.all([loadMessages(), loadInbox()]); setNotice("Voice message sent.");
+        } catch (cause) { setError(cause instanceof Error ? cause.message : "Voice message could not be sent."); }
+        finally { setUploadingMedia(false); setRecording(false); }
+      };
+      recorderRef.current = recorder; recorder.start(); setRecording(true); setNotice("Recording… tap the microphone again to send.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Microphone permission was denied."); }
+  }
   async function sendCommunitySticker(sticker: CommunitySticker) {
     if (!selected || sending) return;
     setSending(true); setError(""); setNotice("");
