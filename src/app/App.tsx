@@ -266,14 +266,49 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
 }
 function StrimmerControlCentre({ onClose }: { onClose: () => void }) {
   const [toggles, setToggles] = useState<Record<string, boolean>>({ wifi: true, mobile: true, hotspot: false, airplane: false, silent: false, dark: true });
-  const [brightness, setBrightness] = useState(78);
-  const [volume, setVolume] = useState(62);
+  const [brightness, setBrightness] = useState(() => {
+    try { return Math.min(100, Math.max(10, Number(window.localStorage.getItem("strimmer-screen-brightness")) || 78)); }
+    catch { return 78; }
+  });
+  const [volume, setVolume] = useState(() => {
+    try { const saved = window.localStorage.getItem("strimmer-media-volume"); return saved === null ? 62 : Math.min(100, Math.max(0, Number(saved))); }
+    catch { return 62; }
+  });
   const [deviceWidth, setDeviceWidth] = useState(() => typeof window === "undefined" ? 1280 : window.innerWidth);
   useEffect(() => {
     const update = () => setDeviceWidth(window.innerWidth);
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
   }, []);
+  useEffect(() => {
+    try { window.localStorage.setItem("strimmer-screen-brightness", String(brightness)); } catch { /* storage may be unavailable */ }
+    const shade = document.createElement("div");
+    shade.setAttribute("aria-hidden", "true");
+    Object.assign(shade.style, { position: "fixed", inset: "0", zIndex: "2999", pointerEvents: "none", background: "#000", opacity: String(1 - brightness / 100), transition: "opacity 100ms linear" });
+    document.body.appendChild(shade);
+    return () => shade.remove();
+  }, [brightness]);
+  useEffect(() => {
+    try { window.localStorage.setItem("strimmer-media-volume", String(volume)); } catch { /* storage may be unavailable */ }
+    const applyVolume = (root: ParentNode) => {
+      root.querySelectorAll("audio, video").forEach((element) => {
+        try { (element as HTMLMediaElement).volume = volume / 100; } catch { /* media may be controlled by the browser */ }
+      });
+    };
+    applyVolume(document);
+    const observer = new MutationObserver((records) => {
+      records.forEach((record) => record.addedNodes.forEach((node) => {
+        if (node instanceof HTMLElement) {
+          if (node.matches("audio, video")) {
+            try { (node as HTMLMediaElement).volume = volume / 100; } catch { /* media may be controlled by the browser */ }
+          }
+          applyVolume(node);
+        }
+      }));
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [volume]);
   const deviceLabel = deviceWidth < 600 ? "Phone layout" : deviceWidth < 900 ? "Small tablet layout" : deviceWidth < 1280 ? "Laptop layout" : deviceWidth < 1600 ? "Desktop layout" : "Wide desktop layout";
   const tiles = [
     { id: "mobile", label: "Strimmer Data", detail: "Mobile data", icon: Signal, primary: true },
@@ -303,8 +338,8 @@ function StrimmerControlCentre({ onClose }: { onClose: () => void }) {
         })}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 250px), 1fr))", gap: 12, marginTop: 14 }}>
-        <div style={{ padding: 16, borderRadius: 18, background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.09)" }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span style={{ display: "flex", alignItems: "center", gap: 9 }}><Sun size={18}/> Brightness</span><strong>{brightness}%</strong></div><input aria-label="Screen brightness preview" type="range" min="10" max="100" value={brightness} onChange={event => setBrightness(Number(event.target.value))} style={{ width: "100%", accentColor: "#d9b66d", marginTop: 14 }}/><small style={{ color: "rgba(255,255,255,.48)" }}>Preview control only — does not change device brightness.</small></div>
-        <div style={{ padding: 16, borderRadius: 18, background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.09)" }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span style={{ display: "flex", alignItems: "center", gap: 9 }}><Volume2 size={18}/> Volume</span><strong>{volume}%</strong></div><input aria-label="Volume preview" type="range" min="0" max="100" value={volume} onChange={event => setVolume(Number(event.target.value))} style={{ width: "100%", accentColor: "#d9b66d", marginTop: 14 }}/><small style={{ color: "rgba(255,255,255,.48)" }}>Preview control only — does not change system volume.</small></div>
+        <div style={{ padding: 16, borderRadius: 18, background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.09)" }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span style={{ display: "flex", alignItems: "center", gap: 9 }}><Sun size={18}/> Strimmer brightness</span><strong>{brightness}%</strong></div><input aria-label="Strimmer screen brightness" type="range" min="10" max="100" value={brightness} onChange={event => setBrightness(Number(event.target.value))} style={{ width: "100%", accentColor: "#d9b66d", marginTop: 14 }}/><small style={{ color: "rgba(255,255,255,.48)" }}>Dims or brightens the Strimmer app display. Device-wide brightness needs native OS permission.</small></div>
+        <div style={{ padding: 16, borderRadius: 18, background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.09)" }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span style={{ display: "flex", alignItems: "center", gap: 9 }}><Volume2 size={18}/> Strimmer media volume</span><strong>{volume}%</strong></div><input aria-label="Strimmer media volume" type="range" min="0" max="100" value={volume} onChange={event => setVolume(Number(event.target.value))} style={{ width: "100%", accentColor: "#d9b66d", marginTop: 14 }}/><small style={{ color: "rgba(255,255,255,.48)" }}>Controls audio and video played inside Strimmer. Your device's master volume remains separate.</small></div>
       </div>
       <div style={{ marginTop: 14, padding: 15, borderRadius: 16, background: "rgba(218,180,98,.08)", border: "1px solid rgba(218,180,98,.2)" }}>
         <strong style={{ color: "#e8c77f", display: "flex", alignItems: "center", gap: 8 }}><Gauge size={17}/> Strimmer Data</strong>
