@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { requestPasswordReset, resendSignupConfirmation } from "../data/auth-service";
 import { useAuth } from "../application/AuthProvider";
 import { supabase } from "../../../core/lib/supabase";
-import { CloudflareTurnstile } from "./CloudflareTurnstile";
+import { CloudflareTurnstile, isCloudflareTurnstileConfigured } from "./CloudflareTurnstile";
 
 type AuthMode = "login" | "join";
 
@@ -25,6 +25,7 @@ export function AuthDialog({ open, initialMode, onClose }: AuthDialogProps) {
   const [turnstileReset, setTurnstileReset] = useState(0);
 
   async function verifyHuman() {
+    if (!isCloudflareTurnstileConfigured) return;
     if (!turnstileToken) throw new Error("Complete the Cloudflare security check before continuing.");
     try {
       const { data, error: verificationError } = await supabase.functions.invoke("verify-turnstile", { body: { token: turnstileToken } });
@@ -163,7 +164,7 @@ export function AuthDialog({ open, initialMode, onClose }: AuthDialogProps) {
           <CloudflareTurnstile onToken={setTurnstileToken} resetSignal={turnstileReset} />
           {error && <p className="auth-feedback error" role="alert">{error}</p>}
           {message && <p className="auth-feedback success" role="status">{message}</p>}
-          <button className="button button-gold auth-submit" type="submit" disabled={busy || !turnstileToken}>{busy ? "Please wait…" : mode === "login" ? "Log in to Strimmer" : "Create my account"}</button>
+          <button className="button button-gold auth-submit" type="submit" disabled={busy || (isCloudflareTurnstileConfigured && !turnstileToken)}>{busy ? "Please wait…" : mode === "login" ? "Log in to Strimmer" : "Create my account"}</button>
         </form>
         {mode === "login" && (
           <button className="button button-outline auth-passkey-button" type="button" onClick={() => void handlePasskeySignIn()} disabled={busy || !turnstileToken}>
