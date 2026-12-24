@@ -1690,3 +1690,15 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
  .messages-reply-composer{flex:0 0 auto}
  .messages-community-emojis,.messages-community-stickers{max-height:68px;overflow-x:auto}
 }
+
+/* Functional direct-message media composer */
+.messages-composer-tools{display:flex;align-items:center;gap:4px;flex:0 0 auto}
+.messages-composer-tools .icon-button{width:40px;height:42px;border:0;border-radius:50%;color:#d8dce0;background:transparent}
+.messages-composer-tools .icon-button:disabled{opacity:.45}
+.messages-composer-tools .is-recording{color:#ff6262;background:#ff62621a}
+.message-media-image{display:block;max-width:min(100%,360px);overflow:hidden;border-radius:12px}
+.message-media-image img{display:block;width:100%;max-height:420px;object-fit:cover}
+.message-media-video{display:block;width:min(100%,360px);max-height:420px;border-radius:12px;background:#000}
+.message-media-audio{display:block;width:min(100%,280px);height:42px}
+.message-media-file{display:flex;align-items:center;gap:10px;max-width:280px;padding:12px;border-radius:12px;color:inherit;background:#ffffff12;text-decoration:none;overflow-wrap:anywhere}
+@media(max-width:760px){.messages-composer{display:flex;flex-wrap:wrap;align-items:flex-end}.messages-composer-tools{gap:0}.messages-composer-tools .icon-button{width:36px;height:40px}.messages-composer-tools .messages-send-button{width:44px;height:44px;flex-basis:44px}.message-media-image{max-width:100%}}
