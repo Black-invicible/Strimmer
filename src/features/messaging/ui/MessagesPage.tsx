@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
-import { ArrowLeft, Search, RefreshCw, Send, MessageCircle, Phone, Video, Paperclip, Camera, Mic, Square, FileText } from "lucide-react";
+import { ArrowLeft, Search, RefreshCw, Send, MessageCircle, Phone, Video, Paperclip, Camera, Mic, Square, FileText, Copy, Pin, Trash2, MoreHorizontal, X } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import { searchPublicProfiles } from "../../identity/data/public-profile-service";
 import { addCallMessage, createDirectCall, type CallKind } from "../../calls/data/calls-service";
@@ -44,6 +44,8 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recordingChunksRef = useRef<Blob[]>([]);
   const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
+  const [activeMessageMenu, setActiveMessageMenu] = useState<string | null>(null);
+  const longPressTimerRef = useRef<number | null>(null);
 
   const peerId = selected ? (selected.user_a === user.id ? selected.user_b : selected.user_a) : "";
   const peer = peerId ? members[peerId] : undefined;
@@ -336,6 +338,50 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
     }
   }
 
+  function clearMessageLongPress() {
+    if (longPressTimerRef.current !== null) window.clearTimeout(longPressTimerRef.current);
+    longPressTimerRef.current = null;
+  }
+
+  function startMessageLongPress(messageId: string) {
+    clearMessageLongPress();
+    longPressTimerRef.current = window.setTimeout(() => setActiveMessageMenu(messageId), 480);
+  }
+
+  async function copyMessage(message: Message) {
+    const value = message.body || message.attachment_name || "";
+    try {
+      await navigator.clipboard.writeText(value);
+      setNotice("Message copied.");
+    } catch {
+      setError("Clipboard access is unavailable in this browser.");
+    }
+    setActiveMessageMenu(null);
+  }
+
+  async function togglePinMessage(message: Message) {
+    try {
+      const pinned = Boolean(message.pinned_at);
+      const { error: pinError } = await supabase.from("direct_messages").update({ pinned_at: pinned ? null : new Date().toISOString() }).eq("id", message.id);
+      if (pinError) throw pinError;
+      setNotice(pinned ? "Message unpinned." : "Message pinned.");
+      setActiveMessageMenu(null);
+      await loadMessages();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update pinned message."); }
+  }
+
+  async function deleteMessageForEveryone(message: Message) {
+    if (message.sender_id !== user.id) return;
+    if (!window.confirm("Delete this message for everyone?")) return;
+    try {
+      const { error: deleteError } = await supabase.from("direct_messages").update({ deleted_at: new Date().toISOString(), body: "This message was deleted." }).eq("id", message.id);
+      if (deleteError) throw deleteError;
+      setNotice("Message deleted for everyone.");
+      setActiveMessageMenu(null);
+      await loadMessages();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Message could not be deleted."); }
+  }
+
   function beginReply(message: Message) {
     setReplyTo(message);
     setDraft((current) => current);
@@ -343,7 +389,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   }
 
   return <main className={selected ? "messages-page container-fluid chat-open" : "messages-page container-fluid"}>
-    <div className="messages-page-heading"><button className="icon-button messages-back-button" type="button" onClick={onBack} aria-label="Back to Strimmer" title="Back to Strimmer"><ArrowLeft size={19} /></button><p className="eyebrow">Stay connected</p><h1>Messages</h1><p>Your private conversations, in one place.</p></div>
+    <div className="messages-page-heading messages-page-heading-compact"><button className="icon-button messages-back-button" type="button" onClick={onBack} aria-label="Back to Strimmer" title="Back to Strimmer"><ArrowLeft size={19} /></button></div>
     {error && <p className="global-error" role="alert">{error}</p>}
     {notice && <p className="social-notice" role="status">{notice}</p>}
     <div className="messages-workspace">
@@ -368,7 +414,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
             const quoted = messages.find((item) => item.id === message.reply_to_message_id);
             const messageReactions = reactions.filter((item) => item.message_id === message.id);
             const groupedReactions = [...new Set(messageReactions.map((item) => item.reaction))];
-            return <article className={message.sender_id === user.id ? "message-bubble is-mine" : "message-bubble"} key={message.id} id={"message-" + message.id}>
+            return <article className={(message.sender_id === user.id ? "message-bubble is-mine" : "message-bubble") + (activeMessageMenu === message.id ? " message-menu-open" : "")} key={message.id} id={"message-" + message.id} onPointerDown={() => startMessageLongPress(message.id)} onPointerUp={clearMessageLongPress} onPointerLeave={clearMessageLongPress} onPointerCancel={clearMessageLongPress} onContextMenu={(event) => { event.preventDefault(); setActiveMessageMenu(message.id); }}>
               {quoted && <button className="message-reply-preview" type="button" onClick={() => document.getElementById("message-" + quoted.id)?.scrollIntoView({ behavior: "smooth", block: "center" })}><strong>↩ Replying to {quoted.sender_id === user.id ? "you" : peer?.display_name || "member"}</strong><span>{quoted.deleted_at ? "Deleted message" : quoted.body.slice(0, 120)}</span></button>}
               {message.attachment_path && mediaUrls[message.id] && message.message_type === "image" && <a className="message-media-image" href={mediaUrls[message.id]} target="_blank" rel="noreferrer"><img src={mediaUrls[message.id]} alt={message.attachment_name || "Photo"} loading="lazy" /></a>}
               {message.attachment_path && mediaUrls[message.id] && message.message_type === "video" && <video className="message-media-video" src={mediaUrls[message.id]} controls playsInline preload="metadata" />}
@@ -377,6 +423,13 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
               {!message.attachment_path && <p>{message.deleted_at ? "This message was deleted." : callId ? "📞 Strimmer call invitation" : message.body}</p>}
               {callId && <button className="button button-gold" type="button" onClick={() => navigate("/calls/" + callId)}>Join call</button>}
               <div className="message-inline-actions"><button type="button" className="message-reply-action" onClick={() => beginReply(message)} aria-label="Reply to message">↩ Reply</button><div className="message-quick-reactions">{QUICK_REACTIONS.map((emoji) => { const mine = messageReactions.some((item) => item.user_id === user.id && item.reaction === emoji); return <button type="button" key={emoji} className={mine ? "message-quick-reaction is-active" : "message-quick-reaction"} onClick={() => void toggleMessageReaction(message.id, emoji)} aria-label={"React " + emoji}>{emoji}</button>; })}</div></div>
+              {activeMessageMenu === message.id && <div className="message-context-menu" role="menu" onPointerDown={(event) => event.stopPropagation()}>
+                <button type="button" role="menuitem" onClick={() => { beginReply(message); setActiveMessageMenu(null); }}><MessageCircle size={17}/> Reply</button>
+                {message.body && <button type="button" role="menuitem" onClick={() => void copyMessage(message)}><Copy size={17}/> Copy text</button>}
+                <button type="button" role="menuitem" onClick={() => void togglePinMessage(message)}><Pin size={17}/> {message.pinned_at ? "Unpin message" : "Pin message"}</button>
+                {message.sender_id === user.id && !message.deleted_at && <button type="button" role="menuitem" className="is-danger" onClick={() => void deleteMessageForEveryone(message)}><Trash2 size={17}/> Delete for everyone</button>}
+                <button type="button" role="menuitem" onClick={() => setActiveMessageMenu(null)}><X size={17}/> Close</button>
+              </div>}
               {groupedReactions.length > 0 && <div className="message-reaction-summary">{groupedReactions.map((emoji) => <button type="button" key={emoji} className={messageReactions.some((item) => item.user_id === user.id && item.reaction === emoji) ? "message-reaction-count is-active" : "message-reaction-count"} onClick={() => void toggleMessageReaction(message.id, emoji)}>{emoji} {messageReactions.filter((item) => item.reaction === emoji).length}</button>)}</div>}
               <time>{new Date(message.created_at).toLocaleString()}</time>{message.edited_at && <small>Edited</small>}
             </article>;
