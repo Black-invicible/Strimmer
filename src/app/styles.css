@@ -1702,3 +1702,21 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 .message-media-audio{display:block;width:min(100%,280px);height:42px}
 .message-media-file{display:flex;align-items:center;gap:10px;max-width:280px;padding:12px;border-radius:12px;color:inherit;background:#ffffff12;text-decoration:none;overflow-wrap:anywhere}
 @media(max-width:760px){.messages-composer{display:flex;flex-wrap:wrap;align-items:flex-end}.messages-composer-tools{gap:0}.messages-composer-tools .icon-button{width:36px;height:40px}.messages-composer-tools .messages-send-button{width:44px;height:44px;flex-basis:44px}.message-media-image{max-width:100%}}
+
+/* Compact messages entry and press-to-open message actions */
+.messages-page-heading-compact{min-height:0;height:0;margin:0;padding:0;border:0;overflow:visible}
+.messages-page-heading-compact .messages-back-button{position:absolute;left:-9999px}
+.message-bubble{position:relative;touch-action:pan-y;user-select:text;-webkit-user-select:text}
+.message-bubble.message-menu-open{z-index:8}
+.message-context-menu{position:absolute;z-index:20;right:8px;bottom:calc(100% - 8px);display:flex;flex-direction:column;min-width:190px;padding:6px;border:1px solid #ffffff20;border-radius:14px;background:#171e20;box-shadow:0 12px 36px #0009}
+.message-bubble.is-mine .message-context-menu{right:8px}
+.message-context-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border:0;border-radius:9px;text-align:left;color:#f2f2f2;background:transparent;font:inherit;font-size:.84rem}
+.message-context-menu button:active{background:#ffffff18}
+.message-context-menu button.is-danger{color:#ff7777}
+.message-bubble.message-menu-open::after{content:"";position:fixed;inset:0;z-index:10;background:#0002;pointer-events:none}
+@media(max-width:760px){
+ .messages-page-heading-compact{display:none}
+ .message-context-menu{position:fixed;left:50%;right:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(340px,calc(100vw - 28px));padding:8px;border-radius:16px}
+ .message-context-menu button{min-height:46px;font-size:.92rem}
+ .message-bubble.message-menu-open::after{pointer-events:none}
+}
