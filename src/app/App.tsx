@@ -46,7 +46,7 @@ function RouteLoadingFallback() {
 
 const navGroups = [
   { title: "Workspace", items: [{ path: "/", label: "Home", icon: House }, { path: "/discover", label: "Discover", icon: Search }, { path: "/browser", label: "Browser", icon: Globe }] },
-  { title: "Create & explore", items: [{ path: "/shorts", label: "Strimmer Shorts", icon: Film }, { path: "/watch", label: "Listen & Watch", icon: Play }, { path: "/study", label: "Study", icon: BookOpen }, { path: "/marketplace", label: "Marketplace", icon: ShoppingBag }, { path: "/auctions", label: "Auctions", icon: Gavel }, { path: "/creator-studio", label: "Creator Studio", icon: Sparkles }] },
+  { title: "Create & explore", items: [{ path: "/shorts", label: "Strimmer Shorts", icon: Film }, { path: "/watch", label: "Listen & Watch", icon: Play }, { path: "/study", label: "Study", icon: BookOpen }, { path: "/marketplace", label: "Marketplace", icon: ShoppingBag }, { path: "https://auction.blackorganization.org", label: "Auctions", icon: Gavel }, { path: "/creator-studio", label: "Creator Studio", icon: Sparkles }] },
   { title: "Connect", items: [{ path: "/messages", label: "Messages", icon: MessageCircle }, { path: "/notifications", label: "Notifications", icon: Bell }] },
 ];
 
@@ -182,7 +182,7 @@ function SettingsPage({ user }: { user: User | null }) {
 function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: ReturnType<typeof useAuth>["profile"]; openAuth: (mode: "login" | "join") => void }) {
   const navigate = useNavigate();
   return <Suspense fallback={<RouteLoadingFallback />}><Routes>
-    <Route path="/" element={<SocialFeedPage user={user} profile={profile} onSignIn={() => openAuth("login")} />} />
+    <Route path="/" element={window.location.hostname === "auction.blackorganization.org" ? <Navigate to="/auctions" replace /> : <SocialFeedPage user={user} profile={profile} onSignIn={() => openAuth("login")} />} />
     <Route path="/feed" element={<Navigate to="/" replace />} />
     <Route path="/discover" element={<PeopleDirectoryPage onBack={() => navigate("/")} />} />
     <Route path="/browser" element={<BrowserPage />} />
@@ -200,7 +200,7 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="/shorts" element={<ShortsPage user={user} onSignIn={() => openAuth("login")} />} />
     <Route path="/watch" element={<WatchPage />} />
     <Route path="/study" element={<StudyPage user={user} onSignIn={() => openAuth("login")} />} />
-    <Route path="/auctions" element={<PlannedFeaturePage title="Auctions" description="A dedicated space for original art listings, bids and collector activity." />} />
+    <Route path="/auctions" element={window.location.hostname === "auction.blackorganization.org" ? <PlannedFeaturePage title="Auction · Version 1" description="Strimmer Auctions has its own home at auction.blackorganization.org. Auction listings, live bidding and collector activity are being connected to this dedicated address." /> : <Navigate to="https://auction.blackorganization.org" replace />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes></Suspense>;
 }
