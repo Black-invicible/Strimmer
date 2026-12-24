@@ -17,6 +17,27 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 @CapacitorPlugin(name = "StrimmerDeviceControls")
 public class StrimmerDeviceControlsPlugin extends Plugin {
     @PluginMethod
+    public void openNetworkSettings(PluginCall call) {
+        try {
+            Intent intent;
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                intent = new Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY);
+            } else {
+                intent = new Intent(Settings.ACTION_WIRELESS_SETTINGS);
+            }
+            getActivity().startActivity(intent);
+            call.resolve(new JSObject());
+        } catch (Exception error) {
+            try {
+                getActivity().startActivity(new Intent(Settings.ACTION_SETTINGS));
+                call.resolve(new JSObject());
+            } catch (Exception fallbackError) {
+                call.reject("Could not open Android network settings: " + fallbackError.getMessage());
+            }
+        }
+    }
+
+    @PluginMethod
     public void setBrightness(PluginCall call) {
         int value = Math.max(0, Math.min(100, call.getInt("value", 75)));
         if (!Settings.System.canWrite(getContext())) {
