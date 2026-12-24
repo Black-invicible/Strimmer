@@ -2,7 +2,7 @@ import type { Auction, AuctionStatus } from './types';
 
 // ---- Business rules (change here, not in components) ----
 export const AUCTION_DURATION_DAYS = 30;
-export const SELLER_SHARE_PERCENT = 80;      // platform keeps the rest
+export const SELLER_SHARE_PERCENT = 90;      // Strimmer platform fee is 10%
 export const PAYMENT_WINDOW_HOURS = 48;
 
 // ---- Money helpers (all amounts are kobo, integers) ----
@@ -14,7 +14,7 @@ export function minimumNextBidKobo(a: Pick<Auction, 'bid_count' | 'start_price_k
     : a.current_price_kobo + a.min_increment_kobo;
 }
 
-/** Seller gets 80% of the final price, rounded down to whole kobo. */
+/** Seller gets 90% of the final price, rounded down to whole kobo. */
 export function sellerPayoutKobo(finalPriceKobo: number): number {
   return Math.floor((finalPriceKobo * SELLER_SHARE_PERCENT) / 100);
 }
