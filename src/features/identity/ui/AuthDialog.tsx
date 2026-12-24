@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { requestPasswordReset, resendSignupConfirmation } from "../data/auth-service";
 import { useAuth } from "../application/AuthProvider";
 import { supabase } from "../../../core/lib/supabase";
+import { CloudflareTurnstile } from "./CloudflareTurnstile";
 
 type AuthMode = "login" | "join";
 
@@ -20,6 +21,20 @@ export function AuthDialog({ open, initialMode, onClose }: AuthDialogProps) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
+
+  async function verifyHuman() {
+    if (!turnstileToken) throw new Error("Complete the Cloudflare security check before continuing.");
+    try {
+      const { data, error: verificationError } = await supabase.functions.invoke("verify-turnstile", { body: { token: turnstileToken } });
+      if (verificationError) throw verificationError;
+      if (data?.success !== true) throw new Error(data?.error || "Cloudflare could not verify this request. Please try again.");
+    } finally {
+      setTurnstileToken("");
+      setTurnstileReset((value) => value + 1);
+    }
+  }
 
   useEffect(() => {
     if (open) {
@@ -37,6 +52,7 @@ export function AuthDialog({ open, initialMode, onClose }: AuthDialogProps) {
     setError("");
     setMessage("");
     try {
+      await verifyHuman();
       if (mode === "login") {
         await signInWithEmail({ email, password });
         onClose();
@@ -60,6 +76,7 @@ export function AuthDialog({ open, initialMode, onClose }: AuthDialogProps) {
     setError("");
     setMessage("");
     try {
+      await verifyHuman();
       const { error } = await supabase.auth.signInWithPasskey();
       if (error) throw error;
       onClose();
@@ -85,6 +102,7 @@ export function AuthDialog({ open, initialMode, onClose }: AuthDialogProps) {
     setBusy(true);
     setError("");
     try {
+      await verifyHuman();
       await requestPasswordReset(email);
       setMessage("Password reset instructions have been sent if the account exists.");
     } catch (cause) {
@@ -102,6 +120,7 @@ export function AuthDialog({ open, initialMode, onClose }: AuthDialogProps) {
     setBusy(true);
     setError("");
     try {
+      await verifyHuman();
       await resendSignupConfirmation(email);
       setMessage("A new confirmation email has been sent if the account is awaiting verification.");
     } catch (cause) {
@@ -122,8 +141,8 @@ export function AuthDialog({ open, initialMode, onClose }: AuthDialogProps) {
         <p className="auth-description">Use your existing Strimmer account, or create a new one.</p>
 
         <div className="auth-tabs" role="tablist" aria-label="Account access">
-          <button type="button" role="tab" aria-selected={mode === "login"} className={mode === "login" ? "active" : ""} onClick={() => { setMode("login"); setError(""); setMessage(""); }}>Log in</button>
-          <button type="button" role="tab" aria-selected={mode === "join"} className={mode === "join" ? "active" : ""} onClick={() => { setMode("join"); setError(""); setMessage(""); }}>Create account</button>
+          <button type="button" role="tab" aria-selected={mode === "login"} className={mode === "login" ? "active" : ""} onClick={() => { setMode("login"); setError(""); setMessage(""); setTurnstileToken(""); setTurnstileReset(value => value + 1); }}>Log in</button>
+          <button type="button" role="tab" aria-selected={mode === "join"} className={mode === "join" ? "active" : ""} onClick={() => { setMode("join"); setError(""); setMessage(""); setTurnstileToken(""); setTurnstileReset(value => value + 1); }}>Create account</button>
         </div>
 
         <form onSubmit={handleSubmit}>
@@ -141,19 +160,20 @@ export function AuthDialog({ open, initialMode, onClose }: AuthDialogProps) {
             <span>Password</span>
             <input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(event) => setPassword(event.target.value)} required minLength={6} placeholder="At least 6 characters" />
           </label>
+          <CloudflareTurnstile onToken={setTurnstileToken} resetSignal={turnstileReset} />
           {error && <p className="auth-feedback error" role="alert">{error}</p>}
           {message && <p className="auth-feedback success" role="status">{message}</p>}
-          <button className="button button-gold auth-submit" type="submit" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Log in to Strimmer" : "Create my account"}</button>
+          <button className="button button-gold auth-submit" type="submit" disabled={busy || !turnstileToken}>{busy ? "Please wait…" : mode === "login" ? "Log in to Strimmer" : "Create my account"}</button>
         </form>
         {mode === "login" && (
-          <button className="button button-outline auth-passkey-button" type="button" onClick={() => void handlePasskeySignIn()} disabled={busy}>
+          <button className="button button-outline auth-passkey-button" type="button" onClick={() => void handlePasskeySignIn()} disabled={busy || !turnstileToken}>
             {busy ? "Please wait…" : "⌁  Sign in with fingerprint / passkey"}
           </button>
         )}
         {mode === "login" && (
           <div className="auth-utilities">
-            <button type="button" onClick={handleReset} disabled={busy}>Forgot password?</button>
-            <button type="button" onClick={handleResend} disabled={busy}>Resend confirmation</button>
+            <button type="button" onClick={handleReset} disabled={busy || !turnstileToken}>Forgot password?</button>
+            <button type="button" onClick={handleResend} disabled={busy || !turnstileToken}>Resend confirmation</button>
           </div>
         )}
         <p className="auth-privacy">Your account access is secured by Strimmer's Supabase authentication and database permissions.</p>
