@@ -34,6 +34,8 @@ jobs:
         run: cp google-services.json android/app/google-services.json
       - name: Sync Android app
         run: npx cap sync android
+      - name: Install Strimmer native brightness and volume controls
+        run: python scripts/install-android-device-controls.py
       - name: Apply Strimmer launcher icon
         run: python scripts/make-icon.py
       - name: Build installable APK
