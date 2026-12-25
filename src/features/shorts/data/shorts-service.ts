@@ -92,7 +92,7 @@ export async function publishShort(userId: string, file: File, caption: string, 
     // Look for the unique uploaded path before deciding whether to clean up.
     const recovered = await supabase.from("shorts").select("id")
       .eq("creator_id", userId).eq("video_path", path).maybeSingle();
-    if (recovered.data?.id) return recovered.data;
+    if (recovered.data?.id) return { ...recovered.data, video_path: path };
     const responseWasLost = /fetch|network|timeout|connection/i.test(error.message);
     if (!responseWasLost && !recovered.error) {
       await supabase.storage.from(MEDIA_BUCKET).remove([path]).catch(() => undefined);
@@ -102,7 +102,7 @@ export async function publishShort(userId: string, file: File, caption: string, 
       : "Your video uploaded, but the Short record could not be saved: " + error.message);
   }
   if (!data?.id) throw new Error("The video uploaded, but Strimmer did not confirm the published Short. Refresh before retrying.");
-  return data;
+  return { ...data, video_path: path };
 }
 
 export async function setShortLike(shortId: string, userId: string, liked: boolean) {
