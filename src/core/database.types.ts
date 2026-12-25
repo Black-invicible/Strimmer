@@ -23,6 +23,18 @@ export type Database = {
         Update: { id?: string; user_id?: string; token?: string; platform?: string; created_at?: string; updated_at?: string; last_used_at?: string | null }
         Relationships: []
       }
+      strimmer_live_sessions: {
+        Row: { id: string; host_id: string; room_name: string; title: string; category: string; audience: string; cover_url: string | null; allow_gifts: boolean; allow_comments: boolean; save_replay: boolean; status: string; started_at: string; ended_at: string | null }
+        Insert: { id?: string; host_id: string; room_name: string; title: string; category: string; audience?: string; cover_url?: string | null; allow_gifts?: boolean; allow_comments?: boolean; save_replay?: boolean; status?: string; started_at?: string; ended_at?: string | null }
+        Update: { id?: string; host_id?: string; room_name?: string; title?: string; category?: string; audience?: string; cover_url?: string | null; allow_gifts?: boolean; allow_comments?: boolean; save_replay?: boolean; status?: string; started_at?: string; ended_at?: string | null }
+        Relationships: []
+      }
+      strimmer_live_comments: {
+        Row: { id: string; session_id: string; user_id: string; body: string; created_at: string }
+        Insert: { id?: string; session_id: string; user_id: string; body: string; created_at?: string }
+        Update: { id?: string; session_id?: string; user_id?: string; body?: string; created_at?: string }
+        Relationships: []
+      }
       shorts: {
         Row: { id: string; creator_id: string; caption: string; tags: string[]; video_path: string; mime_type: string; duration_seconds: number; visibility: string; created_at: string; updated_at: string }
         Insert: { id?: string; creator_id: string; caption?: string; tags?: string[]; video_path: string; mime_type: string; duration_seconds: number; visibility?: string; created_at?: string; updated_at?: string }
