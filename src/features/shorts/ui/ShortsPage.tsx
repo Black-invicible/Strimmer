@@ -45,6 +45,7 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
   const [publishing, setPublishing] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const [uploadStage, setUploadStage] = useState<"idle" | "uploading" | "publishing">("idle");
+  const [uploadProgress, setUploadProgress] = useState(0);
   const videoRefs = useRef(new Map<string, HTMLVideoElement>());
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -161,9 +162,10 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
   async function chooseVideo(event: ChangeEvent<HTMLInputElement>) {
     const selected = event.target.files?.[0] ?? null;
     event.currentTarget.value = "";
-    setUploadError(""); setFile(selected); setDuration(0);
+    setUploadError(""); setFile(selected); setDuration(0); setUploadProgress(0);
     if (!selected) return;
-    if (!selected.type.startsWith("video/")) { setUploadError("Choose a video file."); setFile(null); return; }
+    if (selected.type && !selected.type.startsWith("video/")) { setUploadError("Choose a video file."); setFile(null); return; }
+    if (!selected.type && !/\.(mp4|webm|mov|m4v)$/i.test(selected.name)) { setUploadError("Choose an MP4, WebM or MOV video."); setFile(null); return; }
     if (selected.size > 100 * 1024 * 1024) { setUploadError("Video must be 100 MB or smaller."); setFile(null); return; }
     try {
       const length = await durationOf(selected);
@@ -175,17 +177,17 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
     event.preventDefault();
     if (!user) { onSignIn(); return; }
     if (!file || !duration) { setUploadError("Select a video of 60 seconds or less."); return; }
-    setPublishing(true); setUploadError(""); setUploadStage("uploading");
+    setPublishing(true); setUploadError(""); setUploadStage("uploading"); setUploadProgress(0);
     try {
       const cleanTags = tags.split(/[\s,]+/).map((tag) => tag.replace(/^#/, "").trim()).filter(Boolean).slice(0, 12);
-      const published = await publishShort(user.id, file, caption, cleanTags, duration);
+      const published = await publishShort(user.id, file, caption, cleanTags, duration, (percent) => setUploadProgress(percent));
       setUploadStage("publishing");
       const { data: publicMedia } = supabase.storage.from("strimmer-post-media").getPublicUrl(published.video_path);
       const metadata = user.user_metadata ?? {};
       const displayName = String(metadata.display_name || metadata.full_name || metadata.name || user.email?.split("@")[0] || "Strimmer creator");
       const optimistic: ShortItem = {
         id: published.id, creator_id: user.id, caption: caption.trim().slice(0, 2200), tags: cleanTags,
-        video_path: published.video_path, mime_type: file.type, duration_seconds: Number(duration.toFixed(2)),
+        video_path: published.video_path, mime_type: published.mime_type || file.type, duration_seconds: Number(duration.toFixed(2)),
         visibility: "public", created_at: new Date().toISOString(), video_url: publicMedia.publicUrl,
         profiles: { id: user.id, username: String(metadata.username || user.email?.split("@")[0] || ""), display_name: displayName, avatar_url: typeof metadata.avatar_url === "string" ? metadata.avatar_url : null },
         likes: 0, comments_count: 0, liked_by_me: false, saved_by_me: false,
@@ -297,7 +299,7 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
           <label className="shorts-wa-caption"><textarea value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={2200} rows={3} placeholder="Add a caption…" /></label>
           <label className="shorts-wa-tags"><span>#</span><input value={tags} onChange={(event) => setTags(event.target.value)} placeholder="Add hashtags (optional)" /></label>
           {uploadError && <p className="shorts-alert" role="alert">{uploadError}</p>}
-          {publishing && <div className="shorts-wa-uploading"><span className="shorts-wa-spinner" /><span>{uploadStage === "uploading" ? "Uploading your video…" : "Publishing your Short…"}</span></div>}
+          {publishing && <div className="shorts-wa-uploading"><div className="shorts-wa-upload-copy"><span className="shorts-wa-spinner" /><span>{uploadStage === "uploading" ? `Uploading your video… ${uploadProgress}%` : "Publishing your Short…"}</span></div><div className="shorts-wa-progress" role="progressbar" aria-label="Video upload progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploadProgress}><span style={{ width: `${uploadProgress}%` }} /></div><small className="shorts-wa-progress-note">Your upload can retry automatically if the connection drops.</small></div>}
           <div className="shorts-wa-footer"><span>{duration ? "Video ready to share" : "Your Short will be public."}</span><button className="shorts-wa-send" type="submit" disabled={publishing || !file || !duration} aria-label="Publish Short">{publishing ? <RefreshCw size={20} className="spin-icon" /> : <Send size={20} />}</button></div>
         </form>
       </section>
