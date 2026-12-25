@@ -11,8 +11,9 @@ function durationOf(file: File): Promise<number> {
     const url = URL.createObjectURL(file);
     const video = document.createElement("video");
     video.preload = "metadata";
-    video.onloadedmetadata = () => { const duration = video.duration; URL.revokeObjectURL(url); resolve(duration); };
-    video.onerror = () => { URL.revokeObjectURL(url); reject(new Error("This video could not be read. Try another file.")); };
+    const timeout = window.setTimeout(() => { URL.revokeObjectURL(url); video.removeAttribute("src"); reject(new Error("Video details are taking too long to load. Try another video.")); }, 15000);
+    video.onloadedmetadata = () => { window.clearTimeout(timeout); const duration = video.duration; URL.revokeObjectURL(url); resolve(duration); };
+    video.onerror = () => { window.clearTimeout(timeout); URL.revokeObjectURL(url); reject(new Error("This video could not be read. Try another file.")); };
     video.src = url;
   });
 }
@@ -64,7 +65,7 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
       setError(cause instanceof Error ? cause.message : "Shorts could not be loaded.");
       return null;
     } finally { if (!quiet) setLoading(false); }
-  }, [user?.id]);
+  }, [user?.id, feedMode, following]);
 
   useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => {
