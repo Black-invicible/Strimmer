@@ -41,12 +41,25 @@ export interface ShortItem {
 }
 
 export async function getShorts(userId?: string, mode: "for-you" | "following" | "saved" = "for-you", followingIds: string[] = []): Promise<ShortItem[]> {
-  // RLS already limits this query to public Shorts, the signed-in creator's
-  // own Shorts, and Shorts from creators they follow. Do not hard-filter to
-  // public here or the creator/followers cannot see follower-only posts.
-  const { data, error } = await supabase.from("shorts")
+  let query = supabase.from("shorts")
     .select("id,creator_id,caption,tags,video_path,mime_type,duration_seconds,visibility,created_at,profiles!shorts_creator_id_fkey(id,username,display_name,avatar_url)")
     .order("created_at", { ascending: false }).limit(60);
+
+  if (mode === "following") {
+    if (!followingIds.length) return [];
+    query = query.in("creator_id", followingIds);
+  }
+  if (mode === "saved") {
+    if (!userId) return [];
+    const { data: savedRows, error: savedError } = await supabase.from("short_saves")
+      .select("short_id").eq("user_id", userId).order("created_at", { ascending: false }).limit(60);
+    if (savedError) throw new Error("Could not load saved Shorts: " + savedError.message);
+    const savedIds = (savedRows ?? []).map((row) => row.short_id);
+    if (!savedIds.length) return [];
+    query = query.in("id", savedIds);
+  }
+
+  const { data, error } = await query;
   if (error) throw new Error("Could not load Shorts: " + error.message);
   const ids = (data ?? []).map((row) => row.id);
   if (!ids.length) return [];
@@ -71,20 +84,37 @@ export async function getShorts(userId?: string, mode: "for-you" | "following" |
   });
 }
 
-export async function publishShort(userId: string, file: File, caption: string, tags: string[], duration: number) {
-  if (!file.type.startsWith("video/")) throw new Error("Choose a video file.");
+export async function publishShort(userId: string, file: File, caption: string, tags: string[], duration: number, onProgress?: (percent: number) => void) {
+  const mimeType = resolveVideoMimeType(file);
+  if (!mimeType) throw new Error("Choose an MP4, WebM or MOV video.");
   if (file.size > MAX_VIDEO_BYTES) throw new Error("Videos must be 100 MB or smaller.");
   if (!Number.isFinite(duration) || duration <= 0 || duration > MAX_DURATION_SECONDS) throw new Error("Strimmer Shorts videos must be 60 seconds or less.");
-  const allowed = ["video/mp4", "video/webm", "video/quicktime", "video/x-m4v"];
-  if (!allowed.includes(file.type)) throw new Error("Use an MP4, WebM or MOV video.");
   const extension = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "");
   const path = userId + "/short-" + crypto.randomUUID() + "." + extension;
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) throw new Error("Your session expired. Sign in again before uploading.");
+  const { url, publishableKey } = getSupabaseConfig();
+  const projectRef = new URL(url).hostname.split(".")[0];
 
-  const { error: uploadError } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, {
-    contentType: file.type, upsert: false, cacheControl: "3600",
-  });
-  if (uploadError) {
-    throw new Error("Video upload failed: " + uploadError.message);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const upload = new tus.Upload(file, {
+        endpoint: `https://${projectRef}.storage.supabase.co/storage/v1/upload/resumable`,
+        retryDelays: [0, 3000, 5000, 10000, 20000],
+        chunkSize: 6 * 1024 * 1024,
+        headers: { authorization: `Bearer ${session.access_token}`, apikey: publishableKey, "x-upsert": "false" },
+        uploadDataDuringCreation: true,
+        removeFingerprintOnSuccess: true,
+        metadata: { bucketName: MEDIA_BUCKET, objectName: path, contentType: mimeType, cacheControl: "3600" },
+        onError: (error) => reject(error),
+        onProgress: (uploaded, total) => onProgress?.(total > 0 ? Math.min(100, Math.round(uploaded / total * 100)) : 0),
+        onSuccess: () => resolve(),
+      });
+      upload.start();
+    });
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : String(cause);
+    throw new Error("Video upload failed: " + message);
   }
 
   const payload = {
@@ -98,8 +128,6 @@ export async function publishShort(userId: string, file: File, caption: string, 
   };
   const { data, error } = await supabase.from("shorts").insert(payload).select("id").single();
   if (error) {
-    // A network timeout can happen after Postgres committed the insert.
-    // Look for the unique uploaded path before deciding whether to clean up.
     const recovered = await supabase.from("shorts").select("id")
       .eq("creator_id", userId).eq("video_path", path).maybeSingle();
     if (recovered.data?.id) return { ...recovered.data, video_path: path, mime_type: mimeType };
