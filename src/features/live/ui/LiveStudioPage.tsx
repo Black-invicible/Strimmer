@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
+import { Room, RoomEvent, Track } from "livekit-client";
+import { supabase } from "../../../core/lib/supabase";
 import { ArrowLeft, Camera, Check, Eye, Gamepad2, Gift, GraduationCap, ImagePlus, LockKeyhole, MessageCircle, Music2, Pencil, Play, Plus, Settings, Globe, Video, X } from "lucide-react";
 import "./live-studio.css";
 
@@ -19,12 +21,16 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
   const [cameraError, setCameraError] = useState("");
   const [providerNotice, setProviderNotice] = useState("");
   const [cameraOn, setCameraOn] = useState(false);
+  const [broadcasting, setBroadcasting] = useState(false);
+  const [connecting, setConnecting] = useState(false);
+  const [viewerCount, setViewerCount] = useState(0);
+  const roomRef = useRef<Room | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const coverInput = useRef<HTMLInputElement>(null);
   const musicInput = useRef<HTMLInputElement>(null);
 
-  useEffect(() => () => streamRef.current?.getTracks().forEach(track => track.stop()), []);
+  useEffect(() => () => { void roomRef.current?.disconnect(); streamRef.current?.getTracks().forEach(track => track.stop()); }, []);
 
   async function toggleCamera() {
     if (cameraOn) {
@@ -66,7 +72,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
       <video ref={videoRef} className={cameraOn ? "live-camera-preview is-on" : "live-camera-preview"} autoPlay muted playsInline />
       {!cameraOn && <div className="live-preview-placeholder"><div className="live-crown">♛</div><Video size={58}/><strong>Your live stage</strong><span>Turn on your camera to preview</span><button onClick={() => void toggleCamera()}><Camera size={17}/> Enable camera</button></div>}
       <div className="live-indicator"><span/> LIVE PREVIEW</div>
-      <div className="live-viewer-count"><Eye size={17}/> 0 Viewers</div>
+      <div className="live-viewer-count"><Eye size={17}/> {viewerCount} Viewers</div>
       {cameraOn && <button className="live-camera-toggle" onClick={() => void toggleCamera()} aria-label="Turn camera off"><Video/></button>}
     </section>
 
@@ -108,7 +114,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     </div>
 
     {(cameraError || providerNotice) && <div className="live-notice" role="alert"><span>{cameraError || providerNotice}</span><button onClick={() => {setCameraError("");setProviderNotice("");}} aria-label="Dismiss"><X/></button></div>}
-    <button className="live-go-button" onClick={startLive}>GO LIVE <Play fill="currentColor"/></button>
+    <button className="live-go-button" onClick={() => void startLive()} disabled={connecting}>{connecting ? "CONNECTING…" : broadcasting ? "END LIVE" : "GO LIVE"} <Play fill="currentColor"/></button>
 
     <section className="live-ready-row"><div className="live-gift-summary"><Gift/><HeartIcon/> <strong>+0 Gifts</strong></div><div className="live-chat-preview"><MessageCircle/><span>{user?.user_metadata?.display_name || user?.email?.split("@")[0] || "Your account"} is ready to go live…</span></div></section>
 
