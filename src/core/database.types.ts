@@ -1,6 +1,3 @@
-// Generated from the existing Strimmer Supabase public schema.
-// Regenerate after reviewed database migrations; do not hand-edit this file.
-
 export type Json =
   | string
   | number
@@ -17,48 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      strimmer_native_push_tokens: {
-        Row: { id: string; user_id: string; token: string; platform: string; created_at: string; updated_at: string; last_used_at: string | null }
-        Insert: { id?: string; user_id: string; token: string; platform: string; created_at?: string; updated_at?: string; last_used_at?: string | null }
-        Update: { id?: string; user_id?: string; token?: string; platform?: string; created_at?: string; updated_at?: string; last_used_at?: string | null }
-        Relationships: []
-      }
-      strimmer_live_sessions: {
-        Row: { id: string; host_id: string; room_name: string; title: string; category: string; audience: string; cover_url: string | null; allow_gifts: boolean; allow_comments: boolean; save_replay: boolean; status: string; started_at: string; ended_at: string | null }
-        Insert: { id?: string; host_id: string; room_name: string; title: string; category: string; audience?: string; cover_url?: string | null; allow_gifts?: boolean; allow_comments?: boolean; save_replay?: boolean; status?: string; started_at?: string; ended_at?: string | null }
-        Update: { id?: string; host_id?: string; room_name?: string; title?: string; category?: string; audience?: string; cover_url?: string | null; allow_gifts?: boolean; allow_comments?: boolean; save_replay?: boolean; status?: string; started_at?: string; ended_at?: string | null }
-        Relationships: []
-      }
-      strimmer_live_comments: {
-        Row: { id: string; session_id: string; user_id: string; body: string; created_at: string }
-        Insert: { id?: string; session_id: string; user_id: string; body: string; created_at?: string }
-        Update: { id?: string; session_id?: string; user_id?: string; body?: string; created_at?: string }
-        Relationships: []
-      }
-      shorts: {
-        Row: { id: string; creator_id: string; caption: string; tags: string[]; video_path: string; mime_type: string; duration_seconds: number; visibility: string; created_at: string; updated_at: string }
-        Insert: { id?: string; creator_id: string; caption?: string; tags?: string[]; video_path: string; mime_type: string; duration_seconds: number; visibility?: string; created_at?: string; updated_at?: string }
-        Update: { id?: string; creator_id?: string; caption?: string; tags?: string[]; video_path?: string; mime_type?: string; duration_seconds?: number; visibility?: string; created_at?: string; updated_at?: string }
-        Relationships: [{ foreignKeyName: "shorts_creator_id_fkey"; columns: ["creator_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }]
-      }
-      short_reactions: {
-        Row: { id: string; short_id: string; user_id: string; reaction: string; created_at: string }
-        Insert: { id?: string; short_id: string; user_id: string; reaction?: string; created_at?: string }
-        Update: { id?: string; short_id?: string; user_id?: string; reaction?: string; created_at?: string }
-        Relationships: [{ foreignKeyName: "short_reactions_short_id_fkey"; columns: ["short_id"]; isOneToOne: false; referencedRelation: "shorts"; referencedColumns: ["id"] }, { foreignKeyName: "short_reactions_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }]
-      }
-      short_comments: {
-        Row: { id: string; short_id: string; author_id: string; body: string; created_at: string }
-        Insert: { id?: string; short_id: string; author_id: string; body: string; created_at?: string }
-        Update: { id?: string; short_id?: string; author_id?: string; body?: string; created_at?: string }
-        Relationships: [{ foreignKeyName: "short_comments_short_id_fkey"; columns: ["short_id"]; isOneToOne: false; referencedRelation: "shorts"; referencedColumns: ["id"] }, { foreignKeyName: "short_comments_author_id_fkey"; columns: ["author_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }]
-      }
-      short_saves: {
-        Row: { id: string; short_id: string; user_id: string; created_at: string }
-        Insert: { id?: string; short_id: string; user_id: string; created_at?: string }
-        Update: { id?: string; short_id?: string; user_id?: string; created_at?: string }
-        Relationships: [{ foreignKeyName: "short_saves_short_id_fkey"; columns: ["short_id"]; isOneToOne: false; referencedRelation: "shorts"; referencedColumns: ["id"] }, { foreignKeyName: "short_saves_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }]
-      }
       companies: {
         Row: {
           category: string | null
@@ -728,12 +683,6 @@ export type Database = {
           },
         ]
       }
-      strimmer_referrals: {
-        Row: { id: string; inviter_id: string; invitee_id: string; referral_username: string; created_at: string }
-        Insert: { id?: string; inviter_id: string; invitee_id: string; referral_username: string; created_at?: string }
-        Update: { id?: string; inviter_id?: string; invitee_id?: string; referral_username?: string; created_at?: string }
-        Relationships: []
-      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -831,6 +780,171 @@ export type Database = {
           phone?: string | null
         }
         Relationships: []
+      }
+      short_comments: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          short_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          body: string
+          created_at?: string
+          id?: string
+          short_id: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          short_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "short_comments_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "short_comments_short_id_fkey"
+            columns: ["short_id"]
+            isOneToOne: false
+            referencedRelation: "shorts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      short_reactions: {
+        Row: {
+          created_at: string
+          id: string
+          reaction: string
+          short_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          reaction?: string
+          short_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          reaction?: string
+          short_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "short_reactions_short_id_fkey"
+            columns: ["short_id"]
+            isOneToOne: false
+            referencedRelation: "shorts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "short_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      short_saves: {
+        Row: {
+          created_at: string
+          id: string
+          short_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          short_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          short_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "short_saves_short_id_fkey"
+            columns: ["short_id"]
+            isOneToOne: false
+            referencedRelation: "shorts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "short_saves_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shorts: {
+        Row: {
+          caption: string
+          created_at: string
+          creator_id: string
+          duration_seconds: number
+          id: string
+          mime_type: string
+          tags: string[]
+          updated_at: string
+          video_path: string
+          visibility: string
+        }
+        ComputedFields: never
+        Insert: {
+          caption?: string
+          created_at?: string
+          creator_id: string
+          duration_seconds: number
+          id?: string
+          mime_type: string
+          tags?: string[]
+          updated_at?: string
+          video_path: string
+          visibility?: string
+        }
+        Update: {
+          caption?: string
+          created_at?: string
+          creator_id?: string
+          duration_seconds?: number
+          id?: string
+          mime_type?: string
+          tags?: string[]
+          updated_at?: string
+          video_path?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shorts_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       snippets: {
         Row: {
@@ -1477,6 +1591,266 @@ export type Database = {
         }
         Relationships: []
       }
+      strimmer_call_signals: {
+        Row: {
+          call_id: string
+          created_at: string
+          id: string
+          payload: NonNullable<Json>
+          recipient_id: string
+          sender_id: string
+          signal_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          call_id: string
+          created_at?: string
+          id?: string
+          payload?: NonNullable<Json>
+          recipient_id: string
+          sender_id: string
+          signal_type: string
+        }
+        Update: {
+          call_id?: string
+          created_at?: string
+          id?: string
+          payload?: NonNullable<Json>
+          recipient_id?: string
+          sender_id?: string
+          signal_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strimmer_call_signals_call_id_fkey"
+            columns: ["call_id"]
+            isOneToOne: false
+            referencedRelation: "strimmer_calls"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      strimmer_calls: {
+        Row: {
+          answered_at: string | null
+          call_type: string
+          callee_id: string
+          caller_id: string
+          conversation_id: string
+          created_at: string
+          duration_seconds: number | null
+          ended_at: string | null
+          ended_by: string | null
+          id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          answered_at?: string | null
+          call_type: string
+          callee_id: string
+          caller_id: string
+          conversation_id: string
+          created_at?: string
+          duration_seconds?: number | null
+          ended_at?: string | null
+          ended_by?: string | null
+          id?: string
+          status?: string
+        }
+        Update: {
+          answered_at?: string | null
+          call_type?: string
+          callee_id?: string
+          caller_id?: string
+          conversation_id?: string
+          created_at?: string
+          duration_seconds?: number | null
+          ended_at?: string | null
+          ended_by?: string | null
+          id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strimmer_calls_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "direct_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      strimmer_chapter_orders: {
+        Row: {
+          amount: number
+          buyer_id: string
+          chapter_id: string
+          checkout_url: string | null
+          created_at: string
+          creation_id: string
+          creator_net: number | null
+          creator_percent: number | null
+          currency: string
+          id: string
+          paid_at: string | null
+          platform_fee: number | null
+          platform_percent: number | null
+          provider: string
+          provider_reference: string | null
+          seller_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number
+          buyer_id: string
+          chapter_id: string
+          checkout_url?: string | null
+          created_at?: string
+          creation_id: string
+          creator_net?: number | null
+          creator_percent?: number | null
+          currency?: string
+          id?: string
+          paid_at?: string | null
+          platform_fee?: number | null
+          platform_percent?: number | null
+          provider?: string
+          provider_reference?: string | null
+          seller_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          buyer_id?: string
+          chapter_id?: string
+          checkout_url?: string | null
+          created_at?: string
+          creation_id?: string
+          creator_net?: number | null
+          creator_percent?: number | null
+          currency?: string
+          id?: string
+          paid_at?: string | null
+          platform_fee?: number | null
+          platform_percent?: number | null
+          provider?: string
+          provider_reference?: string | null
+          seller_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strimmer_chapter_orders_chapter_id_fkey"
+            columns: ["chapter_id"]
+            isOneToOne: false
+            referencedRelation: "strimmer_creation_chapters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "strimmer_chapter_orders_creation_id_fkey"
+            columns: ["creation_id"]
+            isOneToOne: false
+            referencedRelation: "creations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      strimmer_community_assets: {
+        Row: {
+          asset_type: string
+          created_at: string
+          created_by: string
+          description: string
+          id: string
+          is_published: boolean
+          mime_type: string
+          storage_path: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          asset_type: string
+          created_at?: string
+          created_by: string
+          description?: string
+          id?: string
+          is_published?: boolean
+          mime_type: string
+          storage_path: string
+          title: string
+        }
+        Update: {
+          asset_type?: string
+          created_at?: string
+          created_by?: string
+          description?: string
+          id?: string
+          is_published?: boolean
+          mime_type?: string
+          storage_path?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      strimmer_creation_chapters: {
+        Row: {
+          chapter_number: number
+          created_at: string
+          creation_id: string
+          creator_id: string
+          file_name: string
+          file_path: string
+          file_size: number
+          id: string
+          mime_type: string
+          preview_text: string
+          price: number
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          chapter_number: number
+          created_at?: string
+          creation_id: string
+          creator_id: string
+          file_name: string
+          file_path: string
+          file_size: number
+          id?: string
+          mime_type: string
+          preview_text?: string
+          price?: number
+          title: string
+        }
+        Update: {
+          chapter_number?: number
+          created_at?: string
+          creation_id?: string
+          creator_id?: string
+          file_name?: string
+          file_path?: string
+          file_size?: number
+          id?: string
+          mime_type?: string
+          preview_text?: string
+          price?: number
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strimmer_creation_chapters_creation_id_fkey"
+            columns: ["creation_id"]
+            isOneToOne: false
+            referencedRelation: "creations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       strimmer_feedback: {
         Row: {
           category: string
@@ -1749,6 +2123,143 @@ export type Database = {
         }
         Relationships: []
       }
+      strimmer_live_comments: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          session_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strimmer_live_comments_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "strimmer_live_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      strimmer_live_sessions: {
+        Row: {
+          allow_comments: boolean
+          allow_gifts: boolean
+          audience: string
+          category: string
+          cover_url: string | null
+          ended_at: string | null
+          host_id: string
+          id: string
+          room_name: string
+          save_replay: boolean
+          started_at: string
+          status: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          allow_comments?: boolean
+          allow_gifts?: boolean
+          audience?: string
+          category?: string
+          cover_url?: string | null
+          ended_at?: string | null
+          host_id: string
+          id?: string
+          room_name: string
+          save_replay?: boolean
+          started_at?: string
+          status?: string
+          title?: string
+        }
+        Update: {
+          allow_comments?: boolean
+          allow_gifts?: boolean
+          audience?: string
+          category?: string
+          cover_url?: string | null
+          ended_at?: string | null
+          host_id?: string
+          id?: string
+          room_name?: string
+          save_replay?: boolean
+          started_at?: string
+          status?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      strimmer_manual_payment_submissions: {
+        Row: {
+          admin_note: string | null
+          amount: number
+          buyer_id: string
+          created_at: string
+          currency: string
+          id: string
+          receipt_path: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          sender_name: string
+          status: string
+          target_id: string
+          target_type: string
+          transfer_reference: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_note?: string | null
+          amount: number
+          buyer_id: string
+          created_at?: string
+          currency?: string
+          id?: string
+          receipt_path: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          sender_name: string
+          status?: string
+          target_id: string
+          target_type: string
+          transfer_reference: string
+          updated_at?: string
+        }
+        Update: {
+          admin_note?: string | null
+          amount?: number
+          buyer_id?: string
+          created_at?: string
+          currency?: string
+          id?: string
+          receipt_path?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          sender_name?: string
+          status?: string
+          target_id?: string
+          target_type?: string
+          transfer_reference?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       strimmer_marketplace_orders: {
         Row: {
           amount: number
@@ -1873,6 +2384,135 @@ export type Database = {
         }
         Relationships: []
       }
+      strimmer_music_playlist_follows: {
+        Row: {
+          created_at: string
+          follower_id: string
+          playlist_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          follower_id: string
+          playlist_id: string
+        }
+        Update: {
+          created_at?: string
+          follower_id?: string
+          playlist_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strimmer_music_playlist_follows_playlist_id_fkey"
+            columns: ["playlist_id"]
+            isOneToOne: false
+            referencedRelation: "strimmer_music_playlists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      strimmer_music_playlist_tracks: {
+        Row: {
+          added_at: string
+          creation_id: string
+          id: string
+          playlist_id: string
+          position: number
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          creation_id: string
+          id?: string
+          playlist_id: string
+          position?: number
+        }
+        Update: {
+          added_at?: string
+          creation_id?: string
+          id?: string
+          playlist_id?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strimmer_music_playlist_tracks_creation_id_fkey"
+            columns: ["creation_id"]
+            isOneToOne: false
+            referencedRelation: "creations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "strimmer_music_playlist_tracks_playlist_id_fkey"
+            columns: ["playlist_id"]
+            isOneToOne: false
+            referencedRelation: "strimmer_music_playlists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      strimmer_music_playlists: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          is_public: boolean
+          name: string
+          owner_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          id?: string
+          is_public?: boolean
+          name: string
+          owner_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          is_public?: boolean
+          name?: string
+          owner_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      strimmer_native_push_tokens: {
+        Row: {
+          created_at: string
+          id: string
+          last_used_at: string | null
+          platform: string
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          last_used_at?: string | null
+          platform: string
+          token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          last_used_at?: string | null
+          platform?: string
+          token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       strimmer_notification_preferences: {
         Row: {
           account_alerts: boolean
@@ -1941,6 +2581,46 @@ export type Database = {
         }
         Relationships: []
       }
+      strimmer_platform_announcements: {
+        Row: {
+          body: string
+          category: string
+          created_at: string
+          created_by: string
+          expires_at: string | null
+          id: string
+          published_at: string | null
+          status: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          category?: string
+          created_at?: string
+          created_by: string
+          expires_at?: string | null
+          id?: string
+          published_at?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          category?: string
+          created_at?: string
+          created_by?: string
+          expires_at?: string | null
+          id?: string
+          published_at?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       strimmer_platform_settings: {
         Row: {
           setting_key: string
@@ -1994,36 +2674,217 @@ export type Database = {
         }
         Relationships: []
       }
-      strimmer_statuses: {
+      strimmer_referrals: {
         Row: {
-          caption: string
           created_at: string
-          expires_at: string
           id: string
-          media_path: string
-          media_type: string
+          invitee_id: string
+          inviter_id: string
+          referral_username: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          invitee_id: string
+          inviter_id: string
+          referral_username: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          invitee_id?: string
+          inviter_id?: string
+          referral_username?: string
+        }
+        Relationships: []
+      }
+      strimmer_status_audience: {
+        Row: {
+          created_at: string
+          member_id: string
+          status_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          member_id: string
+          status_id: string
+        }
+        Update: {
+          created_at?: string
+          member_id?: string
+          status_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strimmer_status_audience_status_id_fkey"
+            columns: ["status_id"]
+            isOneToOne: false
+            referencedRelation: "strimmer_statuses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      strimmer_status_comments: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          status_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          body: string
+          created_at?: string
+          id?: string
+          status_id: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          status_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strimmer_status_comments_status_id_fkey"
+            columns: ["status_id"]
+            isOneToOne: false
+            referencedRelation: "strimmer_statuses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      strimmer_status_reactions: {
+        Row: {
+          created_at: string
+          reaction: string
+          status_id: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
-          caption?: string
           created_at?: string
-          expires_at?: string
-          id?: string
-          media_path: string
-          media_type: string
+          reaction: string
+          status_id: string
           user_id: string
         }
         Update: {
+          created_at?: string
+          reaction?: string
+          status_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strimmer_status_reactions_status_id_fkey"
+            columns: ["status_id"]
+            isOneToOne: false
+            referencedRelation: "strimmer_statuses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      strimmer_status_views: {
+        Row: {
+          id: string
+          status_id: string
+          viewed_at: string
+          viewer_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          status_id: string
+          viewed_at?: string
+          viewer_id: string
+        }
+        Update: {
+          id?: string
+          status_id?: string
+          viewed_at?: string
+          viewer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strimmer_status_views_status_id_fkey"
+            columns: ["status_id"]
+            isOneToOne: false
+            referencedRelation: "strimmer_statuses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      strimmer_statuses: {
+        Row: {
+          audio_asset_id: string | null
+          audio_creation_id: string | null
+          audio_end_seconds: number | null
+          audio_path: string | null
+          audio_start_seconds: number | null
+          caption: string
+          created_at: string
+          expires_at: string
+          id: string
+          media_asset_id: string | null
+          media_path: string | null
+          media_type: string
+          user_id: string
+          visibility: string
+        }
+        ComputedFields: never
+        Insert: {
+          audio_asset_id?: string | null
+          audio_creation_id?: string | null
+          audio_end_seconds?: number | null
+          audio_path?: string | null
+          audio_start_seconds?: number | null
           caption?: string
           created_at?: string
           expires_at?: string
           id?: string
-          media_path?: string
+          media_asset_id?: string | null
+          media_path?: string | null
+          media_type: string
+          user_id: string
+          visibility?: string
+        }
+        Update: {
+          audio_asset_id?: string | null
+          audio_creation_id?: string | null
+          audio_end_seconds?: number | null
+          audio_path?: string | null
+          audio_start_seconds?: number | null
+          caption?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          media_asset_id?: string | null
+          media_path?: string | null
           media_type?: string
           user_id?: string
+          visibility?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "strimmer_statuses_audio_asset_id_fkey"
+            columns: ["audio_asset_id"]
+            isOneToOne: false
+            referencedRelation: "strimmer_community_assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "strimmer_statuses_media_asset_id_fkey"
+            columns: ["media_asset_id"]
+            isOneToOne: false
+            referencedRelation: "strimmer_community_assets"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       strimmer_user_blocks: {
         Row: {
@@ -2044,49 +2905,146 @@ export type Database = {
         }
         Relationships: []
       }
-      study_courses: {
+      strimmer_user_reports: {
         Row: {
-          category: string
           created_at: string
-          creator_id: string
-          description: string
-          estimated_minutes: number
+          details: string
           id: string
-          level: string
-          lesson_count: number
-          published_at: string | null
-          status: string
-          title: string
-          updated_at: string
+          reason: string
+          reporter_id: string
+          target_user_id: string
         }
+        ComputedFields: never
         Insert: {
-          category?: string
           created_at?: string
-          creator_id: string
-          description?: string
-          estimated_minutes?: number
+          details?: string
           id?: string
-          level?: string
-          lesson_count?: number
-          published_at?: string | null
-          status?: string
-          title: string
-          updated_at?: string
+          reason: string
+          reporter_id: string
+          target_user_id: string
         }
         Update: {
-          category?: string
           created_at?: string
-          creator_id?: string
-          description?: string
-          estimated_minutes?: number
+          details?: string
           id?: string
-          level?: string
-          published_at?: string | null
-          status?: string
-          title?: string
-          updated_at?: string
+          reason?: string
+          reporter_id?: string
+          target_user_id?: string
         }
         Relationships: []
+      }
+      study_course_certificates: {
+        Row: {
+          attempt_id: string
+          certificate_code: string
+          course_id: string
+          id: string
+          issued_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempt_id: string
+          certificate_code: string
+          course_id: string
+          id?: string
+          issued_at?: string
+          user_id: string
+        }
+        Update: {
+          attempt_id?: string
+          certificate_code?: string
+          course_id?: string
+          id?: string
+          issued_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_course_certificates_attempt_id_fkey"
+            columns: ["attempt_id"]
+            isOneToOne: false
+            referencedRelation: "study_course_quiz_attempts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "study_course_certificates_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "study_courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      study_course_enrollments: {
+        Row: {
+          course_id: string
+          enrolled_at: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          course_id: string
+          enrolled_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          course_id?: string
+          enrolled_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_course_enrollments_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "study_courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      study_course_lesson_progress: {
+        Row: {
+          completed_at: string
+          course_id: string
+          id: string
+          lesson_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string
+          course_id: string
+          id?: string
+          lesson_id: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string
+          course_id?: string
+          id?: string
+          lesson_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_course_lesson_progress_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "study_courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "study_course_lesson_progress_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "study_course_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       study_course_lessons: {
         Row: {
@@ -2100,6 +3058,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           content?: string
           course_id: string
@@ -2132,73 +3091,189 @@ export type Database = {
           },
         ]
       }
-      study_course_enrollments: {
+      study_course_quiz_answer_keys: {
         Row: {
-          course_id: string
-          enrolled_at: string
+          correct_option_index: number
+          question_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          correct_option_index: number
+          question_id: string
+        }
+        Update: {
+          correct_option_index?: number
+          question_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_course_quiz_answer_keys_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: true
+            referencedRelation: "study_course_quiz_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      study_course_quiz_attempts: {
+        Row: {
           id: string
+          passed: boolean
+          quiz_id: string
+          score_percent: number
+          submitted_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          course_id: string
-          enrolled_at?: string
           id?: string
+          passed: boolean
+          quiz_id: string
+          score_percent: number
+          submitted_at?: string
           user_id: string
         }
         Update: {
-          course_id?: string
-          enrolled_at?: string
           id?: string
+          passed?: boolean
+          quiz_id?: string
+          score_percent?: number
+          submitted_at?: string
           user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "study_course_enrollments_course_id_fkey"
-            columns: ["course_id"]
+            foreignKeyName: "study_course_quiz_attempts_quiz_id_fkey"
+            columns: ["quiz_id"]
             isOneToOne: false
+            referencedRelation: "study_course_quizzes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      study_course_quiz_questions: {
+        Row: {
+          created_at: string
+          id: string
+          options: NonNullable<Json>
+          prompt: string
+          question_order: number
+          quiz_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          options: NonNullable<Json>
+          prompt: string
+          question_order?: number
+          quiz_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          options?: NonNullable<Json>
+          prompt?: string
+          question_order?: number
+          quiz_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_course_quiz_questions_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "study_course_quizzes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      study_course_quizzes: {
+        Row: {
+          course_id: string
+          created_at: string
+          id: string
+          is_published: boolean
+          pass_percentage: number
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          course_id: string
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          pass_percentage?: number
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          pass_percentage?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_course_quizzes_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: true
             referencedRelation: "study_courses"
             referencedColumns: ["id"]
           },
         ]
       }
-      study_course_lesson_progress: {
+      study_courses: {
         Row: {
-          completed_at: string
-          course_id: string
+          category: string
+          cover_image_url: string | null
+          created_at: string
+          creator_id: string
+          description: string
+          estimated_minutes: number
           id: string
-          lesson_id: string
-          user_id: string
+          lesson_count: number
+          level: string
+          published_at: string | null
+          status: string
+          title: string
+          updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          completed_at?: string
-          course_id: string
+          category?: string
+          cover_image_url?: string | null
+          created_at?: string
+          creator_id: string
+          description?: string
+          estimated_minutes?: number
           id?: string
-          lesson_id: string
-          user_id: string
+          lesson_count?: number
+          level?: string
+          published_at?: string | null
+          status?: string
+          title: string
+          updated_at?: string
         }
         Update: {
-          completed_at?: string
-          course_id?: string
+          category?: string
+          cover_image_url?: string | null
+          created_at?: string
+          creator_id?: string
+          description?: string
+          estimated_minutes?: number
           id?: string
-          lesson_id?: string
-          user_id?: string
+          lesson_count?: number
+          level?: string
+          published_at?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "study_course_lesson_progress_course_id_fkey"
-            columns: ["course_id"]
-            isOneToOne: false
-            referencedRelation: "study_courses"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "study_course_lesson_progress_lesson_id_fkey"
-            columns: ["lesson_id"]
-            isOneToOne: false
-            referencedRelation: "study_course_lessons"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       study_progress: {
         Row: {
@@ -2212,6 +3287,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string
@@ -2244,31 +3320,196 @@ export type Database = {
           },
         ]
       }
-      strimmer_user_reports: {
+      study_topic_comments: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          topic_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          body: string
+          created_at?: string
+          id?: string
+          topic_id: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          topic_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_topic_comments_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "study_topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      study_topic_note_progress: {
+        Row: {
+          completed_at: string | null
+          duration_seconds: number
+          id: string
+          last_position_seconds: number
+          note_id: string
+          progress_percent: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          duration_seconds?: number
+          id?: string
+          last_position_seconds?: number
+          note_id: string
+          progress_percent?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          duration_seconds?: number
+          id?: string
+          last_position_seconds?: number
+          note_id?: string
+          progress_percent?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_topic_note_progress_note_id_fkey"
+            columns: ["note_id"]
+            isOneToOne: false
+            referencedRelation: "study_topic_notes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      study_topic_notes: {
+        Row: {
+          author_id: string
+          content: string
+          created_at: string
+          id: string
+          media_file_name: string | null
+          media_path: string | null
+          media_type: string | null
+          note_order: number
+          title: string
+          topic_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          content: string
+          created_at?: string
+          id?: string
+          media_file_name?: string | null
+          media_path?: string | null
+          media_type?: string | null
+          note_order?: number
+          title: string
+          topic_id: string
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          content?: string
+          created_at?: string
+          id?: string
+          media_file_name?: string | null
+          media_path?: string | null
+          media_type?: string | null
+          note_order?: number
+          title?: string
+          topic_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_topic_notes_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "study_topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      study_topic_reactions: {
         Row: {
           created_at: string
-          details: string
-          id: string
-          reason: string
-          reporter_id: string
-          target_user_id: string
+          reaction: string
+          topic_id: string
+          user_id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
-          details?: string
-          id?: string
-          reason: string
-          reporter_id: string
-          target_user_id: string
+          reaction: string
+          topic_id: string
+          user_id: string
         }
         Update: {
           created_at?: string
-          details?: string
+          reaction?: string
+          topic_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_topic_reactions_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "study_topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      study_topics: {
+        Row: {
+          category: string
+          cover_image_url: string | null
+          created_at: string
+          creator_id: string
+          description: string
+          id: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string
+          cover_image_url?: string | null
+          created_at?: string
+          creator_id: string
+          description?: string
           id?: string
-          reason?: string
-          reporter_id?: string
-          target_user_id?: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          cover_image_url?: string | null
+          created_at?: string
+          creator_id?: string
+          description?: string
+          id?: string
+          status?: string
+          title?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -2324,11 +3565,31 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      strimmer_creator_audience_insights: {
-        Args: { p_period?: string }
+      strimmer_admin_dashboard: {
+        Args: Record<PropertyKey, never>
         Returns: Json
       }
-
+      strimmer_admin_list_announcements: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          body: string
+          category: string
+          created_at: string
+          created_by: string
+          expires_at: string | null
+          id: string
+          published_at: string | null
+          status: string
+          title: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "strimmer_platform_announcements"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       strimmer_admin_list_marketplace_payouts: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2403,6 +3664,36 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      strimmer_admin_review_manual_payment: {
+        Args: {
+          p_admin_note?: string
+          p_decision: string
+          p_submission_id: string
+        }
+        Returns: {
+          admin_note: string | null
+          amount: number
+          buyer_id: string
+          created_at: string
+          currency: string
+          id: string
+          receipt_path: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          sender_name: string
+          status: string
+          target_id: string
+          target_type: string
+          transfer_reference: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "strimmer_manual_payment_submissions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       strimmer_admin_update_art_payout: {
         Args: {
           p_admin_note?: string
@@ -2460,6 +3751,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      strimmer_can_record_status_view: {
+        Args: { p_status_id: string }
+        Returns: boolean
+      }
       strimmer_create_art_agreement: {
         Args: { p_auction_id: string; p_copyright_transfer: boolean }
         Returns: {
@@ -2515,6 +3810,35 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      strimmer_create_chapter_order: {
+        Args: { p_chapter_id: string }
+        Returns: {
+          amount: number
+          buyer_id: string
+          chapter_id: string
+          checkout_url: string | null
+          created_at: string
+          creation_id: string
+          creator_net: number | null
+          creator_percent: number | null
+          currency: string
+          id: string
+          paid_at: string | null
+          platform_fee: number | null
+          platform_percent: number | null
+          provider: string
+          provider_reference: string | null
+          seller_id: string
+          status: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "strimmer_chapter_orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       strimmer_create_marketplace_order: {
         Args: { p_creation_id: string }
         Returns: {
@@ -2552,28 +3876,13 @@ export type Database = {
         }
         Returns: string
       }
+      strimmer_creator_audience_insights: {
+        Args: { p_period?: string }
+        Returns: Json
+      }
       strimmer_get_creator_payout_balances: {
         Args: { p_creator_id: string }
         Returns: Json
-      }
-      strimmer_record_creation_event: {
-        Args: { p_creation_id: string; p_event_type: string; p_session_id: string }
-        Returns: boolean
-      }
-      strimmer_creator_creation_analytics: {
-        Args: { p_period?: string }
-        Returns: { creation_id: string; title: string; category: string; views: number; downloads: number }[]
-      }
-      strimmer_get_creator_content_analytics: {
-        Args: { p_period?: string }
-        Returns: {
-          creation_id: string
-          title: string
-          category: string
-          event_name: string
-          event_day: string
-          event_count: number
-        }[]
       }
       strimmer_is_group_manager: {
         Args: { target_group: string }
@@ -2582,6 +3891,35 @@ export type Database = {
       strimmer_is_group_owner: {
         Args: { target_group: string }
         Returns: boolean
+      }
+      strimmer_is_group_public: {
+        Args: { target_group: string }
+        Returns: boolean
+      }
+      strimmer_is_status_owner: {
+        Args: { p_status_id: string }
+        Returns: boolean
+      }
+      strimmer_latest_platform_announcement: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          body: string
+          category: string
+          created_at: string
+          created_by: string
+          expires_at: string | null
+          id: string
+          published_at: string | null
+          status: string
+          title: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "strimmer_platform_announcements"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       strimmer_marketplace_earnings_summary: {
         Args: Record<PropertyKey, never>
@@ -2713,6 +4051,14 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      submit_study_course_quiz: {
+        Args: { p_answers: Json; p_quiz_id: string }
+        Returns: {
+          certificate_code: string
+          passed: boolean
+          score_percent: number
+        }[]
       }
     }
     Enums: {
