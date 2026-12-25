@@ -5,6 +5,7 @@ import { CREATION_CATEGORIES, formatFileSize, type CreationCategory } from "../d
 import type { Database } from "../../../core/database.types";
 import { ChapterManager } from "./ChapterManager";
 import { supabase } from "../../../core/lib/supabase";
+import "./creator-earnings.css";
 
 type CreationRow = Database["public"]["Tables"]["creations"]["Row"];
 
