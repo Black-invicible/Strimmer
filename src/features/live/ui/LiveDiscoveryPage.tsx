@@ -25,7 +25,7 @@ export function LiveDiscoveryPage() {
     setLoading(true); setError("");
     const { data, error: queryError } = await supabase.from("strimmer_live_sessions")
       .select("id,host_id,title,category,audience,cover_url,started_at,room_name")
-      .eq("status", "live").eq("audience", "public")
+      .eq("status", "live")
       .order("started_at", { ascending: false }).limit(60);
     if (queryError) { setError(queryError.message); setSessions([]); setLoading(false); return; }
     const rows = (data ?? []) as Session[];
