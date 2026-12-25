@@ -1,8 +1,18 @@
+import * as tus from "tus-js-client";
 import { supabase } from "../../../core/lib/supabase";
+import { getSupabaseConfig } from "../../../core/config/env";
 
 const MEDIA_BUCKET = "strimmer-post-media";
 const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 const MAX_DURATION_SECONDS = 60;
+const ALLOWED_MIME_TYPES = new Set(["video/mp4", "video/webm", "video/quicktime", "video/x-m4v"]);
+
+function resolveVideoMimeType(file: File): string {
+  if (ALLOWED_MIME_TYPES.has(file.type)) return file.type;
+  const extension = file.name.split(".").pop()?.toLowerCase();
+  const byExtension: Record<string, string> = { mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", m4v: "video/x-m4v" };
+  return file.type ? "" : byExtension[extension ?? ""] ?? "";
+}
 
 export interface ShortComment {
   id: string;
@@ -82,7 +92,7 @@ export async function publishShort(userId: string, file: File, caption: string, 
     caption: caption.trim().slice(0, 2200),
     tags: tags.map((tag) => tag.replace(/^#/, "").trim()).filter(Boolean).slice(0, 12),
     video_path: path,
-    mime_type: file.type,
+    mime_type: mimeType,
     duration_seconds: Number(duration.toFixed(2)),
     visibility: "public",
   };
