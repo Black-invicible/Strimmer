@@ -36,6 +36,7 @@ const MessagesPage = lazy(() => import("../features/messaging/ui/MessagesPage").
 const WatchPage = lazy(() => import("../features/watch/ui/WatchPage").then((module) => ({ default: module.WatchPage })));
 const ShortsPage = lazy(() => import("../features/shorts/ui/ShortsPage").then((module) => ({ default: module.ShortsPage })));
 const LiveStudioPage = lazy(() => import("../features/live/ui/LiveStudioPage").then((module) => ({ default: module.LiveStudioPage })));
+const LiveViewerPage = lazy(() => import("../features/live/ui/LiveViewerPage").then((module) => ({ default: module.LiveViewerPage })));
 const CallsPage = lazy(() => import("../features/calls/ui/CallsPage").then((module) => ({ default: module.CallsPage })));
 const StudyPage = lazy(() => import("../features/study/ui/StudyPage").then((module) => ({ default: module.StudyPage })));
 const AdminControlCentrePage = lazy(() => import("../features/admin/ui/AdminControlCentrePage").then((module) => ({ default: module.AdminControlCentrePage })));
@@ -261,6 +262,7 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="/admin" element={user ? <AdminControlCentrePage /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/shorts" element={<ShortsPage user={user} onSignIn={() => openAuth("login")} />} />
     <Route path="/live" element={<LiveStudioPage user={user} onBack={() => navigate("/")} onSignIn={() => openAuth("login")} />} />
+    <Route path="/live/:sessionId" element={<LiveViewerRoute user={user} onBack={() => navigate("/")} onSignIn={() => openAuth("login")} />} />
     <Route path="/watch" element={<WatchPage />} />
     <Route path="/study" element={<StudyPage user={user} onSignIn={() => openAuth("login")} />} />
     <Route path="/auctions" element={<AuctionsWorkspacePage />} />
@@ -315,6 +317,11 @@ function StrimmerControlCentre({ onClose, brightness, setBrightness, volume, set
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginTop: 16, color: "rgba(255,255,255,.4)", fontSize: 11 }}><span style={{ display: "flex", alignItems: "center", gap: 6 }}><Smartphone size={14}/> Phone</span><span style={{ display: "flex", alignItems: "center", gap: 6 }}><Monitor size={14}/> Tablet · Laptop · Desktop · Wide displays</span><span style={{ display: "flex", alignItems: "center", gap: 6 }}><HardDrive size={14}/> More tools coming</span></div>
     </section>
   </div>;
+}
+
+function LiveViewerRoute({ user, onBack, onSignIn }: { user: User | null; onBack: () => void; onSignIn: () => void }) {
+  const { sessionId = "" } = useParams();
+  return <LiveViewerPage sessionId={sessionId} user={user} onBack={onBack} onSignIn={onSignIn} />;
 }
 
 function StrimmerWorkspaceApp() {
