@@ -33,6 +33,7 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
   const [following, setFollowing] = useState<string[]>([]);
   const [muted, setMuted] = useState(true);
   const [paused, setPaused] = useState<Record<string, boolean>>({});
+  const [playbackProgress, setPlaybackProgress] = useState<Record<string, number>>({});
   const [activeId, setActiveId] = useState<string | null>(null);
   const [commentsFor, setCommentsFor] = useState<string | null>(null);
   const [comments, setComments] = useState<ShortComment[]>([]);
@@ -246,7 +247,7 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
               const isFollowing = following.includes(item.creator_id);
               const isOwn = user?.id === item.creator_id;
               return <article className="shorts-card" data-short-id={item.id} key={item.id}>
-                <video ref={(node) => { if (node) videoRefs.current.set(item.id, node); else videoRefs.current.delete(item.id); }} src={item.video_url} loop playsInline muted={muted} preload="metadata" onClick={() => setPaused((old) => ({ ...old, [item.id]: !old[item.id] }))} onPlay={() => setPaused((old) => ({ ...old, [item.id]: false }))} onPause={() => setPaused((old) => ({ ...old, [item.id]: true }))} />
+                <video ref={(node) => { if (node) videoRefs.current.set(item.id, node); else videoRefs.current.delete(item.id); }} src={item.video_url} loop playsInline muted={muted} preload="metadata" onClick={() => setPaused((old) => ({ ...old, [item.id]: !old[item.id] }))} onPlay={() => setPaused((old) => ({ ...old, [item.id]: false }))} onPause={() => setPaused((old) => ({ ...old, [item.id]: true }))} onTimeUpdate={(event) => { const video = event.currentTarget; if (Number.isFinite(video.duration) && video.duration > 0) setPlaybackProgress((old) => ({ ...old, [item.id]: Math.min(100, (video.currentTime / video.duration) * 100) })); }} onEnded={() => setPlaybackProgress((old) => ({ ...old, [item.id]: 0 }))} onError={() => setError("This Short could not be played. Check your connection and try refreshing.")} />
                 <div className="shorts-video-shade" />
                 <div className="shorts-video-top"><span className="shorts-live-mark"><span /> SHORTS</span><button type="button" onClick={() => setMuted((old) => !old)} aria-label={muted ? "Turn sound on" : "Mute video"} title={muted ? "Sound on" : "Mute"}>{muted ? <VolumeX size={20} /> : <Volume2 size={20} />}</button></div>
                 {paused[item.id] && <button className="shorts-play-overlay" onClick={() => setPaused((old) => ({ ...old, [item.id]: false }))} aria-label="Play video"><Play size={48} fill="currentColor" /></button>}
@@ -269,7 +270,7 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
                   <button type="button" onClick={() => void share(item)} aria-label="Share video" title="Share"><span className="shorts-action-icon"><Share2 /></span><small>Share</small></button>
                   <span className="shorts-record-disc"><Music2 size={19} /></span>
                 </aside>
-                <div className="shorts-progress"><span /></div>
+                <div className="shorts-progress" role="progressbar" aria-label="Video playback progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(playbackProgress[item.id] ?? 0)}><span style={{ width: `${playbackProgress[item.id] ?? 0}%` }} /></div>
               </article>;
             })}
           </div>
