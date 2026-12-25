@@ -112,7 +112,7 @@ export async function publishShort(userId: string, file: File, caption: string, 
       : "Your video uploaded, but the Short record could not be saved: " + error.message);
   }
   if (!data?.id) throw new Error("The video uploaded, but Strimmer did not confirm the published Short. Refresh before retrying.");
-  return { ...data, video_path: path };
+  return { ...data, video_path: path, mime_type: mimeType };
 }
 
 export async function setShortLike(shortId: string, userId: string, liked: boolean) {
