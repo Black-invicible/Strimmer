@@ -13,18 +13,18 @@ export function LiveViewerPage({sessionId,user,onBack,onSignIn}:Props){
  const [session,setSession]=useState<any>(null),[error,setError]=useState(""),[loading,setLoading]=useState(true),[comments,setComments]=useState<Comment[]>([]),[message,setMessage]=useState(""),[muted,setMuted]=useState(false),[viewers,setViewers]=useState(0);
  const [giftOpen,setGiftOpen]=useState(false),[giftAmount,setGiftAmount]=useState(250),[customAmount,setCustomAmount]=useState(""),[sendingGift,setSendingGift]=useState(false),[giftError,setGiftError]=useState("");
  const [reaction,setReaction]=useState(""),[reactionCount,setReactionCount]=useState(0);
- const videoRef=useRef<HTMLVideoElement>(null),audioRef=useRef<HTMLDivElement>(null),roomRef=useRef<Room|null>(null),chatRef=useRef<HTMLDivElement>(null);
+ const videoRef=useRef<HTMLVideoElement>(null),audioRef=useRef<HTMLDivElement>(null),roomRef=useRef<Room|null>(null),chatRef=useRef<HTMLDivElement>(null),mutedRef=useRef(false);
 
  useEffect(()=>{let active=true;void supabase.from("strimmer_live_sessions").select("*").eq("id",sessionId).eq("status","live").maybeSingle().then(({data,error})=>{if(!active)return;if(error||!data){setError("This live broadcast has ended or is unavailable.");setLoading(false);return;}setSession(data);setLoading(false);});return()=>{active=false;};},[sessionId]);
- useEffect(()=>{audioRef.current?.querySelectorAll("audio").forEach(element=>{element.muted=muted;});},[muted]);
+ useEffect(()=>{mutedRef.current=muted;audioRef.current?.querySelectorAll("audio").forEach(element=>{element.muted=muted;});},[muted]);
  useEffect(()=>{if(!session||!user)return;let active=true;const room=new Room({adaptiveStream:true,dynacast:true});roomRef.current=room;
- const attach=(track:any)=>{if(track.kind===Track.Kind.Video&&videoRef.current){track.attach(videoRef.current);videoRef.current.play().catch(()=>{});}else if(track.kind===Track.Kind.Audio&&audioRef.current){const element=track.attach();element.muted=muted;audioRef.current.appendChild(element);}};
+ const attach=(track:any)=>{if(track.kind===Track.Kind.Video&&videoRef.current){track.attach(videoRef.current);videoRef.current.play().catch(()=>{});}else if(track.kind===Track.Kind.Audio&&audioRef.current){const element=track.attach();element.muted=mutedRef.current;audioRef.current.appendChild(element);}};
  const detach=(track:any)=>track.detach().forEach((element:HTMLElement)=>element.remove());
  room.on(RoomEvent.TrackSubscribed,track=>attach(track));room.on(RoomEvent.TrackUnsubscribed,detach);
  const count=()=>setViewers(Math.max(0,room.numParticipants-1));room.on(RoomEvent.ParticipantConnected,count);room.on(RoomEvent.ParticipantDisconnected,count);
  room.on(RoomEvent.DataReceived,(payload)=>{try{const packet=JSON.parse(new TextDecoder().decode(payload));if(packet?.type==="reaction"&&typeof packet.emoji==="string"){setReaction(packet.emoji);setReactionCount(n=>n+1);}}catch{}});
  void (async()=>{try{const {data,error}=await supabase.functions.invoke("strimmer-livekit-token",{body:{roomName:session.room_name,role:"viewer"}});if(error)throw error;if(!data?.token||!data?.url)throw new Error(data?.error||"Could not get access to this live room.");await room.connect(data.url,data.token);if(!active){await room.disconnect();return;}room.remoteParticipants.forEach(p=>p.trackPublications.forEach(pub=>{if(pub.track)attach(pub.track);}));count();}catch(e){if(active)setError(e instanceof Error?e.message:"Unable to join this live broadcast.");}})();
- return()=>{active=false;room.removeAllListeners();void room.disconnect();roomRef.current=null;};},[session,user,muted]);
+ return()=>{active=false;room.removeAllListeners();void room.disconnect();roomRef.current=null;};},[session,user]);
  useEffect(()=>{if(!session)return;let active=true;void supabase.from("strimmer_live_comments").select("*").eq("session_id",sessionId).order("created_at",{ascending:true}).limit(100).then(({data})=>{if(active)setComments(data||[]);});
  const channel=supabase.channel("live-comments-"+sessionId).on("postgres_changes",{event:"INSERT",schema:"public",table:"strimmer_live_comments",filter:"session_id=eq."+sessionId},payload=>setComments(prev=>[...prev,payload.new as Comment].slice(-100))).subscribe();
  return()=>{active=false;void supabase.removeChannel(channel);};},[sessionId,session]);
