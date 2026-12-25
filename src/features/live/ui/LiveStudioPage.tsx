@@ -24,6 +24,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
   const [broadcasting, setBroadcasting] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [viewerCount, setViewerCount] = useState(0);
+  const [liveSessionId, setLiveSessionId] = useState<string | null>(null);
   const roomRef = useRef<Room | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -55,6 +56,8 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     if (broadcasting) {
       await roomRef.current?.disconnect();
       roomRef.current = null;
+      if (liveSessionId) await supabase.from("strimmer_live_sessions").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", liveSessionId);
+      setLiveSessionId(null);
       setBroadcasting(false);
       setViewerCount(0);
       setProviderNotice("Your live broadcast has ended.");
@@ -65,6 +68,9 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     setConnecting(true);
     try {
       const roomName = `strimmer-${user.id.slice(0, 12)}-${Date.now().toString(36)}`;
+      const { data: session, error: sessionError } = await supabase.from("strimmer_live_sessions").insert({ host_id: user.id, room_name: roomName, title, category, audience, allow_gifts: allowGifts, allow_comments: allowComments, save_replay: saveReplay }).select("id").single();
+      if (sessionError || !session) throw new Error(sessionError?.message || "Could not create your live session.");
+      setLiveSessionId(session.id);
       const { data, error } = await supabase.functions.invoke("strimmer-livekit-token", { body: { roomName, role: "host" } });
       if (error) throw new Error(error.message || "Could not request a live room token.");
       if (!data?.url || !data?.token) throw new Error(data?.error || "LiveKit credentials are missing. Check Supabase Edge Function secrets.");
@@ -87,6 +93,8 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     } catch (error) {
       await roomRef.current?.disconnect();
       roomRef.current = null;
+      if (liveSessionId) await supabase.from("strimmer_live_sessions").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", liveSessionId);
+      setLiveSessionId(null);
       setCameraError(error instanceof Error ? error.message : "Could not start your live broadcast.");
     } finally {
       setConnecting(false);
@@ -152,6 +160,8 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
 
     {(cameraError || providerNotice) && <div className="live-notice" role="alert"><span>{cameraError || providerNotice}</span><button onClick={() => {setCameraError("");setProviderNotice("");}} aria-label="Dismiss"><X/></button></div>}
     <button className="live-go-button" onClick={() => void startLive()} disabled={connecting}>{connecting ? "CONNECTING…" : broadcasting ? "END LIVE" : "GO LIVE"} <Play fill="currentColor"/></button>
+
+    {broadcasting && liveSessionId && <button className="live-share-link" onClick={() => { void navigator.clipboard.writeText(`${window.location.origin}/live/${liveSessionId}`); setProviderNotice("Live link copied. Share it with your audience."); }}>Copy viewer link</button>}
 
     <section className="live-ready-row"><div className="live-gift-summary"><Gift/><HeartIcon/> <strong>+0 Gifts</strong></div><div className="live-chat-preview"><MessageCircle/><span>{user?.user_metadata?.display_name || user?.email?.split("@")[0] || "Your account"} is ready to go live…</span></div></section>
 
