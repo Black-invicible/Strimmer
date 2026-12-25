@@ -89,11 +89,11 @@
   .shorts-app{height:100%;max-width:none;display:flex;flex-direction:column;background:#000}
   .shorts-topbar{position:absolute;z-index:20;top:env(safe-area-inset-top,0px);left:0;right:0;height:58px;display:flex;align-items:center;justify-content:center;gap:0;padding:0 48px 0 10px;border:0;background:linear-gradient(180deg,rgba(0,0,0,.52),transparent)}
   .shorts-brand{display:none}
-  .shorts-feed-tabs{height:100%;width:100%;justify-content:center;gap:clamp(10px,3vw,20px);overflow:visible}
-  .shorts-feed-tabs button{height:100%;padding:0 1px;color:rgba(255,255,255,.72);font-size:clamp(.69rem,2.8vw,.88rem);font-weight:750;white-space:nowrap;text-shadow:0 1px 4px #000}
+  .shorts-feed-tabs{height:100%;width:100%;justify-content:center;gap:clamp(6px,2vw,12px);overflow:visible}
+  .shorts-feed-tabs button{height:100%;padding:0 1px;color:rgba(255,255,255,.72);font-size:clamp(.64rem,2.55vw,.84rem);font-weight:750;white-space:nowrap;text-shadow:0 1px 4px #000}
   .shorts-feed-tabs button.is-active{color:#fff;font-weight:900}
   .shorts-feed-tabs button.is-active:after{bottom:5px;left:18%;right:18%;height:3px;border-radius:4px;background:#fff}
-  .shorts-feed-tabs button.shorts-secondary-tab{display:none}
+  .shorts-feed-tabs button.shorts-secondary-tab{display:inline-block}
   .shorts-top-actions{position:absolute;right:10px;top:10px;gap:0}
   .shorts-top-actions button{width:36px;height:36px;border:0;color:#fff;background:transparent}
   .shorts-top-actions button:first-child,.shorts-top-actions button:last-child{display:none}
