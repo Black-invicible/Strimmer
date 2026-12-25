@@ -102,7 +102,7 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
       setStreamPayoutError("Enter an amount within your available Stream earnings.");
       return;
     }
-    if (!streamBankName.trim() || !streamAccountName.trim() || !/^\\d{10}$/.test(streamAccountNumber.replace(/\\s+/g, ""))) {
+    if (!streamBankName.trim() || !streamAccountName.trim() || !/^\d{10}$/.test(streamAccountNumber.replace(/\s+/g, ""))) {
       setStreamPayoutError("Enter your bank or OPay name, account holder and valid 10-digit account number.");
       return;
     }
@@ -111,7 +111,7 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
       const { data, error } = await supabase.functions.invoke("strimmer-creator-payouts", {
         body: { action: "request", amount, currency: "NGN", payout_details: {
           method: "manual_bank_transfer", bank_name: streamBankName.trim(),
-          account_name: streamAccountName.trim(), account_number: streamAccountNumber.replace(/\\s+/g, "")
+          account_name: streamAccountName.trim(), account_number: streamAccountNumber.replace(/\s+/g, "")
         } }
       });
       if (error) throw error;
