@@ -28,6 +28,14 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
   const [payoutRequests, setPayoutRequests] = useState<CreatorPayoutRequest[]>([]);
   const [payoutAmount, setPayoutAmount] = useState("");
   const [payoutBusy, setPayoutBusy] = useState(false);
+  const [streamBalances, setStreamBalances] = useState<Record<string, number>>({});
+  const [streamPayouts, setStreamPayouts] = useState<Array<{id:string;amount:number;currency:string;status:string;requested_at:string}>>([]);
+  const [streamPayoutAmount, setStreamPayoutAmount] = useState("");
+  const [streamBankName, setStreamBankName] = useState("");
+  const [streamAccountName, setStreamAccountName] = useState("");
+  const [streamAccountNumber, setStreamAccountNumber] = useState("");
+  const [streamPayoutBusy, setStreamPayoutBusy] = useState(false);
+  const [streamPayoutError, setStreamPayoutError] = useState("");
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<CreationCategory>("Stories");
   const [description, setDescription] = useState("");
@@ -52,6 +60,11 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
       setPayoutRequests(requests);
       setAnalytics(analyticsResult);
       setAudience(audienceResult);
+      const { data: streamData, error: streamError } = await supabase.functions.invoke("strimmer-creator-payouts", { body: { action: "mine" } });
+      if (!streamError && streamData && !streamData.error) {
+        setStreamBalances((streamData.balances ?? {}) as Record<string, number>);
+        setStreamPayouts((streamData.requests ?? []) as Array<{id:string;amount:number;currency:string;status:string;requested_at:string}>);
+      }
     }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Your creations could not be loaded."); }
     finally { setLoading(false); }
@@ -79,6 +92,35 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The creation could not be saved.");
     } finally { setSubmitting(false); }
+  }
+
+  async function requestStreamPayout() {
+    const amount = Number(streamPayoutAmount);
+    const available = Number(streamBalances.NGN ?? 0);
+    if (!Number.isFinite(amount) || amount <= 0 || amount > available) {
+      setStreamPayoutError("Enter an amount within your available Stream earnings.");
+      return;
+    }
+    if (!streamBankName.trim() || !streamAccountName.trim() || !/^\\d{10}$/.test(streamAccountNumber.replace(/\\s+/g, ""))) {
+      setStreamPayoutError("Enter your bank or OPay name, account holder and valid 10-digit account number.");
+      return;
+    }
+    setStreamPayoutBusy(true); setStreamPayoutError("");
+    try {
+      const { data, error } = await supabase.functions.invoke("strimmer-creator-payouts", {
+        body: { action: "request", amount, currency: "NGN", payout_details: {
+          method: "manual_bank_transfer", bank_name: streamBankName.trim(),
+          account_name: streamAccountName.trim(), account_number: streamAccountNumber.replace(/\\s+/g, "")
+        } }
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setStreamPayoutAmount(""); setStreamBankName(""); setStreamAccountName(""); setStreamAccountNumber("");
+      setNotice("Your Stream earnings payout request has been submitted for review.");
+      await refresh();
+    } catch (cause) {
+      setStreamPayoutError(cause instanceof Error ? cause.message : "Could not submit your Stream payout request.");
+    } finally { setStreamPayoutBusy(false); }
   }
 
   async function submitPayout() {
@@ -141,6 +183,24 @@ export function CreatorStudioPage({ user, onBack }: CreatorStudioPageProps) {
 
       {error && <p className="global-error" role="alert">{error}</p>}
       {notice && <p className="social-notice" role="status">{notice}</p>}
+
+      <section className="creator-panel creator-earnings-panel creator-stream-earnings-panel">
+        <div className="creator-panel-heading"><div><p className="eyebrow">Live creator support</p><h2>Stream gifts & earnings</h2></div><span className="creator-file-limit">Verified payments only</span></div>
+        <p className="creator-form-note">These balances come from completed Paystack gift payments. Pending or failed payments are never counted as creator earnings.</p>
+        <div className="creator-earnings-grid">
+          {Object.entries(streamBalances).length ? Object.entries(streamBalances).map(([currency, value]) => <article key={currency}><span>Available {currency}</span><strong>{new Intl.NumberFormat("en-NG",{style:"currency",currency,maximumFractionDigits:2}).format(Number(value)||0)}</strong></article>) : <article><span>Available Stream earnings</span><strong>₦0.00</strong><small>No verified gifts yet</small></article>}
+        </div>
+        <div className="creator-payout-request creator-stream-payout-form">
+          <label>Request payout (₦)<input type="number" min="1" step="0.01" max={Number(streamBalances.NGN ?? 0)} value={streamPayoutAmount} onChange={event=>{setStreamPayoutAmount(event.target.value);setStreamPayoutError("");}} placeholder="Amount to withdraw"/></label>
+          <label>Bank / OPay name<input value={streamBankName} onChange={event=>setStreamBankName(event.target.value)} placeholder="e.g. Opay or Access Bank"/></label>
+          <label>Account holder<input value={streamAccountName} onChange={event=>setStreamAccountName(event.target.value)} placeholder="Name on account"/></label>
+          <label>Account number<input inputMode="numeric" maxLength={10} value={streamAccountNumber} onChange={event=>setStreamAccountNumber(event.target.value.replace(/[^0-9]/g,"").slice(0,10))} placeholder="10-digit account number"/></label>
+          <button className="button button-gold" type="button" disabled={streamPayoutBusy || Number(streamBalances.NGN ?? 0) <= 0} onClick={()=>void requestStreamPayout()}>{streamPayoutBusy ? "Submitting…" : "Request Stream payout"}</button>
+        </div>
+        {streamPayoutError && <p className="creator-global-error" role="alert">{streamPayoutError}</p>}
+        <p className="creator-form-note">Payouts are reviewed by Black Organization and sent manually after account details are checked. Your account details are submitted only with your payout request.</p>
+        {streamPayouts.length > 0 && <div className="creator-sales-list"><h3>Stream payout history</h3>{streamPayouts.map(request=><div className="creator-sale-row" key={request.id}><span><strong>{new Intl.NumberFormat("en-NG",{style:"currency",currency:request.currency,maximumFractionDigits:2}).format(request.amount)}</strong><small>{new Date(request.requested_at).toLocaleDateString("en-NG")}</small></span><span className="creator-status">{request.status}</span></div>)}</div>}
+      </section>
 
       <section className="creator-panel creator-earnings-panel">
         <div className="creator-panel-heading"><div><p className="eyebrow">Your marketplace performance</p><h2>Creator earnings</h2></div><span className="creator-file-limit">NGN · Naira</span></div>
