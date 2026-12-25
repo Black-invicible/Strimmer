@@ -25,6 +25,10 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
   const [connecting, setConnecting] = useState(false);
   const [viewerCount, setViewerCount] = useState(0);
   const [liveSessionId, setLiveSessionId] = useState<string | null>(null);
+  const [giftCount, setGiftCount] = useState(0);
+  const [giftTotal, setGiftTotal] = useState(0);
+  const [liveReaction, setLiveReaction] = useState("");
+  const [liveReactionCount, setLiveReactionCount] = useState(0);
   const roomRef = useRef<Room | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -32,6 +36,23 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
   const musicInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => () => { void roomRef.current?.disconnect(); streamRef.current?.getTracks().forEach(track => track.stop()); }, []);
+
+  useEffect(() => {
+    if (!liveSessionId || !user) { setGiftCount(0); setGiftTotal(0); return; }
+    let active = true;
+    const refreshGifts = async () => {
+      const { data } = await supabase.from("stream_gifts").select("creator_net,currency").eq("live_session_id", liveSessionId).eq("payment_status", "paid");
+      if (!active) return;
+      const gifts = data ?? [];
+      setGiftCount(gifts.length);
+      setGiftTotal(gifts.filter(gift => gift.currency === "NGN").reduce((sum, gift) => sum + Number(gift.creator_net || 0), 0));
+    };
+    void refreshGifts();
+    const channel = supabase.channel("live-gifts-" + liveSessionId).on("postgres_changes", { event: "*", schema: "public", table: "stream_gifts", filter: "live_session_id=eq." + liveSessionId }, () => { void refreshGifts(); }).subscribe();
+    return () => { active = false; void supabase.removeChannel(channel); };
+  }, [liveSessionId, user]);
+
+  useEffect(() => { if (!liveReaction) return; const timer = window.setTimeout(() => setLiveReaction(""), 1400); return () => window.clearTimeout(timer); }, [liveReaction]);
 
   async function toggleCamera() {
     if (cameraOn) {
@@ -81,6 +102,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
       room.on(RoomEvent.ParticipantConnected, () => setViewerCount(Math.max(0, room.numParticipants - 1)));
       room.on(RoomEvent.ParticipantDisconnected, () => setViewerCount(Math.max(0, room.numParticipants - 1)));
       room.on(RoomEvent.Disconnected, () => { setBroadcasting(false); setViewerCount(0); });
+      room.on(RoomEvent.DataReceived, payload => { try { const packet = JSON.parse(new TextDecoder().decode(payload)); if (packet?.type === "reaction" && typeof packet.emoji === "string") { setLiveReaction(packet.emoji); setLiveReactionCount(count => count + 1); } } catch { /* Ignore non-reaction data packets. */ } });
       await room.connect(data.url, data.token);
       await room.localParticipant.enableCameraAndMicrophone();
       const cameraTrack = room.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack;
@@ -120,7 +142,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
       {!cameraOn && <div className="live-preview-placeholder"><div className="live-crown">♛</div><Video size={58}/><strong>Your live stage</strong><span>Turn on your camera to preview</span><button onClick={() => void toggleCamera()}><Camera size={17}/> Enable camera</button></div>}
       <div className="live-indicator"><span/> LIVE PREVIEW</div>
       <div className="live-viewer-count"><Eye size={17}/> {viewerCount} Viewers</div>
-      {cameraOn && <button className="live-camera-toggle" onClick={() => void toggleCamera()} aria-label="Turn camera off"><Video/></button>}
+      {liveReaction && <div className="live-reaction-burst" key={liveReactionCount}>{liveReaction}</div>}{cameraOn && <button className="live-camera-toggle" onClick={() => void toggleCamera()} aria-label="Turn camera off"><Video/></button>}
     </section>
 
     <section className="live-title-panel">
@@ -165,7 +187,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
 
     {broadcasting && liveSessionId && <button className="live-share-link" onClick={() => { void navigator.clipboard.writeText(`${window.location.origin}/live/${liveSessionId}`); setProviderNotice("Live link copied. Share it with your audience."); }}>Copy viewer link</button>}
 
-    <section className="live-ready-row"><div className="live-gift-summary"><Gift/><HeartIcon/> <strong>+0 Gifts</strong></div><div className="live-chat-preview"><MessageCircle/><span>{user?.user_metadata?.display_name || user?.email?.split("@")[0] || "Your account"} is ready to go live…</span></div></section>
+    <section className="live-ready-row"><div className="live-gift-summary"><Gift/><HeartIcon/> <strong>+{giftCount} Gifts</strong><small>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(giftTotal)} earned</small></div><div className="live-chat-preview"><MessageCircle/><span>{user?.user_metadata?.display_name || user?.email?.split("@")[0] || "Your account"} is ready to go live…</span></div></section>
 
     <nav className="live-bottom-nav">
       <button onClick={onBack}><span>⌂</span>Home</button>
