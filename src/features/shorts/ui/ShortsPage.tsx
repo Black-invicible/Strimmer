@@ -44,6 +44,7 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
   const [tags, setTags] = useState("");
   const [publishing, setPublishing] = useState(false);
   const [uploadError, setUploadError] = useState("");
+  const [uploadStage, setUploadStage] = useState<"idle" | "uploading" | "publishing">("idle");
   const videoRefs = useRef(new Map<string, HTMLVideoElement>());
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -51,8 +52,8 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
   const previewUrl = useMemo(() => file ? URL.createObjectURL(file) : "", [file]);
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
 
-  const refresh = useCallback(async () => {
-    setLoading(true); setError("");
+  const refresh = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true); setError("");
     try {
       const rows = await getShorts(user?.id);
       setItems(rows);
@@ -61,7 +62,7 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Shorts could not be loaded.");
       return null;
-    } finally { setLoading(false); }
+    } finally { if (!quiet) setLoading(false); }
   }, [user?.id]);
 
   useEffect(() => { void refresh(); }, [refresh]);
@@ -174,19 +175,29 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
     event.preventDefault();
     if (!user) { onSignIn(); return; }
     if (!file || !duration) { setUploadError("Select a video of 60 seconds or less."); return; }
-    setPublishing(true); setUploadError("");
+    setPublishing(true); setUploadError(""); setUploadStage("uploading");
     try {
-      const published = await publishShort(user.id, file, caption, tags.split(/[\s,]+/).filter(Boolean), duration);
-      const rows = await getShorts(user.id);
-      if (!rows.some((row) => row.id === published.id)) {
-        throw new Error("Your video was uploaded, but it is not appearing in the feed yet. Refresh Shorts; if it remains missing, contact support with the upload time.");
-      }
-      setItems(rows); setActiveId(published.id);
+      const cleanTags = tags.split(/[\s,]+/).map((tag) => tag.replace(/^#/, "").trim()).filter(Boolean).slice(0, 12);
+      const published = await publishShort(user.id, file, caption, cleanTags, duration);
+      setUploadStage("publishing");
+      const { data: publicMedia } = supabase.storage.from("strimmer-post-media").getPublicUrl(published.video_path);
+      const metadata = user.user_metadata ?? {};
+      const displayName = String(metadata.display_name || metadata.full_name || metadata.name || user.email?.split("@")[0] || "Strimmer creator");
+      const optimistic: ShortItem = {
+        id: published.id, creator_id: user.id, caption: caption.trim().slice(0, 2200), tags: cleanTags,
+        video_path: published.video_path, mime_type: file.type, duration_seconds: Number(duration.toFixed(2)),
+        visibility: "public", created_at: new Date().toISOString(), video_url: publicMedia.publicUrl,
+        profiles: { id: user.id, username: String(metadata.username || user.email?.split("@")[0] || ""), display_name: displayName, avatar_url: typeof metadata.avatar_url === "string" ? metadata.avatar_url : null },
+        likes: 0, comments_count: 0, liked_by_me: false, saved_by_me: false,
+      };
+      setItems((old) => [optimistic, ...old.filter((item) => item.id !== published.id)]);
+      setActiveId(published.id);
       setComposerOpen(false); setFile(null); setDuration(0); setCaption(""); setTags("");
-      setNotice("Your Short is published and now appears in the feed.");
+      setNotice("Your Short is published.");
       requestAnimationFrame(() => feedRef.current?.querySelector('[data-short-id="' + published.id + '"]')?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      void refresh(true);
     } catch (cause) { setUploadError(cause instanceof Error ? cause.message : "Your Short could not be published."); }
-    finally { setPublishing(false); }
+    finally { setPublishing(false); setUploadStage("idle"); }
   }
   async function share(item: ShortItem) {
     const url = window.location.origin + "/shorts?short=" + item.id;
@@ -263,16 +274,31 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
       </div>
     </section>
 
-    {composerOpen && <div className="shorts-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !publishing) setComposerOpen(false); }}>
-      <section className="shorts-modal" role="dialog" aria-modal="true" aria-labelledby="shorts-create-title">
-        <div className="shorts-modal-head"><div><p className="eyebrow">CREATE ON STRIMMER</p><h2 id="shorts-create-title">Upload a Short</h2></div><button className="shorts-close-button" type="button" onClick={() => setComposerOpen(false)} aria-label="Close upload"><X /></button></div>
+    {composerOpen && <div className="shorts-modal-backdrop shorts-wa-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !publishing) setComposerOpen(false); }}>
+      <section className="shorts-modal shorts-wa-composer" role="dialog" aria-modal="true" aria-labelledby="shorts-create-title">
+        <div className="shorts-wa-header"><button type="button" className="shorts-wa-back" onClick={() => !publishing && setComposerOpen(false)} aria-label="Back"><X size={21} /></button><div><h2 id="shorts-create-title">New Short</h2><small>Share a moment with everyone</small></div><span className="shorts-wa-header-mark"><Clapperboard size={19} /></span></div>
         <form onSubmit={(event) => void submitShort(event)}>
-          <div className="shorts-upload-zone"><span className="shorts-upload-icon"><Camera size={27} /></span><strong>{file ? file.name : "Choose a video for your Short"}</strong><span>MP4, WebM or MOV · Up to 60 seconds · 100 MB max</span><div className="shorts-picker-actions"><button className="shorts-gallery-button" type="button" onClick={() => galleryInputRef.current?.click()}><Film size={17} /> Choose from Gallery</button><button className="shorts-camera-button" type="button" onClick={() => cameraInputRef.current?.click()}><Camera size={17} /> Record Video</button></div><input ref={galleryInputRef} className="shorts-file-input" type="file" accept="video/*,.mp4,.webm,.mov,.m4v" onChange={(event) => void chooseVideo(event)} aria-label="Choose a video from your gallery" /><input ref={cameraInputRef} className="shorts-file-input" type="file" accept="video/*" capture="environment" onChange={(event) => void chooseVideo(event)} aria-label="Record a video with your camera" /></div>
-          {file && <video className="shorts-upload-preview" src={previewUrl} controls playsInline />}
-          <label className="shorts-field">Caption<textarea value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={2200} rows={3} placeholder="Describe this moment…" /></label>
-          <label className="shorts-field">Hashtags<input value={tags} onChange={(event) => setTags(event.target.value)} placeholder="#music #art #comedy" /></label>
+          {!file ? <div className="shorts-wa-empty">
+            <div className="shorts-wa-empty-icon"><Film size={34} /></div><strong>Add a video to your Short</strong><span>Choose a video from your phone or record one now.</span>
+            <div className="shorts-wa-source-grid">
+              <button type="button" onClick={() => galleryInputRef.current?.click()}><span><Film size={22} /></span><b>Gallery</b><small>Choose video</small></button>
+              <button type="button" onClick={() => cameraInputRef.current?.click()}><span><Camera size={22} /></span><b>Camera</b><small>Record video</small></button>
+            </div>
+            <input ref={galleryInputRef} className="shorts-file-input" type="file" accept="video/*,.mp4,.webm,.mov,.m4v" onChange={(event) => void chooseVideo(event)} aria-label="Choose a video from your gallery" />
+            <input ref={cameraInputRef} className="shorts-file-input" type="file" accept="video/*" capture="environment" onChange={(event) => void chooseVideo(event)} aria-label="Record a video with your camera" />
+            <small className="shorts-wa-limit">MP4, WebM or MOV · Maximum 60 seconds · 100 MB</small>
+          </div> : <div className="shorts-wa-selected">
+            <video className="shorts-upload-preview" src={previewUrl} controls playsInline />
+            <div className="shorts-wa-file-row"><span className="shorts-wa-file-icon"><Film size={17} /></span><span><strong>{file.name}</strong><small>{Math.round(file.size / (1024 * 1024) * 10) / 10} MB · {Math.round(duration)} seconds</small></span><button type="button" onClick={() => { if (!publishing) { setFile(null); setDuration(0); } }} disabled={publishing} aria-label="Remove selected video"><X size={18} /></button></div>
+            <button className="shorts-wa-change" type="button" onClick={() => galleryInputRef.current?.click()} disabled={publishing}>Change video</button>
+            <input ref={galleryInputRef} className="shorts-file-input" type="file" accept="video/*,.mp4,.webm,.mov,.m4v" onChange={(event) => void chooseVideo(event)} aria-label="Choose a different video" />
+            <input ref={cameraInputRef} className="shorts-file-input" type="file" accept="video/*" capture="environment" onChange={(event) => void chooseVideo(event)} aria-label="Record a video with your camera" />
+          </div>}
+          <label className="shorts-wa-caption"><textarea value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={2200} rows={3} placeholder="Add a caption…" /></label>
+          <label className="shorts-wa-tags"><span>#</span><input value={tags} onChange={(event) => setTags(event.target.value)} placeholder="Add hashtags (optional)" /></label>
           {uploadError && <p className="shorts-alert" role="alert">{uploadError}</p>}
-          <div className="shorts-modal-footer"><span>{duration ? Math.round(duration) + "s video ready" : "Vertical videos work best."}</span><button className="shorts-primary-button" type="submit" disabled={publishing || !file || !duration}>{publishing ? <><RefreshCw className="spin-icon" size={16} /> Publishing…</> : <><Send size={16} /> Publish Short</>}</button></div>
+          {publishing && <div className="shorts-wa-uploading"><span className="shorts-wa-spinner" /><span>{uploadStage === "uploading" ? "Uploading your video…" : "Publishing your Short…"}</span></div>}
+          <div className="shorts-wa-footer"><span>{duration ? "Video ready to share" : "Your Short will be public."}</span><button className="shorts-wa-send" type="submit" disabled={publishing || !file || !duration} aria-label="Publish Short">{publishing ? <RefreshCw size={20} className="spin-icon" /> : <Send size={20} />}</button></div>
         </form>
       </section>
     </div>}
