@@ -32,7 +32,8 @@
     "@tauri-apps/api": "^2.5.0",
     "@tauri-apps/plugin-notification": "^2.3.2",
     "@capacitor/push-notifications": "^7.0.1",
-    "qrcode": "^1.5.4"
+    "qrcode": "^1.5.4",
+    "tus-js-client": "^4.3.1"
   },
   "devDependencies": {
     "@capacitor/android": "^7.4.3",
