@@ -36,6 +36,7 @@ const MessagesPage = lazy(() => import("../features/messaging/ui/MessagesPage").
 const WatchPage = lazy(() => import("../features/watch/ui/WatchPage").then((module) => ({ default: module.WatchPage })));
 const ShortsPage = lazy(() => import("../features/shorts/ui/ShortsPage").then((module) => ({ default: module.ShortsPage })));
 const LiveStudioPage = lazy(() => import("../features/live/ui/LiveStudioPage").then((module) => ({ default: module.LiveStudioPage })));
+const LiveDiscoveryPage = lazy(() => import("../features/live/ui/LiveDiscoveryPage").then((module) => ({ default: module.LiveDiscoveryPage })));
 const LiveViewerPage = lazy(() => import("../features/live/ui/LiveViewerPage").then((module) => ({ default: module.LiveViewerPage })));
 const CallsPage = lazy(() => import("../features/calls/ui/CallsPage").then((module) => ({ default: module.CallsPage })));
 const StudyPage = lazy(() => import("../features/study/ui/StudyPage").then((module) => ({ default: module.StudyPage })));
@@ -261,7 +262,8 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="/invite" element={user ? <InvitePage user={user} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/admin" element={user ? <AdminControlCentrePage /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/shorts" element={<ShortsPage user={user} onSignIn={() => openAuth("login")} />} />
-    <Route path="/live" element={<LiveStudioPage user={user} onBack={() => navigate("/")} onSignIn={() => openAuth("login")} />} />
+    <Route path="/live" element={<LiveDiscoveryPage />} />
+    <Route path="/live/create" element={<LiveStudioPage user={user} onBack={() => navigate("/live")} onSignIn={() => openAuth("login")} />} />
     <Route path="/live/:sessionId" element={<LiveViewerRoute user={user} onBack={() => navigate("/")} onSignIn={() => openAuth("login")} />} />
     <Route path="/watch" element={<WatchPage />} />
     <Route path="/study" element={<StudyPage user={user} onSignIn={() => openAuth("login")} />} />
