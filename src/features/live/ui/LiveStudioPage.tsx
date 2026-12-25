@@ -50,10 +50,47 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     }
   }
 
-  function startLive() {
+  async function startLive() {
     if (!user) { onSignIn(); return; }
-    if (!cameraOn) { setCameraError("Turn on your camera and microphone before going live."); return; }
-    setProviderNotice("Your camera preview is ready, but live broadcasting is not connected yet. Strimmer needs its live video server credentials before viewers can watch you.");
+    if (broadcasting) {
+      await roomRef.current?.disconnect();
+      roomRef.current = null;
+      setBroadcasting(false);
+      setViewerCount(0);
+      setProviderNotice("Your live broadcast has ended.");
+      return;
+    }
+    setCameraError("");
+    setProviderNotice("");
+    setConnecting(true);
+    try {
+      const roomName = `strimmer-${user.id.slice(0, 12)}-${Date.now().toString(36)}`;
+      const { data, error } = await supabase.functions.invoke("strimmer-livekit-token", { body: { roomName, role: "host" } });
+      if (error) throw new Error(error.message || "Could not request a live room token.");
+      if (!data?.url || !data?.token) throw new Error(data?.error || "LiveKit credentials are missing. Check Supabase Edge Function secrets.");
+      const room = new Room({ adaptiveStream: true, dynacast: true });
+      roomRef.current = room;
+      room.on(RoomEvent.ParticipantConnected, () => setViewerCount(Math.max(0, room.numParticipants - 1)));
+      room.on(RoomEvent.ParticipantDisconnected, () => setViewerCount(Math.max(0, room.numParticipants - 1)));
+      room.on(RoomEvent.Disconnected, () => { setBroadcasting(false); setViewerCount(0); });
+      await room.connect(data.url, data.token);
+      await room.localParticipant.enableCameraAndMicrophone();
+      const cameraTrack = room.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack;
+      if (cameraTrack && videoRef.current) {
+        videoRef.current.srcObject = null;
+        cameraTrack.attach(videoRef.current);
+      }
+      setCameraOn(true);
+      setViewerCount(Math.max(0, room.numParticipants - 1));
+      setBroadcasting(true);
+      setProviderNotice("You're live on Strimmer. Your broadcast room is active.");
+    } catch (error) {
+      await roomRef.current?.disconnect();
+      roomRef.current = null;
+      setCameraError(error instanceof Error ? error.message : "Could not start your live broadcast.");
+    } finally {
+      setConnecting(false);
+    }
   }
 
   const categories: { name: Category; icon: typeof Music2 }[] = [
