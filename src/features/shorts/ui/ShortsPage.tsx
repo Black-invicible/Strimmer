@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
-import { Bookmark, Camera, Check, Heart, MessageCircle, Play, Plus, RefreshCw, Send, Share2, Volume2, VolumeX, X, Film, Music2, Search, Clapperboard } from "lucide-react";
+import { Bookmark, Camera, Check, Heart, MessageCircle, Play, Plus, RefreshCw, Send, Share2, Volume2, VolumeX, X, Film, Music2, Search, Clapperboard, Home, Users, UserRound } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import { addShortComment, followShortCreator, getShortComments, getShorts, publishShort, setShortLike, setShortSaved, type ShortComment, type ShortItem } from "../data/shorts-service";
 import "./shorts.css";
@@ -216,22 +216,18 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
       <header className="shorts-topbar">
         <div className="shorts-brand"><span className="shorts-brand-mark"><Clapperboard size={18} /></span><strong>strimmer<span>.</span></strong></div>
         <nav className="shorts-feed-tabs" aria-label="Short video feeds">
-          <button type="button" className={feedMode === "following" ? "is-active" : ""} onClick={() => setFeedMode("following")}>Following</button><i />
+          <button type="button" className="shorts-secondary-tab" onClick={() => { window.location.href = "/"; }}>Community</button>
+          <button type="button" className="shorts-secondary-tab" onClick={() => { window.location.href = "/discover"; }}>Nearby</button>
+          <button type="button" className={feedMode === "following" ? "is-active" : ""} onClick={() => setFeedMode("following")}>Following</button>
           <button type="button" className={feedMode === "for-you" ? "is-active" : ""} onClick={() => setFeedMode("for-you")}>For You</button>
-          <i /><button type="button" className={feedMode === "saved" ? "is-active" : ""} onClick={() => setFeedMode("saved")}>Saved</button>
         </nav>
         <div className="shorts-top-actions">
           <button type="button" aria-label="Refresh feed" title="Refresh feed" onClick={() => void refresh()} disabled={loading}><RefreshCw size={19} className={loading ? "spin-icon" : ""} /></button>
-          <button type="button" aria-label="Discover creators" title="Discover creators" onClick={() => { window.location.href = "/discover"; }}><Search size={20} /></button>
+          <button type="button" aria-label="Search creators" title="Search creators" onClick={() => { window.location.href = "/discover"; }}><Search size={20} /></button>
           <button type="button" className="shorts-upload-trigger" aria-label="Create a Short" title="Create a Short" onClick={() => user ? setComposerOpen(true) : onSignIn()}><Plus size={20} /></button>
         </div>
       </header>
       <div className="shorts-content">
-        <div className="shorts-mode-switch" role="group" aria-label="Feed filter">
-          <button type="button" className={feedMode === "for-you" ? "is-active" : ""} onClick={() => setFeedMode("for-you")}>For You</button>
-          <button type="button" className={feedMode === "following" ? "is-active" : ""} onClick={() => setFeedMode("following")}>Following</button>
-          <button type="button" className={feedMode === "saved" ? "is-active" : ""} onClick={() => setFeedMode("saved")}>Saved</button>
-        </div>
         {error && <p className="shorts-alert" role="alert">{error}<button type="button" onClick={() => setError("")} aria-label="Dismiss error"><X size={15} /></button></p>}
         {notice && <p className="shorts-toast" role="status">{notice}<button type="button" onClick={() => setNotice("")} aria-label="Dismiss notice"><X size={14} /></button></p>}
         {loading ? <div className="shorts-state"><RefreshCw className="spin-icon" size={30} /><strong>Loading your next moment…</strong></div> : visibleItems.length === 0 ? (
@@ -276,6 +272,13 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
           </div>
         )}
       </div>
+      <nav className="shorts-mobile-nav" aria-label="Main navigation">
+        <button type="button" onClick={() => { window.location.href = "/"; }}><Home size={22} /><span>Home</span></button>
+        <button type="button" onClick={() => { window.location.href = "/discover"; }}><Users size={22} /><span>Friends</span></button>
+        <button type="button" className="shorts-mobile-create" onClick={() => user ? setComposerOpen(true) : onSignIn()} aria-label="Create a Short"><Plus size={27} /></button>
+        <button type="button" onClick={() => { window.location.href = "/messages"; }}><MessageCircle size={22} /><span>Inbox</span></button>
+        <button type="button" onClick={() => { window.location.href = "/profile"; }}><UserRound size={22} /><span>Profile</span></button>
+      </nav>
     </section>
 
     {composerOpen && <div className="shorts-modal-backdrop shorts-wa-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !publishing) setComposerOpen(false); }}>
