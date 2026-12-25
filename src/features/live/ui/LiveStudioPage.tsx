@@ -1,0 +1,125 @@
+import { useEffect, useRef, useState } from "react";
+import type { User } from "@supabase/supabase-js";
+import { ArrowLeft, Camera, Check, Eye, Gamepad2, Gift, GraduationCap, ImagePlus, LockKeyhole, MessageCircle, Music2, Pencil, Play, Plus, Settings, Globe, Video, X } from "lucide-react";
+import "./live-studio.css";
+
+type Props = { user: User | null; onBack: () => void; onSignIn: () => void };
+type Category = "Music" | "Just Chatting" | "Gaming" | "Education";
+
+export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
+  const [category, setCategory] = useState<Category>("Music");
+  const [audience, setAudience] = useState<"public" | "followers">("public");
+  const [allowGifts, setAllowGifts] = useState(true);
+  const [allowComments, setAllowComments] = useState(true);
+  const [saveReplay, setSaveReplay] = useState(true);
+  const [title, setTitle] = useState("Dream bigger. Create more. Strimmer is here for you!");
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [cover, setCover] = useState<File | null>(null);
+  const [music, setMusic] = useState<File | null>(null);
+  const [cameraError, setCameraError] = useState("");
+  const [providerNotice, setProviderNotice] = useState("");
+  const [cameraOn, setCameraOn] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const coverInput = useRef<HTMLInputElement>(null);
+  const musicInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => () => streamRef.current?.getTracks().forEach(track => track.stop()), []);
+
+  async function toggleCamera() {
+    if (cameraOn) {
+      streamRef.current?.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+      setCameraOn(false);
+      return;
+    }
+    setCameraError("");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: true });
+      streamRef.current = stream;
+      if (videoRef.current) videoRef.current.srcObject = stream;
+      setCameraOn(true);
+    } catch (error) {
+      setCameraError(error instanceof Error ? error.message : "Camera or microphone permission was denied.");
+    }
+  }
+
+  function startLive() {
+    if (!user) { onSignIn(); return; }
+    if (!cameraOn) { setCameraError("Turn on your camera and microphone before going live."); return; }
+    setProviderNotice("Your camera preview is ready, but live broadcasting is not connected yet. Strimmer needs its live video server credentials before viewers can watch you.");
+  }
+
+  const categories: { name: Category; icon: typeof Music2 }[] = [
+    { name: "Music", icon: Music2 }, { name: "Just Chatting", icon: MessageCircle },
+    { name: "Gaming", icon: Gamepad2 }, { name: "Education", icon: GraduationCap },
+  ];
+
+  return <main className="live-studio-page">
+    <header className="live-studio-header">
+      <button className="live-back" onClick={onBack} aria-label="Go back"><ArrowLeft /></button>
+      <div className="live-brand"><span className="live-brand-mark">S</span><strong>Go Live</strong></div>
+      <button className="live-settings" aria-label="Live settings" onClick={() => setProviderNotice("Live settings will include stream quality, camera selection and moderation controls.")}><Settings /></button>
+    </header>
+
+    <section className="live-preview-wrap">
+      <video ref={videoRef} className={cameraOn ? "live-camera-preview is-on" : "live-camera-preview"} autoPlay muted playsInline />
+      {!cameraOn && <div className="live-preview-placeholder"><div className="live-crown">♛</div><Video size={58}/><strong>Your live stage</strong><span>Turn on your camera to preview</span><button onClick={() => void toggleCamera()}><Camera size={17}/> Enable camera</button></div>}
+      <div className="live-indicator"><span/> LIVE PREVIEW</div>
+      <div className="live-viewer-count"><Eye size={17}/> 0 Viewers</div>
+      {cameraOn && <button className="live-camera-toggle" onClick={() => void toggleCamera()} aria-label="Turn camera off"><Video/></button>}
+    </section>
+
+    <section className="live-title-panel">
+      {editingTitle ? <textarea value={title} onChange={e => setTitle(e.target.value)} maxLength={120} autoFocus /> : <strong>{title || "Add a title for your live stream"}</strong>}
+      <button aria-label="Edit live title" onClick={() => setEditingTitle(v => !v)}>{editingTitle ? <Check/> : <Pencil/>}</button>
+    </section>
+
+    <section className="live-form-section">
+      <h2>Category</h2>
+      <div className="live-category-grid">
+        {categories.map(({name, icon: Icon}) => <button key={name} className={category === name ? "selected" : ""} onClick={() => setCategory(name)}><Icon/><span>{name}</span></button>)}
+      </div>
+    </section>
+
+    <section className="live-form-section">
+      <h2>Audience</h2>
+      <div className="live-audience-grid">
+        <button className={audience === "public" ? "selected" : ""} onClick={() => setAudience("public")}><Globe/><span>Public</span>{audience === "public" && <Check className="live-check"/>}</button>
+        <button className={audience === "followers" ? "selected" : ""} onClick={() => setAudience("followers")}><LockKeyhole/><span>Followers Only</span>{audience === "followers" && <Check className="live-check"/>}</button>
+      </div>
+    </section>
+
+    <section className="live-form-section">
+      <h2>Features</h2>
+      <div className="live-feature-list">
+        <label><Gift/><span>Allow Gifts</span><input type="checkbox" checked={allowGifts} onChange={e => setAllowGifts(e.target.checked)}/><i/></label>
+        <label><MessageCircle/><span>Allow Comments</span><input type="checkbox" checked={allowComments} onChange={e => setAllowComments(e.target.checked)}/><i/></label>
+        <label><Music2/><span>Save Replay</span><input type="checkbox" checked={saveReplay} onChange={e => setSaveReplay(e.target.checked)}/><i/></label>
+      </div>
+    </section>
+
+    <div className="live-asset-actions">
+      <button onClick={() => setEditingTitle(true)}>Add Title <Plus/></button>
+      <button onClick={() => coverInput.current?.click()}><ImagePlus/> {cover ? "Cover added" : "Add Cover"}</button>
+      <button onClick={() => musicInput.current?.click()}><Music2/> {music ? "Music added" : "Add Music"}</button>
+      <input ref={coverInput} type="file" accept="image/*" hidden onChange={e => setCover(e.target.files?.[0] ?? null)}/>
+      <input ref={musicInput} type="file" accept="audio/*" hidden onChange={e => setMusic(e.target.files?.[0] ?? null)}/>
+    </div>
+
+    {(cameraError || providerNotice) && <div className="live-notice" role="alert"><span>{cameraError || providerNotice}</span><button onClick={() => {setCameraError("");setProviderNotice("");}} aria-label="Dismiss"><X/></button></div>}
+    <button className="live-go-button" onClick={startLive}>GO LIVE <Play fill="currentColor"/></button>
+
+    <section className="live-ready-row"><div className="live-gift-summary"><Gift/><HeartIcon/> <strong>+0 Gifts</strong></div><div className="live-chat-preview"><MessageCircle/><span>{user?.user_metadata?.display_name || user?.email?.split("@")[0] || "Your account"} is ready to go live…</span></div></section>
+
+    <nav className="live-bottom-nav">
+      <button onClick={onBack}><span>⌂</span>Home</button>
+      <button className="active"><span>◉</span>Go Live</button>
+      <button onClick={() => setProviderNotice("Create tools are coming to the live studio.")}><span className="live-plus">+</span></button>
+      <button onClick={() => {window.location.href="/messages";}}><MessageCircle/>Messages</button>
+      <button onClick={() => {window.location.href="/profile";}}><span>◯</span>Profile</button>
+    </nav>
+  </main>;
+}
+
+function HeartIcon() { return <span className="live-heart">♥</span>; }
