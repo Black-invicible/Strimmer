@@ -1861,6 +1861,42 @@ export type Database = {
           },
         ]
       }
+      strimmer_creation_events: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          creation_id: string
+          event_type: string
+          id: number
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          creation_id: string
+          event_type: string
+          id?: never
+          session_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          creation_id?: string
+          event_type?: string
+          id?: never
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strimmer_creation_events_creation_id_fkey"
+            columns: ["creation_id"]
+            isOneToOne: false
+            referencedRelation: "creations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       strimmer_feedback: {
         Row: {
           category: string
@@ -3890,6 +3926,16 @@ export type Database = {
         Args: { p_period?: string }
         Returns: Json
       }
+      strimmer_creator_creation_analytics: {
+        Args: { p_period: string }
+        Returns: {
+          category: string
+          creation_id: string
+          downloads: number
+          title: string
+          views: number
+        }[]
+      }
       strimmer_get_creator_payout_balances: {
         Args: { p_creator_id: string }
         Returns: Json
@@ -3981,6 +4027,14 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      strimmer_record_creation_event: {
+        Args: {
+          p_creation_id: string
+          p_event_type: string
+          p_session_id: string
+        }
+        Returns: boolean
       }
       strimmer_refresh_art_auction_states: {
         Args: Record<PropertyKey, never>
