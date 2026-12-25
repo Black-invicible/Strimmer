@@ -104,6 +104,15 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
       room.on(RoomEvent.Disconnected, () => { setBroadcasting(false); setViewerCount(0); });
       room.on(RoomEvent.DataReceived, payload => { try { const packet = JSON.parse(new TextDecoder().decode(payload)); if (packet?.type === "reaction" && typeof packet.emoji === "string") { setLiveReaction(packet.emoji); setLiveReactionCount(count => count + 1); } } catch { /* Ignore non-reaction data packets. */ } });
       await room.connect(data.url, data.token);
+
+      // Release the local preview stream before LiveKit opens the camera.
+      // Keeping both streams alive can make Android/Chrome report
+      // "Could not start video source" because the camera is already in use.
+      streamRef.current?.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+      if (videoRef.current) videoRef.current.srcObject = null;
+      setCameraOn(false);
+
       await room.localParticipant.enableCameraAndMicrophone();
       const cameraTrack = room.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack;
       if (cameraTrack && videoRef.current) {
@@ -119,7 +128,14 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
       roomRef.current = null;
       if (createdSessionId) await supabase.from("strimmer_live_sessions").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", createdSessionId);
       setLiveSessionId(null);
-      setCameraError(error instanceof Error ? error.message : "Could not start your live broadcast.");
+      streamRef.current?.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+      if (videoRef.current) videoRef.current.srcObject = null;
+      setCameraOn(false);
+      const message = error instanceof Error ? error.message : "Could not start your live broadcast.";
+      setCameraError(/video source|camera|device in use|not readable/i.test(message)
+        ? "Strimmer could not open your camera. Close other apps using the camera, allow camera and microphone access for this site, then try Go Live again."
+        : message);
     } finally {
       setConnecting(false);
     }
