@@ -45,6 +45,8 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
   const [publishing, setPublishing] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const videoRefs = useRef(new Map<string, HTMLVideoElement>());
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const feedRef = useRef<HTMLDivElement>(null);
   const previewUrl = useMemo(() => file ? URL.createObjectURL(file) : "", [file]);
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
@@ -157,6 +159,7 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
   }
   async function chooseVideo(event: ChangeEvent<HTMLInputElement>) {
     const selected = event.target.files?.[0] ?? null;
+    event.currentTarget.value = "";
     setUploadError(""); setFile(selected); setDuration(0);
     if (!selected) return;
     if (!selected.type.startsWith("video/")) { setUploadError("Choose a video file."); setFile(null); return; }
@@ -264,7 +267,7 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
       <section className="shorts-modal" role="dialog" aria-modal="true" aria-labelledby="shorts-create-title">
         <div className="shorts-modal-head"><div><p className="eyebrow">CREATE ON STRIMMER</p><h2 id="shorts-create-title">Upload a Short</h2></div><button className="shorts-close-button" type="button" onClick={() => setComposerOpen(false)} aria-label="Close upload"><X /></button></div>
         <form onSubmit={(event) => void submitShort(event)}>
-          <label className="shorts-upload-zone"><span className="shorts-upload-icon"><Camera size={27} /></span><strong>{file ? file.name : "Choose or record a video"}</strong><span>MP4, WebM or MOV · Up to 60 seconds · 100 MB max</span><input type="file" accept="video/mp4,video/webm,video/quicktime,video/x-m4v" capture="environment" onChange={(event) => void chooseVideo(event)} /></label>
+          <div className="shorts-upload-zone"><span className="shorts-upload-icon"><Camera size={27} /></span><strong>{file ? file.name : "Choose a video for your Short"}</strong><span>MP4, WebM or MOV · Up to 60 seconds · 100 MB max</span><div className="shorts-picker-actions"><button className="shorts-gallery-button" type="button" onClick={() => galleryInputRef.current?.click()}><Film size={17} /> Choose from Gallery</button><button className="shorts-camera-button" type="button" onClick={() => cameraInputRef.current?.click()}><Camera size={17} /> Record Video</button></div><input ref={galleryInputRef} className="shorts-file-input" type="file" accept="video/*,.mp4,.webm,.mov,.m4v" onChange={(event) => void chooseVideo(event)} aria-label="Choose a video from your gallery" /><input ref={cameraInputRef} className="shorts-file-input" type="file" accept="video/*" capture="environment" onChange={(event) => void chooseVideo(event)} aria-label="Record a video with your camera" /></div>
           {file && <video className="shorts-upload-preview" src={previewUrl} controls playsInline />}
           <label className="shorts-field">Caption<textarea value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={2200} rows={3} placeholder="Describe this moment…" /></label>
           <label className="shorts-field">Hashtags<input value={tags} onChange={(event) => setTags(event.target.value)} placeholder="#music #art #comedy" /></label>
