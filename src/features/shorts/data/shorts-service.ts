@@ -40,7 +40,7 @@ export interface ShortItem {
   saved_by_me: boolean;
 }
 
-export async function getShorts(userId?: string): Promise<ShortItem[]> {
+export async function getShorts(userId?: string, mode: "for-you" | "following" | "saved" = "for-you", followingIds: string[] = []): Promise<ShortItem[]> {
   // RLS already limits this query to public Shorts, the signed-in creator's
   // own Shorts, and Shorts from creators they follow. Do not hard-filter to
   // public here or the creator/followers cannot see follower-only posts.
@@ -102,7 +102,7 @@ export async function publishShort(userId: string, file: File, caption: string, 
     // Look for the unique uploaded path before deciding whether to clean up.
     const recovered = await supabase.from("shorts").select("id")
       .eq("creator_id", userId).eq("video_path", path).maybeSingle();
-    if (recovered.data?.id) return { ...recovered.data, video_path: path };
+    if (recovered.data?.id) return { ...recovered.data, video_path: path, mime_type: mimeType };
     const responseWasLost = /fetch|network|timeout|connection/i.test(error.message);
     if (!responseWasLost && !recovered.error) {
       await supabase.storage.from(MEDIA_BUCKET).remove([path]).catch(() => undefined);
