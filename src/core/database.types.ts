@@ -1036,6 +1036,7 @@ export type Database = {
           gateway_fee: number
           giver_id: string
           id: string
+          live_session_id: string | null
           paid_at: string | null
           payment_status: string
           paystack_reference: string | null
@@ -1052,6 +1053,7 @@ export type Database = {
           gateway_fee?: number
           giver_id: string
           id?: string
+          live_session_id?: string | null
           paid_at?: string | null
           payment_status?: string
           paystack_reference?: string | null
@@ -1067,6 +1069,7 @@ export type Database = {
           gateway_fee?: number
           giver_id?: string
           id?: string
+          live_session_id?: string | null
           paid_at?: string | null
           payment_status?: string
           paystack_reference?: string | null
@@ -1086,6 +1089,13 @@ export type Database = {
             columns: ["giver_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stream_gifts_live_session_id_fkey"
+            columns: ["live_session_id"]
+            isOneToOne: false
+            referencedRelation: "strimmer_live_sessions"
             referencedColumns: ["id"]
           },
           {
