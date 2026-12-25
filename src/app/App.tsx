@@ -35,6 +35,7 @@ const MarketplacePage = lazy(() => import("../features/marketplace/ui/Marketplac
 const MessagesPage = lazy(() => import("../features/messaging/ui/MessagesPage").then((module) => ({ default: module.MessagesPage })));
 const WatchPage = lazy(() => import("../features/watch/ui/WatchPage").then((module) => ({ default: module.WatchPage })));
 const ShortsPage = lazy(() => import("../features/shorts/ui/ShortsPage").then((module) => ({ default: module.ShortsPage })));
+const LiveStudioPage = lazy(() => import("../features/live/ui/LiveStudioPage").then((module) => ({ default: module.LiveStudioPage })));
 const CallsPage = lazy(() => import("../features/calls/ui/CallsPage").then((module) => ({ default: module.CallsPage })));
 const StudyPage = lazy(() => import("../features/study/ui/StudyPage").then((module) => ({ default: module.StudyPage })));
 const AdminControlCentrePage = lazy(() => import("../features/admin/ui/AdminControlCentrePage").then((module) => ({ default: module.AdminControlCentrePage })));
@@ -47,7 +48,7 @@ function RouteLoadingFallback() {
 
 const navGroups = [
   { title: "Workspace", items: [{ path: "/", label: "Home", icon: House }, { path: "/discover", label: "Discover", icon: Search }, { path: "/browser", label: "Browser", icon: Globe }] },
-  { title: "Create & explore", items: [{ path: "/shorts", label: "Strimmer Shorts", icon: Film }, { path: "/watch", label: "Listen & Watch", icon: Play }, { path: "/study", label: "Study", icon: BookOpen }, { path: "/marketplace", label: "Marketplace", icon: ShoppingBag }, { path: "/auctions", label: "Auctions", icon: Gavel }, { path: "/creator-studio", label: "Creator Studio", icon: Sparkles }] },
+  { title: "Create & explore", items: [{ path: "/shorts", label: "Strimmer Shorts", icon: Film }, { path: "/watch", label: "Listen & Watch", icon: Play }, { path: "/study", label: "Study", icon: BookOpen }, { path: "/marketplace", label: "Marketplace", icon: ShoppingBag }, { path: "/auctions", label: "Auctions", icon: Gavel }, { path: "/creator-studio", label: "Creator Studio", icon: Sparkles }, { path: "/live", label: "Go Live", icon: Radio }] },
   { title: "Connect", items: [{ path: "/messages", label: "Messages", icon: MessageCircle }, { path: "/notifications", label: "Notifications", icon: Bell }] },
 ];
 
@@ -259,6 +260,7 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="/invite" element={user ? <InvitePage user={user} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/admin" element={user ? <AdminControlCentrePage /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/shorts" element={<ShortsPage user={user} onSignIn={() => openAuth("login")} />} />
+    <Route path="/live" element={<LiveStudioPage user={user} onBack={() => navigate("/")} onSignIn={() => openAuth("login")} />} />
     <Route path="/watch" element={<WatchPage />} />
     <Route path="/study" element={<StudyPage user={user} onSignIn={() => openAuth("login")} />} />
     <Route path="/auctions" element={<AuctionsWorkspacePage />} />
