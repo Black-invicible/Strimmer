@@ -66,10 +66,12 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     setCameraError("");
     setProviderNotice("");
     setConnecting(true);
+    let createdSessionId: string | null = null;
     try {
       const roomName = `strimmer-${user.id.slice(0, 12)}-${Date.now().toString(36)}`;
       const { data: session, error: sessionError } = await supabase.from("strimmer_live_sessions").insert({ host_id: user.id, room_name: roomName, title, category, audience, allow_gifts: allowGifts, allow_comments: allowComments, save_replay: saveReplay }).select("id").single();
       if (sessionError || !session) throw new Error(sessionError?.message || "Could not create your live session.");
+      createdSessionId = session.id;
       setLiveSessionId(session.id);
       const { data, error } = await supabase.functions.invoke("strimmer-livekit-token", { body: { roomName, role: "host" } });
       if (error) throw new Error(error.message || "Could not request a live room token.");
@@ -93,7 +95,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     } catch (error) {
       await roomRef.current?.disconnect();
       roomRef.current = null;
-      if (liveSessionId) await supabase.from("strimmer_live_sessions").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", liveSessionId);
+      if (createdSessionId) await supabase.from("strimmer_live_sessions").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", createdSessionId);
       setLiveSessionId(null);
       setCameraError(error instanceof Error ? error.message : "Could not start your live broadcast.");
     } finally {
