@@ -56,7 +56,7 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
   const refresh = useCallback(async (quiet = false) => {
     if (!quiet) setLoading(true); setError("");
     try {
-      const rows = await getShorts(user?.id);
+      const rows = await getShorts(user?.id, feedMode, following);
       setItems(rows);
       setActiveId((current) => current && rows.some((row) => row.id === current) ? current : rows[0]?.id || null);
       return rows;
