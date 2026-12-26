@@ -4,6 +4,7 @@ import { Room, RoomEvent, Track } from "livekit-client";
 import { supabase } from "../../../core/lib/supabase";
 import { ArrowLeft, Camera, Check, Eye, Gamepad2, Gift, GraduationCap, ImagePlus, LockKeyhole, MessageCircle, Music2, Pencil, Play, Plus, Settings, Globe, Video, X, Share2 } from "lucide-react";
 import "./live-studio.css";
+import { publishPost } from "../../social/data/social-service";
 import { LiveAttendeeRing } from "./LiveAttendeeRing";
 
 type Props = { user: User | null; onBack: () => void; onSignIn: () => void };
@@ -14,7 +15,12 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
   const [audience, setAudience] = useState<"public" | "followers">("public");
   const [allowGifts, setAllowGifts] = useState(true);
   const [allowComments, setAllowComments] = useState(true);
-  const [saveReplay, setSaveReplay] = useState(true);
+  const [replayStatus, setReplayStatus] = useState<"idle" | "recording" | "saving" | "ready" | "failed" | "published">("idle");
+  const [replayPath, setReplayPath] = useState<string | null>(null);
+  const [replaySessionId, setReplaySessionId] = useState<string | null>(null);
+  const [replayPreviewUrl, setReplayPreviewUrl] = useState<string | null>(null);
+  const [replayError, setReplayError] = useState("");
+  const [publishingReplay, setPublishingReplay] = useState(false);
   const [title, setTitle] = useState("Dream bigger. Create more. Strimmer is here for you!");
   const [editingTitle, setEditingTitle] = useState(false);
   const [cover, setCover] = useState<File | null>(null);
@@ -36,8 +42,17 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
   const streamRef = useRef<MediaStream | null>(null);
   const coverInput = useRef<HTMLInputElement>(null);
   const musicInput = useRef<HTMLInputElement>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const replayChunksRef = useRef<Blob[]>([]);
+  const replayStartedAtRef = useRef(0);
+  const endingRef = useRef(false);
 
-  useEffect(() => () => { void roomRef.current?.disconnect(); streamRef.current?.getTracks().forEach(track => track.stop()); }, []);
+  useEffect(() => () => {
+    if (recorderRef.current && recorderRef.current.state !== "inactive") recorderRef.current.stop();
+    void roomRef.current?.disconnect();
+    streamRef.current?.getTracks().forEach(track => track.stop());
+  }, []);
+  useEffect(() => () => { if (replayPreviewUrl) URL.revokeObjectURL(replayPreviewUrl); }, [replayPreviewUrl]);
 
   useEffect(() => {
     if (!liveSessionId || !user) { setGiftCount(0); setGiftTotal(0); return; }
@@ -74,26 +89,118 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     }
   }
 
-  async function startLive() {
-    if (!user) { onSignIn(); return; }
-    if (broadcasting) {
+  function beginReplayRecording(room: Room) {
+    if (typeof MediaRecorder === "undefined") throw new Error("This browser cannot record live replays. Update your browser before starting a live broadcast.");
+    const camera = room.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack?.mediaStreamTrack;
+    const microphone = room.localParticipant.getTrackPublication(Track.Source.Microphone)?.audioTrack?.mediaStreamTrack;
+    if (!camera) throw new Error("Strimmer could not access the live camera track for replay recording.");
+    const mediaStream = new MediaStream([camera, ...(microphone ? [microphone] : [])]);
+    const supported = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"].find(type => MediaRecorder.isTypeSupported(type));
+    const recorder = supported ? new MediaRecorder(mediaStream, { mimeType: supported }) : new MediaRecorder(mediaStream);
+    replayChunksRef.current = [];
+    replayStartedAtRef.current = Date.now();
+    recorder.ondataavailable = event => { if (event.data.size > 0) replayChunksRef.current.push(event.data); };
+    recorder.onerror = () => setReplayError("Replay recording encountered a browser error. The live broadcast can still continue.");
+    recorder.start(1000);
+    recorderRef.current = recorder;
+    setReplayError("");
+    setReplayStatus("recording");
+  }
+
+  async function finishReplayRecording(sessionId: string): Promise<boolean> {
+    const recorder = recorderRef.current;
+    if (!recorder) return replayStatus === "ready" || replayStatus === "published";
+    if (recorder.state !== "inactive") {
+      await new Promise<void>((resolve, reject) => {
+        recorder.addEventListener("stop", () => resolve(), { once: true });
+        recorder.addEventListener("error", () => reject(new Error("The browser could not finish recording this live replay.")), { once: true });
+        recorder.stop();
+      });
+    }
+    recorderRef.current = null;
+    const mimeType = recorder.mimeType || replayChunksRef.current[0]?.type || "video/webm";
+    const blob = new Blob(replayChunksRef.current, { type: mimeType });
+    replayChunksRef.current = [];
+    if (!blob.size) throw new Error("The live replay is empty, so it could not be saved.");
+    const extension = mimeType.includes("mp4") ? "mp4" : "webm";
+    const file = new File([blob], `strimmer-live-${sessionId}.${extension}`, { type: mimeType });
+    const path = `${user!.id}/${sessionId}.${extension}`;
+    const duration = Math.max(1, Math.round((Date.now() - replayStartedAtRef.current) / 1000));
+    setReplayStatus("saving");
+    const { error: uploadError } = await supabase.storage.from("strimmer-live-replays").upload(path, file, { contentType: mimeType, upsert: true });
+    if (uploadError) throw new Error("Live ended, but the private replay could not be uploaded: " + uploadError.message);
+    const { error: updateError } = await supabase.from("strimmer_live_sessions").update({ replay_path: path, replay_status: "ready", replay_mime_type: mimeType, replay_size_bytes: file.size, replay_duration_seconds: duration }).eq("id", sessionId).eq("host_id", user!.id);
+    if (updateError) throw new Error("The replay uploaded, but Strimmer could not save its replay record: " + updateError.message);
+    setReplayPath(path);
+    setReplayPreviewUrl(URL.createObjectURL(blob));
+    setReplaySessionId(sessionId);
+    setReplayStatus("ready");
+    return true;
+  }
+
+  async function endLive() {
+    if (!user || !liveSessionId || endingRef.current) return;
+    endingRef.current = true;
+    setConnecting(true);
+    setReplayError("");
+    let replaySaved = false;
+    try {
+      try { replaySaved = await finishReplayRecording(liveSessionId); }
+      catch (error) { setReplayStatus("failed"); setReplayError(error instanceof Error ? error.message : "The replay could not be saved."); }
+      const { data, error } = await supabase.functions.invoke("strimmer-live-control", { body: { action: "end", session_id: liveSessionId } });
+      if (error) throw error;
+      if (data?.error || !data?.ended) throw new Error(data?.error || "Strimmer could not confirm that your live broadcast ended.");
       await roomRef.current?.disconnect();
       roomRef.current = null;
-      if (liveSessionId) await supabase.from("strimmer_live_sessions").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", liveSessionId);
+      streamRef.current?.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+      if (videoRef.current) videoRef.current.srcObject = null;
+      setReplaySessionId(liveSessionId);
       setLiveSessionId(null);
       setActiveRoom(null);
       setBroadcasting(false);
+      setCameraOn(false);
       setViewerCount(0);
-      setProviderNotice("Your live broadcast has ended.");
-      return;
+      setProviderNotice(replaySaved ? "Your live ended. The replay is saved privately; you can post it to your feed whenever you're ready." : "Your live broadcast has ended. " + (replayError || "The replay could not be saved."));
+    } catch (error) {
+      setCameraError(error instanceof Error ? error.message : "Could not end your live broadcast. Please try again.");
+    } finally {
+      endingRef.current = false;
+      setConnecting(false);
     }
+  }
+
+  async function publishReplay() {
+    if (!user || !replayPath || !replaySessionId || publishingReplay) return;
+    setPublishingReplay(true);
+    setReplayError("");
+    try {
+      const { data: blob, error } = await supabase.storage.from("strimmer-live-replays").download(replayPath);
+      if (error || !blob) throw new Error(error?.message || "Could not load your saved live replay.");
+      const mimeType = blob.type || "video/webm";
+      const file = new File([blob], `strimmer-live-replay-${replaySessionId}.${mimeType.includes("mp4") ? "mp4" : "webm"}`, { type: mimeType });
+      const post = await publishPost(user.id, `Live replay: ${title.trim() || "My Strimmer Live broadcast"}`, file);
+      const { error: updateError } = await supabase.from("strimmer_live_sessions").update({ replay_status: "published", replay_post_id: post.id }).eq("id", replaySessionId).eq("host_id", user.id);
+      if (updateError) throw new Error("Your replay was posted, but its live replay status could not be updated: " + updateError.message);
+      setReplayStatus("published");
+      setProviderNotice("Your live replay has been published to your Strimmer feed.");
+    } catch (error) {
+      setReplayError(error instanceof Error ? error.message : "Could not publish your live replay.");
+    } finally {
+      setPublishingReplay(false);
+    }
+  }
+
+  async function startLive() {
+    if (!user) { onSignIn(); return; }
+    if (broadcasting) { await endLive(); return; }
     setCameraError("");
     setProviderNotice("");
     setConnecting(true);
     let createdSessionId: string | null = null;
     try {
       const roomName = `strimmer-${user.id.slice(0, 12)}-${Date.now().toString(36)}`;
-      const { data: session, error: sessionError } = await supabase.from("strimmer_live_sessions").insert({ host_id: user.id, room_name: roomName, title, category, audience, allow_gifts: allowGifts, allow_comments: allowComments, save_replay: saveReplay }).select("id").single();
+      const { data: session, error: sessionError } = await supabase.from("strimmer_live_sessions").insert({ host_id: user.id, room_name: roomName, title, category, audience, allow_gifts: allowGifts, allow_comments: allowComments, save_replay: true }).select("id").single();
       if (sessionError || !session) throw new Error(sessionError?.message || "Could not create your live session.");
       createdSessionId = session.id;
       setLiveSessionId(session.id);
@@ -104,7 +211,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
       roomRef.current = room;
       room.on(RoomEvent.ParticipantConnected, () => setViewerCount(Math.max(0, room.numParticipants - 1)));
       room.on(RoomEvent.ParticipantDisconnected, () => setViewerCount(Math.max(0, room.numParticipants - 1)));
-      room.on(RoomEvent.Disconnected, () => { setBroadcasting(false); setViewerCount(0); });
+      room.on(RoomEvent.Disconnected, () => { if (!endingRef.current) { setCameraError("Your connection to LiveKit was interrupted. Reconnect or end this broadcast to close the live session."); setBroadcasting(true); } setViewerCount(0); });
       room.on(RoomEvent.DataReceived, payload => { try { const packet = JSON.parse(new TextDecoder().decode(payload)); if (packet?.type === "reaction" && typeof packet.emoji === "string") { setLiveReaction(packet.emoji); setLiveReactionCount(count => count + 1); } } catch { /* Ignore non-reaction data packets. */ } });
       await room.connect(data.url, data.token);
 
@@ -123,6 +230,11 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
         cameraTrack.attach(videoRef.current);
       }
       setCameraOn(true);
+      beginReplayRecording(room);
+      setReplaySessionId(session.id);
+      setReplayPath(null);
+      setReplayStatus("recording");
+      setReplayError("");
       setViewerCount(Math.max(0, room.numParticipants - 1));
       setBroadcasting(true);
       setActiveRoom(room);
@@ -192,7 +304,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
       <div className="live-feature-list">
         <label><Gift/><span>Allow Gifts</span><input type="checkbox" checked={allowGifts} onChange={e => setAllowGifts(e.target.checked)}/><i/></label>
         <label><MessageCircle/><span>Allow Comments</span><input type="checkbox" checked={allowComments} onChange={e => setAllowComments(e.target.checked)}/><i/></label>
-        <label><Music2/><span>Save Replay</span><input type="checkbox" checked={saveReplay} onChange={e => setSaveReplay(e.target.checked)}/><i/></label>
+        <label className="live-replay-always"><Video/><span>Record replay automatically</span><strong>ALWAYS ON</strong></label>
       </div>
     </section>
 
@@ -206,6 +318,10 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
 
     {(cameraError || providerNotice) && <div className="live-notice" role="alert"><span>{cameraError || providerNotice}</span><button onClick={() => {setCameraError("");setProviderNotice("");}} aria-label="Dismiss"><X/></button></div>}
     <button className="live-go-button" onClick={() => void startLive()} disabled={connecting}>{connecting ? "CONNECTING…" : broadcasting ? "END LIVE" : "GO LIVE"} <Play fill="currentColor"/></button>
+
+    {replayStatus === "recording" && <div className="live-replay-status"><span className="live-replay-dot"/> Recording this live automatically. Your replay will be saved privately when you end the broadcast.</div>}
+    {replayStatus === "saving" && <div className="live-replay-status">Saving your live replay securely…</div>}
+    {replaySessionId && (replayStatus === "ready" || replayStatus === "published" || replayStatus === "failed") && <section className="live-replay-panel"><div><p className="eyebrow">YOUR LIVE REPLAY</p><h2>{replayStatus === "published" ? "Replay published" : replayStatus === "ready" ? "Replay saved privately" : "Replay needs attention"}</h2><p>{replayStatus === "published" ? "Your broadcast replay is now on your Strimmer feed." : replayStatus === "ready" ? "Only you can access this replay until you choose to publish it." : replayError || "The replay was not saved."}</p></div>{replayPreviewUrl && <video className="live-replay-preview" src={replayPreviewUrl} controls playsInline/>}{replayStatus === "ready" && <button className="live-share-link" onClick={() => void publishReplay()} disabled={publishingReplay}>{publishingReplay ? "Publishing replay…" : "Post replay to my feed"}</button>}{replayError && replayStatus !== "failed" && <p className="live-replay-error">{replayError}</p>}</section>}
 
     {broadcasting && liveSessionId && <div className="live-share-actions"><p>Invite anyone to your live stream. Share this link on WhatsApp, Facebook, Instagram, X and more.</p><button className="live-share-link" onClick={() => { const url = `${window.location.origin}/live/${liveSessionId}`; if (navigator.share) { void navigator.share({ title: "Watch me live on Strimmer", text: title || "I'm live on Strimmer. Join me!", url }).then(() => setProviderNotice("Your live link is ready to share.")).catch(error => { if (error?.name !== "AbortError") void navigator.clipboard.writeText(url).then(() => setProviderNotice("Live link copied. Share it anywhere.")); }); } else { void navigator.clipboard.writeText(url).then(() => setProviderNotice("Live link copied. Share it anywhere.")); } }}><Share2 size={18}/> Share live stream</button></div>}
 
