@@ -237,7 +237,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
     const details = window.prompt("Add details for the moderation team (optional):", "Reported from post " + postId) ?? "";
     setModerationBusy(targetId);
     try {
-      await reportStrimmerUser(targetId, user.id, reason, details || "Reported from public post " + postId);
+      await reportStrimmerUser(targetId, user.id, reason, details || "Reported from public post " + postId, postId);
       setNotice("Report submitted. The moderation team can review it.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Your report could not be submitted."); }
     finally { setModerationBusy(null); }
