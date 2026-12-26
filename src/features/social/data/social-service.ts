@@ -200,7 +200,29 @@ export async function setPostSaved(postId: string, userId: string, saved: boolea
   if (result.error) throw new Error(result.error.message);
 }
 
-export async function getFollowingCreatorIds(userId: string): Promise<string[]> {\n  const { data, error } = await supabase.from("creator_follows").select("creator_id").eq("follower_id", userId);\n  if (error) throw new Error(error.message);\n  return (data ?? []).map((row) => row.creator_id);\n}\n\nexport async function getBlockedStrimmerUsers(userId: string): Promise<Array<{ id: string; display_name: string | null; username: string | null; avatar_url: string | null }>> {\n  const { data: blocks, error } = await supabase.from("strimmer_user_blocks").select("blocked_id,created_at").eq("blocker_id", userId).order("created_at", { ascending: false });\n  if (error) throw new Error(error.message);\n  const ids = (blocks ?? []).map((row) => row.blocked_id);\n  if (!ids.length) return [];\n  const { data: profiles, error: profileError } = await supabase.from("profiles").select("id,display_name,username,avatar_url").in("id", ids);\n  if (profileError) throw new Error(profileError.message);\n  const byId = new Map((profiles ?? []).map((profile) => [profile.id, profile]));\n  return ids.map((id) => byId.get(id)).filter((profile): profile is NonNullable<typeof profile> => Boolean(profile));\n}\n\nexport async function unblockStrimmerUser(blockedId: string, blockerId: string) {\n  const { error } = await supabase.from("strimmer_user_blocks").delete().eq("blocker_id", blockerId).eq("blocked_id", blockedId);\n  if (error) throw new Error(error.message);\n}\n\nexport async function blockStrimmerUser(blockedId: string, blockerId: string) {
+export async function getFollowingCreatorIds(userId: string): Promise<string[]> {
+  const { data, error } = await supabase.from("creator_follows").select("creator_id").eq("follower_id", userId);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((row) => row.creator_id);
+}
+
+export async function getBlockedStrimmerUsers(userId: string): Promise<Array<{ id: string; display_name: string | null; username: string | null; avatar_url: string | null }>> {
+  const { data: blocks, error } = await supabase.from("strimmer_user_blocks").select("blocked_id,created_at").eq("blocker_id", userId).order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  const ids = (blocks ?? []).map((row) => row.blocked_id);
+  if (!ids.length) return [];
+  const { data: profiles, error: profileError } = await supabase.from("profiles").select("id,display_name,username,avatar_url").in("id", ids);
+  if (profileError) throw new Error(profileError.message);
+  const byId = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
+  return ids.map((id) => byId.get(id)).filter((profile): profile is NonNullable<typeof profile> => Boolean(profile));
+}
+
+export async function unblockStrimmerUser(blockedId: string, blockerId: string) {
+  const { error } = await supabase.from("strimmer_user_blocks").delete().eq("blocker_id", blockerId).eq("blocked_id", blockedId);
+  if (error) throw new Error(error.message);
+}
+
+export async function blockStrimmerUser(blockedId: string, blockerId: string) {
   if (blockedId === blockerId) throw new Error("You cannot block your own account.");
   const { error } = await supabase.from("strimmer_user_blocks").upsert({ blocker_id: blockerId, blocked_id: blockedId }, { onConflict: "blocker_id,blocked_id" });
   if (error) throw new Error(error.message);
