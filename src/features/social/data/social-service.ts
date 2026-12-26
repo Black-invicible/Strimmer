@@ -58,7 +58,7 @@ export async function getSocialFeed(postIds?: string[], authorIds?: string[]) {
   const blockedIds = userId
     ? (await supabase.from("strimmer_user_blocks").select("blocked_id").eq("blocker_id", userId)).data?.map((row) => row.blocked_id) ?? []
     : [];
-  let feedQuery = supabase
+  let feedQuery = (supabase as any)
     .from("social_posts")
     .select("id, author_id, body, creation_id, media_path, media_type, visibility, created_at, profiles!social_posts_author_id_fkey(id, display_name, username, avatar_url), creations!social_posts_creation_id_fkey(id,title,category,description,file_path,file_name,mime_type,cover_image_path,chapter_sale_enabled)")
     .eq("visibility", "public").eq("moderation_status", "visible");
@@ -230,7 +230,7 @@ export async function blockStrimmerUser(blockedId: string, blockerId: string) {
 
 export async function reportStrimmerUser(targetUserId: string, reporterId: string, reason: "spam" | "harassment" | "impersonation" | "inappropriate" | "other", details: string, postId?: string) {
   if (targetUserId === reporterId) throw new Error("You cannot report your own account.");
-  const { error } = await supabase.from("strimmer_user_reports").insert({ reporter_id: reporterId, target_user_id: targetUserId, reason, details: details.trim().slice(0, 1500), post_id: postId ?? null });
+  const { error } = await (supabase as any).from("strimmer_user_reports").insert({ reporter_id: reporterId, target_user_id: targetUserId, reason, details: details.trim().slice(0, 1500), post_id: postId ?? null });
   if (error) throw new Error(error.message);
 }
 
@@ -238,8 +238,8 @@ export async function searchSocialPosts(term: string) {
   const value = term.trim().replace(/^#/, "").slice(0, 60);
   if (!value) return [];
   const [{ data: matchingPosts, error: postError }, { data: matchingTags, error: tagError }] = await Promise.all([
-    supabase.from("social_posts").select("id").eq("visibility", "public").eq("moderation_status", "visible").ilike("body", "%" + value + "%").order("created_at", { ascending: false }).limit(40),
-    supabase.from("strimmer_post_hashtags").select("post_id").ilike("hashtag", value.toLowerCase()).limit(40),
+    (supabase as any).from("social_posts").select("id").eq("visibility", "public").eq("moderation_status", "visible").ilike("body", "%" + value + "%").order("created_at", { ascending: false }).limit(40),
+    (supabase as any).from("strimmer_post_hashtags").select("post_id").ilike("hashtag", value.toLowerCase()).limit(40),
   ]);
   if (postError) throw new Error(postError.message);
   if (tagError) throw new Error(tagError.message);
