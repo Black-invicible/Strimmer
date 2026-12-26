@@ -520,10 +520,10 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                       <h3>Comments</h3>
                       {postComments.filter((comment) => !comment.parent_comment_id).map((comment) => renderComment(comment))}
                       {postComments.length === 0 && <p className="identity-muted">No comments yet. Start the conversation.</p>}
-                      {replyTarget?.postId === post.id && <div className="social-reply-context"><span>Replying to <strong>{replyTarget.displayName}</strong></span><button type="button" className="icon-action" onClick={() => setReplyTarget(null)} aria-label="Cancel reply"><X size={14} /></button></div>}
+                      {replyTarget && replyTarget.postId === post.id && <div className="social-reply-context"><span>Replying to <strong>{replyTarget.displayName}</strong></span><button type="button" className="icon-action" onClick={() => setReplyTarget(null)} aria-label="Cancel reply"><X size={14} /></button></div>}
                       <div className="social-comment-compose">
                         <input
-                          value={commentDrafts[post.id + ":" + (replyTarget?.postId === post.id ? replyTarget.commentId : "root")] ?? ""}
+                          value={commentDrafts[post.id + ":" + (replyTarget && replyTarget.postId === post.id ? replyTarget.commentId : "root")] ?? ""}
                           maxLength={2000}
                           onChange={(event) => {
                             const draftKey = post.id + ":" + (replyTarget?.postId === post.id ? replyTarget.commentId : "root");
@@ -531,7 +531,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                           }}
                           placeholder={replyTarget?.postId === post.id ? "Write a reply…" : "Write a comment…"}
                         />
-                        <button className="button button-gold" type="button" disabled={commentBusy || !(commentDrafts[post.id + ":" + (replyTarget?.postId === post.id ? replyTarget.commentId : "root")] ?? "").trim()} onClick={() => void handleComment(post.id, replyTarget?.postId === post.id ? replyTarget.commentId : null)}>{commentBusy ? <RefreshCw size={17} className="spin-icon" /> : <Send size={17} />}</button>
+                        <button className="button button-gold" type="button" disabled={commentBusy || !(commentDrafts[post.id + ":" + (replyTarget?.postId === post.id ? replyTarget.commentId : "root")] ?? "").trim()} onClick={() => void handleComment(post.id, replyTarget && replyTarget.postId === post.id ? replyTarget.commentId : null)}>{commentBusy ? <RefreshCw size={17} className="spin-icon" /> : <Send size={17} />}</button>
                       </div>
                     </div>
                   )}
