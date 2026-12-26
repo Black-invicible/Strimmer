@@ -71,8 +71,8 @@ export async function getSocialFeed(postIds?: string[], authorIds?: string[]) {
 
   if (error) throw new Error(error.message);
 
-  const visiblePosts = (data ?? []).filter((post) => !blockedIds.includes(post.author_id));
-  return await Promise.all((postIds ? visiblePosts : visiblePosts.slice(0, 40)).map(async (post) => {
+  const visiblePosts = ((data ?? []) as any[]).filter((post: any) => !blockedIds.includes(post.author_id));
+  return await Promise.all((postIds ? visiblePosts : visiblePosts.slice(0, 40)).map(async (post: any) => {
     let mediaUrl: string | null = null;
     let creationUrl: string | null = null;
     let coverImageUrl: string | null = null;
@@ -243,7 +243,7 @@ export async function searchSocialPosts(term: string) {
   ]);
   if (postError) throw new Error(postError.message);
   if (tagError) throw new Error(tagError.message);
-  const ids = [...new Set([...(matchingPosts ?? []).map((row) => row.id), ...(matchingTags ?? []).map((row) => row.post_id)])];
+  const ids = [...new Set([...(matchingPosts ?? []).map((row: any) => row.id), ...(matchingTags ?? []).map((row: any) => row.post_id)])];
   return ids.length ? getSocialFeed(ids) : [];
 }
 
