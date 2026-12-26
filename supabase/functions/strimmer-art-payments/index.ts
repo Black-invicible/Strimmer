@@ -222,7 +222,7 @@ Deno.serve(async (req: Request) => {
         method: "PATCH", headers: { Prefer: "return=minimal" },
         body: JSON.stringify({ provider: "paystack", provider_reference: reference, checkout_url: initialized.data.authorization_url, status: "processing", updated_at: new Date().toISOString() })
       }, true);
-      return json({ checkout_url: initialized.data.authorization_url, reference, order_id: order.id, amount: Number(order.amount), split_enabled: true });
+      return json({ checkout_url: initialized.data.authorization_url, reference, order_id: order.id, amount: Number(order.amount), split_enabled: false, settlement: "strimmer_wallet" });
     }
     if (payload.action !== "initialize" || !payload.auction_id) return json({ error: "Unsupported action." }, 400);
     if (!paystackSecret) return json({ error: "Art auction Paystack checkout is unavailable." }, 503);
