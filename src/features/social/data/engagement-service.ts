@@ -71,3 +71,15 @@ export async function addPostComment(postId: string, authorId: string, body: str
   if (error) throw new Error(error.message);
   return data;
 }
+
+export async function updatePostComment(commentId: string, body: string) {
+  const value = body.trim();
+  if (!value || value.length > 2000) throw new Error("Comments must contain between 1 and 2,000 characters.");
+  const { error } = await supabase.from("post_comments").update({ body: value }).eq("id", commentId);
+  if (error) throw new Error(error.message);
+}
+
+export async function deletePostComment(commentId: string) {
+  const { error } = await supabase.from("post_comments").delete().eq("id", commentId);
+  if (error) throw new Error(error.message);
+}
