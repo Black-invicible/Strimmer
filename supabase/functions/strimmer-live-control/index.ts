@@ -37,22 +37,27 @@ Deno.serve(async (req: Request) => {
     }
 
     const admin = createClient(url, service);
-    const endedAt = new Date().toISOString();
-    const { data, error } = await admin.from("strimmer_live_sessions")
-      .update({ status: "ended", ended_at: endedAt })
-      .eq("id", sessionId).eq("host_id", user.id).eq("status", "live")
-      .select("id,status,ended_at").maybeSingle();
-    if (error) {
-      console.error("Could not end live session", error);
-      return reply({ error: "Strimmer could not close this live session. Please try again." }, 500);
-    }
-    if (data) return reply({ ended: true, session: data });
-
-    const { data: existing, error: lookupError } = await admin.from("strimmer_live_sessions")
+    const { data: requested, error: lookupError } = await admin.from("strimmer_live_sessions")
       .select("id,status,ended_at").eq("id", sessionId).eq("host_id", user.id).maybeSingle();
     if (lookupError) return reply({ error: "Could not confirm the live session status." }, 500);
-    if (!existing) return reply({ error: "This live session does not belong to your account." }, 404);
-    if (existing.status === "ended") return reply({ ended: true, already_ended: true, session: existing });
+    if (!requested) return reply({ error: "This live session does not belong to your account." }, 404);
+    if (requested.status === "ended") return reply({ ended: true, already_ended: true, session: requested });
+
+    // A creator has one active live stage. Close this broadcast and any older
+    // abandoned live-session records left behind by a disconnected browser.
+    const endedAt = new Date().toISOString();
+    const { data: endedSessions, error } = await admin.from("strimmer_live_sessions")
+      .update({ status: "ended", ended_at: endedAt })
+      .eq("host_id", user.id).eq("status", "live")
+      .select("id,status,ended_at");
+    if (error) {
+      console.error("Could not end live sessions", error);
+      return reply({ error: "Strimmer could not close this live session. Please try again." }, 500);
+    }
+    const session = (endedSessions || []).find((item: any) => item.id === sessionId) || requested;
+    if (session.status === "ended" || requested.status === "ended") {
+      return reply({ ended: true, session, closed_sessions: (endedSessions || []).length });
+    }
     return reply({ error: "This live session could not be ended. Refresh and try again." }, 409);
   } catch (error) {
     console.error("Live control failed", error);
