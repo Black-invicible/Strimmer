@@ -1,5 +1,4 @@
 import { useCallback,useEffect,useState } from "react";
-import type { User } from "@supabase/supabase-js";
 import { supabase } from "../../../core/lib/supabase";
 import { Wallet as WalletIcon,ShieldCheck,RefreshCw,ArrowDownToLine,ArrowUpRight } from "lucide-react";
 import "./wallet.css";
