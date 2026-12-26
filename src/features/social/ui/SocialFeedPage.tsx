@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
-import { Heart, ThumbsUp, MessageCircle, Send, ImagePlus, X, RefreshCw, UserRound, ArrowUpRight, Reply } from "lucide-react";
+import { Heart, ThumbsUp, MessageCircle, Send, ImagePlus, X, RefreshCw, UserRound, ArrowUpRight, Reply, Share2 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { StrimmerProfile } from "../../identity/domain/profile";
 import { StatusRail } from "./StatusRail";
@@ -96,6 +96,23 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
       .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : "Engagement could not be loaded."); });
     return () => { active = false; };
   }, [posts, user?.id]);
+
+  async function handleShare(postId: string, postBody: string) {
+    const url = window.location.origin + "/?post=" + encodeURIComponent(postId);
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Strimmer post", text: postBody.slice(0, 180), url });
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        setNotice("Post link copied. Share it anywhere.");
+      } else {
+        window.prompt("Copy this Strimmer post link:", url);
+      }
+    } catch (cause) {
+      if (cause instanceof Error && cause.name === "AbortError") return;
+      setError(cause instanceof Error ? cause.message : "This post link could not be shared.");
+    }
+  }
 
   async function handleReaction(postId: string, reaction: PostReaction) {
     if (!user) { onSignIn(); return; }
@@ -281,6 +298,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                     <button type="button" className={engagement[post.id]?.myReaction === "like" ? "social-action is-active" : "social-action"} onClick={() => void handleReaction(post.id, "like")} aria-label="Like post" title="Like"><ThumbsUp size={17} /><span>{engagement[post.id]?.likes ?? 0}</span></button>
                     <button type="button" className={engagement[post.id]?.myReaction === "love" ? "social-action is-active" : "social-action"} onClick={() => void handleReaction(post.id, "love")} aria-label="Love post" title="Love"><Heart size={17} /><span>{engagement[post.id]?.loves ?? 0}</span></button>
                     <button type="button" className="social-action" onClick={() => void toggleComments(post.id)} aria-label="View comments" title="Comment"><MessageCircle size={17} /><span>{engagement[post.id]?.comments ?? 0}</span></button>
+                    <button type="button" className="social-action" onClick={() => void handleShare(post.id, post.body || "A post on Strimmer")} aria-label="Share post" title="Share post"><Share2 size={17} /><span>Share</span></button>
                   </div>
                   {openComments === post.id && (
                     <div className="social-comments">
