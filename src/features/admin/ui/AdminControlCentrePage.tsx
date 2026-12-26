@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Radio, CalendarClock, Users, ShieldCheck } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import { AdminCommunityLibrary } from "./AdminCommunityLibrary";
 import { AdminAnnouncementCentre } from "./AdminAnnouncementCentre";
@@ -43,6 +44,25 @@ export function AdminControlCentrePage() {
   const [auditError, setAuditError] = useState("");
   const [socialOps, setSocialOps] = useState<any>(null);
   const [socialOpsBusy, setSocialOpsBusy] = useState(false);
+  const [liveEvents, setLiveEvents] = useState<any[]>([]);
+  const [liveEventsBusy, setLiveEventsBusy] = useState(false);
+  const [liveEventsError, setLiveEventsError] = useState("");
+  const loadLiveEvents = useCallback(async () => {
+    setLiveEventsBusy(true); setLiveEventsError("");
+    try {
+      const { data, error } = await (supabase as any).rpc("strimmer_admin_live_events");
+      if (error) throw error;
+      setLiveEvents((data || []) as any[]);
+    } catch (cause) { setLiveEventsError(cause instanceof Error ? cause.message : "Live event operations could not load."); }
+    finally { setLiveEventsBusy(false); }
+  }, []);
+  async function cancelScheduledLive(id: string) {
+    const note = window.prompt("Why is this scheduled event being cancelled?");
+    if (note === null) return;
+    const { error } = await (supabase as any).rpc("strimmer_admin_cancel_live_event", { p_session_id: id, p_note: note });
+    if (error) { setLiveEventsError(error.message); return; }
+    await Promise.all([loadLiveEvents(), loadAudit()]);
+  }
   const loadPayouts = useCallback(async () => {
     setPayoutsBusy(true); setPayoutsError("");
     try {
@@ -191,6 +211,7 @@ export function AdminControlCentrePage() {
   useEffect(() => { void loadReports(); }, [loadReports]);
   useEffect(() => { void loadAudit(); }, [loadAudit]);
   useEffect(() => { void loadSocialOps(); }, [loadSocialOps]);
+  useEffect(() => { void loadLiveEvents(); }, [loadLiveEvents]);
 
   return <main className="admin-centre">
     <header className="admin-centre-heading"><div><p className="eyebrow">BLACK ORGANIZATION · PLATFORM OPERATIONS</p><h1>Admin Control Centre</h1><p>Monitor Strimmer and oversee the community from one secure workspace.</p></div><button type="button" className="button button-outline" onClick={() => void load()} disabled={busy}>{busy ? "Refreshing…" : "Refresh data"}</button></header>
@@ -201,6 +222,12 @@ export function AdminControlCentrePage() {
       <div className="admin-metrics-grid">
         {[["Open reports","open_reports"],["Hidden posts","hidden_posts"],["Removed posts","removed_posts"],["Posts · 30 days","posts_30d"],["Comments · 30 days","comments_30d"],["Reactions · 30 days","reactions_30d"],["Active creators · 30 days","active_members_30d"]].map(([label,key]) => <article className="admin-metric-card" key={key}><span>{label}</span><strong>{socialOpsBusy ? "—" : Number(socialOps?.[key] ?? 0).toLocaleString()}</strong><small>Live database count</small></article>)}
       </div>
+    </section>
+    <section className="admin-centre-section admin-live-operations">
+      <div className="admin-centre-section-heading"><div><p className="eyebrow">BROADCAST OPERATIONS</p><h2><Radio size={20}/> Live event control</h2><p>Monitor active broadcasts, upcoming sessions and creator reminders.</p></div><button type="button" className="button button-outline" onClick={() => void loadLiveEvents()} disabled={liveEventsBusy}>{liveEventsBusy ? "Refreshing…" : "Refresh live events"}</button></div>
+      {liveEventsError && <p className="global-error" role="alert">{liveEventsError}</p>}
+      <div className="admin-live-summary"><article><Radio/><strong>{liveEvents.filter(item => item.status === "live").length}</strong><span>Live now</span></article><article><CalendarClock/><strong>{liveEvents.filter(item => item.status === "scheduled").length}</strong><span>Scheduled</span></article><article><Users/><strong>{liveEvents.reduce((sum, item) => sum + Number(item.reminder_count || 0), 0)}</strong><span>Reminders saved</span></article></div>
+      {liveEventsBusy && liveEvents.length === 0 ? <p className="identity-muted">Loading live events…</p> : liveEvents.length === 0 ? <p className="identity-muted">There are no active or upcoming live events.</p> : liveEvents.map(item => <article className="admin-art-card admin-live-event-row" key={item.id}><div className="admin-art-card-head"><div><strong>{item.title || "Live event"}</strong><small>{item.host_name} {item.host_username ? "· @" + item.host_username : ""}</small><small>{item.status === "scheduled" ? "Starts " + new Date(item.scheduled_at).toLocaleString() : "Started " + new Date(item.started_at).toLocaleString()}</small><small>{item.category} · {item.audience} · {Number(item.reminder_count || 0)} reminders</small></div><span className="auction-status-pill">{item.status}</span></div><div className="admin-art-actions"><a className="button button-outline" href={"/live/" + item.id} target="_blank" rel="noreferrer">Open event page</a>{item.status === "scheduled" && <button type="button" className="button button-outline" onClick={() => void cancelScheduledLive(item.id)}>Cancel event</button>}</div></article>)}
     </section>
     <div className="admin-centre-section-heading"><div><p className="eyebrow">LIVE OVERVIEW</p><h2>Platform at a glance</h2></div><span>{busy ? "Updating…" : "Connected to Strimmer database"}</span></div>
     <section className="admin-metrics-grid">{metrics.map(item => <article className="admin-metric-card" key={item.key}><span>{item.label}</span><strong>{busy ? "—" : (stats?.[item.key] ?? 0).toLocaleString()}</strong><small>{item.detail}</small></article>)}</section>
