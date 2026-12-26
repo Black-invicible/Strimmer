@@ -17,6 +17,13 @@ interface SocialFeedPageProps {
   onSignIn: () => void;
 }
 
+function SocialRichText({ text }: { text: string }) {
+  const parts = text.split(/(@[A-Za-z0-9_]{2,30}|#[A-Za-z0-9_]{2,40})/g);
+  return <>{parts.map((part, index) => /^[@#]/.test(part)
+    ? <Link key={index} className="social-inline-tag" to={"/?search=" + encodeURIComponent(part)}>{part}</Link>
+    : <LinkifiedText key={index} text={part} />)}</>;
+}
+
 function formatPostDate(value: string) {
   return new Intl.DateTimeFormat(undefined, {
     dateStyle: "medium",
@@ -117,6 +124,14 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
     }).finally(() => { if (active) setSavedLoaded(true); });
     return () => { active = false; };
   }, [user?.id]);
+
+  useEffect(() => {
+    const term = searchParams.get("search");
+    if (term) {
+      setSearchTerm(term);
+      void handleSocialSearch(undefined, term);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     const targetPost = searchParams.get("post");
@@ -442,7 +457,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                     <div className="social-comment-avatar">{comment.profiles?.avatar_url ? <img src={comment.profiles.avatar_url} alt="" /> : (comment.profiles?.display_name || "S").slice(0, 1).toUpperCase()}</div>
                     <div className="social-comment-content">
                       <strong>{comment.profiles?.display_name || "Strimmer member"}</strong>
-                      <p><LinkifiedText text={comment.body} /></p>
+                      <p><SocialRichText text={comment.body} /></p>
                       <button type="button" className="social-comment-reply" onClick={() => setReplyTarget({ postId: post.id, commentId: comment.id, displayName: comment.profiles?.display_name || "this member" })}><Reply size={14} /> Reply</button>
                       {user?.id === comment.author_id && <span className="social-comment-owner-actions"><button type="button" onClick={() => void handleEditComment(comment)} aria-label="Edit comment" title="Edit comment"><Pencil size={13} /></button><button type="button" onClick={() => void handleDeleteComment(comment)} aria-label="Delete comment" title="Delete comment"><Trash2 size={13} /></button></span>}
                     </div>
@@ -464,7 +479,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                     </Link>
                     {user && author?.id && author.id !== user.id && <Link className="social-post-message-link" to={`/messages?to=${author.id}`} aria-label="Send a message" title="Message this creator"><Send size={16} /></Link>}
                   </div>
-                  {post.body && <p className="social-post-body"><LinkifiedText text={post.body} /></p>}
+                  {post.body && <p className="social-post-body"><SocialRichText text={post.body} /></p>}
                   {post.media_url && post.media_type === "image" && <img className="social-post-media" src={post.media_url} alt="Image shared in post" loading="lazy" />}
                   {post.media_url && post.media_type === "video" && <video className="social-post-media" src={post.media_url} controls playsInline preload="metadata" />}
                   {post.creation?.file_url && (() => {
