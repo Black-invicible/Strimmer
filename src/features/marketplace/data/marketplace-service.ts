@@ -48,15 +48,17 @@ export async function getFreeCreationDownloadUrl(creationId: string, filePath: s
   return data.signedUrl;
 }
 
-export async function initializeMarketplaceCheckout(creationId: string): Promise<{ alreadyPaid: boolean; orderId: string; amount: number }> {
+export async function initializeMarketplaceCheckout(creationId: string): Promise<{ alreadyPaid: boolean; orderId: string; amount: number; checkoutUrl?: string }> {
   const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
   if (sessionError) throw new Error(sessionError.message);
   if (!sessionData.session) throw new Error("Sign in before purchasing a creation.");
 
-  const { data, error } = await supabase.rpc("strimmer_create_marketplace_order", { p_creation_id: creationId });
+  const { data, error } = await supabase.functions.invoke("strimmer-art-payments", { body: { action: "initialize_marketplace", creation_id: creationId } });
   if (error) throw new Error(error.message);
-  if (!data?.id) throw new Error("Could not prepare this marketplace purchase.");
-  return { alreadyPaid: data.status === "paid", orderId: data.id, amount: Number(data.amount) };
+  if (data?.error) throw new Error(String(data.error));
+  if (data?.already_paid) return { alreadyPaid: true, orderId: String(data.order_id), amount: 0 };
+  if (!data?.order_id || !data?.checkout_url) throw new Error("Paystack split checkout could not be prepared.");
+  return { alreadyPaid: false, orderId: String(data.order_id), amount: Number(data.amount || 0), checkoutUrl: String(data.checkout_url) };
 }
 
 export async function submitManualPaymentReceipt(
