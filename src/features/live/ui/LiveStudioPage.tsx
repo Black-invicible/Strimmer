@@ -272,16 +272,13 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     setProviderNotice("");
     setConnecting(true);
     let createdSessionId: string | null = null;
+    const wasScheduledEvent = Boolean(scheduledSession?.id);
+    let scheduledEventActivated = false;
     try {
       const roomName = scheduledSession?.room_name || `strimmer-${user.id.slice(0, 12)}-${Date.now().toString(36)}`;
       let sessionId: string;
       if (scheduledSession?.id) {
-        const { data: updated, error: updateError } = await supabase.from("strimmer_live_sessions")
-          .update({ status: "live", started_at: new Date().toISOString(), title: title.trim(), category, audience, allow_gifts: allowGifts, allow_comments: allowComments })
-          .eq("id", scheduledSession.id).eq("host_id", user.id).eq("status", "scheduled").select("id").single();
-        if (updateError || !updated) throw new Error(updateError?.message || "This scheduled event could not be started. Refresh and try again.");
-        sessionId = updated.id;
-        setScheduledSession(null);
+        sessionId = scheduledSession.id;
       } else {
         const { data: session, error: sessionError } = await supabase.from("strimmer_live_sessions").insert({ host_id: user.id, room_name: roomName, title, category, audience, allow_gifts: allowGifts, allow_comments: allowComments, save_replay: true }).select("id").single();
         if (sessionError || !session) throw new Error(sessionError?.message || "Could not create your live session.");
@@ -309,6 +306,14 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
       setCameraOn(false);
 
       await room.localParticipant.enableCameraAndMicrophone();
+      if (wasScheduledEvent && scheduledSession?.id) {
+        const { error: activateError } = await supabase.from("strimmer_live_sessions")
+          .update({ status: "live", started_at: new Date().toISOString(), title: title.trim(), category, audience, allow_gifts: allowGifts, allow_comments: allowComments })
+          .eq("id", scheduledSession.id).eq("host_id", user.id).eq("status", "scheduled");
+        if (activateError) throw new Error(activateError.message || "Could not activate your scheduled event.");
+        scheduledEventActivated = true;
+        setScheduledSession(null);
+      }
       const cameraTrack = room.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack;
       if (cameraTrack && videoRef.current) {
         videoRef.current.srcObject = null;
@@ -316,7 +321,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
       }
       setCameraOn(true);
       beginReplayRecording(room);
-      setReplaySessionId(session.id);
+      setReplaySessionId(sessionId);
       setReplayPath(null);
       setReplayPreviewUrl(null);
       setReplayStatus("recording");
@@ -328,7 +333,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     } catch (error) {
       await roomRef.current?.disconnect();
       roomRef.current = null;
-      if (createdSessionId) await supabase.from("strimmer_live_sessions").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", createdSessionId);
+      if (createdSessionId && (!wasScheduledEvent || scheduledEventActivated)) await supabase.from("strimmer_live_sessions").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", createdSessionId);
       setLiveSessionId(null);
       setActiveRoom(null);
       streamRef.current?.getTracks().forEach(track => track.stop());
