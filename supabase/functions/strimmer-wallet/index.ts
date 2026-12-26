@@ -95,27 +95,6 @@ Deno.serve(async(req:Request)=>{
    if(notificationError)console.warn("Wallet payout notification could not be saved",notificationError);
    return reply({success:true,message:nextStatus==="paid"?"Manual withdrawal marked as paid.":nextStatus==="rejected"?"Withdrawal request rejected; the reserved balance has been released.":"Withdrawal approved. Send the bank transfer manually, then record its reference."});
   }
-  if(action==="finalize_otp"){
-   const id=String(body.request_id||""),otp=String(body.otp||"").trim();if(!id||!/^\\d{4,8}$/.test(otp))return reply({error:"Enter the Paystack OTP."},400);
-   const {data:r}=await admin.from("strimmer_wallet_payout_requests").select("id,paystack_reference,transfer_code,status,transfer_status").eq("id",id).eq("user_id",user.id).maybeSingle();
-   if(!r||r.status!=="processing"||r.transfer_status!=="otp"||!r.transfer_code)return reply({error:"This payout is not waiting for OTP approval."},409);
-   const data=await paystack("/transfer/finalize_transfer",paystackKey,{transfer_code:r.transfer_code,otp});
-   await admin.from("strimmer_wallet_payout_requests").update({transfer_status:String(data.status||"pending").toLowerCase()}).eq("id",id).eq("paystack_reference",r.paystack_reference);
-   return reply({success:true,message:"OTP accepted. Verify the transfer status after Paystack processes it."});
-  }
-  if(action==="verify"){
-   const id=String(body.request_id||"");if(!id)return reply({error:"Withdrawal ID is required."},400);
-   const {data:r,error}=await admin.from("strimmer_wallet_payout_requests").select("id,user_id,amount_ngn,paystack_reference,status").eq("id",id).eq("user_id",user.id).maybeSingle();
-   if(error||!r)return reply({error:"Withdrawal not found."},404);if(r.status==="paid")return reply({success:true,message:"This withdrawal is already marked paid."});
-   if(!r.paystack_reference)return reply({error:"No Paystack transfer reference exists for this withdrawal."},409);
-   const transfer=await paystack("/transfer/verify/"+encodeURIComponent(r.paystack_reference),paystackKey);
-   const status=String(transfer.status||"").toLowerCase(),amount=Number(transfer.amount)/100,currency=String(transfer.currency||"").toUpperCase();
-   if(Math.abs(amount-Number(r.amount_ngn))>0.01||currency!=="NGN")return reply({error:"Paystack's transfer amount or currency does not match this withdrawal. It remains under review."},409);
-   if(status==="success"){await admin.from("strimmer_wallet_payout_requests").update({status:"paid",transfer_status:"success",processed_at:new Date().toISOString()}).eq("id",id).eq("user_id",user.id).eq("status","processing");return reply({success:true,message:"Withdrawal completed successfully."});}
-   if(["failed","reversed"].includes(status)){await admin.from("strimmer_wallet_payout_requests").update({status:"failed",transfer_status:status,failure_reason:"Paystack reported "+status}).eq("id",id).eq("user_id",user.id).eq("status","processing");return reply({success:true,message:"Paystack reports this transfer failed. The reserved STRM balance has been released."});}
-   await admin.from("strimmer_wallet_payout_requests").update({transfer_status:status||"pending"}).eq("id",id).eq("user_id",user.id);
-   return reply({success:true,message:"Paystack has not confirmed completion yet. Your withdrawal remains processing."});
-  }
   return reply({error:"Unknown wallet action."},400);
  }catch(e){console.error("Strimmer wallet error",e);return reply({error:e instanceof Error?e.message:"Wallet request failed."},500);}
 });
