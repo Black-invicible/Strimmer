@@ -125,3 +125,46 @@
 .live-replay-preview{display:block;width:100%;max-height:360px;margin:12px 0;border-radius:12px;background:#050609}
 .live-replay-panel .live-share-link{display:flex;justify-content:center;width:100%;margin-top:12px}
 .live-replay-error{color:#ff9b91!important}
+
+
+/* Scheduled live events: polished event setup and shareable countdown landing */
+.live-schedule-section{border:1px solid rgba(218,180,98,.2);border-radius:18px;padding:18px;background:linear-gradient(145deg,rgba(218,180,98,.07),rgba(255,255,255,.018))}
+.live-schedule-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+.live-schedule-heading h2{margin:0 0 5px}
+.live-schedule-heading p{margin:0;color:var(--text-secondary,rgba(255,255,255,.62));font-size:.86rem;line-height:1.5}
+.live-schedule-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;color:#e6c779;background:rgba(218,180,98,.12);font-size:25px}
+.live-schedule-field{display:grid;gap:8px;margin:13px 0;color:var(--text-primary,#eee);font-size:.84rem;font-weight:650}
+.live-schedule-field input,.live-schedule-field textarea{width:100%;min-width:0;padding:12px 13px;border:1px solid rgba(218,180,98,.2);border-radius:12px;background:rgba(0,0,0,.22);color:inherit;font:inherit;outline:none}
+.live-schedule-field input:focus,.live-schedule-field textarea:focus{border-color:#d9b66d;box-shadow:0 0 0 3px rgba(218,180,98,.1)}
+.live-schedule-field textarea{resize:vertical}
+.live-schedule-button{width:100%;min-height:46px;border:0;border-radius:12px;background:linear-gradient(110deg,#c99a43,#f0d28c);color:#17130b;font-weight:800;cursor:pointer}
+.live-schedule-button:disabled{opacity:.5;cursor:not-allowed}
+.live-scheduled-event-card{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:13px;border:1px solid rgba(218,180,98,.2);border-radius:13px;background:rgba(0,0,0,.18)}
+.live-scheduled-event-card>div{display:grid;gap:4px;min-width:0}
+.live-scheduled-event-card strong{overflow-wrap:anywhere}
+.live-scheduled-event-card small{color:var(--text-secondary,rgba(255,255,255,.62))}
+.live-scheduled-kicker,.live-event-eyebrow{color:#dfbd70;font-size:.68rem;font-weight:850;letter-spacing:.16em}
+.live-scheduled-event-card button{display:flex;align-items:center;gap:7px;flex-shrink:0;padding:10px 12px;border:1px solid rgba(218,180,98,.35);border-radius:10px;background:rgba(218,180,98,.1);color:#e9cf91;font-weight:700}
+.live-event-page{min-height:100dvh;background:radial-gradient(ellipse at 50% 0%,rgba(218,180,98,.13),transparent 48%),#08090c}
+.live-event-hero{width:min(100% - 28px,720px);margin:26px auto 48px;padding:clamp(20px,5vw,38px);border:1px solid rgba(218,180,98,.22);border-radius:24px;background:linear-gradient(155deg,rgba(255,255,255,.055),rgba(255,255,255,.018));box-shadow:0 22px 80px rgba(0,0,0,.25);text-align:center}
+.live-event-cover-mark{display:grid;place-items:center;width:100%;height:clamp(120px,30vw,210px);margin-bottom:25px;border-radius:17px;background:radial-gradient(circle at 50% 35%,rgba(218,180,98,.24),transparent 60%),linear-gradient(135deg,#211b10,#111217);color:#e7c77f}
+.live-event-cover-mark span{display:grid;place-items:center;width:64px;height:64px;border:1px solid rgba(218,180,98,.5);border-radius:50%;font-size:29px}
+.live-event-hero h1{margin:12px 0;font-size:clamp(1.8rem,5vw,3rem);line-height:1.08;overflow-wrap:anywhere}
+.live-event-hero>p{max-width:560px;margin:0 auto;color:rgba(255,255,255,.68);line-height:1.7}
+.live-event-host{display:flex;align-items:center;justify-content:center;gap:10px;margin:22px auto}
+.live-event-host>img,.live-event-host>span{width:42px;height:42px;border-radius:50%;object-fit:cover}
+.live-event-host>span{display:grid;place-items:center;background:#302719;color:#f0d28c;font-weight:800}
+.live-event-host>div{display:grid;text-align:left;gap:3px}
+.live-event-host small{color:rgba(255,255,255,.58)}
+.live-event-date{margin:18px 0;color:#e8d5a8;font-size:.9rem;font-weight:700}
+.live-event-countdown{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:22px 0}
+.live-event-countdown>div{display:grid;gap:5px;padding:16px 5px;border:1px solid rgba(218,180,98,.2);border-radius:14px;background:rgba(218,180,98,.055)}
+.live-event-countdown strong{font-size:clamp(1.45rem,5vw,2.2rem);font-variant-numeric:tabular-nums;color:#f1d895}
+.live-event-countdown small{color:rgba(255,255,255,.58);font-size:.72rem}
+.live-event-starting{color:#e6c779!important;font-weight:700}
+.live-event-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:24px 0 14px}
+.live-event-actions button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:47px;border:1px solid rgba(218,180,98,.35);border-radius:12px;background:rgba(218,180,98,.1);color:#f0d28c;font-weight:800}
+.live-event-actions button.is-saved{background:rgba(65,170,112,.14);border-color:rgba(65,170,112,.45);color:#a8e5bd}
+.live-event-actions .live-event-share{background:linear-gradient(110deg,#c99a43,#f0d28c);color:#17130b;border:0}
+.live-event-footnote{display:block;color:rgba(255,255,255,.48);line-height:1.6}
+@media(max-width:480px){.live-scheduled-event-card{align-items:flex-start;flex-direction:column}.live-scheduled-event-card button{width:100%;justify-content:center}.live-event-countdown{gap:6px}.live-event-countdown>div{padding:12px 3px}.live-event-actions{grid-template-columns:1fr}}
