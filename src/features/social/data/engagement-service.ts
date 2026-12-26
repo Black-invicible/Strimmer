@@ -51,7 +51,7 @@ export async function setPostReaction(postId: string, userId: string, reaction: 
 export async function getPostComments(postId: string) {
   const { data, error } = await supabase
     .from("post_comments")
-    .select("id,post_id,author_id,body,created_at,profiles!post_comments_author_id_fkey(display_name,username,avatar_url)")
+    .select("id,post_id,author_id,parent_comment_id,body,created_at,profiles!post_comments_author_id_fkey(display_name,username,avatar_url)")
     .eq("post_id", postId)
     .order("created_at", { ascending: true })
     .limit(100);
@@ -59,13 +59,13 @@ export async function getPostComments(postId: string) {
   return data ?? [];
 }
 
-export async function addPostComment(postId: string, authorId: string, body: string) {
+export async function addPostComment(postId: string, authorId: string, body: string, parentCommentId: string | null = null) {
   const value = body.trim();
   if (!value) throw new Error("Write a comment first.");
   if (value.length > 2000) throw new Error("Comments can contain up to 2,000 characters.");
   const { data, error } = await supabase
     .from("post_comments")
-    .insert({ post_id: postId, author_id: authorId, body: value })
+    .insert({ post_id: postId, author_id: authorId, body: value, parent_comment_id: parentCommentId })
     .select("id,post_id,author_id,body,created_at,profiles!post_comments_author_id_fkey(display_name,username,avatar_url)")
     .single();
   if (error) throw new Error(error.message);
