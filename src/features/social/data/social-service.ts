@@ -53,16 +53,22 @@ export async function uploadPostMediaWithRetry(
 }
 
 export async function getSocialFeed() {
+  const { data: authData } = await supabase.auth.getUser();
+  const userId = authData.user?.id;
+  const blockedIds = userId
+    ? (await supabase.from("strimmer_user_blocks").select("blocked_id").eq("blocker_id", userId)).data?.map((row) => row.blocked_id) ?? []
+    : [];
   const { data, error } = await supabase
     .from("social_posts")
     .select("id, author_id, body, creation_id, media_path, media_type, visibility, created_at, profiles!social_posts_author_id_fkey(id, display_name, username, avatar_url), creations!social_posts_creation_id_fkey(id,title,category,description,file_path,file_name,mime_type,cover_image_path,chapter_sale_enabled)")
     .eq("visibility", "public")
     .order("created_at", { ascending: false })
-    .limit(40);
+    .limit(80);
 
   if (error) throw new Error(error.message);
 
-  return await Promise.all((data ?? []).map(async (post) => {
+  const visiblePosts = (data ?? []).filter((post) => !blockedIds.includes(post.author_id));
+  return await Promise.all(visiblePosts.slice(0, 40).map(async (post) => {
     let mediaUrl: string | null = null;
     let creationUrl: string | null = null;
     let coverImageUrl: string | null = null;
@@ -163,4 +169,41 @@ export async function publishPost(authorId: string, body: string, file?: File | 
     }
     throw cause;
   }
+}
+
+export async function updateSocialPost(postId: string, body: string) {
+  const value = body.trim();
+  if (!value || value.length > 5000) throw new Error("Posts must contain between 1 and 5,000 characters.");
+  const { error } = await supabase.from("social_posts").update({ body: value, updated_at: new Date().toISOString() }).eq("id", postId);
+  if (error) throw new Error(error.message);
+}
+
+export async function deleteSocialPost(postId: string) {
+  const { error } = await supabase.from("social_posts").delete().eq("id", postId);
+  if (error) throw new Error(error.message);
+}
+
+export async function getSavedPostIds(userId: string): Promise<string[]> {
+  const { data, error } = await supabase.from("strimmer_saved_posts").select("post_id").eq("user_id", userId).order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((row) => row.post_id);
+}
+
+export async function setPostSaved(postId: string, userId: string, saved: boolean) {
+  const result = saved
+    ? await supabase.from("strimmer_saved_posts").upsert({ user_id: userId, post_id: postId }, { onConflict: "user_id,post_id" })
+    : await supabase.from("strimmer_saved_posts").delete().eq("user_id", userId).eq("post_id", postId);
+  if (result.error) throw new Error(result.error.message);
+}
+
+export async function blockStrimmerUser(blockedId: string, blockerId: string) {
+  if (blockedId === blockerId) throw new Error("You cannot block your own account.");
+  const { error } = await supabase.from("strimmer_user_blocks").upsert({ blocker_id: blockerId, blocked_id: blockedId }, { onConflict: "blocker_id,blocked_id" });
+  if (error) throw new Error(error.message);
+}
+
+export async function reportStrimmerUser(targetUserId: string, reporterId: string, reason: "spam" | "harassment" | "impersonation" | "inappropriate" | "other", details: string) {
+  if (targetUserId === reporterId) throw new Error("You cannot report your own account.");
+  const { error } = await supabase.from("strimmer_user_reports").insert({ reporter_id: reporterId, target_user_id: targetUserId, reason, details: details.trim().slice(0, 1500) });
+  if (error) throw new Error(error.message);
 }
