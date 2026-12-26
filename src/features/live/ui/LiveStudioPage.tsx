@@ -55,6 +55,24 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
   useEffect(() => () => { if (replayPreviewUrl) URL.revokeObjectURL(replayPreviewUrl); }, [replayPreviewUrl]);
 
   useEffect(() => {
+    if (!user) return;
+    let active = true;
+    void supabase.from("strimmer_live_sessions").select("id,title,replay_path,replay_status")
+      .eq("host_id", user.id).eq("status", "ended").eq("replay_status", "ready")
+      .not("replay_path", "is", null).order("ended_at", { ascending: false }).limit(1).maybeSingle()
+      .then(async ({ data }) => {
+        if (!active || !data?.replay_path) return;
+        setReplaySessionId(data.id);
+        setReplayPath(data.replay_path);
+        setReplayStatus("ready");
+        if (data.title) setTitle(data.title);
+        const { data: blob } = await supabase.storage.from("strimmer-live-replays").download(data.replay_path);
+        if (active && blob) setReplayPreviewUrl(URL.createObjectURL(blob));
+      });
+    return () => { active = false; };
+  }, [user?.id]);
+
+  useEffect(() => {
     if (!liveSessionId || !user) { setGiftCount(0); setGiftTotal(0); return; }
     let active = true;
     const refreshGifts = async () => {
@@ -123,13 +141,14 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     replayChunksRef.current = [];
     if (!blob.size) throw new Error("The live replay is empty, so it could not be saved.");
     const extension = mimeType.includes("mp4") ? "mp4" : "webm";
-    const file = new File([blob], `strimmer-live-${sessionId}.${extension}`, { type: mimeType });
+    const contentType = mimeType.toLowerCase().includes("mp4") ? "video/mp4" : "video/webm";
+    const file = new File([blob], `strimmer-live-${sessionId}.${extension}`, { type: contentType });
     const path = `${user!.id}/${sessionId}.${extension}`;
     const duration = Math.max(1, Math.round((Date.now() - replayStartedAtRef.current) / 1000));
     setReplayStatus("saving");
-    const { error: uploadError } = await supabase.storage.from("strimmer-live-replays").upload(path, file, { contentType: mimeType, upsert: true });
+    const { error: uploadError } = await supabase.storage.from("strimmer-live-replays").upload(path, file, { contentType, upsert: true });
     if (uploadError) throw new Error("Live ended, but the private replay could not be uploaded: " + uploadError.message);
-    const { error: updateError } = await supabase.from("strimmer_live_sessions").update({ replay_path: path, replay_status: "ready", replay_mime_type: mimeType, replay_size_bytes: file.size, replay_duration_seconds: duration }).eq("id", sessionId).eq("host_id", user!.id);
+    const { error: updateError } = await supabase.from("strimmer_live_sessions").update({ replay_path: path, replay_status: "ready", replay_mime_type: contentType, replay_size_bytes: file.size, replay_duration_seconds: duration }).eq("id", sessionId).eq("host_id", user!.id);
     if (updateError) throw new Error("The replay uploaded, but Strimmer could not save its replay record: " + updateError.message);
     setReplayPath(path);
     setReplayPreviewUrl(URL.createObjectURL(blob));
@@ -234,6 +253,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
       beginReplayRecording(room);
       setReplaySessionId(session.id);
       setReplayPath(null);
+      setReplayPreviewUrl(null);
       setReplayStatus("recording");
       setReplayError("");
       setViewerCount(Math.max(0, room.numParticipants - 1));
