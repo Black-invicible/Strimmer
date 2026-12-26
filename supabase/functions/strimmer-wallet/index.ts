@@ -87,8 +87,12 @@ Deno.serve(async(req:Request)=>{
     update.status="paid";update.transfer_reference=transferReference;update.transfer_status="manual_confirmed";update.processed_at=new Date().toISOString();
    }else if(request.status==="processing"&&nextStatus==="rejected"){update.status="rejected";update.processed_at=new Date().toISOString();}
    else return reply({error:"Invalid payout transition. Approve a requested withdrawal before marking it paid."},409);
-   const {error:updateError}=await admin.from("strimmer_wallet_payout_requests").update(update).eq("id",id).eq("status",request.status);
-   if(updateError)return reply({error:"Could not update this withdrawal request."},500);
+   const {data:updatedRequest,error:updateError}=await admin.from("strimmer_wallet_payout_requests").update(update).eq("id",id).eq("status",request.status).select("id,user_id").maybeSingle();
+   if(updateError||!updatedRequest)return reply({error:"Could not update this withdrawal request."},500);
+   const notificationTitle=nextStatus==="paid"?"Your Strimmer withdrawal has been paid":nextStatus==="rejected"?"Your Strimmer withdrawal was rejected":"Your Strimmer withdrawal was approved";
+   const notificationBody=nextStatus==="paid"?"Your manual payout has been marked as paid. "+(transferReference?"Reference: "+transferReference:""):nextStatus==="rejected"?"Your withdrawal request was rejected. Your reserved wallet balance is available again.": "Your withdrawal was approved. Strimmer will send the bank transfer manually.";
+   const {error:notificationError}=await admin.from("strimmer_notifications").insert({recipient_id:updatedRequest.user_id,actor_id:user.id,kind:"wallet_payout",title:notificationTitle,body:notificationBody,target_type:"wallet",target_id:id});
+   if(notificationError)console.warn("Wallet payout notification could not be saved",notificationError);
    return reply({success:true,message:nextStatus==="paid"?"Manual withdrawal marked as paid.":nextStatus==="rejected"?"Withdrawal request rejected; the reserved balance has been released.":"Withdrawal approved. Send the bank transfer manually, then record its reference."});
   }
   if(action==="finalize_otp"){
