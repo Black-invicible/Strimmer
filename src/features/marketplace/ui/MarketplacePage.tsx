@@ -69,7 +69,7 @@ export function MarketplacePage({ onBack }: MarketplacePageProps) {
 
   useEffect(()=>{if(!selected)return;let active=true;setChaptersLoading(true);void getCreationChapters(selected.id).then(rows=>{if(active)setChapters(rows);}).catch((e:unknown)=>{if(active)setError(e instanceof Error?e.message:"Could not load chapters.");}).finally(()=>{if(active)setChaptersLoading(false);});return()=>{active=false;};},[selected?.id]);
 
-  async function buyChapter(chapter:PaidChapter){setChapterBusy(chapter.id);setError("");try{const result=await initializeChapterCheckout(chapter.id);if(result.alreadyPaid){setChapters(await getCreationChapters(selected!.id));return;}setActiveManualPayment({targetType:"chapter",targetId:result.orderId,amount:result.amount,chapterId:chapter.id});}catch(e){setError(e instanceof Error?e.message:"Could not prepare chapter payment.");}finally{setChapterBusy("");}}
+  async function buyChapter(chapter:PaidChapter){setChapterBusy(chapter.id);setError("");try{const result=await initializeChapterCheckout(chapter.id);if(result.alreadyPaid){setChapters(await getCreationChapters(selected!.id));return;}if(result.checkoutUrl){window.location.assign(result.checkoutUrl);return;}throw new Error("Paystack split checkout could not be prepared.");}catch(e){setError(e instanceof Error?e.message:"Could not prepare chapter payment.");}finally{setChapterBusy("");}}
 
   async function readChapter(chapter:PaidChapter){setChapterBusy(chapter.id);setError("");try{const url=await getPaidChapterUrl(chapter);window.open(url,"_blank","noopener,noreferrer");}catch(e){setError(e instanceof Error?e.message:"Chapter could not be opened.");}finally{setChapterBusy("");}}
 
@@ -94,9 +94,10 @@ export function MarketplacePage({ onBack }: MarketplacePageProps) {
         await refreshPurchases();
         return;
       }
-      setActiveManualPayment({ targetType: "marketplace", targetId: checkout.orderId, amount: checkout.amount });
+      if (checkout.checkoutUrl) { window.location.assign(checkout.checkoutUrl); return; }
+      throw new Error("Paystack split checkout could not be prepared.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not prepare OPay checkout.");
+      setError(cause instanceof Error ? cause.message : "Could not prepare Paystack checkout.");
     } finally {
       setBusy(false);
     }
