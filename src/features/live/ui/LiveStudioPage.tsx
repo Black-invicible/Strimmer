@@ -144,9 +144,10 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     setConnecting(true);
     setReplayError("");
     let replaySaved = false;
+    let replayFailure = "";
     try {
       try { replaySaved = await finishReplayRecording(liveSessionId); }
-      catch (error) { setReplayStatus("failed"); setReplayError(error instanceof Error ? error.message : "The replay could not be saved."); }
+      catch (error) { replayFailure = error instanceof Error ? error.message : "The replay could not be saved."; setReplayStatus("failed"); setReplayError(replayFailure); }
       const { data, error } = await supabase.functions.invoke("strimmer-live-control", { body: { action: "end", session_id: liveSessionId } });
       if (error) throw error;
       if (data?.error || !data?.ended) throw new Error(data?.error || "Strimmer could not confirm that your live broadcast ended.");
@@ -161,7 +162,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
       setBroadcasting(false);
       setCameraOn(false);
       setViewerCount(0);
-      setProviderNotice(replaySaved ? "Your live ended. The replay is saved privately; you can post it to your feed whenever you're ready." : "Your live broadcast has ended. " + (replayError || "The replay could not be saved."));
+      setProviderNotice(replaySaved ? "Your live ended. The replay is saved privately; you can post it to your feed whenever you're ready." : "Your live broadcast has ended. " + (replayFailure || "The replay could not be saved."));
     } catch (error) {
       setCameraError(error instanceof Error ? error.message : "Could not end your live broadcast. Please try again.");
     } finally {
