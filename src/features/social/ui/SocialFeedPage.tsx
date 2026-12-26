@@ -285,7 +285,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
     try {
       await setPostReaction(postId, user.id, next);
       setEngagement((items) => {
-        const item = items[postId] ?? { likes: 0, loves: 0, comments: 0, myReaction: null };
+        const item = items[postId] ?? { likes: 0, loves: 0, reactions: {}, comments: 0, myReaction: null };
         const likes = item.likes - (current === "like" ? 1 : 0) + (next === "like" ? 1 : 0);
         const loves = item.loves - (current === "love" ? 1 : 0) + (next === "love" ? 1 : 0);
         const reactions = { ...(item.reactions ?? {}) };
