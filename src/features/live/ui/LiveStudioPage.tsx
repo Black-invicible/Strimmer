@@ -223,6 +223,45 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     }
   }
 
+  async function shareEventLink(sessionId: string, eventTitle: string) {
+    const url = window.location.origin + "/live/" + sessionId;
+    const shareData = { title: eventTitle || "Strimmer Live", text: "Join me on Strimmer Live: " + (eventTitle || "Live event"), url };
+    try {
+      if (navigator.share) await navigator.share(shareData);
+      else { await navigator.clipboard.writeText(url); setProviderNotice("Event link copied. Share it on WhatsApp, Facebook, Telegram, X or anywhere."); }
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+      try { await navigator.clipboard.writeText(url); setProviderNotice("Event link copied. Share it anywhere."); }
+      catch { setProviderNotice("Copy this event link from your browser: " + url); }
+    }
+  }
+
+  async function scheduleLive() {
+    if (!user) { onSignIn(); return; }
+    if (scheduleBusy) return;
+    if (!title.trim()) { setCameraError("Add a clear title before scheduling your live event."); return; }
+    const scheduledAt = new Date(scheduleAt);
+    if (!scheduleAt || Number.isNaN(scheduledAt.getTime()) || scheduledAt.getTime() < Date.now() + 60000) {
+      setCameraError("Choose a future date and time at least one minute from now."); return;
+    }
+    setScheduleBusy(true); setCameraError(""); setProviderNotice("");
+    try {
+      const roomName = "strimmer-" + user.id.slice(0, 12) + "-" + crypto.randomUUID().slice(0, 8);
+      const { data, error } = await supabase.from("strimmer_live_sessions").insert({
+        host_id: user.id, room_name: roomName, title: title.trim(), category, audience,
+        allow_gifts: allowGifts, allow_comments: allowComments, save_replay: true,
+        status: "scheduled", scheduled_at: scheduledAt.toISOString(),
+        scheduled_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+        event_description: eventDescription.trim().slice(0, 1000)
+      }).select("*").single();
+      if (error || !data) throw error || new Error("Strimmer could not create your scheduled live event.");
+      setScheduledSession(data);
+      setProviderNotice("Your live event is scheduled. Its public countdown link is ready to share.");
+      await shareEventLink(data.id, data.title);
+    } catch (error) {
+      setCameraError(error instanceof Error ? error.message : "Could not schedule this live event.");
+    } finally { setScheduleBusy(false); }
+  }
   async function startLive() {
     if (!user) { onSignIn(); return; }
     if (broadcasting) { await endLive(); return; }
