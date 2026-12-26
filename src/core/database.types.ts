@@ -609,6 +609,7 @@ export type Database = {
       post_comments: {
         Row: {
           author_id: string
+          parent_comment_id: string | null
           body: string
           created_at: string
           id: string
@@ -617,6 +618,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           author_id: string
+          parent_comment_id?: string | null
           body: string
           created_at?: string
           id?: string
@@ -624,6 +626,7 @@ export type Database = {
         }
         Update: {
           author_id?: string
+          parent_comment_id?: string | null
           body?: string
           created_at?: string
           id?: string
