@@ -194,7 +194,7 @@ export async function getSavedPostIds(userId: string): Promise<string[]> {
 export async function setPostSaved(postId: string, userId: string, saved: boolean) {
   const result = saved
     ? await (supabase as any).from("strimmer_saved_posts").upsert({ user_id: userId, post_id: postId }, { onConflict: "user_id,post_id" })
-    : await supabase.from("strimmer_saved_posts").delete().eq("user_id", userId).eq("post_id", postId);
+    : await (supabase as any).from("strimmer_saved_posts").delete().eq("user_id", userId).eq("post_id", postId);
   if (result.error) throw new Error(result.error.message);
 }
 
