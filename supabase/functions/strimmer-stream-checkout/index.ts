@@ -32,7 +32,8 @@ Deno.serve(async (req: Request) => {
     if (creatorError || !creator) return reply({ error: "Creator account not found." }, 404);
     if (currency !== "NGN") return reply({ error: "Automatic creator bank splits currently support NGN gifts only. Please choose NGN." }, 400);
     const { data: payoutProfile, error: payoutError } = await admin.from("strimmer_art_payout_profiles").select("subaccount_code,status,currency").eq("user_id", creatorId).maybeSingle();
-    if (payoutError || !payoutProfile || payoutProfile.status !== "active" || !payoutProfile.subaccount_code) return reply({ error: "This creator has not connected a bank account for automatic 80/20 payments yet." }, 409);
+    if (payoutError || !payoutProfile || payoutProfile.status !== "active") return reply({ error: "This creator has not verified a bank account for automatic 80/20 payments yet." }, 409);
+    if (!payoutProfile.subaccount_code) return reply({ error: "This creator's bank account is verified, but Paystack has not activated the automatic 80/20 split account yet. Open Wallet → Add / change bank account and re-enter the bank details to finish activation." }, 409);
     if (String(payoutProfile.currency || "NGN").toUpperCase() !== currency) return reply({ error: "The creator's automatic split account does not support this payment currency." }, 400);
     if (liveSessionId) {
       const { data: liveSession, error: liveError } = await admin.from("strimmer_live_sessions").select("id,host_id,status,allow_gifts").eq("id", liveSessionId).maybeSingle();
