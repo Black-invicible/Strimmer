@@ -8,7 +8,8 @@ type Payout={id:string;amount_strm:number;amount_ngn:number;status:string;transf
 type Bank={name:string;code:string};
 type Profile={bank_name:string;account_name:string;account_last4:string;status:string;split_enabled?:boolean}|null;
 const strm=(n:number)=>new Intl.NumberFormat("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(n)||0);
-const naira=(n:number)=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:2}).format(Number(n)||0);\nconst walletConnectionMessage="Strimmer could not reach the wallet service. Your funds are not affected. Check your connection and tap Refresh to try again.";
+const naira=(n:number)=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:2}).format(Number(n)||0);
+const walletConnectionMessage="Strimmer could not reach the wallet service. Your funds are not affected. Check your connection and tap Refresh to try again.";
 async function readableFunctionError(e:unknown){const x=e as {context?:Response;message?:string};if(x?.context instanceof Response){const body=await x.context.clone().json().catch(()=>null);if(body?.error)return String(body.error);}return e instanceof Error?e.message:"Wallet request failed."; }
 export function WalletPage({onBack}:{onBack:()=>void}){
  const [summary,setSummary]=useState<Summary>({total_earned_strm:0,available_strm:0,pending_conversion_count:0,total_withdrawn_strm:0});
