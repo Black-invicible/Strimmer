@@ -186,7 +186,7 @@ export async function deleteSocialPost(postId: string) {
 }
 
 export async function getSavedPostIds(userId: string): Promise<string[]> {
-  const { data, error } = await supabase.from("strimmer_saved_posts").select("post_id").eq("user_id", userId).order("created_at", { ascending: false });
+  const { data, error } = await (supabase as any).from("strimmer_saved_posts").select("post_id").eq("user_id", userId).order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
   return (data ?? []).map((row) => row.post_id);
 }
