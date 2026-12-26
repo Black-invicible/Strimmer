@@ -81,7 +81,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     let active = true;
     void supabase.from("strimmer_live_sessions").select("*").eq("host_id", user.id).eq("status", "scheduled")
       .gt("scheduled_at", new Date().toISOString()).order("scheduled_at", { ascending: true }).limit(1).maybeSingle()
-      .then(({ data }) => { if (active) setScheduledSession(data ?? null); });
+      .then(({ data }) => { if (active) { setScheduledSession(data ?? null); if (data?.scheduled_at) { const local = new Date(new Date(data.scheduled_at).getTime() - new Date(data.scheduled_at).getTimezoneOffset() * 60000).toISOString().slice(0,16); setScheduleAt(local); setTitle(data.title || ""); setEventDescription(data.event_description || ""); } } });
     return () => { active = false; };
   }, [user?.id]);
   useEffect(() => {
