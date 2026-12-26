@@ -23,21 +23,24 @@ Deno.serve(async(req:Request)=>{
     try{
      let rate=rates.get(currency);if(!rate){const response=await fetch("https://open.er-api.com/v6/latest/"+encodeURIComponent(currency));const data=await response.json();rate=Number(data?.rates?.NGN);if(!response.ok||!Number.isFinite(rate)||rate<=0)continue;rates.set(currency,rate);}
      const ngn=Number(row.creator_amount)*rate,strm=ngn/100;
-     const {error}=await admin.from("strimmer_wallet_ledger").update({exchange_rate_to_ngn:rate,amount_ngn:ngn,amount_strm:strm,status:"available",description:"Creator earnings · 80% share · "+currency+" converted to NGN"}).eq("id",row.id).eq("status","conversion_pending");
+     const {data:splitProfile}=await admin.from("strimmer_art_payout_profiles").select("subaccount_code,status").eq("user_id",user.id).maybeSingle();
+     const direct=splitProfile?.status==="active"&&Boolean(splitProfile?.subaccount_code);
+     const {error}=await admin.from("strimmer_wallet_ledger").update({exchange_rate_to_ngn:rate,amount_ngn:ngn,amount_strm:strm,status:direct?"paid_direct":"available",description:"Creator earnings · 80% share · "+currency+(direct?" paid directly to bank":" converted to NGN")}).eq("id",row.id).eq("status","conversion_pending");
      if(!error)await admin.from("strimmer_platform_wallet_ledger").update({exchange_rate_to_ngn:rate,amount_ngn:Number(row.creator_amount)/0.8*0.2*rate}).eq("source_type",row.source_type).eq("source_id",row.source_id);
     }catch(e){console.warn("Wallet FX conversion deferred",currency,e);}
    }
    const [{data:ledger,error:ledgerError},{data:payouts,error:payoutError},{data:profile,error:profileError}]=await Promise.all([
     admin.from("strimmer_wallet_ledger").select("id,entry_type,source_type,gross_amount,creator_amount,original_currency,amount_ngn,amount_strm,status,description,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(100),
     admin.from("strimmer_wallet_payout_requests").select("id,amount_strm,amount_ngn,status,paystack_reference,transfer_status,requested_at").eq("user_id",user.id).order("requested_at",{ascending:false}).limit(50),
-    admin.from("strimmer_art_payout_profiles").select("bank_name,account_name,account_last4,status").eq("user_id",user.id).maybeSingle()
+    admin.from("strimmer_art_payout_profiles").select("bank_name,account_name,account_last4,status,subaccount_code").eq("user_id",user.id).maybeSingle()
    ]);
    if(ledgerError||payoutError||profileError)return reply({error:"Could not load wallet records."},500);
    const earning=(ledger||[]).filter((x:any)=>x.entry_type==="earning"&&x.amount_strm!=null);
    const total=earning.reduce((s:number,x:any)=>s+Number(x.amount_strm||0),0);
+   const available=earning.filter((x:any)=>x.status==="available").reduce((s:number,x:any)=>s+Number(x.amount_strm||0),0);
    const paid=(payouts||[]).filter((x:any)=>x.status==="paid").reduce((s:number,x:any)=>s+Number(x.amount_strm||0),0);
    const reserved=(payouts||[]).filter((x:any)=>["requested","processing","paid"].includes(x.status)).reduce((s:number,x:any)=>s+Number(x.amount_strm||0),0);
-   return reply({summary:{total_earned_strm:total,available_strm:Math.max(0,total-reserved),pending_conversion_count:(ledger||[]).filter((x:any)=>x.status==="conversion_pending").length,total_withdrawn_strm:paid},transactions:ledger||[],payouts:payouts||[],payout_profile:profile||null});
+   return reply({summary:{total_earned_strm:total,available_strm:Math.max(0,available-reserved),pending_conversion_count:(ledger||[]).filter((x:any)=>x.status==="conversion_pending").length,total_withdrawn_strm:paid},transactions:ledger||[],payouts:payouts||[],payout_profile:profile?{bank_name:profile.bank_name,account_name:profile.account_name,account_last4:profile.account_last4,status:profile.status,split_enabled:Boolean(profile.subaccount_code)}:null});
   }
   const paystackKey=Deno.env.get("PAYSTACK_SECRET_KEY")||"";
   if(action==="withdraw"){
