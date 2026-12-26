@@ -38,6 +38,9 @@ export function AdminControlCentrePage() {
   const [reports, setReports] = useState<any[]>([]);
   const [reportsBusy, setReportsBusy] = useState(false);
   const [reportsError, setReportsError] = useState("");
+  const [auditRows, setAuditRows] = useState<any[]>([]);
+  const [auditBusy, setAuditBusy] = useState(false);
+  const [auditError, setAuditError] = useState("");
   const loadPayouts = useCallback(async () => {
     setPayoutsBusy(true); setPayoutsError("");
     try {
@@ -129,7 +132,13 @@ export function AdminControlCentrePage() {
         : { data: [], error: null };
       if (profileError) throw profileError;
       const profileMap = new Map((profiles || []).map((profile) => [profile.id, profile]));
-      setReports(rows.map((row) => ({ ...row, reporter: profileMap.get(row.reporter_id) || null, target: profileMap.get(row.target_user_id) || null })));
+      const postIds = [...new Set(rows.map((row) => row.post_id).filter(Boolean))];
+      const { data: posts, error: postsError } = postIds.length
+        ? await (supabase as any).from("social_posts").select("id,body,author_id,moderation_status,created_at").in("id", postIds)
+        : { data: [], error: null };
+      if (postsError) throw postsError;
+      const postMap = new Map((posts || []).map((post: any) => [post.id, post]));
+      setReports(rows.map((row) => ({ ...row, reporter: profileMap.get(row.reporter_id) || null, target: profileMap.get(row.target_user_id) || null, post: postMap.get(row.post_id) || null })));
     } catch (cause) {
       setReportsError(cause instanceof Error ? cause.message : "Moderation reports could not load.");
     } finally { setReportsBusy(false); }
@@ -140,6 +149,22 @@ export function AdminControlCentrePage() {
       .update({ status, admin_note: note.slice(0, 1000), reviewed_at: new Date().toISOString() }).eq("id", id);
     if (updateError) { setReportsError(updateError.message || "This report could not be updated."); return; }
     await loadReports();
+  }
+
+  const loadAudit = useCallback(async () => {
+    setAuditBusy(true); setAuditError("");
+    const { data, error: queryError } = await (supabase as any).rpc("strimmer_admin_recent_audit", { p_limit: 30 });
+    if (queryError) setAuditError(queryError.message || "Admin activity log could not load.");
+    else setAuditRows(data || []);
+    setAuditBusy(false);
+  }, []);
+
+  async function moderateReportedPost(postId: string, status: "visible" | "hidden" | "removed") {
+    const note = window.prompt("Add an internal moderation note (optional):", "") ?? "";
+    if (status !== "visible" && !window.confirm(status === "hidden" ? "Hide this reported post from the community?" : "Remove this reported post from public feeds?")) return;
+    const { error: rpcError } = await (supabase as any).rpc("strimmer_admin_moderate_post", { p_post_id: postId, p_status: status, p_note: note });
+    if (rpcError) { setReportsError(rpcError.message); return; }
+    await Promise.all([loadReports(), loadAudit()]);
   }
 
   const load = useCallback(async () => {
@@ -154,6 +179,7 @@ export function AdminControlCentrePage() {
   useEffect(() => { void loadPayouts(); }, [loadPayouts]);
   useEffect(() => { void loadWalletPayouts(); }, [loadWalletPayouts]);
   useEffect(() => { void loadReports(); }, [loadReports]);
+  useEffect(() => { void loadAudit(); }, [loadAudit]);
 
   return <main className="admin-centre">
     <header className="admin-centre-heading"><div><p className="eyebrow">BLACK ORGANIZATION · PLATFORM OPERATIONS</p><h1>Admin Control Centre</h1><p>Monitor Strimmer and oversee the community from one secure workspace.</p></div><button type="button" className="button button-outline" onClick={() => void load()} disabled={busy}>{busy ? "Refreshing…" : "Refresh data"}</button></header>
@@ -170,6 +196,12 @@ export function AdminControlCentrePage() {
         <article className="admin-art-card" key={item.id}>
           <div className="admin-art-card-head"><div><strong>{String(item.reason).replaceAll("_", " ")}</strong><small>Reported {new Date(item.created_at).toLocaleString()}</small><small>Reporter: {item.reporter?.display_name || item.reporter?.username || item.reporter_id}</small><small>Reported account: {item.target?.display_name || item.target?.username || item.target_user_id}</small></div><span className="auction-status-pill">{item.status}</span></div>
           <p className="admin-art-note">{item.details || "No additional details supplied."}</p>
+          {item.post && <div className="admin-art-note"><strong>Reported post:</strong><p>{item.post.body || "[Media-only post]"}</p><small>Post status: {item.post.moderation_status}</small><div className="admin-art-actions">
+            {item.post.moderation_status !== "hidden" && <button type="button" className="button button-outline" onClick={() => void moderateReportedPost(item.post.id, "hidden")}>Hide post</button>}
+            {item.post.moderation_status !== "visible" && <button type="button" className="button button-gold" onClick={() => void moderateReportedPost(item.post.id, "visible")}>Restore post</button>}
+            {item.post.moderation_status !== "removed" && <button type="button" className="button button-outline" onClick={() => void moderateReportedPost(item.post.id, "removed")}>Remove from feed</button>}
+          </div></div>}
+
           {item.admin_note && <p className="admin-art-note">Previous moderation note: {item.admin_note}</p>}
           {item.status === "open" && <>
             <label>Moderation note<textarea rows={2} maxLength={1000} defaultValue={item.admin_note || ""} placeholder="Record what you checked or why the report was dismissed." /></label>
@@ -180,6 +212,11 @@ export function AdminControlCentrePage() {
           </>}
         </article>
       ))}
+    </section>
+    <section className="admin-centre-section">
+      <div className="admin-centre-section-heading"><div><p className="eyebrow">ADMIN SECURITY</p><h2>Administrator activity log</h2><p>Recent moderation actions are recorded with the administrator, target and timestamp.</p></div><button type="button" className="button button-outline" onClick={() => void loadAudit()} disabled={auditBusy}>{auditBusy ? "Refreshing…" : "Refresh log"}</button></div>
+      {auditError && <p className="global-error" role="alert">{auditError}</p>}
+      {auditBusy && auditRows.length === 0 ? <p className="identity-muted">Loading administrator activity…</p> : auditRows.length === 0 ? <p className="identity-muted">No administrator actions recorded yet.</p> : auditRows.map((entry) => <article className="admin-art-card" key={entry.id}><div className="admin-art-card-head"><div><strong>{String(entry.action).replaceAll("_"," ")}</strong><small>{entry.admin_name || "Administrator"} · {new Date(entry.created_at).toLocaleString()}</small><small>{entry.target_type} · {entry.target_id || "—"}</small></div></div>{entry.details?.note && <p className="admin-art-note">{entry.details.note}</p>}</article>)}
     </section>
     <section className="admin-centre-section">
       <div className="admin-centre-section-heading"><div><p className="eyebrow">PAYMENT OPERATIONS</p><h2>OPay receipt verification</h2><p>Verify each transfer in the receiving OPay account before approving. Uploaded receipts alone are not proof of payment.</p></div><button type="button" className="button button-outline" onClick={() => void loadManualPayments()} disabled={paymentsBusy}>{paymentsBusy ? "Refreshing…" : "Refresh receipts"}</button></div>
