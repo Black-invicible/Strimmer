@@ -61,7 +61,7 @@ export async function getSocialFeed(postIds?: string[], authorIds?: string[]) {
   let feedQuery = supabase
     .from("social_posts")
     .select("id, author_id, body, creation_id, media_path, media_type, visibility, created_at, profiles!social_posts_author_id_fkey(id, display_name, username, avatar_url), creations!social_posts_creation_id_fkey(id,title,category,description,file_path,file_name,mime_type,cover_image_path,chapter_sale_enabled)")
-    .eq("visibility", "public");
+    .eq("visibility", "public").eq("moderation_status", "visible");
   if (postIds) feedQuery = feedQuery.in("id", postIds).order("created_at", { ascending: false }).limit(100);
   else {
     if (authorIds) feedQuery = feedQuery.in("author_id", authorIds);
@@ -232,4 +232,34 @@ export async function reportStrimmerUser(targetUserId: string, reporterId: strin
   if (targetUserId === reporterId) throw new Error("You cannot report your own account.");
   const { error } = await supabase.from("strimmer_user_reports").insert({ reporter_id: reporterId, target_user_id: targetUserId, reason, details: details.trim().slice(0, 1500) });
   if (error) throw new Error(error.message);
+}
+
+export async function searchSocialPosts(term: string) {
+  const value = term.trim().replace(/^#/, "").slice(0, 60);
+  if (!value) return [];
+  const [{ data: matchingPosts, error: postError }, { data: matchingTags, error: tagError }] = await Promise.all([
+    supabase.from("social_posts").select("id").eq("visibility", "public").eq("moderation_status", "visible").ilike("body", "%" + value + "%").order("created_at", { ascending: false }).limit(40),
+    supabase.from("strimmer_post_hashtags").select("post_id").ilike("hashtag", value.toLowerCase()).limit(40),
+  ]);
+  if (postError) throw new Error(postError.message);
+  if (tagError) throw new Error(tagError.message);
+  const ids = [...new Set([...(matchingPosts ?? []).map((row) => row.id), ...(matchingTags ?? []).map((row) => row.post_id)])];
+  return ids.length ? getSocialFeed(ids) : [];
+}
+
+export async function getTrendingHashtags(): Promise<Array<{ hashtag: string; post_count: number }>> {
+  const { data, error } = await (supabase as any).rpc("strimmer_trending_hashtags", { p_limit: 12 });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Array<{ hashtag: string; post_count: number }>;
+}
+
+export async function searchStrimmerProfiles(term: string) {
+  const value = term.trim().replace(/^@/, "").slice(0, 40);
+  if (!value) return [];
+  const { data, error } = await supabase.from("profiles")
+    .select("id,display_name,username,avatar_url,bio")
+    .or("username.ilike.%"+value+"%,display_name.ilike.%"+value+"%")
+    .limit(20);
+  if (error) throw new Error(error.message);
+  return data ?? [];
 }
