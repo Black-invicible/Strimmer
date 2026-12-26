@@ -85,6 +85,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
   const [trendingTags, setTrendingTags] = useState<Array<{hashtag:string;post_count:number}>>([]);
   const [savedLoaded, setSavedLoaded] = useState(false);
   const [moderationBusy, setModerationBusy] = useState<string | null>(null);
+  const [openReactionPost, setOpenReactionPost] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -511,8 +512,25 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                       </div>
                     </details>
                   </div>
+                  <div className="social-post-reaction-summary" aria-label="Post reactions">
+                    {(() => {
+                      const counts = engagement[post.id]?.reactions ?? {};
+                      const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
+                      const icons = [{value:"like",emoji:"👍"},{value:"love",emoji:"❤️"},{value:"laugh",emoji:"😂"},{value:"wow",emoji:"😮"},{value:"sad",emoji:"😢"},{value:"angry",emoji:"😡"}] as const;
+                      return total > 0 ? <><span className="social-reaction-stack">{icons.filter((item) => (counts[item.value] ?? 0) > 0).sort((a,b) => (counts[b.value] ?? 0) - (counts[a.value] ?? 0)).slice(0,3).map((item) => <span key={item.value}>{item.emoji}</span>)}</span><span>{total.toLocaleString()}</span></> : null;
+                    })()}
+                  </div>
                   <div className="social-post-actions social-post-reaction-actions">
-                    {([{value:"like",emoji:"👍",label:"Like"},{value:"love",emoji:"❤️",label:"Love"},{value:"laugh",emoji:"😂",label:"Funny"},{value:"wow",emoji:"😮",label:"Wow"},{value:"sad",emoji:"😢",label:"Sad"},{value:"angry",emoji:"😡",label:"Angry"}] as const).map((reaction) => <button key={reaction.value} type="button" className={engagement[post.id]?.myReaction === reaction.value ? "social-action is-active" : "social-action"} onClick={() => void handleReaction(post.id, reaction.value)} aria-label={reaction.label} title={reaction.label} aria-pressed={engagement[post.id]?.myReaction === reaction.value}><span aria-hidden="true">{reaction.emoji}</span><span>{engagement[post.id]?.reactions?.[reaction.value] ?? 0}</span></button>)}
+                    <div className="social-reaction-control">
+                      <button type="button" className={engagement[post.id]?.myReaction ? "social-action is-active" : "social-action"} onClick={() => void handleReaction(post.id, engagement[post.id]?.myReaction ?? "like")} aria-label={engagement[post.id]?.myReaction ? "Remove your reaction" : "Like post"} aria-pressed={Boolean(engagement[post.id]?.myReaction)}>
+                        <span aria-hidden="true">{({like:"👍",love:"❤️",laugh:"😂",wow:"😮",sad:"😢",angry:"😡"} as const)[engagement[post.id]?.myReaction ?? "like"]}</span>
+                        <span>{engagement[post.id]?.myReaction ? ({like:"Like",love:"Love",laugh:"Haha",wow:"Wow",sad:"Sad",angry:"Angry"} as const)[engagement[post.id]!.myReaction!] : "Like"}</span>
+                      </button>
+                      <button type="button" className="social-reaction-more" onClick={() => setOpenReactionPost((current) => current === post.id ? null : post.id)} aria-label="Choose a reaction" aria-expanded={openReactionPost === post.id}>⌄</button>
+                      {openReactionPost === post.id && <div className="social-reaction-picker" role="group" aria-label="Choose your reaction">
+                        {([{value:"like",emoji:"👍",label:"Like"},{value:"love",emoji:"❤️",label:"Love"},{value:"laugh",emoji:"😂",label:"Haha"},{value:"wow",emoji:"😮",label:"Wow"},{value:"sad",emoji:"😢",label:"Sad"},{value:"angry",emoji:"😡",label:"Angry"}] as const).map((reaction) => <button key={reaction.value} type="button" className={engagement[post.id]?.myReaction === reaction.value ? "is-selected" : ""} onClick={() => { void handleReaction(post.id, reaction.value); setOpenReactionPost(null); }} aria-label={reaction.label} title={reaction.label}>{reaction.emoji}</button>)}
+                      </div>}
+                    </div>
                     <button type="button" className="social-action" onClick={() => void toggleComments(post.id)} aria-label="View comments" title="Comment"><MessageCircle size={17} /><span>{engagement[post.id]?.comments ?? 0}</span></button>
                     <button type="button" className="social-action" onClick={() => void handleShare(post.id, post.body || "A post on Strimmer")} aria-label="Share post" title="Share post"><Share2 size={17} /><span>Share</span></button>
                   </div>
