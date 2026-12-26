@@ -32,6 +32,9 @@ export function AdminControlCentrePage() {
   const [payoutRows, setPayoutRows] = useState<any[]>([]);
   const [payoutsBusy, setPayoutsBusy] = useState(false);
   const [payoutsError, setPayoutsError] = useState("");
+  const [walletPayoutRows, setWalletPayoutRows] = useState<any[]>([]);
+  const [walletPayoutBusy, setWalletPayoutBusy] = useState(false);
+  const [walletPayoutError, setWalletPayoutError] = useState("");
   const loadPayouts = useCallback(async () => {
     setPayoutsBusy(true); setPayoutsError("");
     const { data, error: rpcError } = await (supabase as any).rpc("strimmer_admin_list_marketplace_payouts");
@@ -46,6 +49,29 @@ export function AdminControlCentrePage() {
     });
     if (rpcError) { setPayoutsError(rpcError.message); return; }
     await loadPayouts();
+  }
+
+  const loadWalletPayouts = useCallback(async () => {
+    setWalletPayoutBusy(true); setWalletPayoutError("");
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke("strimmer-wallet", { body: { action: "admin_list" } });
+      if (invokeError) throw invokeError;
+      if (data?.error) throw new Error(data.error);
+      setWalletPayoutRows(data?.payouts || []);
+    } catch (cause) {
+      setWalletPayoutError(cause instanceof Error ? cause.message : "Wallet withdrawal queue could not load.");
+    } finally { setWalletPayoutBusy(false); }
+  }, []);
+
+  async function updateWalletPayout(requestId: string, status: "processing" | "rejected" | "paid", note: string, transferReference?: string) {
+    if (status === "paid" && !window.confirm("Have you sent the bank transfer and confirmed the money reached the creator?")) return;
+    setWalletPayoutError("");
+    const { data, error: invokeError } = await supabase.functions.invoke("strimmer-wallet", {
+      body: { action: "admin_update", request_id: requestId, status, admin_note: note, transfer_reference: transferReference || "" },
+    });
+    if (invokeError) { setWalletPayoutError(invokeError.message); return; }
+    if (data?.error) { setWalletPayoutError(data.error); return; }
+    await loadWalletPayouts();
   }
 
   const loadManualPayments = useCallback(async () => {
@@ -92,6 +118,7 @@ export function AdminControlCentrePage() {
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { void loadManualPayments(); }, [loadManualPayments]);
   useEffect(() => { void loadPayouts(); }, [loadPayouts]);
+  useEffect(() => { void loadWalletPayouts(); }, [loadWalletPayouts]);
 
   return <main className="admin-centre">
     <header className="admin-centre-heading"><div><p className="eyebrow">BLACK ORGANIZATION · PLATFORM OPERATIONS</p><h1>Admin Control Centre</h1><p>Monitor Strimmer and oversee the community from one secure workspace.</p></div><button type="button" className="button button-outline" onClick={() => void load()} disabled={busy}>{busy ? "Refreshing…" : "Refresh data"}</button></header>
@@ -114,6 +141,33 @@ export function AdminControlCentrePage() {
             <button type="button" className="button button-gold" onClick={(event) => { const note = event.currentTarget.closest("article")?.querySelector("textarea")?.value || ""; void reviewManualPayment(item.id, "approved", note); }}>Approve & unlock</button>
             <button type="button" className="button button-outline" onClick={(event) => { const note = event.currentTarget.closest("article")?.querySelector("textarea")?.value || ""; void reviewManualPayment(item.id, "rejected", note); }}>Reject receipt</button>
           </div>
+        </article>
+      ))}
+    </section>
+    <section className="admin-centre-section">
+      <div className="admin-centre-section-heading"><div><p className="eyebrow">STRIMMER WALLET · MANUAL PAYMENTS</p><h2>Creator wallet withdrawals</h2><p>Review wallet withdrawal requests, approve them, send the bank transfer manually, and record its reference. Do not mark a request paid before confirming the transfer.</p></div><button type="button" className="button button-outline" onClick={() => void loadWalletPayouts()} disabled={walletPayoutBusy}>{walletPayoutBusy ? "Refreshing…" : "Refresh wallet requests"}</button></div>
+      {walletPayoutError && <p className="global-error" role="alert">{walletPayoutError}</p>}
+      {walletPayoutBusy && walletPayoutRows.length === 0 ? <p className="identity-muted">Loading wallet withdrawal requests…</p> : walletPayoutRows.length === 0 ? <p className="identity-muted">No wallet withdrawal requests yet.</p> : walletPayoutRows.map((item) => (
+        <article className="admin-art-card" key={item.id}>
+          <div className="admin-art-card-head"><div><strong>₦{Number(item.amount_ngn).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · {Number(item.amount_strm).toFixed(2)} STRM</strong><small>{item.creator_display_name || item.creator_username || item.user_id} · {new Date(item.requested_at).toLocaleString()}</small><small>{item.bank_name || "Bank account unavailable"} · {item.account_name || "Account holder unavailable"} · {item.account_number ? item.account_number : item.account_last4 ? "****" + item.account_last4 : "Account number unavailable"}</small><small>Bank code: {item.bank_code || "Not returned"} · Account status: {item.payout_account_status || "unknown"}</small></div><span className="auction-status-pill">{String(item.status).replaceAll("_", " ")}</span></div>
+          {item.admin_note && <p className="admin-art-note">Admin note: {item.admin_note}</p>}
+          {item.transfer_reference && <p className="admin-art-note">Transfer reference: {item.transfer_reference}</p>}
+          {item.status === "requested" && <>
+            <label>Admin note<textarea rows={2} maxLength={1000} placeholder="Optional review note" /></label>
+            <div className="admin-art-actions">
+              <button type="button" className="button button-gold" onClick={(event) => { const note = event.currentTarget.closest("article")?.querySelector("textarea")?.value || ""; void updateWalletPayout(item.id, "processing", note); }}>Approve request</button>
+              <button type="button" className="button button-outline" onClick={(event) => { const note = event.currentTarget.closest("article")?.querySelector("textarea")?.value || ""; void updateWalletPayout(item.id, "rejected", note); }}>Reject request</button>
+            </div>
+          </>}
+          {item.status === "processing" && <>
+            <p className="creator-form-note">Send the amount above manually to the bank account shown. Confirm the recipient and amount before marking this request paid.</p>
+            <label>Transfer reference<input type="text" maxLength={120} placeholder="OPay / bank transfer reference" /></label>
+            <label>Admin note<textarea rows={2} maxLength={1000} placeholder="Optional completion note" /></label>
+            <div className="admin-art-actions">
+              <button type="button" className="button button-gold" onClick={(event) => { const card = event.currentTarget.closest("article"); const reference = card?.querySelector("input")?.value.trim() || ""; const note = card?.querySelector("textarea")?.value || ""; if (!reference) { setWalletPayoutError("Enter the transfer reference before marking this request paid."); return; } void updateWalletPayout(item.id, "paid", note, reference); }}>Mark as paid</button>
+              <button type="button" className="button button-outline" onClick={(event) => { const note = event.currentTarget.closest("article")?.querySelector("textarea")?.value || ""; void updateWalletPayout(item.id, "rejected", note); }}>Reject request</button>
+            </div>
+          </>}
         </article>
       ))}
     </section>
