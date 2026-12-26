@@ -5,7 +5,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import type { StrimmerProfile } from "../../identity/domain/profile";
 import { StatusRail } from "./StatusRail";
 import { LinkifiedText } from "../../../core/ui/LinkifiedText";
-import { getSocialFeed, publishPost, updateSocialPost, deleteSocialPost, getSavedPostIds, setPostSaved, blockStrimmerUser, reportStrimmerUser } from "../data/social-service";
+import { getSocialFeed, publishPost, updateSocialPost, deleteSocialPost, getSavedPostIds, setPostSaved, blockStrimmerUser, reportStrimmerUser, getFollowingCreatorIds, getBlockedStrimmerUsers, unblockStrimmerUser } from "../data/social-service";
 import { addPostComment, getPostComments, getPostEngagement, setPostReaction, updatePostComment, deletePostComment, type PostReaction } from "../data/engagement-service";
 
 type FeedPost = Awaited<ReturnType<typeof getSocialFeed>>[number];
@@ -69,7 +69,10 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
   const [commentBusy, setCommentBusy] = useState(false);
   const [replyTarget, setReplyTarget] = useState<{ postId: string; commentId: string; displayName: string } | null>(null);
   const [savedIds, setSavedIds] = useState<string[]>([]);
-  const [savedOnly, setSavedOnly] = useState(false);
+  const [feedView, setFeedView] = useState<"latest" | "following" | "saved" | "blocked">("latest");
+  const [followingIds, setFollowingIds] = useState<string[]>([]);
+  const [blockedUsers, setBlockedUsers] = useState<Array<{ id: string; display_name: string | null; username: string | null; avatar_url: string | null }>>([]);
+  const [blockedLoaded, setBlockedLoaded] = useState(false);
   const [savedLoaded, setSavedLoaded] = useState(false);
   const [moderationBusy, setModerationBusy] = useState<string | null>(null);
 
@@ -77,15 +80,26 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
     setLoading(true);
     setError("");
     try {
-      setPosts(await getSocialFeed(savedOnly ? savedIds : undefined));
+      setPosts(await getSocialFeed(feedView === "saved" ? savedIds : undefined, feedView === "following" ? followingIds : undefined));
     } catch (cause) {
       setError(cause instanceof TypeError && /fetch/i.test(cause.message) ? "Could not connect to Strimmer right now. Check your internet connection and refresh the feed." : cause instanceof Error ? cause.message : "The feed could not be loaded.");
     } finally {
       setLoading(false);
     }
-  }, [savedOnly, savedIds]);
+  }, [feedView, savedIds, followingIds]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => { if (feedView !== "blocked") void refresh(); }, [refresh, feedView]);
+
+  useEffect(() => {
+    let active = true;
+    if (!user) { setFollowingIds([]); setBlockedUsers([]); setBlockedLoaded(true); return; }
+    setBlockedLoaded(false);
+    void Promise.all([getFollowingCreatorIds(user.id), getBlockedStrimmerUsers(user.id)]).then(([follows, blocks]) => {
+      if (!active) return;
+      setFollowingIds(follows); setBlockedUsers(blocks); setBlockedLoaded(true);
+    }).catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : "Your social connections could not be loaded."); });
+    return () => { active = false; };
+  }, [user?.id]);
 
   useEffect(() => {
     let active = true;
@@ -137,7 +151,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
     try {
       await setPostSaved(postId, user.id, !currentlySaved);
       setSavedIds((items) => currentlySaved ? items.filter((id) => id !== postId) : [postId, ...items]);
-      if (currentlySaved && savedOnly) setPosts((items) => items.filter((post) => post.id !== postId));
+      if (currentlySaved && feedView === "saved") setPosts((items) => items.filter((post) => post.id !== postId));
       setNotice(currentlySaved ? "Post removed from your saved collection." : "Post saved to your collection.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "This post could not be saved.");
@@ -175,8 +189,20 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
     try {
       await blockStrimmerUser(targetId, user.id);
       setPosts((items) => items.filter((post) => post.author_id !== targetId));
+      setBlockedUsers((items) => items.some((item) => item.id === targetId) ? items : [...items, { id: targetId, display_name: displayName, username: null, avatar_url: null }]);
       setNotice(displayName + " has been blocked. Their posts are hidden from your feed and private messages between both accounts are blocked.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "This account could not be blocked."); }
+    finally { setModerationBusy(null); }
+  }
+
+  async function handleUnblockUser(targetId: string) {
+    if (!user) { onSignIn(); return; }
+    setModerationBusy(targetId);
+    try {
+      await unblockStrimmerUser(targetId, user.id);
+      setBlockedUsers((items) => items.filter((item) => item.id !== targetId));
+      setNotice("Account unblocked. Their public posts may appear in your feed again.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "This account could not be unblocked."); }
     finally { setModerationBusy(null); }
   }
 
@@ -358,14 +384,20 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
 
         <div className="social-feed-toolbar">
           <div className="social-feed-tabs" role="tablist" aria-label="Feed views">
-            <button type="button" role="tab" aria-selected={!savedOnly} className={!savedOnly ? "social-feed-tab is-active" : "social-feed-tab"} onClick={() => setSavedOnly(false)}>Latest</button>
-            <button type="button" role="tab" aria-selected={savedOnly} className={savedOnly ? "social-feed-tab is-active" : "social-feed-tab"} onClick={() => { if (!user) { onSignIn(); return; } setSavedOnly(true); }}>Saved posts <span>{savedIds.length}</span></button>
+            <button type="button" role="tab" aria-selected={feedView === "latest"} className={feedView === "latest" ? "social-feed-tab is-active" : "social-feed-tab"} onClick={() => setFeedView("latest")}>Latest</button>
+            <button type="button" role="tab" aria-selected={feedView === "following"} className={feedView === "following" ? "social-feed-tab is-active" : "social-feed-tab"} onClick={() => { if (!user) { onSignIn(); return; } setFeedView("following"); }}>Following <span>{followingIds.length}</span></button>
+            <button type="button" role="tab" aria-selected={feedView === "saved"} className={feedView === "saved" ? "social-feed-tab is-active" : "social-feed-tab"} onClick={() => { if (!user) { onSignIn(); return; } setFeedView("saved"); }}>Saved <span>{savedIds.length}</span></button>
+            <button type="button" role="tab" aria-selected={feedView === "blocked"} className={feedView === "blocked" ? "social-feed-tab is-active" : "social-feed-tab"} onClick={() => { if (!user) { onSignIn(); return; } setFeedView("blocked"); }}>Blocked <span>{blockedUsers.length}</span></button>
           </div>
-          <button className="icon-button" type="button" onClick={() => void refresh()} disabled={loading || (savedOnly && !savedLoaded)} aria-label="Refresh feed" title="Refresh feed"><RefreshCw size={17} className={loading ? "spin-icon" : ""} /></button>
+          <button className="icon-button" type="button" onClick={() => { if (feedView === "blocked" && user) void getBlockedStrimmerUsers(user.id).then(setBlockedUsers); else void refresh(); }} disabled={loading || (feedView === "saved" && !savedLoaded) || (feedView === "blocked" && !blockedLoaded)} aria-label="Refresh feed" title="Refresh"><RefreshCw size={17} className={loading ? "spin-icon" : ""} /></button>
         </div>
 
-        {loading ? <p className="identity-muted">Loading the community feed…</p> : posts.length === 0 ? (
-          <div className="social-empty"><h3>{savedOnly ? "No saved posts yet." : "The feed starts here."}</h3><p>{savedOnly ? "Save posts from the Latest feed and they will appear here." : "Be among the first to share something with the Strimmer community."}</p></div>
+        {feedView === "blocked" ? (
+          <section className="social-blocked-list" aria-label="Blocked accounts">
+            {!blockedLoaded ? <p className="identity-muted">Loading blocked accounts…</p> : blockedUsers.length === 0 ? <div className="social-empty"><h3>No blocked accounts.</h3><p>Accounts you block will appear here. You can unblock them at any time.</p></div> : blockedUsers.map((member) => <article className="social-blocked-user" key={member.id}><span className="social-comment-avatar">{member.avatar_url ? <img src={member.avatar_url} alt="" /> : (member.display_name || "S").slice(0,1).toUpperCase()}</span><span><strong>{member.display_name || "Strimmer member"}</strong><small>{member.username ? "@" + member.username : "Blocked account"}</small></span><button className="button button-outline" type="button" disabled={moderationBusy === member.id} onClick={() => void handleUnblockUser(member.id)}>{moderationBusy === member.id ? "Please wait…" : "Unblock"}</button></article>)}
+          </section>
+        ) : loading ? <p className="identity-muted">Loading the community feed…</p> : posts.length === 0 ? (
+          <div className="social-empty"><h3>{feedView === "saved" ? "No saved posts yet." : feedView === "following" ? "Your Following feed is quiet." : "The feed starts here."}</h3><p>{feedView === "saved" ? "Save posts from Latest and they will appear here." : feedView === "following" ? "Follow creators in Discover to see their public posts here." : "Be among the first to share something with the Strimmer community."}</p></div>
         ) : (
           <div className="social-post-list">
             {posts.map((post) => {
