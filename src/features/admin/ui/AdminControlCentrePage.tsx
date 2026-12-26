@@ -35,6 +35,9 @@ export function AdminControlCentrePage() {
   const [walletPayoutRows, setWalletPayoutRows] = useState<any[]>([]);
   const [walletPayoutBusy, setWalletPayoutBusy] = useState(false);
   const [walletPayoutError, setWalletPayoutError] = useState("");
+  const [reports, setReports] = useState<any[]>([]);
+  const [reportsBusy, setReportsBusy] = useState(false);
+  const [reportsError, setReportsError] = useState("");
   const loadPayouts = useCallback(async () => {
     setPayoutsBusy(true); setPayoutsError("");
     try {
@@ -112,6 +115,33 @@ export function AdminControlCentrePage() {
     await loadManualPayments();
   }
 
+  const loadReports = useCallback(async () => {
+    setReportsBusy(true); setReportsError("");
+    try {
+      const { data, error: queryError } = await (supabase as any).from("strimmer_user_reports")
+        .select("id,reporter_id,target_user_id,reason,details,status,admin_note,created_at,reviewed_at")
+        .order("created_at", { ascending: false }).limit(150);
+      if (queryError) throw queryError;
+      const rows = (data || []) as any[];
+      const ids = [...new Set(rows.flatMap((row) => [row.reporter_id, row.target_user_id]))];
+      const { data: profiles, error: profileError } = ids.length
+        ? await supabase.from("profiles").select("id,display_name,username").in("id", ids)
+        : { data: [], error: null };
+      if (profileError) throw profileError;
+      const profileMap = new Map((profiles || []).map((profile) => [profile.id, profile]));
+      setReports(rows.map((row) => ({ ...row, reporter: profileMap.get(row.reporter_id) || null, target: profileMap.get(row.target_user_id) || null })));
+    } catch (cause) {
+      setReportsError(cause instanceof Error ? cause.message : "Moderation reports could not load.");
+    } finally { setReportsBusy(false); }
+  }, []);
+
+  async function reviewReport(id: string, status: "reviewed" | "dismissed", note: string) {
+    const { error: updateError } = await (supabase as any).from("strimmer_user_reports")
+      .update({ status, admin_note: note.slice(0, 1000), reviewed_at: new Date().toISOString() }).eq("id", id);
+    if (updateError) { setReportsError(updateError.message || "This report could not be updated."); return; }
+    await loadReports();
+  }
+
   const load = useCallback(async () => {
     setBusy(true); setError("");
     const { data, error: rpcError } = await (supabase as any).rpc("strimmer_admin_dashboard");
@@ -123,6 +153,7 @@ export function AdminControlCentrePage() {
   useEffect(() => { void loadManualPayments(); }, [loadManualPayments]);
   useEffect(() => { void loadPayouts(); }, [loadPayouts]);
   useEffect(() => { void loadWalletPayouts(); }, [loadWalletPayouts]);
+  useEffect(() => { void loadReports(); }, [loadReports]);
 
   return <main className="admin-centre">
     <header className="admin-centre-heading"><div><p className="eyebrow">BLACK ORGANIZATION · PLATFORM OPERATIONS</p><h1>Admin Control Centre</h1><p>Monitor Strimmer and oversee the community from one secure workspace.</p></div><button type="button" className="button button-outline" onClick={() => void load()} disabled={busy}>{busy ? "Refreshing…" : "Refresh data"}</button></header>
@@ -132,6 +163,24 @@ export function AdminControlCentrePage() {
     <section className="admin-metrics-grid">{metrics.map(item => <article className="admin-metric-card" key={item.key}><span>{item.label}</span><strong>{busy ? "—" : (stats?.[item.key] ?? 0).toLocaleString()}</strong><small>{item.detail}</small></article>)}</section>
     <AdminCommunityLibrary />
     <AdminAnnouncementCentre />
+    <section className="admin-centre-section">
+      <div className="admin-centre-section-heading"><div><p className="eyebrow">TRUST & SAFETY</p><h2>Community reports</h2><p>Review member reports, inspect the reported account and record your moderation decision.</p></div><button type="button" className="button button-outline" onClick={() => void loadReports()} disabled={reportsBusy}>{reportsBusy ? "Refreshing…" : "Refresh reports"}</button></div>
+      {reportsError && <p className="global-error" role="alert">{reportsError}</p>}
+      {reportsBusy && reports.length === 0 ? <p className="identity-muted">Loading community reports…</p> : reports.length === 0 ? <p className="identity-muted">No community reports have been submitted.</p> : reports.map((item) => (
+        <article className="admin-art-card" key={item.id}>
+          <div className="admin-art-card-head"><div><strong>{String(item.reason).replaceAll("_", " ")}</strong><small>Reported {new Date(item.created_at).toLocaleString()}</small><small>Reporter: {item.reporter?.display_name || item.reporter?.username || item.reporter_id}</small><small>Reported account: {item.target?.display_name || item.target?.username || item.target_user_id}</small></div><span className="auction-status-pill">{item.status}</span></div>
+          <p className="admin-art-note">{item.details || "No additional details supplied."}</p>
+          {item.admin_note && <p className="admin-art-note">Previous moderation note: {item.admin_note}</p>}
+          {item.status === "open" && <>
+            <label>Moderation note<textarea rows={2} maxLength={1000} defaultValue={item.admin_note || ""} placeholder="Record what you checked or why the report was dismissed." /></label>
+            <div className="admin-art-actions">
+              <button type="button" className="button button-gold" onClick={(event) => { const note = event.currentTarget.closest("article")?.querySelector("textarea")?.value || ""; void reviewReport(item.id, "reviewed", note); }}>Mark reviewed</button>
+              <button type="button" className="button button-outline" onClick={(event) => { const note = event.currentTarget.closest("article")?.querySelector("textarea")?.value || ""; void reviewReport(item.id, "dismissed", note); }}>Dismiss report</button>
+            </div>
+          </>}
+        </article>
+      ))}
+    </section>
     <section className="admin-centre-section">
       <div className="admin-centre-section-heading"><div><p className="eyebrow">PAYMENT OPERATIONS</p><h2>OPay receipt verification</h2><p>Verify each transfer in the receiving OPay account before approving. Uploaded receipts alone are not proof of payment.</p></div><button type="button" className="button button-outline" onClick={() => void loadManualPayments()} disabled={paymentsBusy}>{paymentsBusy ? "Refreshing…" : "Refresh receipts"}</button></div>
       {paymentsError && <p className="global-error" role="alert">{paymentsError}</p>}
@@ -201,7 +250,7 @@ export function AdminControlCentrePage() {
     </section>
     <section className="admin-centre-section"><p className="eyebrow">CONTROL AREAS</p><h2>Administration modules</h2><div className="admin-module-grid">
       <article><strong>Members & accounts</strong><p>Oversee membership, account categories and creator verification.</p><span>Account review count is shown above.</span></article>
-      <article><strong>Community moderation</strong><p>Monitor feed activity, statuses, reports and member feedback.</p><span>Moderation action tools are being connected next.</span></article>
+      <article><strong>Community moderation</strong><p>Monitor feed activity, statuses, reports and member feedback.</p><span>Member reports can now be reviewed and closed above.</span></article>
       <article><strong>Creator & marketplace</strong><p>Track published creations, orders, gifts and creator payouts.</p><span>Payment records are read from the live database.</span></article>
       <article><strong>Platform settings</strong><p>Central place for platform rules, visibility and operating preferences.</p><span>Settings controls will be added with audited changes.</span></article>
     </div></section>
