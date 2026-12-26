@@ -34,12 +34,12 @@ export async function uploadCreationChapter(creatorId:string,creationId:string,t
  if(error){await supabase.storage.from("strimmer-creations").remove([path]);throw new Error(error.message);}
 }
 
-export async function initializeChapterCheckout(chapterId:string):Promise<{orderId:string;amount:number;alreadyPaid:boolean}>{
+export async function initializeChapterCheckout(chapterId:string):Promise<{orderId:string;amount:number;alreadyPaid:boolean;checkoutUrl?:string}>{
  const {data,error}=await supabase.functions.invoke("strimmer-art-payments",{body:{action:"initialize_chapter",chapter_id:chapterId}});
  if(error) throw new Error(error.message);
  if(data?.error) throw new Error(String(data.error));
  if(!data?.order_id) throw new Error("Could not prepare this chapter purchase.");
- return {orderId:String(data.order_id),amount:Number(data.amount||250),alreadyPaid:Boolean(data?.already_paid)};
+ return {orderId:String(data.order_id),amount:Number(data.amount||250),alreadyPaid:Boolean(data?.already_paid),checkoutUrl:data.checkout_url?String(data.checkout_url):undefined};
 }
 export async function verifyChapterPayment(reference:string):Promise<void>{
  const {data,error}=await supabase.functions.invoke("strimmer-art-payments",{body:{action:"verify_chapter",reference}});
