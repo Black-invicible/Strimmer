@@ -228,9 +228,9 @@ export async function blockStrimmerUser(blockedId: string, blockerId: string) {
   if (error) throw new Error(error.message);
 }
 
-export async function reportStrimmerUser(targetUserId: string, reporterId: string, reason: "spam" | "harassment" | "impersonation" | "inappropriate" | "other", details: string) {
+export async function reportStrimmerUser(targetUserId: string, reporterId: string, reason: "spam" | "harassment" | "impersonation" | "inappropriate" | "other", details: string, postId?: string) {
   if (targetUserId === reporterId) throw new Error("You cannot report your own account.");
-  const { error } = await supabase.from("strimmer_user_reports").insert({ reporter_id: reporterId, target_user_id: targetUserId, reason, details: details.trim().slice(0, 1500) });
+  const { error } = await supabase.from("strimmer_user_reports").insert({ reporter_id: reporterId, target_user_id: targetUserId, reason, details: details.trim().slice(0, 1500), post_id: postId ?? null });
   if (error) throw new Error(error.message);
 }
 
