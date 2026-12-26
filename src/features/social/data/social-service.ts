@@ -52,7 +52,7 @@ export async function uploadPostMediaWithRetry(
   throw lastError instanceof Error ? lastError : new Error("The media upload could not be completed.");
 }
 
-export async function getSocialFeed(postIds?: string[]) {
+export async function getSocialFeed(postIds?: string[], authorIds?: string[]) {
   const { data: authData } = await supabase.auth.getUser();
   const userId = authData.user?.id;
   const blockedIds = userId
@@ -62,9 +62,11 @@ export async function getSocialFeed(postIds?: string[]) {
     .from("social_posts")
     .select("id, author_id, body, creation_id, media_path, media_type, visibility, created_at, profiles!social_posts_author_id_fkey(id, display_name, username, avatar_url), creations!social_posts_creation_id_fkey(id,title,category,description,file_path,file_name,mime_type,cover_image_path,chapter_sale_enabled)")
     .eq("visibility", "public");
-  feedQuery = postIds
-    ? feedQuery.in("id", postIds).order("created_at", { ascending: false }).limit(100)
-    : feedQuery.order("created_at", { ascending: false }).limit(80);
+  if (postIds) feedQuery = feedQuery.in("id", postIds).order("created_at", { ascending: false }).limit(100);
+  else {
+    if (authorIds) feedQuery = feedQuery.in("author_id", authorIds);
+    feedQuery = feedQuery.order("created_at", { ascending: false }).limit(80);
+  }
   const { data, error } = await feedQuery;
 
   if (error) throw new Error(error.message);
@@ -198,7 +200,7 @@ export async function setPostSaved(postId: string, userId: string, saved: boolea
   if (result.error) throw new Error(result.error.message);
 }
 
-export async function blockStrimmerUser(blockedId: string, blockerId: string) {
+export async function getFollowingCreatorIds(userId: string): Promise<string[]> {\n  const { data, error } = await supabase.from("creator_follows").select("creator_id").eq("follower_id", userId);\n  if (error) throw new Error(error.message);\n  return (data ?? []).map((row) => row.creator_id);\n}\n\nexport async function getBlockedStrimmerUsers(userId: string): Promise<Array<{ id: string; display_name: string | null; username: string | null; avatar_url: string | null }>> {\n  const { data: blocks, error } = await supabase.from("strimmer_user_blocks").select("blocked_id,created_at").eq("blocker_id", userId).order("created_at", { ascending: false });\n  if (error) throw new Error(error.message);\n  const ids = (blocks ?? []).map((row) => row.blocked_id);\n  if (!ids.length) return [];\n  const { data: profiles, error: profileError } = await supabase.from("profiles").select("id,display_name,username,avatar_url").in("id", ids);\n  if (profileError) throw new Error(profileError.message);\n  const byId = new Map((profiles ?? []).map((profile) => [profile.id, profile]));\n  return ids.map((id) => byId.get(id)).filter((profile): profile is NonNullable<typeof profile> => Boolean(profile));\n}\n\nexport async function unblockStrimmerUser(blockedId: string, blockerId: string) {\n  const { error } = await supabase.from("strimmer_user_blocks").delete().eq("blocker_id", blockerId).eq("blocked_id", blockedId);\n  if (error) throw new Error(error.message);\n}\n\nexport async function blockStrimmerUser(blockedId: string, blockerId: string) {
   if (blockedId === blockerId) throw new Error("You cannot block your own account.");
   const { error } = await supabase.from("strimmer_user_blocks").upsert({ blocker_id: blockerId, blocked_id: blockedId }, { onConflict: "blocker_id,blocked_id" });
   if (error) throw new Error(error.message);
