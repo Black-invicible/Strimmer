@@ -28,7 +28,7 @@ export async function getPostEngagement(postIds: string[], userId?: string): Pro
     if (row.reaction === "love") item.loves += 1;
     item.reactions[row.reaction] = (item.reactions[row.reaction] ?? 0) + 1;
     if (userId && row.user_id === userId && (["like","love","laugh","wow","sad","angry"] as string[]).includes(row.reaction)) {
-      item.myReaction = row.reaction;
+      item.myReaction = row.reaction as PostReaction;
     }
   }
   for (const row of commentsResult.data ?? []) {
