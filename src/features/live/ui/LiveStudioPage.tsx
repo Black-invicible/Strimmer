@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { Room, RoomEvent, Track } from "livekit-client";
 import { supabase } from "../../../core/lib/supabase";
-import { ArrowLeft, Camera, Check, Eye, Gamepad2, Gift, GraduationCap, ImagePlus, LockKeyhole, MessageCircle, Music2, Pencil, Play, Plus, Settings, Globe, Video, X } from "lucide-react";
+import { ArrowLeft, Camera, Check, Eye, Gamepad2, Gift, GraduationCap, ImagePlus, LockKeyhole, MessageCircle, Music2, Pencil, Play, Plus, Settings, Globe, Video, X, Share2 } from "lucide-react";
 import "./live-studio.css";
 import { LiveAttendeeRing } from "./LiveAttendeeRing";
 
@@ -207,7 +207,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     {(cameraError || providerNotice) && <div className="live-notice" role="alert"><span>{cameraError || providerNotice}</span><button onClick={() => {setCameraError("");setProviderNotice("");}} aria-label="Dismiss"><X/></button></div>}
     <button className="live-go-button" onClick={() => void startLive()} disabled={connecting}>{connecting ? "CONNECTING…" : broadcasting ? "END LIVE" : "GO LIVE"} <Play fill="currentColor"/></button>
 
-    {broadcasting && liveSessionId && <button className="live-share-link" onClick={() => { void navigator.clipboard.writeText(`${window.location.origin}/live/${liveSessionId}`); setProviderNotice("Live link copied. Share it with your audience."); }}>Copy viewer link</button>}
+    {broadcasting && liveSessionId && <div className="live-share-actions"><p>Invite anyone to your live stream. Share this link on WhatsApp, Facebook, Instagram, X and more.</p><button className="live-share-link" onClick={() => { const url = `${window.location.origin}/live/${liveSessionId}`; if (navigator.share) { void navigator.share({ title: "Watch me live on Strimmer", text: title || "I'm live on Strimmer. Join me!", url }).then(() => setProviderNotice("Your live link is ready to share.")).catch(error => { if (error?.name !== "AbortError") void navigator.clipboard.writeText(url).then(() => setProviderNotice("Live link copied. Share it anywhere.")); }); } else { void navigator.clipboard.writeText(url).then(() => setProviderNotice("Live link copied. Share it anywhere.")); } }}><Share2 size={18}/> Share live stream</button></div>}
 
     <section className="live-ready-row"><div className="live-gift-summary"><Gift/><HeartIcon/> <strong>+{giftCount} Gifts</strong><small>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(giftTotal)} earned</small></div><div className="live-chat-preview"><MessageCircle/><span>{user?.user_metadata?.display_name || user?.email?.split("@")[0] || "Your account"} is ready to go live…</span></div></section>
 
