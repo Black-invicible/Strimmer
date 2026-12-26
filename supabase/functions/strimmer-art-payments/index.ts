@@ -208,7 +208,7 @@ Deno.serve(async (req: Request) => {
       if (!paystackSecret) return json({ error: "Paystack checkout is unavailable." }, 503);
       const subaccount = await creatorSubaccount(String(order.seller_id || ""));
       if (String(order.currency).toUpperCase() !== "NGN") return json({ error: "Automatic creator splits currently support NGN chapter payments only." }, 400);
-      if (order.status === "processing" && order.checkout_url) return json({ checkout_url: order.checkout_url, reference: order.provider_reference, order_id: order.id });
+      if (order.status === "processing" && order.checkout_url) return json({ checkout_url: order.checkout_url, reference: order.provider_reference, order_id: order.id, amount: Number(order.amount) });
       const reference = "STRIMMER_CHAPTER_" + order.id.replaceAll("-", "");
       const initRes = await fetch("https://api.paystack.co/transaction/initialize", {
         method: "POST", headers: { Authorization: "Bearer " + paystackSecret, "Content-Type": "application/json" },
@@ -217,7 +217,7 @@ Deno.serve(async (req: Request) => {
       const initialized = await initRes.json();
       if (!initRes.ok || !initialized.status || !initialized.data?.authorization_url) return json({ error: initialized.message || "Paystack could not initialize split chapter checkout." }, 502);
       await rest("/rest/v1/strimmer_chapter_orders?id=eq." + order.id, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ provider: "paystack", provider_reference: reference, checkout_url: initialized.data.authorization_url, status: "processing", updated_at: new Date().toISOString() }) }, true);
-      return json({ checkout_url: initialized.data.authorization_url, reference, order_id: order.id, split_enabled: true });
+      return json({ checkout_url: initialized.data.authorization_url, reference, order_id: order.id, amount: Number(order.amount), split_enabled: true });
     }
     if (payload.action === "initialize_marketplace") {
       if (!paystackSecret) return json({ error: "Marketplace Paystack checkout is disabled; use manual OPay checkout." }, 503);
@@ -231,7 +231,7 @@ Deno.serve(async (req: Request) => {
       if (order.status === "paid") return json({ already_paid: true, order_id: order.id });
       const subaccount = await creatorSubaccount(String(order.seller_id || ""));
       if (String(order.currency).toUpperCase() !== "NGN") return json({ error: "Automatic creator splits currently support NGN marketplace payments only." }, 400);
-      if (order.status === "processing" && order.checkout_url) return json({ checkout_url: order.checkout_url, reference: order.provider_reference, order_id: order.id });
+      if (order.status === "processing" && order.checkout_url) return json({ checkout_url: order.checkout_url, reference: order.provider_reference, order_id: order.id, amount: Number(order.amount) });
       const reference = "STRIMMER_MARKET_" + order.id.replaceAll("-", "");
       const initRes = await fetch("https://api.paystack.co/transaction/initialize", {
         method: "POST", headers: { Authorization: "Bearer " + paystackSecret, "Content-Type": "application/json" },
@@ -247,7 +247,7 @@ Deno.serve(async (req: Request) => {
         method: "PATCH", headers: { Prefer: "return=minimal" },
         body: JSON.stringify({ provider: "paystack", provider_reference: reference, checkout_url: initialized.data.authorization_url, status: "processing", updated_at: new Date().toISOString() })
       }, true);
-      return json({ checkout_url: initialized.data.authorization_url, reference, order_id: order.id });
+      return json({ checkout_url: initialized.data.authorization_url, reference, order_id: order.id, amount: Number(order.amount), split_enabled: true });
     }
     if (payload.action !== "initialize" || !payload.auction_id) return json({ error: "Unsupported action." }, 400);
     if (!paystackSecret) return json({ error: "Art auction Paystack checkout is unavailable." }, 503);
