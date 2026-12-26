@@ -2205,6 +2205,35 @@ export type Database = {
           },
         ]
       }
+      strimmer_live_event_reminders: {
+        Row: {
+          created_at: string
+          id: string
+          session_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strimmer_live_event_reminders_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "strimmer_live_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       strimmer_live_sessions: {
         Row: {
           allow_comments: boolean
@@ -2222,6 +2251,9 @@ export type Database = {
           replay_size_bytes: number | null
           replay_status: string
           room_name: string
+          scheduled_at: string | null
+          scheduled_timezone: string
+          event_description: string
           save_replay: boolean
           started_at: string
           status: string
@@ -2244,6 +2276,9 @@ export type Database = {
           replay_size_bytes?: number | null
           replay_status?: string
           room_name: string
+          scheduled_at?: string | null
+          scheduled_timezone?: string
+          event_description?: string
           save_replay?: boolean
           started_at?: string
           status?: string
@@ -2265,6 +2300,9 @@ export type Database = {
           replay_size_bytes?: number | null
           replay_status?: string
           room_name?: string
+          scheduled_at?: string | null
+          scheduled_timezone?: string
+          event_description?: string
           save_replay?: boolean
           started_at?: string
           status?: string
@@ -3635,6 +3673,26 @@ export type Database = {
       strimmer_admin_dashboard: {
         Args: Record<PropertyKey, never>
         Returns: Json
+      }
+      strimmer_admin_live_events: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          audience: string
+          category: string
+          host_id: string
+          host_name: string
+          host_username: string | null
+          id: string
+          reminder_count: number
+          scheduled_at: string | null
+          started_at: string
+          status: string
+          title: string
+        }[]
+      }
+      strimmer_admin_cancel_live_event: {
+        Args: { p_note?: string; p_session_id: string }
+        Returns: boolean
       }
       strimmer_admin_list_announcements: {
         Args: Record<PropertyKey, never>
