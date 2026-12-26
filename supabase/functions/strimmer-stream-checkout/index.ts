@@ -30,11 +30,6 @@ Deno.serve(async (req: Request) => {
     if ((currency === "NGN" && amount < 100) || (currency === "USD" && amount < 2)) return reply({ error: "The minimum Stream gift is ₦100 or $2." }, 400);
     const { data: creator, error: creatorError } = await admin.from("profiles").select("id").eq("id", creatorId).maybeSingle();
     if (creatorError || !creator) return reply({ error: "Creator account not found." }, 404);
-    if (currency !== "NGN") return reply({ error: "Automatic creator bank splits currently support NGN gifts only. Please choose NGN." }, 400);
-    const { data: payoutProfile, error: payoutError } = await admin.from("strimmer_art_payout_profiles").select("subaccount_code,status,currency").eq("user_id", creatorId).maybeSingle();
-    if (payoutError || !payoutProfile || payoutProfile.status !== "active") return reply({ error: "This creator has not verified a bank account for automatic 80/20 payments yet." }, 409);
-    if (!payoutProfile.subaccount_code) return reply({ error: "This creator's bank account is verified, but Paystack has not activated the automatic 80/20 split account yet. Open Wallet → Add / change bank account and re-enter the bank details to finish activation." }, 409);
-    if (String(payoutProfile.currency || "NGN").toUpperCase() !== currency) return reply({ error: "The creator's automatic split account does not support this payment currency." }, 400);
     if (liveSessionId) {
       const { data: liveSession, error: liveError } = await admin.from("strimmer_live_sessions").select("id,host_id,status,allow_gifts").eq("id", liveSessionId).maybeSingle();
       if (liveError || !liveSession || liveSession.host_id !== creatorId || liveSession.status !== "live" || !liveSession.allow_gifts) return reply({ error: "Gifts are unavailable for this live broadcast." }, 400);
@@ -53,7 +48,7 @@ Deno.serve(async (req: Request) => {
     const paystackResponse = await fetch("https://api.paystack.co/transaction/initialize", {
       method: "POST", headers: { Authorization: "Bearer " + paystackKey, "Content-Type": "application/json" },
       body: JSON.stringify({ email: user.email, amount: Math.round(amount * 100), currency, reference,
-        callback_url: callback, subaccount: payoutProfile.subaccount_code, bearer: "account",
+        callback_url: callback,
         metadata: { purpose: "strimmer_stream_gift", gift_id: gift.id, creator_id: creatorId, live_session_id: liveSessionId } })
     });
     const payment = await paystackResponse.json();
