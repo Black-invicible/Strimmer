@@ -2212,6 +2212,12 @@ export type Database = {
           ended_at: string | null
           host_id: string
           id: string
+          replay_duration_seconds: number | null
+          replay_mime_type: string | null
+          replay_path: string | null
+          replay_post_id: string | null
+          replay_size_bytes: number | null
+          replay_status: string
           room_name: string
           save_replay: boolean
           started_at: string
@@ -2228,6 +2234,12 @@ export type Database = {
           ended_at?: string | null
           host_id: string
           id?: string
+          replay_duration_seconds?: number | null
+          replay_mime_type?: string | null
+          replay_path?: string | null
+          replay_post_id?: string | null
+          replay_size_bytes?: number | null
+          replay_status?: string
           room_name: string
           save_replay?: boolean
           started_at?: string
@@ -2243,6 +2255,12 @@ export type Database = {
           ended_at?: string | null
           host_id?: string
           id?: string
+          replay_duration_seconds?: number | null
+          replay_mime_type?: string | null
+          replay_path?: string | null
+          replay_post_id?: string | null
+          replay_size_bytes?: number | null
+          replay_status?: string
           room_name?: string
           save_replay?: boolean
           started_at?: string
