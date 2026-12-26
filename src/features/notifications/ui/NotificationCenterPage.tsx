@@ -173,6 +173,7 @@ export function NotificationCenterPage({ user, onBack }: NotificationCenterPageP
     if (item.target_type === "post") navigate("/?post=" + encodeURIComponent(item.target_id));
     else if (item.target_type === "conversation") navigate("/messages?conversation=" + encodeURIComponent(item.target_id));
     else if (item.target_type === "profile") navigate("/discover?profile=" + encodeURIComponent(item.target_id));
+    else if (item.target_type === "wallet") navigate("/wallet");
   }
 
   async function readAll() {
