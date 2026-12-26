@@ -113,3 +113,15 @@
 .live-share-actions{margin:12px 0 4px;padding:13px;border:1px solid #d9b45a66;border-radius:15px;background:#17140e}
 .live-share-actions p{margin:0 0 10px;color:#e4d8bd;font-size:.82rem;line-height:1.5}
 .live-share-actions .live-share-link{display:flex;align-items:center;justify-content:center;gap:9px}
+
+.live-replay-always strong{margin-left:auto;padding:6px 9px;border:1px solid #dcb95d66;border-radius:99px;color:#f4d27b;background:#3b2d12;font-size:.67rem;letter-spacing:.08em;white-space:nowrap}
+.live-replay-status,.live-replay-panel{margin:14px 0;padding:14px;border:1px solid #d9b45a66;border-radius:15px;background:linear-gradient(145deg,#211b0e,#101116);color:#ead9b2;font-size:.84rem;line-height:1.5}
+.live-replay-status{display:flex;align-items:center;gap:10px}
+.live-replay-dot{width:9px;height:9px;flex:none;border-radius:50%;background:#f44;box-shadow:0 0 12px #f44;animation:live-replay-pulse 1.2s infinite}
+@keyframes live-replay-pulse{50%{opacity:.35}}
+.live-replay-panel .eyebrow{margin:0 0 5px;color:#d9b45a;font-size:.68rem;letter-spacing:.15em}
+.live-replay-panel h2{margin:0 0 6px;color:#f6d77d;font-size:1.08rem}
+.live-replay-panel p{margin:0 0 12px;color:#d5c9b1;font-size:.82rem;line-height:1.5}
+.live-replay-preview{display:block;width:100%;max-height:360px;margin:12px 0;border-radius:12px;background:#050609}
+.live-replay-panel .live-share-link{display:flex;justify-content:center;width:100%;margin-top:12px}
+.live-replay-error{color:#ff9b91!important}
