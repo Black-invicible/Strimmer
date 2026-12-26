@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
-import { Heart, ThumbsUp, MessageCircle, Send, ImagePlus, X, RefreshCw, UserRound, ArrowUpRight, Reply, Share2 } from "lucide-react";
+import { Heart, ThumbsUp, MessageCircle, Send, ImagePlus, X, RefreshCw, UserRound, ArrowUpRight, Reply, Share2, Bookmark, Flag, Ban, Pencil, Trash2, MoreHorizontal } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { StrimmerProfile } from "../../identity/domain/profile";
 import { StatusRail } from "./StatusRail";
 import { LinkifiedText } from "../../../core/ui/LinkifiedText";
-import { getSocialFeed, publishPost } from "../data/social-service";
-import { addPostComment, getPostComments, getPostEngagement, setPostReaction, type PostReaction } from "../data/engagement-service";
+import { getSocialFeed, publishPost, updateSocialPost, deleteSocialPost, getSavedPostIds, setPostSaved, blockStrimmerUser, reportStrimmerUser } from "../data/social-service";
+import { addPostComment, getPostComments, getPostEngagement, setPostReaction, updatePostComment, deletePostComment, type PostReaction } from "../data/engagement-service";
 
 type FeedPost = Awaited<ReturnType<typeof getSocialFeed>>[number];
 type FeedComment = Awaited<ReturnType<typeof getPostComments>>[number];
@@ -68,20 +68,36 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [commentBusy, setCommentBusy] = useState(false);
   const [replyTarget, setReplyTarget] = useState<{ postId: string; commentId: string; displayName: string } | null>(null);
+  const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [savedLoaded, setSavedLoaded] = useState(false);
+  const [moderationBusy, setModerationBusy] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      setPosts(await getSocialFeed());
+      setPosts(await getSocialFeed(savedOnly ? savedIds : undefined));
     } catch (cause) {
       setError(cause instanceof TypeError && /fetch/i.test(cause.message) ? "Could not connect to Strimmer right now. Check your internet connection and refresh the feed." : cause instanceof Error ? cause.message : "The feed could not be loaded.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [savedOnly, savedIds]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  useEffect(() => {
+    let active = true;
+    if (!user) { setSavedIds([]); setSavedLoaded(true); return; }
+    setSavedLoaded(false);
+    void getSavedPostIds(user.id).then((ids) => {
+      if (active) setSavedIds(ids);
+    }).catch((cause) => {
+      if (active) setError(cause instanceof Error ? cause.message : "Saved posts could not be loaded.");
+    }).finally(() => { if (active) setSavedLoaded(true); });
+    return () => { active = false; };
+  }, [user?.id]);
 
   useEffect(() => {
     const targetPost = searchParams.get("post");
@@ -112,6 +128,95 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
       if (cause instanceof Error && cause.name === "AbortError") return;
       setError(cause instanceof Error ? cause.message : "This post link could not be shared.");
     }
+  }
+
+  async function handleSavePost(postId: string) {
+    if (!user) { onSignIn(); return; }
+    const currentlySaved = savedIds.includes(postId);
+    setModerationBusy(postId);
+    try {
+      await setPostSaved(postId, user.id, !currentlySaved);
+      setSavedIds((items) => currentlySaved ? items.filter((id) => id !== postId) : [postId, ...items]);
+      if (currentlySaved && savedOnly) setPosts((items) => items.filter((post) => post.id !== postId));
+      setNotice(currentlySaved ? "Post removed from your saved collection." : "Post saved to your collection.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "This post could not be saved.");
+    } finally { setModerationBusy(null); }
+  }
+
+  async function handleEditPost(postId: string, currentBody: string) {
+    const next = window.prompt("Edit your post:", currentBody);
+    if (next === null || next.trim() === currentBody.trim()) return;
+    setModerationBusy(postId);
+    try {
+      await updateSocialPost(postId, next);
+      setPosts((items) => items.map((post) => post.id === postId ? { ...post, body: next.trim(), updated_at: new Date().toISOString() } as FeedPost : post));
+      setNotice("Your post has been updated.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Your post could not be updated."); }
+    finally { setModerationBusy(null); }
+  }
+
+  async function handleDeletePost(postId: string) {
+    if (!window.confirm("Delete this post permanently? Its comments and reactions may also be removed.")) return;
+    setModerationBusy(postId);
+    try {
+      await deleteSocialPost(postId);
+      setPosts((items) => items.filter((post) => post.id !== postId));
+      setSavedIds((items) => items.filter((id) => id !== postId));
+      setNotice("Your post has been deleted.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Your post could not be deleted."); }
+    finally { setModerationBusy(null); }
+  }
+
+  async function handleBlockUser(targetId: string, displayName: string) {
+    if (!user) { onSignIn(); return; }
+    if (!window.confirm("Block " + displayName + "? Their posts will be hidden from your feed.")) return;
+    setModerationBusy(targetId);
+    try {
+      await blockStrimmerUser(targetId, user.id);
+      setPosts((items) => items.filter((post) => post.author_id !== targetId));
+      setNotice(displayName + " has been blocked. You can manage blocks from your account settings later.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "This account could not be blocked."); }
+    finally { setModerationBusy(null); }
+  }
+
+  async function handleReportUser(targetId: string, displayName: string, postId: string) {
+    if (!user) { onSignIn(); return; }
+    const choice = window.prompt("Report " + displayName + " for:\n1. Spam\n2. Harassment\n3. Impersonation\n4. Inappropriate content\n5. Other", "1");
+    if (!choice) return;
+    const reasons = { "1": "spam", "2": "harassment", "3": "impersonation", "4": "inappropriate", "5": "other" } as const;
+    const reason = reasons[choice.trim() as keyof typeof reasons];
+    if (!reason) { setError("Choose a report reason from 1 to 5."); return; }
+    const details = window.prompt("Add details for the moderation team (optional):", "Reported from post " + postId) ?? "";
+    setModerationBusy(targetId);
+    try {
+      await reportStrimmerUser(targetId, user.id, reason, details || "Reported from public post " + postId);
+      setNotice("Report submitted. The moderation team can review it.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Your report could not be submitted."); }
+    finally { setModerationBusy(null); }
+  }
+
+  async function handleEditComment(comment: FeedComment) {
+    const next = window.prompt("Edit your comment:", comment.body);
+    if (next === null || next.trim() === comment.body.trim()) return;
+    try {
+      await updatePostComment(comment.id, next);
+      setComments((items) => ({ ...items, [comment.post_id]: (items[comment.post_id] ?? []).map((row) => row.id === comment.id ? { ...row, body: next.trim() } : row) }));
+      setNotice("Comment updated.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Comment could not be updated."); }
+  }
+
+  async function handleDeleteComment(comment: FeedComment) {
+    if (!window.confirm("Delete this comment?")) return;
+    try {
+      await deletePostComment(comment.id);
+      setComments((items) => ({ ...items, [comment.post_id]: (items[comment.post_id] ?? []).filter((row) => row.id !== comment.id && row.parent_comment_id !== comment.id) }));
+      setEngagement((items) => {
+        const current = items[comment.post_id] ?? { likes: 0, loves: 0, comments: 0, myReaction: null };
+        return { ...items, [comment.post_id]: { ...current, comments: Math.max(0, current.comments - 1) } };
+      });
+      setNotice("Comment deleted.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Comment could not be deleted."); }
   }
 
   async function handleReaction(postId: string, reaction: PostReaction) {
@@ -240,12 +345,15 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
         {notice && <p className="social-notice" role="status">{notice}</p>}
 
         <div className="social-feed-toolbar">
-          <h2>Latest public posts</h2>
-          <button className="icon-button" type="button" onClick={() => void refresh()} disabled={loading} aria-label="Refresh feed" title="Refresh feed"><RefreshCw size={17} className={loading ? "spin-icon" : ""} /></button>
+          <div className="social-feed-tabs" role="tablist" aria-label="Feed views">
+            <button type="button" role="tab" aria-selected={!savedOnly} className={!savedOnly ? "social-feed-tab is-active" : "social-feed-tab"} onClick={() => setSavedOnly(false)}>Latest</button>
+            <button type="button" role="tab" aria-selected={savedOnly} className={savedOnly ? "social-feed-tab is-active" : "social-feed-tab"} onClick={() => { if (!user) { onSignIn(); return; } setSavedOnly(true); }}>Saved posts <span>{savedIds.length}</span></button>
+          </div>
+          <button className="icon-button" type="button" onClick={() => void refresh()} disabled={loading || (savedOnly && !savedLoaded)} aria-label="Refresh feed" title="Refresh feed"><RefreshCw size={17} className={loading ? "spin-icon" : ""} /></button>
         </div>
 
         {loading ? <p className="identity-muted">Loading the community feed…</p> : posts.length === 0 ? (
-          <div className="social-empty"><h3>The feed starts here.</h3><p>Be among the first to share something with the Strimmer community.</p></div>
+          <div className="social-empty"><h3>{savedOnly ? "No saved posts yet." : "The feed starts here."}</h3><p>{savedOnly ? "Save posts from the Latest feed and they will appear here." : "Be among the first to share something with the Strimmer community."}</p></div>
         ) : (
           <div className="social-post-list">
             {posts.map((post) => {
@@ -259,6 +367,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                       <strong>{comment.profiles?.display_name || "Strimmer member"}</strong>
                       <p><LinkifiedText text={comment.body} /></p>
                       <button type="button" className="social-comment-reply" onClick={() => setReplyTarget({ postId: post.id, commentId: comment.id, displayName: comment.profiles?.display_name || "this member" })}><Reply size={14} /> Reply</button>
+                      {user?.id === comment.author_id && <span className="social-comment-owner-actions"><button type="button" onClick={() => void handleEditComment(comment)} aria-label="Edit comment" title="Edit comment"><Pencil size={13} /></button><button type="button" onClick={() => void handleDeleteComment(comment)} aria-label="Delete comment" title="Delete comment"><Trash2 size={13} /></button></span>}
                     </div>
                   </div>
                   {postComments.filter((child) => child.parent_comment_id === comment.id).map((child) => renderComment(child, depth + 1))}
@@ -294,6 +403,21 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                     if (mime.startsWith("image/")) return <img className="social-post-media" src={post.creation.file_url} alt={post.creation.title} loading="lazy" />;
                     return <a className="social-creation-file-link" href={post.creation.file_url} target="_blank" rel="noreferrer">Open {post.creation.category.toLowerCase()} · {post.creation.title} ↗</a>;
                   })()}
+                  <div className="social-post-menu-row">
+                    <button type="button" className={savedIds.includes(post.id) ? "social-save-action is-saved" : "social-save-action"} onClick={() => void handleSavePost(post.id)} disabled={moderationBusy === post.id} aria-pressed={savedIds.includes(post.id)}><Bookmark size={16} /> {savedIds.includes(post.id) ? "Saved" : "Save post"}</button>
+                    <details className="social-post-more">
+                      <summary aria-label="More post options" title="More options"><MoreHorizontal size={19} /></summary>
+                      <div className="social-post-more-menu">
+                        {user?.id === post.author_id ? <>
+                          <button type="button" onClick={() => void handleEditPost(post.id, post.body)}><Pencil size={14} /> Edit post</button>
+                          <button type="button" className="is-danger" onClick={() => void handleDeletePost(post.id)}><Trash2 size={14} /> Delete post</button>
+                        </> : user ? <>
+                          <button type="button" onClick={() => void handleReportUser(post.author_id, author?.display_name || "this member", post.id)}><Flag size={14} /> Report account</button>
+                          <button type="button" className="is-danger" onClick={() => void handleBlockUser(post.author_id, author?.display_name || "this member")}><Ban size={14} /> Block account</button>
+                        </> : <button type="button" onClick={onSignIn}><UserRound size={14} /> Sign in for more options</button>}
+                      </div>
+                    </details>
+                  </div>
                   <div className="social-post-actions">
                     <button type="button" className={engagement[post.id]?.myReaction === "like" ? "social-action is-active" : "social-action"} onClick={() => void handleReaction(post.id, "like")} aria-label="Like post" title="Like"><ThumbsUp size={17} /><span>{engagement[post.id]?.likes ?? 0}</span></button>
                     <button type="button" className={engagement[post.id]?.myReaction === "love" ? "social-action is-active" : "social-action"} onClick={() => void handleReaction(post.id, "love")} aria-label="Love post" title="Love"><Heart size={17} /><span>{engagement[post.id]?.loves ?? 0}</span></button>
