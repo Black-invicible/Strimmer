@@ -37,10 +37,14 @@ export function AdminControlCentrePage() {
   const [walletPayoutError, setWalletPayoutError] = useState("");
   const loadPayouts = useCallback(async () => {
     setPayoutsBusy(true); setPayoutsError("");
-    const { data, error: rpcError } = await (supabase as any).rpc("strimmer_admin_list_marketplace_payouts");
-    if (rpcError) setPayoutsError(rpcError.message || "Marketplace payout queue could not load.");
-    else setPayoutRows((data || []) as any[]);
-    setPayoutsBusy(false);
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke("strimmer-marketplace-payouts", { body: { action: "list" } });
+      if (invokeError) throw invokeError;
+      if (data?.error) throw new Error(data.error);
+      setPayoutRows((data?.requests || []) as any[]);
+    } catch (cause) {
+      setPayoutsError(cause instanceof Error ? cause.message : "Marketplace payout queue could not load.");
+    } finally { setPayoutsBusy(false); }
   }, []);
   async function updatePayout(requestId: string, status: "approved" | "rejected" | "paid", note: string, transferReference?: string) {
     if (status === "paid" && !window.confirm("Have you sent this creator's payout and confirmed the transfer?")) return;
@@ -151,7 +155,7 @@ export function AdminControlCentrePage() {
         <article className="admin-art-card" key={item.id}>
           <div className="admin-art-card-head"><div><strong>₦{Number(item.amount_ngn).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · {Number(item.amount_strm).toFixed(2)} STRM</strong><small>{item.creator_display_name || item.creator_username || item.user_id} · {new Date(item.requested_at).toLocaleString()}</small><small>{item.bank_name || "Bank account unavailable"} · {item.account_name || "Account holder unavailable"} · {item.account_number ? item.account_number : item.account_last4 ? "****" + item.account_last4 : "Account number unavailable"}</small><small>Bank code: {item.bank_code || "Not returned"} · Account status: {item.payout_account_status || "unknown"}</small></div><span className="auction-status-pill">{String(item.status).replaceAll("_", " ")}</span></div>
           {item.admin_note && <p className="admin-art-note">Admin note: {item.admin_note}</p>}
-          {item.transfer_reference && <p className="admin-art-note">Transfer reference: {item.transfer_reference}</p>}
+          {item.transfer_reference && <p className="admin-art-note">Bank code: {item.bank_code || "—"} · Transfer reference: {item.transfer_reference}</p>}
           {item.status === "requested" && <>
             <label>Admin note<textarea rows={2} maxLength={1000} placeholder="Optional review note" /></label>
             <div className="admin-art-actions">
@@ -176,7 +180,7 @@ export function AdminControlCentrePage() {
       {payoutsError && <p className="global-error" role="alert">{payoutsError}</p>}
       {payoutsBusy && payoutRows.length === 0 ? <p className="identity-muted">Loading payout requests…</p> : payoutRows.length === 0 ? <p className="identity-muted">No creator payout requests yet.</p> : payoutRows.map((item) => (
         <article className="admin-art-card" key={item.request_id}>
-          <div className="admin-art-card-head"><div><strong>₦{Number(item.amount).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong><small>{item.creator_display_name || item.creator_username || item.seller_id} · {new Date(item.requested_at).toLocaleString()}</small><small>{item.bank_name || "OPay / bank details to be confirmed privately"} · {item.account_name || "Creator payout account"} · {item.account_last4 ? "****" + item.account_last4 : "Details pending"}</small></div><span className="auction-status-pill">{String(item.status).replaceAll("_", " ")}</span></div>
+          <div className="admin-art-card-head"><div><strong>₦{Number(item.amount).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong><small>{item.creator_display_name || item.creator_username || item.seller_id} · {new Date(item.requested_at).toLocaleString()}</small><small>{item.bank_name || "OPay / bank details to be confirmed privately"} · {item.account_name || "Creator payout account"} · {item.account_number || (item.account_last4 ? "****" + item.account_last4 : "Details pending")}</small></div><span className="auction-status-pill">{String(item.status).replaceAll("_", " ")}</span></div>
           {item.admin_note && <p className="admin-art-note">Admin note: {item.admin_note}</p>}
           {item.transfer_reference && <p className="admin-art-note">Transfer reference: {item.transfer_reference}</p>}
           {item.status === "pending_review" && <>
