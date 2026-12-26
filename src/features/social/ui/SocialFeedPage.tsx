@@ -451,7 +451,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
             {posts.map((post) => {
               const author = post.profiles;
               const postComments = comments[post.id] ?? [];
-              const activeReplyId = replyTarget?.postId === post.id ? replyTarget.commentId : null;
+              const activeReplyId = replyTarget?.postId === post.id ? replyTarget?.commentId ?? null : null;
               const renderComment = (comment: FeedComment, depth = 0): ReactNode => (
                 <div className="social-comment-thread" key={comment.id} style={{ marginLeft: depth ? Math.min(depth * 18, 54) : 0 }}>
                   <div className="social-comment">
@@ -532,7 +532,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                           }}
                           placeholder={activeReplyId ? "Write a reply…" : "Write a comment…"}
                         />
-                        <button className="button button-gold" type="button" disabled={commentBusy || !(commentDrafts[post.id + ":" + (replyTarget?.postId === post.id ? replyTarget.commentId : "root")] ?? "").trim()} onClick={() => void handleComment(post.id, activeReplyId)}>{commentBusy ? <RefreshCw size={17} className="spin-icon" /> : <Send size={17} />}</button>
+                        <button className="button button-gold" type="button" disabled={commentBusy || !(commentDrafts[post.id + ":" + (activeReplyId ?? "root")] ?? "").trim()} onClick={() => void handleComment(post.id, activeReplyId)}>{commentBusy ? <RefreshCw size={17} className="spin-icon" /> : <Send size={17} />}</button>
                       </div>
                     </div>
                   )}
