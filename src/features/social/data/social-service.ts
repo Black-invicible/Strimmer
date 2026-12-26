@@ -52,23 +52,25 @@ export async function uploadPostMediaWithRetry(
   throw lastError instanceof Error ? lastError : new Error("The media upload could not be completed.");
 }
 
-export async function getSocialFeed() {
+export async function getSocialFeed(postIds?: string[]) {
   const { data: authData } = await supabase.auth.getUser();
   const userId = authData.user?.id;
   const blockedIds = userId
     ? (await supabase.from("strimmer_user_blocks").select("blocked_id").eq("blocker_id", userId)).data?.map((row) => row.blocked_id) ?? []
     : [];
-  const { data, error } = await supabase
+  let feedQuery = supabase
     .from("social_posts")
     .select("id, author_id, body, creation_id, media_path, media_type, visibility, created_at, profiles!social_posts_author_id_fkey(id, display_name, username, avatar_url), creations!social_posts_creation_id_fkey(id,title,category,description,file_path,file_name,mime_type,cover_image_path,chapter_sale_enabled)")
-    .eq("visibility", "public")
-    .order("created_at", { ascending: false })
-    .limit(80);
+    .eq("visibility", "public");
+  feedQuery = postIds
+    ? feedQuery.in("id", postIds).order("created_at", { ascending: false }).limit(100)
+    : feedQuery.order("created_at", { ascending: false }).limit(80);
+  const { data, error } = await feedQuery;
 
   if (error) throw new Error(error.message);
 
   const visiblePosts = (data ?? []).filter((post) => !blockedIds.includes(post.author_id));
-  return await Promise.all(visiblePosts.slice(0, 40).map(async (post) => {
+  return await Promise.all((postIds ? visiblePosts : visiblePosts.slice(0, 40)).map(async (post) => {
     let mediaUrl: string | null = null;
     let creationUrl: string | null = null;
     let coverImageUrl: string | null = null;
