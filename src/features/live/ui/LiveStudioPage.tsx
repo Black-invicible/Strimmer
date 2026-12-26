@@ -273,7 +273,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     setConnecting(true);
     let createdSessionId: string | null = null;
     try {
-      const roomName = `strimmer-${user.id.slice(0, 12)}-${Date.now().toString(36)}`;
+      const roomName = scheduledSession?.room_name || `strimmer-${user.id.slice(0, 12)}-${Date.now().toString(36)}`;
       let sessionId: string;
       if (scheduledSession?.id) {
         const { data: updated, error: updateError } = await supabase.from("strimmer_live_sessions")
