@@ -21,7 +21,7 @@ import { supabase } from "../core/lib/supabase";
 import { hasNativeDeviceControls, openNativeNetworkSettings, setNativeDeviceBrightness, setNativeDeviceVolume } from "../shared/lib/device-controls";
 import { NativeNotificationBridge } from "../features/notifications/ui/NativeNotificationBridge";
 import { PlatformAnnouncementBanner } from "../features/notifications/ui/PlatformAnnouncementBanner";
-import { House, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Film, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn, Globe, Wifi, Bluetooth, Signal, Plane, Flashlight, BatteryCharging, Sun, Volume2, Cast, RotateCcw, Monitor, Smartphone, Gauge, HardDrive, Radio, X, Moon, BellOff } from "lucide-react";
+import { House, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Film, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn, Globe, Wifi, Bluetooth, Signal, Plane, Flashlight, BatteryCharging, Sun, Volume2, Cast, RotateCcw, Monitor, Smartphone, Gauge, HardDrive, Radio, X, Moon, BellOff, Wallet } from "lucide-react";
 
 
 const AccountCategoriesPage = lazy(() => import("../features/identity/ui/AccountCategoriesPage").then((module) => ({ default: module.AccountCategoriesPage })));
@@ -31,6 +31,7 @@ const InvitePage = lazy(() => import("../features/identity/ui/InvitePage").then(
 const SocialFeedPage = lazy(() => import("../features/social/ui/SocialFeedPage").then((module) => ({ default: module.SocialFeedPage })));
 const NotificationCenterPage = lazy(() => import("../features/notifications/ui/NotificationCenterPage").then((module) => ({ default: module.NotificationCenterPage })));
 const CreatorStudioPage = lazy(() => import("../features/creator-studio/ui/CreatorStudioPage").then((module) => ({ default: module.CreatorStudioPage })));
+const WalletPage = lazy(() => import("../features/wallet/ui/WalletPage").then((module) => ({ default: module.WalletPage })));
 const MarketplacePage = lazy(() => import("../features/marketplace/ui/MarketplacePage").then((module) => ({ default: module.MarketplacePage })));
 const MessagesPage = lazy(() => import("../features/messaging/ui/MessagesPage").then((module) => ({ default: module.MessagesPage })));
 const WatchPage = lazy(() => import("../features/watch/ui/WatchPage").then((module) => ({ default: module.WatchPage })));
@@ -50,7 +51,7 @@ function RouteLoadingFallback() {
 
 const navGroups = [
   { title: "Workspace", items: [{ path: "/", label: "Home", icon: House }, { path: "/discover", label: "Discover", icon: Search }, { path: "/browser", label: "Browser", icon: Globe }] },
-  { title: "Create & explore", items: [{ path: "/shorts", label: "Strimmer Shorts", icon: Film }, { path: "/watch", label: "Listen & Watch", icon: Play }, { path: "/study", label: "Study", icon: BookOpen }, { path: "/marketplace", label: "Marketplace", icon: ShoppingBag }, { path: "/auctions", label: "Auctions", icon: Gavel }, { path: "/creator-studio", label: "Creator Studio", icon: Sparkles }, { path: "/live", label: "Go Live", icon: Radio }] },
+  { title: "Create & explore", items: [{ path: "/shorts", label: "Strimmer Shorts", icon: Film }, { path: "/watch", label: "Listen & Watch", icon: Play }, { path: "/study", label: "Study", icon: BookOpen }, { path: "/marketplace", label: "Marketplace", icon: ShoppingBag }, { path: "/auctions", label: "Auctions", icon: Gavel }, { path: "/creator-studio", label: "Creator Studio", icon: Sparkles }, { path: "/wallet", label: "Wallet", icon: Wallet }, { path: "/live", label: "Go Live", icon: Radio }] },
   { title: "Connect", items: [{ path: "/messages", label: "Messages", icon: MessageCircle }, { path: "/notifications", label: "Notifications", icon: Bell }] },
 ];
 
@@ -252,6 +253,7 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="/browser" element={<BrowserPage />} />
     <Route path="/marketplace" element={<MarketplacePage onBack={() => navigate("/")} />} />
     <Route path="/creator-studio" element={user ? <CreatorStudioPage user={user} onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
+    <Route path="/wallet" element={user ? <WalletPage onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/notifications" element={user ? <NotificationCenterPage user={user} onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/messages" element={user ? <MessagesPage user={user} onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/calls/:callId" element={user ? <CallsPage user={user} onBack={() => navigate("/messages")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
