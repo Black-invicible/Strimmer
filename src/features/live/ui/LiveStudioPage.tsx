@@ -271,10 +271,21 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     let createdSessionId: string | null = null;
     try {
       const roomName = `strimmer-${user.id.slice(0, 12)}-${Date.now().toString(36)}`;
-      const { data: session, error: sessionError } = await supabase.from("strimmer_live_sessions").insert({ host_id: user.id, room_name: roomName, title, category, audience, allow_gifts: allowGifts, allow_comments: allowComments, save_replay: true }).select("id").single();
-      if (sessionError || !session) throw new Error(sessionError?.message || "Could not create your live session.");
-      createdSessionId = session.id;
-      setLiveSessionId(session.id);
+      let sessionId: string;
+      if (scheduledSession?.id) {
+        const { data: updated, error: updateError } = await supabase.from("strimmer_live_sessions")
+          .update({ status: "live", started_at: new Date().toISOString(), title: title.trim(), category, audience, allow_gifts: allowGifts, allow_comments: allowComments })
+          .eq("id", scheduledSession.id).eq("host_id", user.id).eq("status", "scheduled").select("id").single();
+        if (updateError || !updated) throw new Error(updateError?.message || "This scheduled event could not be started. Refresh and try again.");
+        sessionId = updated.id;
+        setScheduledSession(null);
+      } else {
+        const { data: session, error: sessionError } = await supabase.from("strimmer_live_sessions").insert({ host_id: user.id, room_name: roomName, title, category, audience, allow_gifts: allowGifts, allow_comments: allowComments, save_replay: true }).select("id").single();
+        if (sessionError || !session) throw new Error(sessionError?.message || "Could not create your live session.");
+        sessionId = session.id;
+      }
+      createdSessionId = sessionId;
+      setLiveSessionId(sessionId);
       const { data, error } = await supabase.functions.invoke("strimmer-livekit-token", { body: { roomName, role: "host" } });
       if (error) throw new Error(error.message || "Could not request a live room token.");
       if (!data?.url || !data?.token) throw new Error(data?.error || "LiveKit credentials are missing. Check Supabase Edge Function secrets.");
@@ -371,6 +382,17 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
       </div>
     </section>
 
+    <section className="live-form-section live-schedule-section">
+      <div className="live-schedule-heading"><div><h2>Schedule your broadcast</h2><p>Publish an event page now, then share one link everywhere.</p></div><span className="live-schedule-icon">◷</span></div>
+      <label className="live-schedule-field">Date and start time
+        <input type="datetime-local" value={scheduleAt} min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000 + 60000).toISOString().slice(0,16)} onChange={event => setScheduleAt(event.target.value)} />
+      </label>
+      <label className="live-schedule-field">What should viewers expect?
+        <textarea value={eventDescription} maxLength={1000} rows={3} onChange={event => setEventDescription(event.target.value)} placeholder="Tell people what you will discuss, perform or teach…" />
+      </label>
+      <button type="button" className="live-schedule-button" disabled={scheduleBusy || !scheduleAt} onClick={() => void scheduleLive()}>{scheduleBusy ? "Creating event…" : "Schedule live & create share link"}</button>
+      {scheduledSession && <div className="live-scheduled-event-card"><div><span className="live-scheduled-kicker">UPCOMING LIVE</span><strong>{scheduledSession.title}</strong><small>{new Date(scheduledSession.scheduled_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</small></div><button type="button" onClick={() => void shareEventLink(scheduledSession.id, scheduledSession.title)}><Share2 size={16}/> Share invite</button></div>}
+    </section>
     <section className="live-form-section">
       <h2>Features</h2>
       <div className="live-feature-list">
