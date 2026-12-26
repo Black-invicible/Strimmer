@@ -145,10 +145,11 @@ export function AdminControlCentrePage() {
   }, []);
 
   async function reviewReport(id: string, status: "reviewed" | "dismissed", note: string) {
-    const { error: updateError } = await (supabase as any).from("strimmer_user_reports")
-      .update({ status, admin_note: note.slice(0, 1000), reviewed_at: new Date().toISOString() }).eq("id", id);
+    const { error: updateError } = await (supabase as any).rpc("strimmer_admin_review_user_report", {
+      p_report_id: id, p_status: status, p_note: note.slice(0, 1000),
+    });
     if (updateError) { setReportsError(updateError.message || "This report could not be updated."); return; }
-    await loadReports();
+    await Promise.all([loadReports(), loadAudit()]);
   }
 
   const loadAudit = useCallback(async () => {
