@@ -1783,3 +1783,22 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 @media (max-width:480px) { .social-feed-tabs { gap:2px; } .social-feed-tab { padding:8px 9px; font-size:.73rem; } .social-post-more-menu { min-width:170px; } }
 
 
+
+
+/* Following feed and blocked-account controls */
+.social-feed-tabs { display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0; }
+.social-feed-tab { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--border-color,rgba(255,255,255,.12)); border-radius:999px; background:transparent; color:var(--text-secondary,#aaa); padding:8px 12px; font:inherit; font-size:.82rem; cursor:pointer; }
+.social-feed-tab.is-active { color:var(--text-primary,#f5f5f5); border-color:rgba(218,170,65,.65); background:rgba(218,170,65,.12); }
+.social-feed-tab span { display:inline-grid; place-items:center; min-width:19px; height:19px; padding:0 5px; border-radius:999px; background:rgba(218,170,65,.16); color:var(--gold,#d8aa42); font-size:.72rem; }
+.social-blocked-list { display:grid; gap:10px; }
+.social-blocked-user { display:flex; align-items:center; gap:12px; padding:12px; border:1px solid var(--border-color,rgba(255,255,255,.12)); border-radius:14px; background:var(--surface,#151515); }
+.social-blocked-user > span:nth-child(2) { display:grid; gap:3px; min-width:0; flex:1; }
+.social-blocked-user small { color:var(--text-secondary,#aaa); }
+.social-blocked-user .button { flex:0 0 auto; }
+@media(max-width:520px) {
+  .social-feed-toolbar { align-items:flex-start; gap:8px; }
+  .social-feed-tabs { flex:1; }
+  .social-feed-tab { padding:7px 9px; font-size:.76rem; }
+  .social-blocked-user { gap:8px; padding:10px; }
+  .social-blocked-user .button { padding:7px 10px; font-size:.78rem; }
+}
