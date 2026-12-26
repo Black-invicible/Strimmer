@@ -46,6 +46,17 @@ Deno.serve(async(req:Request)=>{
   return json({received:true,marketplace_payout:true,transfer_status:verifiedStatus});
  }
  if(eventName!=="charge.success")return json({received:true});
+ if(reference.startsWith("STRIMMER_CHAPTER_")){
+  const {data:order,error:orderError}=await admin.from("strimmer_chapter_orders").select("id,chapter_id,buyer_id,amount,currency,status").eq("provider_reference",reference).maybeSingle();
+  if(orderError||!order)return json({error:"Chapter payment reference not found"},404);
+  if(Math.abs(Number(order.amount)-amount)>0.01||String(order.currency).toUpperCase()!==currency)return json({error:"Chapter payment amount or currency mismatch"},400);
+  if(String(data.metadata?.purchase_type||"")!=="chapter"||String(data.metadata?.buyer_id||"")!==order.buyer_id||String(data.metadata?.chapter_id||"")!==order.chapter_id)return json({error:"Chapter payment metadata mismatch"},400);
+  if(order.status!=="paid"){
+   const {error:updateError}=await admin.from("strimmer_chapter_orders").update({status:"paid",paid_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",order.id).in("status",["pending","processing"]);
+   if(updateError)return json({error:"Verified chapter payment could not be recorded"},500);
+  }
+  return json({received:true,chapter:true});
+ }
  if(reference.startsWith("STRIMMER_ART_")){
   const {data:payment,error:paymentError}=await admin.from("strimmer_art_payments").select("id,auction_id,buyer_id,amount,currency,status").eq("provider_reference",reference).maybeSingle();
   if(paymentError||!payment)return json({error:"Art auction payment reference not found"},404);
