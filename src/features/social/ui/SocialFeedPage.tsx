@@ -62,7 +62,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [engagement, setEngagement] = useState<Record<string, { likes: number; loves: number; comments: number; myReaction: PostReaction | null }>>({});
+  const [engagement, setEngagement] = useState<Record<string, { likes: number; loves: number; reactions: Record<string, number>; comments: number; myReaction: PostReaction | null }>>({});
   const [openComments, setOpenComments] = useState<string | null>(null);
   const [comments, setComments] = useState<Record<string, FeedComment[]>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
@@ -377,7 +377,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
             <button type="submit" className="button button-gold" disabled={!searchTerm.trim() || loading}>Search</button>
           </form>
           {trendingTags.length > 0 && <div className="social-trending-tags"><span><TrendingUp size={14}/> Trending</span>{trendingTags.slice(0,8).map((tag) => <button type="button" key={tag.hashtag} onClick={() => { setSearchTerm("#"+tag.hashtag); void handleSocialSearch(undefined,"#"+tag.hashtag); }}>#{tag.hashtag}</button>)}</div>}
-          {feedView === "search" && <div className="social-search-people"><strong>People</strong>{searchProfiles.length === 0 ? <span className="identity-muted">No matching profiles.</span> : searchProfiles.map((person) => <Link key={person.id} to={"/profile/"+person.username} className="social-search-person"><span className="social-comment-avatar">{person.avatar_url ? <img src={person.avatar_url} alt="" /> : (person.display_name || "S").slice(0,1).toUpperCase()}</span><span><b>{person.display_name || "Strimmer member"}</b><small>{person.username ? "@"+person.username : "Member"}</small></span></Link>)}</div>}
+          {feedView === "search" && <div className="social-search-people"><strong>People</strong>{searchProfiles.length === 0 ? <span className="identity-muted">No matching profiles.</span> : searchProfiles.map((person) => <Link key={person.id} to={"/discover?profile="+person.id} className="social-search-person"><span className="social-comment-avatar">{person.avatar_url ? <img src={person.avatar_url} alt="" /> : (person.display_name || "S").slice(0,1).toUpperCase()}</span><span><b>{person.display_name || "Strimmer member"}</b><small>{person.username ? "@"+person.username : "Member"}</small></span></Link>)}</div>}
         </section>
         <form className="social-composer" onSubmit={(event) => void handlePublish(event)}>
           <div className="social-composer-avatar">
