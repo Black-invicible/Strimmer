@@ -66,7 +66,7 @@ export async function addPostComment(postId: string, authorId: string, body: str
   const { data, error } = await supabase
     .from("post_comments")
     .insert({ post_id: postId, author_id: authorId, body: value, parent_comment_id: parentCommentId })
-    .select("id,post_id,author_id,body,created_at,profiles!post_comments_author_id_fkey(display_name,username,avatar_url)")
+    .select("id,post_id,author_id,parent_comment_id,body,created_at,profiles!post_comments_author_id_fkey(display_name,username,avatar_url)")
     .single();
   if (error) throw new Error(error.message);
   return data;
