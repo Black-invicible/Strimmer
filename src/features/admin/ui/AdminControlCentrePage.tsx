@@ -41,6 +41,8 @@ export function AdminControlCentrePage() {
   const [auditRows, setAuditRows] = useState<any[]>([]);
   const [auditBusy, setAuditBusy] = useState(false);
   const [auditError, setAuditError] = useState("");
+  const [socialOps, setSocialOps] = useState<any>(null);
+  const [socialOpsBusy, setSocialOpsBusy] = useState(false);
   const loadPayouts = useCallback(async () => {
     setPayoutsBusy(true); setPayoutsError("");
     try {
@@ -152,6 +154,13 @@ export function AdminControlCentrePage() {
     await Promise.all([loadReports(), loadAudit()]);
   }
 
+  const loadSocialOps = useCallback(async () => {
+    setSocialOpsBusy(true);
+    const { data, error: queryError } = await (supabase as any).rpc("strimmer_admin_social_overview");
+    if (!queryError) setSocialOps(data);
+    setSocialOpsBusy(false);
+  }, []);
+
   const loadAudit = useCallback(async () => {
     setAuditBusy(true); setAuditError("");
     const { data, error: queryError } = await (supabase as any).rpc("strimmer_admin_recent_audit", { p_limit: 30 });
@@ -181,11 +190,18 @@ export function AdminControlCentrePage() {
   useEffect(() => { void loadWalletPayouts(); }, [loadWalletPayouts]);
   useEffect(() => { void loadReports(); }, [loadReports]);
   useEffect(() => { void loadAudit(); }, [loadAudit]);
+  useEffect(() => { void loadSocialOps(); }, [loadSocialOps]);
 
   return <main className="admin-centre">
     <header className="admin-centre-heading"><div><p className="eyebrow">BLACK ORGANIZATION · PLATFORM OPERATIONS</p><h1>Admin Control Centre</h1><p>Monitor Strimmer and oversee the community from one secure workspace.</p></div><button type="button" className="button button-outline" onClick={() => void load()} disabled={busy}>{busy ? "Refreshing…" : "Refresh data"}</button></header>
     {error && <p className="global-error" role="alert">{error}</p>}
     <section className="admin-centre-banner"><span className="admin-centre-shield">♛</span><div><strong>Administrator access verified</strong><p>Administrative data is loaded through a server-side permission check. Only approved administrator accounts can retrieve it.</p></div></section>
+    <section className="admin-centre-section admin-social-ops">
+      <div className="admin-centre-section-heading"><div><p className="eyebrow">COMMUNITY INTELLIGENCE</p><h2>Social operations</h2><p>Live engagement and moderation indicators for the last 30 days.</p></div><button type="button" className="button button-outline" onClick={() => void loadSocialOps()} disabled={socialOpsBusy}>{socialOpsBusy ? "Updating…" : "Refresh insights"}</button></div>
+      <div className="admin-metrics-grid">
+        {[["Open reports","open_reports"],["Hidden posts","hidden_posts"],["Removed posts","removed_posts"],["Posts · 30 days","posts_30d"],["Comments · 30 days","comments_30d"],["Reactions · 30 days","reactions_30d"],["Active creators · 30 days","active_members_30d"]].map(([label,key]) => <article className="admin-metric-card" key={key}><span>{label}</span><strong>{socialOpsBusy ? "—" : Number(socialOps?.[key] ?? 0).toLocaleString()}</strong><small>Live database count</small></article>)}
+      </div>
+    </section>
     <div className="admin-centre-section-heading"><div><p className="eyebrow">LIVE OVERVIEW</p><h2>Platform at a glance</h2></div><span>{busy ? "Updating…" : "Connected to Strimmer database"}</span></div>
     <section className="admin-metrics-grid">{metrics.map(item => <article className="admin-metric-card" key={item.key}><span>{item.label}</span><strong>{busy ? "—" : (stats?.[item.key] ?? 0).toLocaleString()}</strong><small>{item.detail}</small></article>)}</section>
     <AdminCommunityLibrary />
