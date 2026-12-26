@@ -7,10 +7,10 @@ async function hmac(secret:string,message:Uint8Array){const key=await crypto.sub
 function safeEqual(a:string,b:string){if(a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0;}
 Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return json({error:"Method not allowed"},405);
- const raw=new Uint8Array(await req.arrayBuffer()),paystackKey=Deno.env.get("PAYSTACK_SECRET_KEY")||"",signingSecret=Deno.env.get("PAYSTACK_WEBHOOK_SECRET")||"";
+ const raw=new Uint8Array(await req.arrayBuffer()),paystackKey=Deno.env.get("PAYSTACK_SECRET_KEY")||"",signingSecrets=[Deno.env.get("PAYSTACK_WEBHOOK_SECRET")||"",Deno.env.get("PAYSTACK-WEBHOOK-SECRET")||""].filter((v,i,a)=>v&&a.indexOf(v)===i);
  const modern=req.headers.get("Paystack-Signature")||"",legacy=req.headers.get("x-paystack-signature")||"";let valid=false;
- if(modern&&signingSecret){const parts=modern.split(","),timestamp=parts.find(x=>x.trim().startsWith("t="))?.trim().slice(2),signatures=parts.filter(x=>x.trim().startsWith("v1=")).map(x=>x.trim().slice(3).split(":").pop()||""),t=Number(timestamp);
-  if(timestamp&&Number.isFinite(t)&&Math.abs(Date.now()/1000-t)<=300){const prefix=new TextEncoder().encode(timestamp+"."),combined=new Uint8Array(prefix.length+raw.length);combined.set(prefix);combined.set(raw,prefix.length);const expected=await hmac(signingSecret,combined);valid=signatures.some(sig=>safeEqual(expected,sig));}}
+ if(modern&&signingSecrets.length){const parts=modern.split(","),timestamp=parts.find(x=>x.trim().startsWith("t="))?.trim().slice(2),signatures=parts.filter(x=>x.trim().startsWith("v1=")).map(x=>x.trim().slice(3).split(":").pop()||""),t=Number(timestamp);
+  if(timestamp&&Number.isFinite(t)&&Math.abs(Date.now()/1000-t)<=300){const prefix=new TextEncoder().encode(timestamp+"."),combined=new Uint8Array(prefix.length+raw.length);combined.set(prefix);combined.set(raw,prefix.length);const expectedHashes=await Promise.all(signingSecrets.map(secret=>hmac(secret,combined)));valid=signatures.some(sig=>expectedHashes.some(expected=>safeEqual(expected,sig)));}}
  // Legacy signature is accepted only when Paystack did not send its modern signature header.
  if(!modern&&legacy&&paystackKey)valid=safeEqual(await hmac(paystackKey,raw),legacy);
  if(!valid)return json({error:"Invalid webhook signature"},401);
@@ -74,14 +74,15 @@ Deno.serve(async(req:Request)=>{
  const {data:gift,error}=await admin.from("stream_gifts").select("*").eq("paystack_reference",reference).maybeSingle();
  if(error||!gift)return json({error:"Gift reference not found"},404);
  if(Math.abs(Number(gift.amount)-amount)>0.01||gift.currency!==currency)return json({error:"Payment amount or currency mismatch"},400);
+ if(String(data.metadata?.purpose||"")!=="strimmer_stream_gift"||String(data.metadata?.gift_id||"")!==gift.id||String(data.metadata?.creator_id||"")!==gift.creator_id||String(data.metadata?.live_session_id||"")!==(gift.live_session_id||""))return json({error:"Stream gift payment metadata mismatch"},400);
  if(gift.payment_status==="paid"){
   const {data:existingLedger}=await admin.from("creator_ledger").select("id").eq("gift_id",gift.id).maybeSingle();
   if(!existingLedger){const {error:repairError}=await admin.from("creator_ledger").insert({creator_id:gift.creator_id,gift_id:gift.id,entry_type:"stream_credit",amount:gift.creator_net,currency:gift.currency,note:"Verified Stream gift"});if(repairError)return json({error:"Paid gift needs ledger reconciliation"},500);}
   return json({received:true,duplicate:true});
  }
  const {data:setting}=await admin.from("strimmer_platform_settings").select("setting_value").eq("setting_key","stream_platform_commission_percent").maybeSingle();
- const percent=Math.min(25,Math.max(0,Number(setting?.setting_value??0)||0)),platformFee=Number((amount*percent/100).toFixed(2));
- const gatewayFee=Number((Math.max(0,Number(data.fees||0)/100)).toFixed(2)),creatorNet=Number(Math.max(0,amount-platformFee-gatewayFee).toFixed(2));
+ const platformFee=Number((amount*0.20).toFixed(2));
+ const gatewayFee=Number((Math.max(0,Number(data.fees||0)/100)).toFixed(2)),creatorNet=Number(Math.max(0,amount-platformFee).toFixed(2));
  const {data:updated,error:updateError}=await admin.from("stream_gifts").update({payment_status:"paid",paid_at:new Date().toISOString(),platform_fee:platformFee,gateway_fee:gatewayFee,creator_net:creatorNet}).eq("id",gift.id).eq("payment_status","pending").select("id").maybeSingle();
  if(updateError)return json({error:"Could not record successful gift"},500);
  if(updated){const {error:ledgerError}=await admin.from("creator_ledger").insert({creator_id:gift.creator_id,gift_id:gift.id,entry_type:"stream_credit",amount:creatorNet,currency,note:"Verified Stream gift"});if(ledgerError)return json({error:"Gift verified; ledger reconciliation required"},500);}
