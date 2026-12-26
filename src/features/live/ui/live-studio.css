@@ -94,7 +94,7 @@
 .live-attendee-bubble{width:42px;height:42px;border-color:#f1d58e;cursor:pointer;transition:transform .18s ease}
 .live-attendee-bubble:active{scale:.9}
 .live-attendee-count{position:absolute;left:50%;bottom:0;transform:translateX(-50%);padding:4px 9px;border:1px solid #e9c66e55;border-radius:99px;color:#f6dfa6;background:#090a0dcc;font-size:10px;font-weight:800;white-space:nowrap}
-.live-attendee-profile-backdrop{position:fixed;inset:0;z-index:1400;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:#000b;backdrop-filter:blur(9px);pointer-events:auto}
+.live-attendee-profile-backdrop{position:absolute;inset:0;z-index:1400;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:#000b;backdrop-filter:blur(9px);pointer-events:auto}
 .live-attendee-profile{position:relative;width:min(100%,380px);padding:26px 22px 22px;border:1px solid #e8c36e66;border-radius:22px;background:linear-gradient(145deg,#242014,#0e1014 70%);box-shadow:0 22px 80px #000b;color:#f8f1df;text-align:center}
 .live-attendee-profile-close{position:absolute;right:14px;top:14px;width:34px;height:34px;display:grid;place-items:center;border:1px solid #ffffff20;border-radius:50%;color:#eee;background:#ffffff0d}
 .live-attendee-profile-avatar{width:76px;height:76px;display:grid;place-items:center;overflow:hidden;margin:0 auto 12px;border:2px solid #f1d17a;border-radius:50%;color:#17130b;background:#d9b66d;font-size:1.5rem;font-weight:900}
