@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { Heart, ThumbsUp, MessageCircle, Send, ImagePlus, X, RefreshCw, UserRound, ArrowUpRight, Reply } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -234,7 +234,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
             {posts.map((post) => {
               const author = post.profiles;
               const postComments = comments[post.id] ?? [];
-              const renderComment = (comment: FeedComment, depth = 0) => (
+              const renderComment = (comment: FeedComment, depth = 0): ReactNode => (
                 <div className="social-comment-thread" key={comment.id} style={{ marginLeft: depth ? Math.min(depth * 18, 54) : 0 }}>
                   <div className="social-comment">
                     <div className="social-comment-avatar">{comment.profiles?.avatar_url ? <img src={comment.profiles.avatar_url} alt="" /> : (comment.profiles?.display_name || "S").slice(0, 1).toUpperCase()}</div>
