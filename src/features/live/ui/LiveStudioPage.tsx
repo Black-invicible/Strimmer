@@ -22,6 +22,10 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
   const [replayError, setReplayError] = useState("");
   const [publishingReplay, setPublishingReplay] = useState(false);
   const [title, setTitle] = useState("Dream bigger. Create more. Strimmer is here for you!");
+  const [scheduleAt, setScheduleAt] = useState("");
+  const [eventDescription, setEventDescription] = useState("");
+  const [scheduledSession, setScheduledSession] = useState<any>(null);
+  const [scheduleBusy, setScheduleBusy] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
   const [cover, setCover] = useState<File | null>(null);
   const [music, setMusic] = useState<File | null>(null);
@@ -72,6 +76,14 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     return () => { active = false; };
   }, [user?.id]);
 
+  useEffect(() => {
+    if (!user) { setScheduledSession(null); return; }
+    let active = true;
+    void supabase.from("strimmer_live_sessions").select("*").eq("host_id", user.id).eq("status", "scheduled")
+      .gt("scheduled_at", new Date().toISOString()).order("scheduled_at", { ascending: true }).limit(1).maybeSingle()
+      .then(({ data }) => { if (active) setScheduledSession(data ?? null); });
+    return () => { active = false; };
+  }, [user?.id]);
   useEffect(() => {
     if (!liveSessionId || !user) { setGiftCount(0); setGiftTotal(0); return; }
     let active = true;
