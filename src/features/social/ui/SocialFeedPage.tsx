@@ -175,7 +175,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
     try {
       await blockStrimmerUser(targetId, user.id);
       setPosts((items) => items.filter((post) => post.author_id !== targetId));
-      setNotice(displayName + " has been blocked. You can manage blocks from your account settings later.");
+      setNotice(displayName + " has been blocked. Their posts are hidden from your feed and private messages between both accounts are blocked.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "This account could not be blocked."); }
     finally { setModerationBusy(null); }
   }
