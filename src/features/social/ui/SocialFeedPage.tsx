@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
-import { Heart, ThumbsUp, MessageCircle, Send, ImagePlus, X, RefreshCw, UserRound, ArrowUpRight, Reply, Share2, Bookmark, Flag, Ban, Pencil, Trash2, MoreHorizontal } from "lucide-react";
+import { Heart, ThumbsUp, MessageCircle, Send, ImagePlus, X, RefreshCw, UserRound, ArrowUpRight, Reply, Share2, Bookmark, Flag, Ban, Pencil, Trash2, MoreHorizontal, Search, TrendingUp } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { StrimmerProfile } from "../../identity/domain/profile";
 import { StatusRail } from "./StatusRail";
 import { LinkifiedText } from "../../../core/ui/LinkifiedText";
-import { getSocialFeed, publishPost, updateSocialPost, deleteSocialPost, getSavedPostIds, setPostSaved, blockStrimmerUser, reportStrimmerUser, getFollowingCreatorIds, getBlockedStrimmerUsers, unblockStrimmerUser } from "../data/social-service";
+import { getSocialFeed, publishPost, updateSocialPost, deleteSocialPost, getSavedPostIds, setPostSaved, blockStrimmerUser, reportStrimmerUser, getFollowingCreatorIds, getBlockedStrimmerUsers, unblockStrimmerUser, searchSocialPosts, searchStrimmerProfiles, getTrendingHashtags } from "../data/social-service";
 import { addPostComment, getPostComments, getPostEngagement, setPostReaction, updatePostComment, deletePostComment, type PostReaction } from "../data/engagement-service";
 
 type FeedPost = Awaited<ReturnType<typeof getSocialFeed>>[number];
@@ -69,10 +69,13 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
   const [commentBusy, setCommentBusy] = useState(false);
   const [replyTarget, setReplyTarget] = useState<{ postId: string; commentId: string; displayName: string } | null>(null);
   const [savedIds, setSavedIds] = useState<string[]>([]);
-  const [feedView, setFeedView] = useState<"latest" | "following" | "saved" | "blocked">("latest");
+  const [feedView, setFeedView] = useState<"latest" | "following" | "saved" | "blocked" | "search">("latest");
   const [followingIds, setFollowingIds] = useState<string[]>([]);
   const [blockedUsers, setBlockedUsers] = useState<Array<{ id: string; display_name: string | null; username: string | null; avatar_url: string | null }>>([]);
   const [blockedLoaded, setBlockedLoaded] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [searchProfiles, setSearchProfiles] = useState<Array<{id:string;display_name:string|null;username:string|null;avatar_url:string|null;bio:string|null}>>([]);
+  const [trendingTags, setTrendingTags] = useState<Array<{hashtag:string;post_count:number}>>([]);
   const [savedLoaded, setSavedLoaded] = useState(false);
   const [moderationBusy, setModerationBusy] = useState<string | null>(null);
 
@@ -80,15 +83,17 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
     setLoading(true);
     setError("");
     try {
-      setPosts(await getSocialFeed(feedView === "saved" ? savedIds : undefined, feedView === "following" ? followingIds : undefined));
+      setPosts(feedView === "search" ? await searchSocialPosts(searchTerm) : await getSocialFeed(feedView === "saved" ? savedIds : undefined, feedView === "following" ? followingIds : undefined));
     } catch (cause) {
       setError(cause instanceof TypeError && /fetch/i.test(cause.message) ? "Could not connect to Strimmer right now. Check your internet connection and refresh the feed." : cause instanceof Error ? cause.message : "The feed could not be loaded.");
     } finally {
       setLoading(false);
     }
-  }, [feedView, savedIds, followingIds]);
+  }, [feedView, savedIds, followingIds, searchTerm]);
 
   useEffect(() => { if (feedView !== "blocked") void refresh(); }, [refresh, feedView]);
+
+  useEffect(() => { void getTrendingHashtags().then(setTrendingTags).catch(() => undefined); }, []);
 
   useEffect(() => {
     let active = true;
@@ -126,6 +131,22 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
       .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : "Engagement could not be loaded."); });
     return () => { active = false; };
   }, [posts, user?.id]);
+
+  async function handleSocialSearch(event?: FormEvent<HTMLFormElement>, term = searchTerm) {
+    event?.preventDefault();
+    const value = term.trim();
+    if (!value) return;
+    setSearchTerm(value);
+    setLoading(true);
+    setError("");
+    try {
+      const [foundPosts, foundProfiles] = await Promise.all([searchSocialPosts(value), searchStrimmerProfiles(value)]);
+      setPosts(foundPosts);
+      setSearchProfiles(foundProfiles);
+      setFeedView("search");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Search could not be completed."); }
+    finally { setLoading(false); }
+  }
 
   async function handleShare(postId: string, postBody: string) {
     const url = window.location.origin + "/?post=" + encodeURIComponent(postId);
@@ -250,7 +271,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
       await deletePostComment(comment.id);
       setComments((items) => ({ ...items, [comment.post_id]: (items[comment.post_id] ?? []).filter((row) => !removedIds.has(row.id)) }));
       setEngagement((items) => {
-        const current = items[comment.post_id] ?? { likes: 0, loves: 0, comments: 0, myReaction: null };
+        const current = items[comment.post_id] ?? { likes: 0, loves: 0, reactions: {}, comments: 0, myReaction: null };
         return { ...items, [comment.post_id]: { ...current, comments: Math.max(0, current.comments - removedIds.size) } };
       });
       setNotice("Comment and its replies deleted.");
@@ -346,6 +367,15 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
           {user ? <Link to="/profile" className="social-self-action icon-action" aria-label="Open your profile" title="Your profile"><UserRound size={17} /><ArrowUpRight size={13} /></Link> : <button type="button" className="social-self-action icon-action" onClick={onSignIn} aria-label="Sign in" title="Sign in"><UserRound size={17} /></button>}
         </section>
         <StatusRail user={user} profile={profile} />
+        <section className="social-discovery-panel" aria-label="Search and trending topics">
+          <form className="social-discovery-search" onSubmit={(event) => void handleSocialSearch(event)}>
+            <Search size={18} />
+            <input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search posts, people or #hashtags" maxLength={60} aria-label="Search Strimmer" />
+            <button type="submit" className="button button-gold" disabled={!searchTerm.trim() || loading}>Search</button>
+          </form>
+          {trendingTags.length > 0 && <div className="social-trending-tags"><span><TrendingUp size={14}/> Trending</span>{trendingTags.slice(0,8).map((tag) => <button type="button" key={tag.hashtag} onClick={() => { setSearchTerm("#"+tag.hashtag); void handleSocialSearch(undefined,"#"+tag.hashtag); }}>#{tag.hashtag}</button>)}</div>}
+          {feedView === "search" && <div className="social-search-people"><strong>People</strong>{searchProfiles.length === 0 ? <span className="identity-muted">No matching profiles.</span> : searchProfiles.map((person) => <Link key={person.id} to={"/profile/"+person.username} className="social-search-person"><span className="social-comment-avatar">{person.avatar_url ? <img src={person.avatar_url} alt="" /> : (person.display_name || "S").slice(0,1).toUpperCase()}</span><span><b>{person.display_name || "Strimmer member"}</b><small>{person.username ? "@"+person.username : "Member"}</small></span></Link>)}</div>}
+        </section>
         <form className="social-composer" onSubmit={(event) => void handlePublish(event)}>
           <div className="social-composer-avatar">
             {profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : (profile?.display_name || user?.email || "S").slice(0, 1).toUpperCase()}
@@ -397,7 +427,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
             {!blockedLoaded ? <p className="identity-muted">Loading blocked accounts…</p> : blockedUsers.length === 0 ? <div className="social-empty"><h3>No blocked accounts.</h3><p>Accounts you block will appear here. You can unblock them at any time.</p></div> : blockedUsers.map((member) => <article className="social-blocked-user" key={member.id}><span className="social-comment-avatar">{member.avatar_url ? <img src={member.avatar_url} alt="" /> : (member.display_name || "S").slice(0,1).toUpperCase()}</span><span><strong>{member.display_name || "Strimmer member"}</strong><small>{member.username ? "@" + member.username : "Blocked account"}</small></span><button className="button button-outline" type="button" disabled={moderationBusy === member.id} onClick={() => void handleUnblockUser(member.id)}>{moderationBusy === member.id ? "Please wait…" : "Unblock"}</button></article>)}
           </section>
         ) : loading ? <p className="identity-muted">Loading the community feed…</p> : posts.length === 0 ? (
-          <div className="social-empty"><h3>{feedView === "saved" ? "No saved posts yet." : feedView === "following" ? "Your Following feed is quiet." : "The feed starts here."}</h3><p>{feedView === "saved" ? "Save posts from Latest and they will appear here." : feedView === "following" ? "Follow creators in Discover to see their public posts here." : "Be among the first to share something with the Strimmer community."}</p></div>
+          <div className="social-empty"><h3>{feedView === "saved" ? "No saved posts yet." : feedView === "following" ? "Your Following feed is quiet." : feedView === "search" ? "No matching posts found." : "The feed starts here."}</h3><p>{feedView === "saved" ? "Save posts from Latest and they will appear here." : feedView === "following" ? "Follow creators in Discover to see their public posts here." : feedView === "search" ? "Try another name, keyword or hashtag." : "Be among the first to share something with the Strimmer community."}</p></div>
         ) : (
           <div className="social-post-list">
             {posts.map((post) => {
