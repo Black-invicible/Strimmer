@@ -32,7 +32,7 @@ export function LiveAttendeeRing({ room, hostUserId }: Props) {
         .select("id,display_name,username,avatar_url,bio")
         .in("id", ids);
       if (!active) return;
-      const byId = new Map((data ?? []).map((profile) => [profile.id, profile as LiveMember]));
+      const byId = new Map<string, LiveMember>((data ?? []).map((profile) => [profile.id, profile as LiveMember] as const));
       setHost(byId.get(hostUserId) ?? { id: hostUserId, display_name: "Live host", username: null, avatar_url: null, bio: null });
       setAttendees(remote.map((participant) => byId.get(participant.identity) ?? ({
         id: participant.identity,
