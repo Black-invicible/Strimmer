@@ -1,10 +1,11 @@
 import { supabase } from "../../../core/lib/supabase";
 
-export type PostReaction = "like" | "love";
+export type PostReaction = "like" | "love" | "laugh" | "wow" | "sad" | "angry";
 
 export interface PostEngagement {
   likes: number;
   loves: number;
+  reactions: Record<string, number>;
   comments: number;
   myReaction: PostReaction | null;
 }
@@ -19,12 +20,13 @@ export async function getPostEngagement(postIds: string[], userId?: string): Pro
   if (commentsResult.error) throw new Error(commentsResult.error.message);
 
   const result: Record<string, PostEngagement> = {};
-  for (const id of postIds) result[id] = { likes: 0, loves: 0, comments: 0, myReaction: null };
+  for (const id of postIds) result[id] = { likes: 0, loves: 0, reactions: {}, comments: 0, myReaction: null };
   for (const row of reactionsResult.data ?? []) {
     const item = result[row.post_id];
     if (!item) continue;
     if (row.reaction === "like") item.likes += 1;
     if (row.reaction === "love") item.loves += 1;
+    item.reactions[row.reaction] = (item.reactions[row.reaction] ?? 0) + 1;
     if (userId && row.user_id === userId && (row.reaction === "like" || row.reaction === "love")) {
       item.myReaction = row.reaction;
     }
