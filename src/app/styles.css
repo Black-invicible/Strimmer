@@ -1802,3 +1802,28 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
   .social-blocked-user { gap:8px; padding:10px; }
   .social-blocked-user .button { padding:7px 10px; font-size:.78rem; }
 }
+
+
+/* Social discovery, hashtag trends and expanded reactions */
+.social-discovery-panel { display:grid; gap:12px; margin:14px 0 18px; padding:14px; border:1px solid var(--border-color,rgba(255,255,255,.12)); border-radius:16px; background:var(--surface,#151515); }
+.social-discovery-search { display:flex; align-items:center; gap:10px; min-width:0; }
+.social-discovery-search > svg { flex:0 0 auto; color:var(--text-secondary,#aaa); }
+.social-discovery-search input { flex:1; min-width:0; border:0; outline:0; background:transparent; color:inherit; font:inherit; }
+.social-trending-tags { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.social-trending-tags > span { display:inline-flex; align-items:center; gap:5px; color:var(--text-secondary,#aaa); font-size:.78rem; }
+.social-trending-tags button { border:1px solid rgba(218,170,65,.24); border-radius:999px; padding:5px 9px; background:rgba(218,170,65,.08); color:var(--gold,#d8aa42); font:inherit; font-size:.78rem; cursor:pointer; }
+.social-search-people { display:grid; gap:8px; border-top:1px solid var(--border-color,rgba(255,255,255,.12)); padding-top:10px; }
+.social-search-person { display:flex; align-items:center; gap:9px; color:inherit; text-decoration:none; }
+.social-search-person > span:last-child { display:grid; gap:2px; }
+.social-search-person small { color:var(--text-secondary,#aaa); }
+.social-post-reaction-actions { flex-wrap:wrap; }
+.social-post-reaction-actions .social-action { gap:4px; min-width:34px; }
+.social-post-reaction-actions .social-action > span:first-child { font-size:1.05rem; line-height:1; }
+.social-post-reaction-actions .social-action.is-active { color:var(--gold,#d8aa42); }
+@media(max-width:520px) {
+  .social-discovery-panel { padding:11px; }
+  .social-discovery-search { gap:7px; }
+  .social-discovery-search .button { padding:7px 10px; }
+  .social-post-reaction-actions { gap:4px; }
+  .social-post-reaction-actions .social-action { padding:7px 6px; font-size:.75rem; }
+}
