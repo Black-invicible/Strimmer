@@ -64,7 +64,7 @@ export function LiveAttendeeRing({ room, hostUserId }: Props) {
       </button>
       {visible.map((person, index) => {
         const angle = (360 * index) / Math.max(visible.length, 1);
-        const style = { transform: `rotate(${angle}deg) translateY(-79px) rotate(-${angle}deg)` } as CSSProperties;
+        const style = { transform: `translate(-50%,-50%) rotate(${angle}deg) translateY(-79px) rotate(-${angle}deg)` } as CSSProperties;
         return <button type="button" key={person.id} className="live-attendee-bubble" style={style} onClick={() => setSelected(person)} aria-label={"View " + person.display_name}>
           {person.avatar_url ? <img src={person.avatar_url} alt="" /> : <span>{initials(person.display_name)}</span>}
         </button>;
