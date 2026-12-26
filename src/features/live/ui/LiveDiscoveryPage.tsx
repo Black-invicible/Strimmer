@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Radio, Search, RefreshCw, Users, Video, Plus, Music2, Gamepad2, GraduationCap, MessageCircle } from "lucide-react";
+import { ArrowLeft, Radio, Search, RefreshCw, Users, Video, Plus, Music2, Gamepad2, GraduationCap, MessageCircle, CalendarClock, Share2 } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import "./live-discovery.css";
 
 type Session = {
   id: string; host_id: string; title: string; category: string; audience: string;
-  cover_url: string | null; started_at: string; room_name: string;
+  cover_url: string | null; started_at: string; room_name: string; scheduled_at?: string | null; event_description?: string;
 };
 type Host = { id: string; display_name: string; username: string | null; avatar_url: string | null };
 
@@ -15,6 +15,7 @@ const categories = ["All", "Music", "Just Chatting", "Gaming", "Education"];
 export function LiveDiscoveryPage() {
   const navigate = useNavigate();
   const [sessions, setSessions] = useState<Session[]>([]);
+  const [scheduledSessions, setScheduledSessions] = useState<Session[]>([]);
   const [hosts, setHosts] = useState<Record<string, Host>>({});
   const [category, setCategory] = useState("All");
   const [search, setSearch] = useState("");
@@ -27,10 +28,15 @@ export function LiveDiscoveryPage() {
       .select("id,host_id,title,category,audience,cover_url,started_at,room_name")
       .eq("status", "live")
       .order("started_at", { ascending: false }).limit(60);
-    if (queryError) { setError(queryError.message); setSessions([]); setLoading(false); return; }
+    const { data: upcoming, error: upcomingError } = await supabase.from("strimmer_live_sessions")
+      .select("id,host_id,title,category,audience,cover_url,started_at,room_name,scheduled_at,event_description")
+      .eq("status", "scheduled").eq("audience", "public").gt("scheduled_at", new Date().toISOString())
+      .order("scheduled_at", { ascending: true }).limit(12);
+    if (queryError || upcomingError) { setError((queryError || upcomingError)?.message || "Could not load live events."); setSessions([]); setScheduledSessions([]); setLoading(false); return; }
     const rows = (data ?? []) as Session[];
-    setSessions(rows);
-    const ids = [...new Set(rows.map(row => row.host_id))];
+    const upcomingRows = (upcoming ?? []) as Session[];
+    setSessions(rows); setScheduledSessions(upcomingRows);
+    const ids = [...new Set([...rows, ...upcomingRows].map(row => row.host_id))];
     if (ids.length) {
       const { data: people } = await supabase.from("profiles").select("id,display_name,username,avatar_url").in("id", ids);
       const next: Record<string, Host> = {};
@@ -85,6 +91,9 @@ export function LiveDiscoveryPage() {
           <div className="live-discovery-card-info"><div className="live-discovery-avatar">{host?.avatar_url ? <img src={host.avatar_url} alt=""/> : (host?.display_name || "S").slice(0,1).toUpperCase()}</div><div className="live-discovery-card-copy"><strong>{item.title || "Live on Strimmer"}</strong><span>{host?.display_name || "Strimmer creator"}{host?.username ? " · @" + host.username : ""}</span></div><span className="live-discovery-join"><Users/></span></div>
         </button>;
       })}</div>}
+    <section className="live-upcoming-section">
+      <div className="live-discovery-section-heading"><div><span>PLAN AHEAD</span><h2>Upcoming live events</h2></div><span className="live-discovery-count"><CalendarClock size={15}/>{scheduledSessions.length} scheduled</span></div>
+      {scheduledSessions.length === 0 ? <p className="live-upcoming-empty">No public live events are scheduled yet. Schedule yours and invite the world.</p> : <div className="live-upcoming-grid">{scheduledSessions.map(item => { const host = hosts[item.host_id]; return <button type="button" className="live-upcoming-card" key={item.id} onClick={() => navigate("/live/" + item.id)}><span className="live-upcoming-icon"><CalendarClock/></span><span className="live-upcoming-copy"><strong>{item.title || "Upcoming Strimmer Live"}</strong><small>{host?.display_name || "Strimmer creator"}</small><small>{item.scheduled_at ? new Date(item.scheduled_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "Time to be announced"}</small></span><span className="live-upcoming-open">View event ↗</span></button>; })}</div>}
     </section>
   </main>;
 }
