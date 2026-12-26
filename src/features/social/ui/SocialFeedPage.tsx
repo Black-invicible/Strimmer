@@ -288,7 +288,10 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
         const item = items[postId] ?? { likes: 0, loves: 0, comments: 0, myReaction: null };
         const likes = item.likes - (current === "like" ? 1 : 0) + (next === "like" ? 1 : 0);
         const loves = item.loves - (current === "love" ? 1 : 0) + (next === "love" ? 1 : 0);
-        return { ...items, [postId]: { ...item, likes, loves, myReaction: next } };
+        const reactions = { ...(item.reactions ?? {}) };
+        if (current) reactions[current] = Math.max(0, (reactions[current] ?? 0) - 1);
+        if (next) reactions[next] = (reactions[next] ?? 0) + 1;
+        return { ...items, [postId]: { ...item, likes, loves, reactions, myReaction: next } };
       });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Your reaction could not be saved.");
@@ -492,9 +495,8 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                       </div>
                     </details>
                   </div>
-                  <div className="social-post-actions">
-                    <button type="button" className={engagement[post.id]?.myReaction === "like" ? "social-action is-active" : "social-action"} onClick={() => void handleReaction(post.id, "like")} aria-label="Like post" title="Like"><ThumbsUp size={17} /><span>{engagement[post.id]?.likes ?? 0}</span></button>
-                    <button type="button" className={engagement[post.id]?.myReaction === "love" ? "social-action is-active" : "social-action"} onClick={() => void handleReaction(post.id, "love")} aria-label="Love post" title="Love"><Heart size={17} /><span>{engagement[post.id]?.loves ?? 0}</span></button>
+                  <div className="social-post-actions social-post-reaction-actions">
+                    {([{value:"like",emoji:"👍",label:"Like"},{value:"love",emoji:"❤️",label:"Love"},{value:"laugh",emoji:"😂",label:"Funny"},{value:"wow",emoji:"😮",label:"Wow"},{value:"sad",emoji:"😢",label:"Sad"},{value:"angry",emoji:"😡",label:"Angry"}] as const).map((reaction) => <button key={reaction.value} type="button" className={engagement[post.id]?.myReaction === reaction.value ? "social-action is-active" : "social-action"} onClick={() => void handleReaction(post.id, reaction.value)} aria-label={reaction.label} title={reaction.label} aria-pressed={engagement[post.id]?.myReaction === reaction.value}><span aria-hidden="true">{reaction.emoji}</span><span>{engagement[post.id]?.reactions?.[reaction.value] ?? 0}</span></button>)}
                     <button type="button" className="social-action" onClick={() => void toggleComments(post.id)} aria-label="View comments" title="Comment"><MessageCircle size={17} /><span>{engagement[post.id]?.comments ?? 0}</span></button>
                     <button type="button" className="social-action" onClick={() => void handleShare(post.id, post.body || "A post on Strimmer")} aria-label="Share post" title="Share post"><Share2 size={17} /><span>Share</span></button>
                   </div>
