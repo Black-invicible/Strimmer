@@ -4,6 +4,7 @@ import { Room, RoomEvent, Track } from "livekit-client";
 import { supabase } from "../../../core/lib/supabase";
 import { ArrowLeft, Camera, Check, Eye, Gamepad2, Gift, GraduationCap, ImagePlus, LockKeyhole, MessageCircle, Music2, Pencil, Play, Plus, Settings, Globe, Video, X } from "lucide-react";
 import "./live-studio.css";
+import { LiveAttendeeRing } from "./LiveAttendeeRing";
 
 type Props = { user: User | null; onBack: () => void; onSignIn: () => void };
 type Category = "Music" | "Just Chatting" | "Gaming" | "Education";
@@ -24,6 +25,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
   const [broadcasting, setBroadcasting] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [viewerCount, setViewerCount] = useState(0);
+  const [activeRoom, setActiveRoom] = useState<Room | null>(null);
   const [liveSessionId, setLiveSessionId] = useState<string | null>(null);
   const [giftCount, setGiftCount] = useState(0);
   const [giftTotal, setGiftTotal] = useState(0);
@@ -79,6 +81,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
       roomRef.current = null;
       if (liveSessionId) await supabase.from("strimmer_live_sessions").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", liveSessionId);
       setLiveSessionId(null);
+      setActiveRoom(null);
       setBroadcasting(false);
       setViewerCount(0);
       setProviderNotice("Your live broadcast has ended.");
@@ -122,12 +125,14 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
       setCameraOn(true);
       setViewerCount(Math.max(0, room.numParticipants - 1));
       setBroadcasting(true);
+      setActiveRoom(room);
       setProviderNotice("You're live on Strimmer. Your broadcast room is active.");
     } catch (error) {
       await roomRef.current?.disconnect();
       roomRef.current = null;
       if (createdSessionId) await supabase.from("strimmer_live_sessions").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", createdSessionId);
       setLiveSessionId(null);
+      setActiveRoom(null);
       streamRef.current?.getTracks().forEach(track => track.stop());
       streamRef.current = null;
       if (videoRef.current) videoRef.current.srcObject = null;
@@ -158,6 +163,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
       {!cameraOn && <div className="live-preview-placeholder"><div className="live-crown">♛</div><Video size={58}/><strong>Your live stage</strong><span>Turn on your camera to preview</span><button onClick={() => void toggleCamera()}><Camera size={17}/> Enable camera</button></div>}
       <div className="live-indicator"><span/> LIVE PREVIEW</div>
       <div className="live-viewer-count"><Eye size={17}/> {viewerCount} Viewers</div>
+      {broadcasting && activeRoom && <LiveAttendeeRing room={activeRoom} hostUserId={user?.id ?? ""} />}
       {liveReaction && <div className="live-reaction-burst" key={liveReactionCount}>{liveReaction}</div>}{cameraOn && <button className="live-camera-toggle" onClick={() => void toggleCamera()} aria-label="Turn camera off"><Video/></button>}
     </section>
 
