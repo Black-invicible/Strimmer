@@ -127,3 +127,15 @@
   .shorts-alert,.shorts-toast{position:absolute;top:65px;left:10px;right:10px;width:auto}
 }
 @media(min-width:701px){.shorts-mobile-nav{display:none}}
+
+
+/* Strimmer Shorts palette refinement: warm gold, charcoal and ivory. */
+.shorts-action-rail .is-liked{color:#f2c96b}
+@media(max-width:700px){
+  .shorts-feed-tabs button.is-active{color:#f5d783}
+  .shorts-feed-tabs button.is-active:after{background:#e4bd62}
+  .shorts-follow{color:#17130b;background:linear-gradient(145deg,#ffe7a0,#d4a342);box-shadow:0 2px 12px #d9b66d44}
+  .shorts-mobile-create{width:52px;height:42px;min-width:52px;border:1px solid #ffe7a0;border-radius:14px;color:#17130b;background:linear-gradient(145deg,#fff0b9 0%,#e2bc63 52%,#a87525 100%);box-shadow:0 5px 18px #d9b66d55,inset 0 1px 0 #fff9}
+  .shorts-mobile-create svg{width:25px;height:25px;stroke-width:2.8}
+}
+.shorts-top-actions .shorts-upload-trigger{width:42px;height:42px;border:1px solid #ffe7a0;border-radius:14px;color:#17130b;background:linear-gradient(145deg,#fff0b9 0%,#e2bc63 52%,#a87525 100%);box-shadow:0 5px 16px #d9b66d44,inset 0 1px 0 #fff9}
