@@ -246,14 +246,17 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     }
     setScheduleBusy(true); setCameraError(""); setProviderNotice("");
     try {
-      const roomName = "strimmer-" + user.id.slice(0, 12) + "-" + crypto.randomUUID().slice(0, 8);
-      const { data, error } = await supabase.from("strimmer_live_sessions").insert({
-        host_id: user.id, room_name: roomName, title: title.trim(), category, audience,
-        allow_gifts: allowGifts, allow_comments: allowComments, save_replay: true,
-        status: "scheduled", scheduled_at: scheduledAt.toISOString(),
-        scheduled_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
-        event_description: eventDescription.trim().slice(0, 1000)
-      }).select("*").single();
+      const eventFields = { title: title.trim(), category, audience, allow_gifts: allowGifts, allow_comments: allowComments, save_replay: true, scheduled_at: scheduledAt.toISOString(), scheduled_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", event_description: eventDescription.trim().slice(0, 1000) };
+      let data: any = null;
+      let error: any = null;
+      if (scheduledSession?.id) {
+        const result = await supabase.from("strimmer_live_sessions").update(eventFields).eq("id", scheduledSession.id).eq("host_id", user.id).eq("status", "scheduled").select("*").single();
+        data = result.data; error = result.error;
+      } else {
+        const roomName = "strimmer-" + user.id.slice(0, 12) + "-" + crypto.randomUUID().slice(0, 8);
+        const result = await supabase.from("strimmer_live_sessions").insert({ ...eventFields, host_id: user.id, room_name: roomName, status: "scheduled" }).select("*").single();
+        data = result.data; error = result.error;
+      }
       if (error || !data) throw error || new Error("Strimmer could not create your scheduled live event.");
       setScheduledSession(data);
       setProviderNotice("Your live event is scheduled. Its public countdown link is ready to share.");
