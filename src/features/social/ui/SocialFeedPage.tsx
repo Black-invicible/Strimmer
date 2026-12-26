@@ -209,13 +209,25 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
   async function handleDeleteComment(comment: FeedComment) {
     if (!window.confirm("Delete this comment?")) return;
     try {
+      const currentRows = comments[comment.post_id] ?? [];
+      const removedIds = new Set<string>([comment.id]);
+      let foundDescendant = true;
+      while (foundDescendant) {
+        foundDescendant = false;
+        for (const row of currentRows) {
+          if (row.parent_comment_id && removedIds.has(row.parent_comment_id) && !removedIds.has(row.id)) {
+            removedIds.add(row.id);
+            foundDescendant = true;
+          }
+        }
+      }
       await deletePostComment(comment.id);
-      setComments((items) => ({ ...items, [comment.post_id]: (items[comment.post_id] ?? []).filter((row) => row.id !== comment.id && row.parent_comment_id !== comment.id) }));
+      setComments((items) => ({ ...items, [comment.post_id]: (items[comment.post_id] ?? []).filter((row) => !removedIds.has(row.id)) }));
       setEngagement((items) => {
         const current = items[comment.post_id] ?? { likes: 0, loves: 0, comments: 0, myReaction: null };
-        return { ...items, [comment.post_id]: { ...current, comments: Math.max(0, current.comments - 1) } };
+        return { ...items, [comment.post_id]: { ...current, comments: Math.max(0, current.comments - removedIds.size) } };
       });
-      setNotice("Comment deleted.");
+      setNotice("Comment and its replies deleted.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Comment could not be deleted."); }
   }
 
