@@ -41,6 +41,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   const [chatViewFilter, setChatViewFilter] = useState<"all" | "media" | "files" | "links" | "pinned" | "saved">("all");
   const [savedMessageIds, setSavedMessageIds] = useState<string[]>([]);
   const [conversationMuted, setConversationMuted] = useState(false);
+  const [bubbleStyle, setBubbleStyle] = useState<"classic" | "rounded" | "soft" | "outline" | "compact">("classic");
   const timelineRef = useRef<HTMLDivElement>(null);
   const shouldStickToLatestRef = useRef(true);
   const [showLatestButton, setShowLatestButton] = useState(false);
@@ -178,6 +179,44 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
     }
   }, [searchParams, conversations, setSearchParams]);
   useEffect(() => { void loadMessages(); }, [loadMessages]);
+
+  useEffect(() => {
+    let active = true;
+    setBubbleStyle("classic");
+    if (!selected) return () => { active = false; };
+    void (async () => {
+      const { data, error: preferenceError } = await (supabase as any).from("strimmer_conversation_preferences")
+        .select("bubble_style").eq("user_id", user.id).eq("conversation_id", selected.id).maybeSingle();
+      if (!active) return;
+      if (preferenceError) { setError(preferenceError.message); return; }
+      if (data?.bubble_style) setBubbleStyle(data.bubble_style);
+    })();
+    return () => { active = false; };
+  }, [selected?.id, user.id]);
+
+  async function changeBubbleStyle(nextStyle: "classic" | "rounded" | "soft" | "outline" | "compact") {
+    if (!selected) return;
+    try {
+      const { error: saveError } = await (supabase as any).from("strimmer_conversation_preferences")
+        .upsert({ user_id: user.id, conversation_id: selected.id, bubble_style: nextStyle, updated_at: new Date().toISOString() }, { onConflict: "user_id,conversation_id" });
+      if (saveError) throw saveError;
+      setBubbleStyle(nextStyle);
+      setNotice("Chat bubble style saved for this conversation.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save this chat bubble style.");
+    }
+  }
+
+  useEffect(() => {
+    if (!selected) return;
+    let active = true;
+    void (async () => {
+      const { error: readError } = await supabase.from("direct_messages").update({ read_at: new Date().toISOString() })
+        .eq("conversation_id", selected.id).neq("sender_id", user.id).is("read_at", null);
+      if (active && readError) setError(readError.message);
+    })();
+    return () => { active = false; };
+  }, [selected?.id, user.id]);
 
   useEffect(() => {
     let active = true;
