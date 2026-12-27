@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
-import { ArrowLeft, Search, RefreshCw, Send, MessageCircle, Phone, Video, Paperclip, Camera, Mic, Square, FileText, Copy, Pin, Trash2, MoreHorizontal, X, Reply, Link2, SearchCheck, Download, Bookmark, Bell, BellOff, } from "lucide-react";
+import { ArrowLeft, Search, RefreshCw, Send, MessageCircle, Phone, Video, Paperclip, Camera, Mic, Square, FileText, Copy, Pin, Trash2, MoreHorizontal, X, Reply, Link2, SearchCheck, Download, Bookmark, Bell, BellOff, LifeBuoy, } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import { searchPublicProfiles } from "../../identity/data/public-profile-service";
 import { addCallMessage, createDirectCall, type CallKind } from "../../calls/data/calls-service";
@@ -11,6 +11,7 @@ type Conversation = import("../../../core/database.types").Database["public"]["T
 type Message = import("../../../core/database.types").Database["public"]["Tables"]["direct_messages"]["Row"];
 type MessageReaction = import("../../../core/database.types").Database["public"]["Tables"]["direct_message_reactions"]["Row"];
 const QUICK_REACTIONS = ["❤️", "😂", "👍", "🙏"];
+const STRIMMER_SUPPORT_ACCOUNT_ID = "c94170e5-7f70-4212-8d15-1bf460f6f2ae";
 type Member = { id: string; username: string | null; display_name: string; avatar_url: string | null };
 type CommunityEmoji = { id: string; title: string; preview_url: string };
 type CommunitySticker = { id: string; title: string; preview_url: string };
@@ -735,6 +736,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
     <div className={selected ? "messages-workspace has-active-chat" : "messages-workspace"}>
       <aside className="messages-sidebar">
         <label className="messages-search"><span><Search size={16} /> Find a member</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name or username…" /></label>
+        <button className="messages-support-entry" type="button" onClick={() => void openConversation(STRIMMER_SUPPORT_ACCOUNT_ID)}><span className="messages-support-icon"><LifeBuoy size={21}/></span><span className="messages-support-copy"><strong>Chat with Strimmer</strong><small>Official help · Ask questions or report a problem</small></span><span className="messages-support-arrow">›</span></button>
         {search.trim().length >= 2 && <div className="messages-search-results">{people.map((person) => <button type="button" key={person.id} onClick={() => void openConversation(person.id)}><span className={`messages-avatar ${statusRingByMember[person.id] ? "has-status-ring status-" + statusRingByMember[person.id] : ""}`}>{person.avatar_url ? <img src={person.avatar_url} alt="" /> : (person.display_name || "S").slice(0,1)}</span><span><strong>{person.display_name || "Strimmer member"}</strong><small>@{person.username || "member"}</small></span></button>)}</div>}
         {conversations.length > 0 && <section className="messages-quick-contacts"><div className="messages-quick-heading"><span>RECENT PEOPLE</span><small>{conversations.length} chats</small></div><div className="messages-quick-row">{conversations.slice(0,8).map((conversation) => { const id = conversation.user_a === user.id ? conversation.user_b : conversation.user_a; const person = members[id]; return <button type="button" key={conversation.id} onClick={() => setSelected(conversation)} aria-label={"Open chat with " + (person?.display_name || "member")}><span className={`messages-quick-avatar ${onlineMembers[id] ? "is-online " : ""}${statusRingByMember[id] ? "has-status-ring status-" + statusRingByMember[id] : ""}`}>{person?.avatar_url ? <img src={person.avatar_url} alt=""/> : (person?.display_name || "S").slice(0,1)}{onlineMembers[id] && <i aria-label="Online now"/>}</span><strong>{(person?.display_name || person?.username || "Member").split(" ")[0]}</strong></button>; })}</div></section>}
         <div className="messages-inbox-title"><h2>Inbox</h2>{Object.values(unreadByConversation).reduce((sum, count) => sum + count, 0) > 0 && <span className="messages-inbox-unread-total">{Object.values(unreadByConversation).reduce((sum, count) => sum + count, 0)} unread</span>}<button className="icon-button" type="button" onClick={() => void loadInbox()} aria-label="Refresh inbox" title="Refresh inbox"><RefreshCw size={16} /></button></div>

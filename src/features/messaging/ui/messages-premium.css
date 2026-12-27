@@ -142,3 +142,16 @@
 #messages button svg{display:block!important;flex:0 0 auto!important;opacity:1!important;stroke-width:2.35!important;vector-effect:non-scaling-stroke}
 #messages .icon-button svg,#messages .messages-call-actions svg{color:#9a701c!important;stroke:#9a701c!important}
 #messages button:disabled svg{opacity:.65!important}
+
+
+/* Official Strimmer support shortcut in the Messages inbox. */
+#messages .messages-support-entry{display:flex;align-items:center;gap:11px;width:100%;margin:12px 0 14px;padding:12px;border:1px solid rgba(189,145,50,.42);border-radius:14px;background:linear-gradient(110deg,rgba(189,145,50,.11),rgba(255,255,255,.96));color:#34280f;text-align:left;cursor:pointer;transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+#messages .messages-support-entry:hover{border-color:#bd9132;box-shadow:0 5px 18px rgba(125,91,24,.1);transform:translateY(-1px)}
+#messages .messages-support-icon{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:#bd9132;color:#fff}
+#messages .messages-support-copy{display:grid;gap:3px;min-width:0;flex:1}
+#messages .messages-support-copy strong{font-size:.86rem;font-weight:800;color:#382b12}
+#messages .messages-support-copy small{font-size:.7rem;line-height:1.4;color:#79643b}
+#messages .messages-support-arrow{font-size:1.5rem;line-height:1;color:#9a701c}
+:root[data-strimmer-theme="dark"] #messages .messages-support-entry{background:linear-gradient(110deg,rgba(189,145,50,.2),#1b1915);color:#f5e8c6}
+:root[data-strimmer-theme="dark"] #messages .messages-support-copy strong{color:#f5e8c6}
+:root[data-strimmer-theme="dark"] #messages .messages-support-copy small{color:#c6b17f}
