@@ -205,6 +205,7 @@ export function LocationPage({user}:{user:User}){
      p_accuracy_m:Number.isFinite(position.coords.accuracy)?position.coords.accuracy:null
     });
     if(createError)throw createError;
+    if(!shareId)throw new Error("Strimmer did not create a live location session.");
     setSelectedRecipients([]);
     await loadSharing();
     setShareMessage("Live location invitations sent. Recipients must accept before they can see your location.");
