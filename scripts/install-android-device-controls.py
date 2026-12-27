@@ -11,6 +11,13 @@ package_dir.mkdir(parents=True, exist_ok=True)
     (root / "native" / "android" / "MainActivity.java").read_text(encoding="utf-8"),
     encoding="utf-8",
 )
+raw_dir = root / "android" / "app" / "src" / "main" / "res" / "raw"
+raw_dir.mkdir(parents=True, exist_ok=True)
+tone_source = root / "native" / "android" / "strimmer_message.wav"
+if not tone_source.exists():
+    raise SystemExit("Strimmer Android notification tone is missing from native/android.")
+(raw_dir / "strimmer_message.wav").write_bytes(tone_source.read_bytes())
+
 manifest = root / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
 text = manifest.read_text(encoding="utf-8")
 permissions = [
