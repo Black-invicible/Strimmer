@@ -2487,3 +2487,8 @@ button,a{accent-color:#b78a2b}
 .app-unread-badge-floating,.app-unread-dot{animation:strimmer-unread-pulse 2.2s ease-in-out infinite}
 @keyframes strimmer-unread-pulse{0%,100%{box-shadow:0 0 0 0 rgba(184,135,36,.28)}50%{box-shadow:0 0 0 5px rgba(184,135,36,0)}}
 :root[data-strimmer-theme="dark"] .app-unread-badge{border-color:#171717;color:#171717;background:#e2bd68}
+
+/* Unread direct-message indicator */
+.app-nav-link{position:relative}
+.app-dock-message-icon{position:relative;display:grid;place-items:center}
+.app-dock-message-icon .app-unread-dot{top:-4px;right:-6px}

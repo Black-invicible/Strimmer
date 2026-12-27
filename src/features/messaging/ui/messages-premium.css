@@ -23,3 +23,26 @@
 
 /* Conversation mute action uses the same high-contrast gold tool treatment. */
 .messages-symbol-tool-grid > button span { color: var(--gold, #c99a32); }
+
+/* TikTok-inspired per-conversation bubble styles, adapted to Strimmer gold/white */
+.messages-bubble-style-picker{display:grid;gap:10px;padding:12px 0 14px;border-bottom:1px solid #eadfbe;margin-bottom:10px}
+.messages-bubble-style-picker>div:first-child{display:grid;gap:3px}
+.messages-bubble-style-picker>div:first-child strong{font-size:.85rem;color:#765719}
+.messages-bubble-style-picker>div:first-child small{font-size:.68rem;color:#927c51}
+.messages-bubble-style-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.messages-bubble-style-options button{display:grid;justify-items:center;gap:6px;min-width:0;padding:8px 3px;border:1px solid #eadfbe;border-radius:10px;background:#fffdf7;color:#765719}
+.messages-bubble-style-options button.is-active{border-color:#b88724;background:#fff3d6;box-shadow:0 0 0 2px rgba(184,135,36,.13)}
+.messages-bubble-style-options b{font-size:.61rem}
+.bubble-style-preview{display:grid;gap:3px;width:36px;height:28px;align-content:center}
+.bubble-style-preview i{display:block;width:23px;height:9px;border-radius:7px 7px 7px 2px;background:#eadbb6}
+.bubble-style-preview i+ i{justify-self:end;background:#b88724;border-radius:7px 7px 2px 7px}
+.bubble-style-preview-rounded i,.bubble-style-rounded .message-bubble{border-radius:18px!important}
+.bubble-style-preview-soft i{opacity:.72;box-shadow:0 2px 7px rgba(95,67,15,.18)}
+.bubble-style-preview-outline i,.bubble-style-outline{background:transparent!important;border:1.5px solid #b88724!important}
+.bubble-style-preview-compact i{height:7px;width:19px}
+.message-bubble.bubble-style-rounded{border-radius:22px!important}
+.message-bubble.bubble-style-soft{box-shadow:0 5px 18px rgba(40,28,8,.13);border-color:rgba(184,135,36,.32)}
+.message-bubble.bubble-style-outline{background:#fff!important;color:#765719;border:1.5px solid #b88724!important}
+.message-bubble.bubble-style-outline p{color:#765719}
+.message-bubble.bubble-style-compact{padding:8px 11px;border-radius:18px!important}
+@media(max-width:760px){.messages-bubble-style-options{gap:4px}.messages-bubble-style-options button{padding:7px 1px}.messages-bubble-style-options b{font-size:.56rem}}
