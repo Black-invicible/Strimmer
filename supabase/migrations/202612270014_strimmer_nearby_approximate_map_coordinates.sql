@@ -1,4 +1,5 @@
-create or replace function public.strimmer_nearby_members(
+drop function if exists public.strimmer_nearby_members(integer, integer);
+create function public.strimmer_nearby_members(
   p_radius_km integer default 50,
   p_limit integer default 40
 )
