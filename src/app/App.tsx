@@ -704,7 +704,6 @@ function StrimmerWorkspaceApp() {
       .then(({ data }) => { if (active) setIsAdmin(Boolean(data)); });
     return () => { active = false; };
   }, [user?.id]);
-  const navigate = useNavigate();
   const location = useLocation();
   function openAuth(mode: "login" | "join") { setAuthMode(mode); setAuthOpen(true); }
   async function handleAccountAction() {
