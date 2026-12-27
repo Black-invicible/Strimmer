@@ -16,3 +16,6 @@
 .messages-symbol-tool-grid b{font-size:.75rem}
 .messages-symbol-tool-grid small{font-size:.65rem;color:#927c51}
 @media(max-width:760px){.messages-symbol-tools{position:fixed;top:calc(env(safe-area-inset-top,0px) + 74px);right:10px;left:10px;width:auto;max-height:70dvh;overflow:auto}.messages-symbol-tool-grid button{padding:9px 7px}}
+
+.messages-tool-filters button{min-width:0}
+@media(max-width:760px){.messages-tool-filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
