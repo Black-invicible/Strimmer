@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
+import { AtSign, Bell, Heart, MessageCircle, Radio, Store, UserPlus, WalletCards } from "lucide-react";
 import {
   getNotificationPreferences,
   getNotifications,
@@ -16,6 +17,17 @@ import { areDesktopNotificationsEnabled, disableDesktopNotifications, enableDesk
 import { disableNativePush, enableNativePush, isAndroidNativeApp, isNativePushDeviceRegistered } from "../data/native-push-service";
 
 interface NotificationCenterPageProps { user: User; onBack: () => void; }
+
+function notificationIcon(kind: string) {
+  if (kind.includes("message")) return <MessageCircle size={19} strokeWidth={2.4} />;
+  if (kind.includes("reaction") || kind.includes("like")) return <Heart size={19} strokeWidth={2.4} />;
+  if (kind.includes("status")) return <Radio size={19} strokeWidth={2.4} />;
+  if (kind.includes("marketplace")) return <Store size={19} strokeWidth={2.4} />;
+  if (kind.includes("follower")) return <UserPlus size={19} strokeWidth={2.4} />;
+  if (kind.includes("mention")) return <AtSign size={19} strokeWidth={2.4} />;
+  if (kind.includes("wallet") || kind.includes("payout")) return <WalletCards size={19} strokeWidth={2.4} />;
+  return <Bell size={19} strokeWidth={2.4} />;
+}
 
 function timeAgo(value: string) {
   const date = new Date(value);
@@ -226,7 +238,7 @@ export function NotificationCenterPage({ user, onBack }: NotificationCenterPageP
           <div className="notification-list">
             {items.map((item) => (
               <button className={item.is_read ? "notification-item" : "notification-item is-unread"} key={item.id} type="button" onClick={() => void openNotification(item)}>
-                <span className="notification-dot" />
+                <span className="notification-icon">{notificationIcon(item.kind)}</span>
                 <span className="notification-copy"><strong>{item.title}</strong><span>{item.body}</span><small>{timeAgo(item.created_at)}</small></span>
                 {!item.is_read && <span className="notification-new">NEW</span>}
               </button>
@@ -264,7 +276,7 @@ export function NotificationCenterPage({ user, onBack }: NotificationCenterPageP
           {([
             ["private_messages", "Private messages", "Alerts for direct messages."],
             ["group_messages", "Group messages", "Alerts from your group conversations."],
-            ["social_activity", "Social activity", "Follows, reactions, comments and mentions."],
+            ["social_activity", "Social activity", "Follows, posts, statuses, reactions, comments, mentions and marketplace updates."],
             ["account_alerts", "Account alerts", "Important account and security updates."],
           ] as const).map(([key, label, description]) => (
             <label className="notification-preference" key={key}>

@@ -2435,3 +2435,30 @@ button,a{accent-color:#b78a2b}
 .social-comment-sort{display:inline-flex;align-items:center;gap:3px;padding:3px;border:1px solid rgba(153,112,26,.22);border-radius:999px;background:#fff}
 .social-comment-sort button{border:0;border-radius:999px;padding:5px 10px;background:transparent;color:#766b55;font-size:.75rem;font-weight:700;cursor:pointer}
 .social-comment-sort button.is-active{background:#f7edda;color:#8b641a;box-shadow:inset 0 0 0 1px rgba(153,112,26,.18)}
+
+
+/* High-visibility notification centre — Strimmer white and gold */
+.notification-page{width:min(100%,980px);margin:0 auto;padding:clamp(16px,3vw,30px) clamp(12px,3vw,26px) 90px;color:#4f3a12}
+.notification-heading{margin:18px 0 24px;padding:clamp(20px,3vw,30px);border:1px solid rgba(153,112,26,.24);border-radius:20px;background:linear-gradient(135deg,#fff,#fbf6eb);box-shadow:0 12px 34px rgba(74,52,10,.07)}
+.notification-heading h1{margin:4px 0;color:#a87918;font-size:clamp(1.9rem,4vw,2.65rem);font-weight:850;letter-spacing:-.04em}
+.notification-heading>p:last-child{margin:7px 0 0;color:#806b46;font-weight:700}
+.notification-section{margin:18px 0;padding:clamp(15px,2.5vw,22px);border:1px solid rgba(153,112,26,.2);border-radius:18px;background:#fff;box-shadow:0 8px 26px rgba(74,52,10,.045)}
+.notification-section h2{margin:0;color:#9b711b;font-size:1.12rem}
+.notification-list{display:grid;gap:9px}
+.notification-item{display:flex;align-items:center;gap:13px;width:100%;min-width:0;padding:14px 15px;text-align:left;color:#4f3a12;background:#fff;border:1px solid rgba(153,112,26,.16);border-left:4px solid transparent;border-radius:14px;transition:background .16s ease,border-color .16s ease,transform .16s ease}
+.notification-item:hover{background:#fffaf0;border-color:rgba(153,112,26,.38);transform:translateY(-1px)}
+.notification-item.is-unread{background:#fffaf0;border-left-color:#b88a2b;border-color:rgba(153,112,26,.35);box-shadow:0 5px 18px rgba(153,112,26,.07)}
+.notification-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;color:#9b711b;background:#fbf2df;border:1px solid rgba(153,112,26,.2);border-radius:13px}
+.notification-copy{display:grid;gap:4px;min-width:0;flex:1}
+.notification-copy strong{color:#8f6719;font-size:.94rem;font-weight:850}
+.notification-copy>span{color:#67583c;font-size:.88rem;line-height:1.45;overflow-wrap:anywhere}
+.notification-copy small{color:#9a8968;font-size:.74rem;font-weight:650}
+.notification-new{flex:0 0 auto;padding:5px 8px;color:#805a12;background:#f7ebcf;border:1px solid rgba(153,112,26,.22);border-radius:999px;font-size:.65rem;font-weight:900;letter-spacing:.06em}
+.notification-preference{padding:13px 0;border-bottom:1px solid rgba(153,112,26,.12)}
+.notification-preference:last-of-type{border-bottom:0}
+.notification-preference strong{color:#8f6719}
+.notification-preference small{color:#806b46}
+@media(max-width:540px){.notification-item{gap:10px;padding:12px 10px}.notification-icon{flex-basis:38px;width:38px;height:38px}.notification-copy>span{font-size:.82rem}.notification-new{padding:4px 6px}}
+:root[data-strimmer-theme="dark"] .notification-heading,:root[data-strimmer-theme="dark"] .notification-section,:root[data-strimmer-theme="dark"] .notification-item{color:#f2e6ca;background:#191919;border-color:rgba(217,182,109,.24)}
+:root[data-strimmer-theme="dark"] .notification-item.is-unread{background:#211c12;border-left-color:#d9b66d}
+:root[data-strimmer-theme="dark"] .notification-copy>span,:root[data-strimmer-theme="dark"] .notification-heading>p:last-child{color:#d0bd98}
