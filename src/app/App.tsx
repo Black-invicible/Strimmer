@@ -520,6 +520,61 @@ function StrimmerWorkspaceApp() {
   });
   const [deviceControlError, setDeviceControlError] = useState("");
   useEffect(() => {
+    if (!user) return;
+    let active = true;
+    let watchId: number | null = null;
+    let trackedShareId: string | null = null;
+    let expiryTimer: number | null = null;
+    let lastWriteAt = 0;
+    const stopTracking = () => {
+      if (watchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+      trackedShareId = null;
+      if (expiryTimer !== null) window.clearTimeout(expiryTimer);
+      expiryTimer = null;
+    };
+    const trackShare = async (shareId?: string) => {
+      const query = (supabase as any).from("strimmer_live_location_shares").select("id,expires_at,stopped_at")
+        .eq("owner_id", user.id).is("stopped_at", null).gt("expires_at", new Date().toISOString());
+      const { data, error } = shareId ? await query.eq("id", shareId).maybeSingle() : await query.order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (!active) return;
+      if (error || !data) { if (!shareId || trackedShareId === shareId) stopTracking(); return; }
+      if (trackedShareId === data.id) return;
+      stopTracking();
+      if (!navigator.geolocation) return;
+      trackedShareId = data.id;
+      const remaining = new Date(data.expires_at).getTime() - Date.now();
+      expiryTimer = window.setTimeout(stopTracking, Math.max(0, remaining));
+      const currentShareId = data.id;
+      watchId = navigator.geolocation.watchPosition(async position => {
+        if (!active || trackedShareId !== currentShareId) return;
+        const now = Date.now();
+        if (now - lastWriteAt < 8000) return;
+        lastWriteAt = now;
+        const { error: updateError } = await (supabase as any).from("strimmer_live_location_shares").update({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy_m: Number.isFinite(position.coords.accuracy) ? position.coords.accuracy : null,
+          updated_at: new Date().toISOString()
+        }).eq("id", currentShareId).eq("owner_id", user.id).is("stopped_at", null);
+        if (updateError) console.warn("Strimmer live location update failed:", updateError.message);
+      }, geoError => {
+        if (active && trackedShareId === currentShareId) console.warn("Strimmer live location watch failed:", geoError.message);
+      }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+    };
+    void trackShare();
+    const channel = supabase.channel("strimmer-global-live-location-" + user.id)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "strimmer_live_location_shares", filter: "owner_id=eq." + user.id }, (payload: any) => {
+        if (payload.new?.id) void trackShare(payload.new.id);
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "strimmer_live_location_shares", filter: "owner_id=eq." + user.id }, (payload: any) => {
+        if (payload.new?.stopped_at || new Date(payload.new?.expires_at || 0).getTime() <= Date.now()) stopTracking();
+        else if (payload.new?.id && payload.new.id !== trackedShareId) void trackShare(payload.new.id);
+      })
+      .subscribe();
+    return () => { active = false; stopTracking(); void supabase.removeChannel(channel); };
+  }, [user?.id]);
+  useEffect(() => {
     try { window.localStorage.setItem("strimmer-screen-brightness", String(brightness)); } catch { /* storage may be unavailable */ }
     if (hasNativeDeviceControls()) {
       void setNativeDeviceBrightness(brightness).then(() => setDeviceControlError("")).catch((cause) => {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { Crosshair, MapPin, ShieldCheck, EyeOff, Trash2, LoaderCircle, Navigation, Users, RefreshCw, Share2, Clock3, Check, X, StopCircle, ExternalLink } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
@@ -33,8 +33,6 @@ export function LocationPage({user}:{user:User}){
  const [shareBusy,setShareBusy]=useState(false);
  const [shareError,setShareError]=useState("");
  const [shareMessage,setShareMessage]=useState("");
- const watchIdRef=useRef<number|null>(null);
- const lastLocationWriteRef=useRef(0);
 
  const loadSharing=useCallback(async()=>{
   const now=new Date().toISOString();
@@ -122,36 +120,7 @@ export function LocationPage({user}:{user:User}){
   return()=>{void supabase.removeChannel(channel)};
  },[user.id,loadSharing]);
 
- useEffect(()=>{
-  if(!activeShare||activeShare.stopped_at||new Date(activeShare.expires_at).getTime()<=Date.now())return;
-  if(!navigator.geolocation){setShareError("Live location requires device location access.");return}
-  let active=true;
-  const watchId=navigator.geolocation.watchPosition(async position=>{
-   if(!active)return;
-   const now=Date.now();
-   if(now-lastLocationWriteRef.current<8000)return;
-   lastLocationWriteRef.current=now;
-   const {error:updateError}=await(supabase as any).from("strimmer_live_location_shares").update({
-    latitude:position.coords.latitude,longitude:position.coords.longitude,
-    accuracy_m:Number.isFinite(position.coords.accuracy)?position.coords.accuracy:null,
-    updated_at:new Date().toISOString()
-   }).eq("id",activeShare.id).eq("owner_id",user.id).is("stopped_at",null);
-   if(active&&updateError)setShareError("Live sharing update failed: "+updateError.message);
-  },geoError=>{
-   if(active)setShareError(geoError.code===1?"Location permission was denied. Live sharing cannot continue.":"Strimmer could not refresh your live location. Check your device location and connection.");
-  },{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
-  watchIdRef.current=watchId;
-  return()=>{active=false;navigator.geolocation.clearWatch(watchId);if(watchIdRef.current===watchId)watchIdRef.current=null};
- },[activeShare?.id,user.id]);
 
-
- useEffect(()=>{
-  if(!activeShare)return;
-  const remaining=new Date(activeShare.expires_at).getTime()-Date.now();
-  if(remaining<=0){setActiveShare(null);setActiveRecipients([]);setShareMessage("Your live location session has expired.");return}
-  const timer=window.setTimeout(()=>{setActiveShare(null);setActiveRecipients([]);setShareMessage("Your live location session has expired.");},remaining);
-  return()=>window.clearTimeout(timer);
- },[activeShare?.id,activeShare?.expires_at]);
  const mapQuery=useMemo(()=>{
   if(!saved)return "";
   const d=.012,w=Math.max(-180,saved.longitude-d),e=Math.min(180,saved.longitude+d),s=Math.max(-90,saved.latitude-d),n=Math.min(90,saved.latitude+d);
@@ -273,7 +242,7 @@ export function LocationPage({user}:{user:User}){
      <div className="location-setting-row"><span><strong>Opt in to Nearby</strong><small>Allow other opted-in members to discover your approximate distance. Off by default.</small></span><button type="button" className="location-switch" role="switch" aria-checked={nearbyEnabled} aria-label="Opt in to Nearby discovery" onClick={()=>void updateNearby(!nearbyEnabled)} disabled={loading||busy}/></div>
      <div className="location-privacy-list">
       <div className="location-privacy-item"><ShieldCheck size={17}/><span><b>Private by default.</b> Exact coordinates are never displayed on your public profile.</span></div>
-      <div className="location-privacy-item"><EyeOff size={17}/><span><b>No background tracking.</b> Live sharing updates only while Strimmer remains open and location access is active.</span></div>
+      <div className="location-privacy-item"><EyeOff size={17}/><span><b>No background tracking.</b> Live sharing updates while Strimmer remains open anywhere in the app and location access is active.</span></div>
       <div className="location-privacy-item"><Trash2 size={17}/><span><b>You can erase it.</b> Clear your saved coordinates whenever you want.</span></div>
      </div>
     </section>
@@ -291,7 +260,7 @@ export function LocationPage({user}:{user:User}){
      {activeShare?
       <div className="location-active-share">
        <div className="location-share-live"><span className="location-live-dot"/> Sharing is active <span className="location-share-count">{activeRecipients.length} recipient{activeRecipients.length===1?"":"s"}</span></div>
-       <p>Expires {new Date(activeShare.expires_at).toLocaleString()}. Your location updates while Strimmer stays open and device location is enabled.</p>
+       <p>Expires {new Date(activeShare.expires_at).toLocaleString()}. Your location updates while Strimmer is open anywhere in the app and device location is enabled.</p>
        <div className="location-share-recipients">{activeRecipients.map(person=><span className="location-share-chip" key={person.id}>{person.display_name||person.username||"Member"}</span>)}</div>
        <button className="location-action danger" type="button" onClick={()=>void stopLiveShare()} disabled={shareBusy}><StopCircle size={16}/> Stop sharing now</button>
       </div>
