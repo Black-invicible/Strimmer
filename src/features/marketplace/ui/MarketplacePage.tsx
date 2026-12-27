@@ -27,7 +27,9 @@ function CreationCard({ item, onOpen }: { item: MarketplaceCreation; onOpen: () 
   );
 }
 
-export function MarketplacePage({ onBack }: MarketplacePageProps) {\n  const [searchParams] = useSearchParams();\n  const autoOpenedListing = useRef("");
+export function MarketplacePage({ onBack }: MarketplacePageProps) {
+  const [searchParams] = useSearchParams();
+  const autoOpenedListing = useRef("");
   const [items, setItems] = useState<MarketplaceCreation[]>([]);
   const [purchases, setPurchases] = useState<MarketplacePurchase[]>([]);
   const [category, setCategory] = useState<MarketplaceCategory>("All");
@@ -55,7 +57,17 @@ export function MarketplacePage({ onBack }: MarketplacePageProps) {\n  const [se
     finally { setLoading(false); }
   }, []);
 
-  useEffect(() => {\n    const listingId = searchParams.get("item");\n    if (!listingId || loading || autoOpenedListing.current === listingId) return;\n    const listing = items.find((item) => item.id === listingId);\n    if (!listing) return;\n    autoOpenedListing.current = listingId;\n    setSelected(listing);\n    void recordCreationEvent(listing.id, "view").catch(() => undefined);\n  }, [items, loading, searchParams]);\n\n  const refreshPurchases = useCallback(async () => {
+  useEffect(() => {
+    const listingId = searchParams.get("item");
+    if (!listingId || loading || autoOpenedListing.current === listingId) return;
+    const listing = items.find((item) => item.id === listingId);
+    if (!listing) return;
+    autoOpenedListing.current = listingId;
+    setSelected(listing);
+    void recordCreationEvent(listing.id, "view").catch(() => undefined);
+  }, [items, loading, searchParams]);
+
+  const refreshPurchases = useCallback(async () => {
     setPurchasesLoading(true); setError("");
     try { setPurchases(await getMyMarketplacePurchases()); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Your purchases could not be loaded."); }
