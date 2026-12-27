@@ -155,3 +155,14 @@
 :root[data-strimmer-theme="dark"] #messages .messages-support-entry{background:linear-gradient(110deg,rgba(189,145,50,.2),#1b1915);color:#f5e8c6}
 :root[data-strimmer-theme="dark"] #messages .messages-support-copy strong{color:#f5e8c6}
 :root[data-strimmer-theme="dark"] #messages .messages-support-copy small{color:#c6b17f}
+
+
+/* Recent People stays a single horizontal avatar rail; the actual inbox chat rows remain stacked below it. */
+#messages .messages-quick-contacts{display:block!important;width:100%!important;min-width:0!important;margin:10px 0 16px!important;overflow:hidden!important}
+#messages .messages-quick-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;width:100%!important;margin:0 0 9px!important}
+#messages .messages-quick-row{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:flex-start!important;justify-content:flex-start!important;gap:14px!important;width:100%!important;min-width:0!important;max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain!important;scrollbar-width:none!important;padding:3px 3px 9px!important;white-space:nowrap!important}
+#messages .messages-quick-row::-webkit-scrollbar{display:none!important}
+#messages .messages-quick-row>button{display:flex!important;flex:0 0 58px!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;width:58px!important;min-width:58px!important;max-width:58px!important;margin:0!important;padding:0!important;white-space:normal!important}
+#messages .messages-quick-row>button .messages-quick-avatar{display:inline-flex!important;flex:0 0 46px!important;width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;max-width:46px!important;max-height:46px!important}
+#messages .messages-quick-row>button>strong{display:block!important;flex:0 0 auto!important;width:58px!important;max-width:58px!important;text-align:center!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;line-height:1.2!important}
+#messages .messages-inbox-title{display:flex!important;clear:both!important;width:100%!important;margin-top:4px!important}
