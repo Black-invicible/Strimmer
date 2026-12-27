@@ -17,8 +17,6 @@ export function LocationPage({user}:{user:User}){
  const [nearbyEnabled,setNearbyEnabled]=useState(false);
  const [loading,setLoading]=useState(true);
  const [busy,setBusy]=useState(false);
- const [showMap,setShowMap]=useState(false);
- const [showFullMap,setShowFullMap]=useState(false);
  const [nearbyMembers,setNearbyMembers]=useState<NearbyMember[]>([]);
  const [nearbyLoading,setNearbyLoading]=useState(false);
  const [nearbyError,setNearbyError]=useState("");
@@ -148,7 +146,7 @@ export function LocationPage({user}:{user:User}){
   navigator.geolocation.getCurrentPosition(async position=>{
    const next:SavedLocation={latitude:position.coords.latitude,longitude:position.coords.longitude,accuracy_m:Number.isFinite(position.coords.accuracy)?position.coords.accuracy:null,updated_at:new Date().toISOString()};
    const {error:saveError}=await(supabase as any).from("strimmer_user_locations").upsert({user_id:user.id,...next},{onConflict:"user_id"});
-   if(saveError)setError(saveError.message);else{setSaved(next);setShowMap(false);setMessage("Your location is saved privately to your Strimmer account.")}
+   if(saveError)setError(saveError.message);else{setSaved(next);setMessage("Your location is saved privately to your Strimmer account.")}
    setBusy(false);
   },geoError=>{
    const reasons:Record<number,string>={1:"Location permission was denied. Allow location access in your device or browser settings, then try again.",2:"Your device could not determine a location. Try moving near a window or enabling device location.",3:"Location lookup timed out. Check your connection and try again."};
@@ -166,7 +164,7 @@ export function LocationPage({user}:{user:User}){
  async function clearLocation(){
   setBusy(true);setError("");setMessage("");
   const {error:deleteError}=await(supabase as any).from("strimmer_user_locations").delete().eq("user_id",user.id);
-  if(deleteError)setError(deleteError.message);else{setSaved(null);setShowMap(false);setMessage("Your saved exact location has been deleted from Strimmer.")}
+  if(deleteError)setError(deleteError.message);else{setSaved(null);setMessage("Your saved exact location has been deleted from Strimmer.")}
   setBusy(false);
  }
 
@@ -229,13 +227,16 @@ export function LocationPage({user}:{user:User}){
  }
 
  return <main className="location-page">
-  {showFullMap&&saved&&<div className="location-fullscreen-map" role="dialog" aria-modal="true" aria-label="Strimmer member map">
-   <header className="location-fullscreen-header"><button type="button" className="location-map-back" onClick={()=>setShowFullMap(false)} aria-label="Back to Location"><X size={20}/><span>Back</span></button><div><strong>Strimmer Map</strong><small>{nearbyMembers.length+1} visible profile{nearbyMembers.length===0?"":"s"} · approximate member locations</small></div><button type="button" className="location-map-refresh" onClick={()=>{if(nearbyEnabled&&saved){setNearbyLoading(true);void(supabase as any).rpc("strimmer_nearby_members",{p_radius_km:50,p_limit:40}).then(({data,error:rpcError}:any)=>{if(rpcError)setNearbyError(rpcError.message);else setNearbyMembers((data||[]) as NearbyMember[]);setNearbyLoading(false);});}}} aria-label="Refresh nearby profiles"><RefreshCw size={18}/></button></header>
-   <div className="location-fullscreen-canvas"><iframe title="Strimmer map" loading="lazy" referrerPolicy="no-referrer" src={"https://www.openstreetmap.org/export/embed.html?"+mapQuery}/>
+  <section className="location-map-stage" aria-label="Strimmer map">
+   <div className="location-map-stage-header"><div><strong><MapPin size={18}/> Strimmer Map</strong><small>{saved?nearbyMembers.length+1+" visible profiles · approximate member locations":"Save your location to place your profile on the map"}</small></div>
+    {saved&&<button type="button" className="location-map-refresh" onClick={()=>{if(nearbyEnabled){setNearbyLoading(true);void(supabase as any).rpc("strimmer_nearby_members",{p_radius_km:50,p_limit:40}).then(({data,error:rpcError}:any)=>{if(rpcError)setNearbyError(rpcError.message);else setNearbyMembers((data||[]) as NearbyMember[]);setNearbyLoading(false);});}}} aria-label="Refresh nearby profiles"><RefreshCw size={18}/></button>}
+   </div>
+   {saved&&mapBounds?<div className="location-fullscreen-canvas"><iframe title="Strimmer map" loading="lazy" referrerPolicy="no-referrer" src={"https://www.openstreetmap.org/export/embed.html?"+mapQuery}/>
     <a className="location-map-pin location-map-pin-self" style={markerPosition(saved.latitude,saved.longitude)} href={"/discover?profile="+encodeURIComponent(user.id)} aria-label="Open your profile"><span className="location-map-pin-avatar">{user.user_metadata?.avatar_url?<img src={String(user.user_metadata.avatar_url)} alt=""/>:<MapPin size={19}/>}</span><b>You</b></a>
     {nearbyMembers.map(member=><a key={member.member_id} className="location-map-pin" style={markerPosition(member.approximate_latitude,member.approximate_longitude)} href={"/discover?profile="+encodeURIComponent(member.member_id)} aria-label={"Open "+(member.display_name||member.username||"member")+" profile"}><span className="location-map-pin-avatar">{member.avatar_url?<img src={member.avatar_url} alt=""/>:(member.display_name||member.username||"S").slice(0,1).toUpperCase()}</span><b>{member.display_name||member.username||"Member"}</b></a>)}
-   </div><div className="location-map-legend"><span><i/> You</span><span><i/> Nearby members who opted in</span><small>Member pins are intentionally approximate for privacy. Tap a profile photo or name to open that profile.</small></div>
-  </div>}
+   </div>:<div className="location-map-empty"><MapPin size={34}/><strong>Your map is ready</strong><span>Save your current location below to centre the map and show your profile marker.</span></div>}
+   <div className="location-map-legend"><span><i/> You</span><span><i/> Nearby members who opted in</span><small>Member pins are approximate for privacy. Tap a profile photo or name to open that profile.</small></div>
+  </section>
 
   <header className="location-hero"><div><p className="eyebrow">STRIMMER LOCATION</p><h1>Your location. Your control.</h1><p>Use location to find your way, save a private position and share live updates only with people you choose.</p></div><span className="location-mark"><MapPin size={27}/></span></header>
   <div className="location-grid">
@@ -243,8 +244,6 @@ export function LocationPage({user}:{user:User}){
     <h2>My location</h2><p>Strimmer asks for device permission only when you press the button. Your exact coordinates are private and readable only by your account unless you approve a live share.</p>
     <div className="location-actions">
      <button className="location-action primary" type="button" onClick={captureLocation} disabled={busy||loading}><Crosshair size={17}/>{busy?"Getting location…":saved?"Refresh my location":"Use my current location"}</button>
-     {saved&&<button className="location-action" type="button" onClick={()=>setShowFullMap(true)}><Navigation size={16}/>Open full-screen map</button>}
-     {saved&&<button className="location-action" type="button" onClick={()=>setShowMap(v=>!v)}>{showMap?"Hide preview":"Preview map"}</button>}
      {saved&&<button className="location-action" type="button" onClick={()=>void clearLocation()} disabled={busy}><Trash2 size={16}/>Clear saved location</button>}
     </div>
     {loading&&<div className="location-status"><LoaderCircle size={14}/> Loading your private location settings…</div>}
@@ -254,8 +253,6 @@ export function LocationPage({user}:{user:User}){
      <div className="location-coordinate"><small>Device accuracy</small><strong>{saved.accuracy_m===null?"Not provided":"±"+Math.round(saved.accuracy_m)+" m"}</strong></div>
      <div className="location-coordinate"><small>Last saved</small><strong>{new Date(saved.updated_at).toLocaleString()}</strong></div>
     </div>}
-    {showMap&&saved&&<div className="location-map"><iframe title="Map preview of your saved location" loading="lazy" referrerPolicy="no-referrer" src={"https://www.openstreetmap.org/export/embed.html?"+mapQuery}/></div>}
-    {showMap&&<p className="location-map-note">The map preview is provided by OpenStreetMap. Your coordinates are sent to that map provider only when you choose to preview the map.</p>}
     {message&&<div className="location-status" role="status">{message}</div>}
     {error&&<div className="location-status error" role="alert">{error}</div>}
    </section>
