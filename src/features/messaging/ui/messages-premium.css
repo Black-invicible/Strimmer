@@ -67,3 +67,5 @@
 .message-bubble.bubble-style-compact{padding:8px 11px}
 :root[data-strimmer-theme="dark"] .messages-unread-count{background:#e2bd68;color:#171717}
 @media(max-width:760px){.message-bubble{max-width:88%;padding:10px 12px}.message-media-image,.message-media-image img{max-height:220px}.message-media-video{max-height:220px}.messages-thread.is-active{min-width:0;width:100%}}
+.messages-inbox-controls{display:grid;gap:9px;margin:0 0 10px}.messages-inbox-filters{display:flex;gap:6px}.messages-inbox-filters button{flex:1;padding:7px 9px;border:1px solid #eadfbe;border-radius:999px;background:#fffdf7;color:#765719;font-size:.7rem;font-weight:800}.messages-inbox-filters button.is-active{background:#b88724;border-color:#b88724;color:#fff}.messages-inbox-search{width:100%;min-width:0;padding:9px 11px;border:1px solid #e4d5ae;border-radius:10px;background:#fff;color:#5b451b;font-size:.78rem;outline-color:#b88724}
+:root[data-strimmer-theme="dark"] .messages-inbox-search{background:#1d1b17;color:#f6e8c4;border-color:#80642a}
