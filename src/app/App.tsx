@@ -328,6 +328,26 @@ function LiveViewerRoute({ user, onBack, onSignIn }: { user: User | null; onBack
   return <LiveViewerPage sessionId={sessionId} user={user} onBack={onBack} onSignIn={onSignIn} />;
 }
 
+function StrimmerPresenceHeartbeat({ userId }: { userId: string | null }) {
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    const publish = async () => {
+      if (!active || document.visibilityState === "hidden") return;
+      await (supabase as any).from("strimmer_presence").upsert(
+        { user_id: userId, last_seen_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+        { onConflict: "user_id" }
+      );
+    };
+    void publish();
+    const timer = window.setInterval(() => { void publish(); }, 30000);
+    const onVisible = () => { if (document.visibilityState === "visible") void publish(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { active = false; window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
+  }, [userId]);
+  return null;
+}
+
 function StrimmerWorkspaceApp() {
   const { user, profile, loading, signOutCurrentUser } = useAuth();
   const [authOpen, setAuthOpen] = useState(false);
@@ -417,7 +437,7 @@ function StrimmerWorkspaceApp() {
   const visibleNavGroups = isAdmin ? [...navGroups, { title: "Administration", items: [{ path: "/admin", label: "Admin Control Centre", icon: Shield }] }] : navGroups;
   const allNavItems = [...visibleNavGroups.flatMap(group => group.items), { path: "/settings", label: "Settings", icon: SettingsIcon }];
   const currentTitle = allNavItems.find(item => item.path === location.pathname)?.label || "Strimmer";
-  return <div className="strimmer-app-shell" onTouchStart={event => { touchStartY.value = event.touches[0]?.clientY ?? 0; }} onTouchEnd={event => { const endY = event.changedTouches[0]?.clientY ?? 0; if (touchStartY.value < 90 && endY - touchStartY.value > 90) setControlCentreOpen(true); }}><NativeNotificationBridge userId={user?.id ?? null} />
+  return <div className="strimmer-app-shell" onTouchStart={event => { touchStartY.value = event.touches[0]?.clientY ?? 0; }} onTouchEnd={event => { const endY = event.changedTouches[0]?.clientY ?? 0; if (touchStartY.value < 90 && endY - touchStartY.value > 90) setControlCentreOpen(true); }}><NativeNotificationBridge userId={user?.id ?? null} /><StrimmerPresenceHeartbeat userId={user?.id ?? null} />
     {sidebarOpen && <button className="app-sidebar-scrim" aria-label="Close navigation" onClick={() => setSidebarOpen(false)} />}
     <aside className={sidebarOpen ? "app-sidebar is-open" : "app-sidebar"}>
       <Link className="app-brand" to="/" onClick={() => setSidebarOpen(false)}>STRIMMER<span>.</span><small>CREATIVE UNIVERSE</small></Link>
