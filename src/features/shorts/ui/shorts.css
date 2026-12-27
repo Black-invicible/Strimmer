@@ -185,3 +185,16 @@
   .shorts-top-actions .shorts-upload-trigger{width:42px;height:42px;min-width:42px;border:1.5px solid #c99a38;border-radius:50%;color:#f4c85e;background:#050505;box-shadow:0 0 0 2px rgba(205,158,55,.12),0 0 18px rgba(218,177,78,.28),inset 0 0 12px rgba(218,177,78,.1)}
 }
 @media(min-width:701px){.shorts-mobile-nav{display:none}}
+
+
+/* First-visit upload coach: spotlight the gold S action and keep it visible on phones. */
+.shorts-upload-trigger.is-coach-target{position:relative;z-index:121!important;outline:4px solid rgba(214,173,85,.35);outline-offset:5px;box-shadow:0 0 0 8px rgba(214,173,85,.13),0 0 30px rgba(214,173,85,.65)!important;animation:shorts-upload-pulse 1.8s ease-in-out infinite}
+.shorts-upload-coach{position:fixed;z-index:120;top:calc(env(safe-area-inset-top,0px) + 66px);right:18px;width:min(360px,calc(100vw - 28px));display:flex;gap:13px;padding:17px;border:1px solid #d6ad55;border-radius:17px;background:#fff;color:#765719;box-shadow:0 18px 60px rgba(0,0,0,.25),0 0 0 9999px rgba(12,10,6,.46)}
+.shorts-upload-coach:before{content:"";position:absolute;right:20px;top:-9px;width:16px;height:16px;transform:rotate(45deg);background:#fff;border-top:1px solid #d6ad55;border-left:1px solid #d6ad55}
+.shorts-upload-coach-symbol{flex:0 0 48px;width:48px;height:48px;display:grid;place-items:center;border:1px solid #c99a38;border-radius:50%;background:#050505;color:#f4c85e;font-size:29px;font-weight:950;text-shadow:0 0 12px #f4c85e}
+.shorts-upload-coach strong{display:block;padding:2px 22px 0 0;color:#765719;font-size:.96rem}
+.shorts-upload-coach p{margin:6px 0 12px;color:#74613d;font-size:.82rem;line-height:1.5}
+.shorts-upload-coach div>button{padding:9px 13px;border:0;border-radius:9px;background:#a87918;color:#fff;font-weight:800}
+.shorts-upload-coach-dismiss{position:absolute;right:8px;top:7px;width:27px;height:27px;border:0;border-radius:50%;background:#f5eedf;color:#80601d;font-size:20px}
+@keyframes shorts-upload-pulse{50%{box-shadow:0 0 0 11px rgba(214,173,85,.08),0 0 34px rgba(214,173,85,.8)!important}}
+@media(max-width:700px){.shorts-upload-coach{top:calc(env(safe-area-inset-top,0px) + 64px);right:10px}.shorts-top-actions button:first-child,.shorts-top-actions button:nth-child(2){display:none!important}.shorts-top-actions .shorts-upload-trigger{display:grid!important}}

@@ -36,6 +36,8 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [chatToolsOpen, setChatToolsOpen] = useState(false);
+  const [chatSearch, setChatSearch] = useState("");
   const timelineRef = useRef<HTMLDivElement>(null);
   const shouldStickToLatestRef = useRef(true);
   const [showLatestButton, setShowLatestButton] = useState(false);
@@ -256,6 +258,39 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
       setNotice(invitationSaved ? `${callType === "video" ? "Video" : "Audio"} call invitation sent.` : "Call started. The invitation could not be added to the chat, but the incoming call alert is active.");
       navigate("/calls/" + call.id);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "The call could not be started."); }
+  }
+
+  function copyConversationLink() {
+    if (!selected) return;
+    const url = window.location.origin + "/messages?conversation=" + selected.id;
+    void navigator.clipboard.writeText(url).then(() => setNotice("Conversation link copied.")).catch(() => setError("Could not copy the conversation link on this device."));
+  }
+  function jumpToPinnedMessage() {
+    const pinned = [...messages].reverse().find((message) => Boolean(message.pinned_at));
+    if (!pinned) { setNotice("There are no pinned messages in this conversation yet."); return; }
+    document.getElementById("message-" + pinned.id)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setChatToolsOpen(false);
+  }
+  function exportConversation() {
+    if (!selected) return;
+    const transcript = messages.map((message) => {
+      const sender = message.sender_id === user.id ? "You" : (peer?.display_name || "Member");
+      const content = message.deleted_at ? "[Message deleted]" : (message.body || message.attachment_name || (message.message_type === "voice" ? "[Voice message]" : "[Attachment]"));
+      return "[" + new Date(message.created_at).toLocaleString() + "] " + sender + ": " + content;
+    }).join("\\n");
+    const blob = new Blob([transcript], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a"); anchor.href = url; anchor.download = "strimmer-chat-" + selected.id.slice(0, 8) + ".txt"; anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setNotice("Conversation transcript exported."); setChatToolsOpen(false);
+  }
+  function findInConversation() {
+    const query = chatSearch.trim().toLocaleLowerCase();
+    if (!query) { setError("Enter a word or phrase to search this conversation."); return; }
+    const match = messages.find((message) => (message.body + " " + (message.attachment_name || "")).toLocaleLowerCase().includes(query));
+    if (!match) { setNotice("No matching message found."); return; }
+    document.getElementById("message-" + match.id)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setChatToolsOpen(false);
   }
 
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
@@ -507,7 +542,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
       </aside>
       <section className={selected ? "messages-thread is-active" : "messages-thread is-empty"}>
         {selected ? <>
-          <header className="messages-thread-header"><button className="messages-thread-back" type="button" onClick={() => { setSelected(null); setReplyTo(null); setError(""); setNotice(""); }} aria-label="Back to conversations" title="Back to conversations"><ArrowLeft size={22} /></button><span className={onlineMembers[peerId] ? "messages-avatar is-online" : "messages-avatar"}>{peer?.avatar_url ? <img src={peer.avatar_url} alt="" /> : (peer?.display_name || "S").slice(0,1)}{onlineMembers[peerId] && <i aria-label="Online now"/>}</span><div><strong>{peer?.display_name || peer?.username || "Strimmer member"}</strong><small>{onlineMembers[peerId] ? "Online now" : "Last active recently"}</small></div><div className="messages-call-actions"><button className="icon-button" type="button" onClick={() => void startCall("audio")} aria-label="Start audio call" title="Audio call"><Phone size={18} /></button><button className="icon-button" type="button" onClick={() => void startCall("video")} aria-label="Start video call" title="Video call"><Video size={18} /></button></div></header>
+          <header className="messages-thread-header"><button className="messages-thread-back" type="button" onClick={() => { setSelected(null); setReplyTo(null); setError(""); setNotice(""); }} aria-label="Back to conversations" title="Back to conversations"><ArrowLeft size={22} /></button><span className={onlineMembers[peerId] ? "messages-avatar is-online" : "messages-avatar"}>{peer?.avatar_url ? <img src={peer.avatar_url} alt="" /> : (peer?.display_name || "S").slice(0,1)}{onlineMembers[peerId] && <i aria-label="Online now"/>}</span><div><strong>{peer?.display_name || peer?.username || "Strimmer member"}</strong><small>{onlineMembers[peerId] ? "Online now" : "Last active recently"}</small></div><div className="messages-call-actions"><button className="icon-button messages-tools-trigger" type="button" onClick={() => setChatToolsOpen((open) => !open)} aria-expanded={chatToolsOpen} aria-label="Open conversation tools" title="Conversation tools">🧰</button><button className="icon-button" type="button" onClick={() => void startCall("audio")} aria-label="Start audio call" title="Audio call"><Phone size={18} /></button><button className="icon-button" type="button" onClick={() => void startCall("video")} aria-label="Start video call" title="Video call"><Video size={18} /></button></div></header>
           <div className="messages-timeline" aria-live="polite" ref={timelineRef} onScroll={(event) => { const node = event.currentTarget; const distanceFromLatest = node.scrollHeight - node.scrollTop - node.clientHeight; const nearLatest = distanceFromLatest <= 100; shouldStickToLatestRef.current = nearLatest; setShowLatestButton(!nearLatest); }}>{messages.length === 0 ? <div className="messages-empty"><h3>Start the conversation.</h3><p>Send a message to {peer?.display_name || "this member"}.</p></div> : messages.map((message) => {
             const callId = message.body.split("/calls/")[1]?.slice(0, 36);
             const quoted = messages.find((item) => item.id === message.reply_to_message_id);

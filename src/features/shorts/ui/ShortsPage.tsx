@@ -40,6 +40,7 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
   const [commentDraft, setCommentDraft] = useState("");
   const [commentBusy, setCommentBusy] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
+  const [uploadCoachOpen, setUploadCoachOpen] = useState(() => { try { return window.localStorage.getItem("strimmer-shorts-upload-coach-dismissed") !== "1"; } catch { return true; } });
   const [file, setFile] = useState<File | null>(null);
   const [duration, setDuration] = useState(0);
   const [caption, setCaption] = useState("");
@@ -224,9 +225,10 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
         <div className="shorts-top-actions">
           <button type="button" aria-label="Refresh feed" title="Refresh feed" onClick={() => void refresh()} disabled={loading}><RefreshCw size={19} className={loading ? "spin-icon" : ""} /></button>
           <button type="button" aria-label="Search creators" title="Search creators" onClick={() => { window.location.href = "/discover"; }}><Search size={20} /></button>
-          <button type="button" className="shorts-upload-trigger" aria-label="Create a Short" title="Create a Short" onClick={() => user ? setComposerOpen(true) : onSignIn()}><span className="shorts-create-mark">S</span></button>
+          <button type="button" className={"shorts-upload-trigger" + (uploadCoachOpen ? " is-coach-target" : "")} aria-label="Upload a Short" title="Upload a Short" onClick={() => { setUploadCoachOpen(false); try { window.localStorage.setItem("strimmer-shorts-upload-coach-dismissed", "1"); } catch {} user ? setComposerOpen(true) : onSignIn(); }}><span className="shorts-create-mark">S</span></button>
         </div>
       </header>
+      {uploadCoachOpen && <div className="shorts-upload-coach" role="dialog" aria-label="How to upload a Short"><button type="button" className="shorts-upload-coach-dismiss" aria-label="Dismiss upload tip" onClick={() => { setUploadCoachOpen(false); try { window.localStorage.setItem("strimmer-shorts-upload-coach-dismissed", "1"); } catch {} }}>×</button><span className="shorts-upload-coach-symbol">S</span><div><strong>This S button is your Upload button</strong><p>Tap the gold S to choose a video from your gallery or record one, add a caption, and publish your Short.</p><button type="button" onClick={() => { setUploadCoachOpen(false); try { window.localStorage.setItem("strimmer-shorts-upload-coach-dismissed", "1"); } catch {} user ? setComposerOpen(true) : onSignIn(); }}>Upload a Short</button></div></div>}
       <div className="shorts-content">
         {error && <p className="shorts-alert" role="alert">{error}<button type="button" onClick={() => setError("")} aria-label="Dismiss error"><X size={15} /></button></p>}
         {notice && <p className="shorts-toast" role="status">{notice}<button type="button" onClick={() => setNotice("")} aria-label="Dismiss notice"><X size={14} /></button></p>}
