@@ -389,13 +389,18 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   }
 
   return <main className={selected ? "messages-page container-fluid chat-open" : "messages-page container-fluid"}>
-    <div className="messages-page-heading messages-page-heading-compact"><button className="icon-button messages-back-button" type="button" onClick={onBack} aria-label="Back to Strimmer" title="Back to Strimmer"><ArrowLeft size={19} /></button></div>
+    <div className="messages-page-heading messages-page-heading-compact">
+      <div className="messages-brand-lockup"><span className="messages-brand-symbol">S</span><span className="messages-brand-wordmark"><strong>Strimmer</strong><small>STREAM · SHARE · EARN</small></span></div>
+      <div className="messages-heading-actions"><h1>Messages</h1><button className="icon-button" type="button" onClick={() => document.querySelector<HTMLInputElement>(".messages-search input")?.focus()} aria-label="Search messages and members" title="Search"><Search size={21}/></button><button className="icon-button messages-compose-shortcut" type="button" onClick={() => document.querySelector<HTMLInputElement>(".messages-search input")?.focus()} aria-label="Start a new chat" title="New message"><MessageCircle size={21}/></button></div>
+      <button className="messages-exit" type="button" onClick={onBack} aria-label="Back to Strimmer"><ArrowLeft size={18}/></button>
+    </div>
     {error && <p className="global-error" role="alert">{error}</p>}
     {notice && <p className="social-notice" role="status">{notice}</p>}
     <div className="messages-workspace">
       <aside className="messages-sidebar">
         <label className="messages-search"><span><Search size={16} /> Find a member</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name or username…" /></label>
         {search.trim().length >= 2 && <div className="messages-search-results">{people.map((person) => <button type="button" key={person.id} onClick={() => void openConversation(person.id)}><span className="messages-avatar">{person.avatar_url ? <img src={person.avatar_url} alt="" /> : (person.display_name || "S").slice(0,1)}</span><span><strong>{person.display_name || "Strimmer member"}</strong><small>@{person.username || "member"}</small></span></button>)}</div>}
+        {conversations.length > 0 && <section className="messages-quick-contacts"><div className="messages-quick-heading"><span>RECENT PEOPLE</span><small>{conversations.length} chats</small></div><div className="messages-quick-row">{conversations.slice(0,8).map((conversation) => { const id = conversation.user_a === user.id ? conversation.user_b : conversation.user_a; const person = members[id]; return <button type="button" key={conversation.id} onClick={() => setSelected(conversation)} aria-label={"Open chat with " + (person?.display_name || "member")}><span className="messages-quick-avatar">{person?.avatar_url ? <img src={person.avatar_url} alt=""/> : (person?.display_name || "S").slice(0,1)}</span><strong>{(person?.display_name || person?.username || "Member").split(" ")[0]}</strong></button>; })}</div></section>}
         <div className="messages-inbox-title"><h2>Inbox</h2><button className="icon-button" type="button" onClick={() => void loadInbox()} aria-label="Refresh inbox" title="Refresh inbox"><RefreshCw size={16} /></button></div>
         {loading ? <p className="identity-muted">Loading conversations…</p> : conversations.length === 0 ? <p className="identity-muted">No conversations yet. Search for a Strimmer member to start one.</p> : conversations.map((conversation) => {
           const id = conversation.user_a === user.id ? conversation.user_b : conversation.user_a;
