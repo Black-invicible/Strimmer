@@ -180,3 +180,20 @@
 .messages-quick-avatar i,.messages-avatar i{position:absolute;right:0;bottom:0;width:11px;height:11px;border:2px solid #fff;border-radius:50%;background:#bd9132}
 .messages-quick-avatar,.messages-avatar{position:relative}
 @media(max-width:760px){.messages-page.chat-open,.messages-page.chat-open .messages-workspace,.messages-page.chat-open .messages-thread{background:#fff!important}}
+
+
+/* Conversation list should end with its content; do not leave an empty chat pane below it. */
+.messages-workspace:not(.has-active-chat){grid-template-columns:minmax(0,390px)!important;min-height:0!important;align-items:start!important}
+.messages-workspace:not(.has-active-chat) .messages-thread.is-empty{display:none!important;min-height:0!important;height:0!important}
+.messages-workspace:not(.has-active-chat) .messages-sidebar{min-height:0!important;height:auto!important;align-self:start!important}
+.message-bubble{touch-action:pan-y;user-select:text;-webkit-user-select:text}
+.message-bubble.is-replying{outline:2px solid rgba(190,145,45,.4)}
+@media(max-width:760px){
+ .messages-workspace:not(.has-active-chat){display:flex!important;min-height:0!important;flex:0 0 auto!important}
+ .messages-workspace:not(.has-active-chat) .messages-thread{display:none!important}
+ .messages-workspace:not(.has-active-chat) .messages-sidebar{width:100%!important;max-height:none!important;overflow:visible!important;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))!important}
+ .messages-page:not(.chat-open){min-height:100dvh!important;padding-bottom:env(safe-area-inset-bottom,0px)!important}
+ .messages-page:not(.chat-open) .messages-workspace{min-height:0!important}
+ .messages-page:not(.chat-open) .messages-conversation:last-child{margin-bottom:0!important}
+}
+@media(min-width:761px){.messages-workspace:not(.has-active-chat) .messages-sidebar{max-width:390px}}

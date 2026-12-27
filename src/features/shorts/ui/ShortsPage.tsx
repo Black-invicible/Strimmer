@@ -273,11 +273,11 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
         )}
       </div>
       <nav className="shorts-mobile-nav" aria-label="Main navigation">
-        <button type="button" onClick={() => { window.location.href = "/"; }} aria-label="Home"><Home size={22} strokeWidth={2.4} /><span>Home</span></button>
-        <button type="button" onClick={() => { window.location.href = "/discover"; }} aria-label="Friends"><Users size={22} strokeWidth={2.4} /><span>Friends</span></button>
-        <button type="button" className="shorts-mobile-nav-active" aria-current="page" aria-label="Shorts"><Film size={22} strokeWidth={2.5} /><span>Shorts</span></button>
-        <button type="button" onClick={() => { window.location.href = "/messages"; }} aria-label="Inbox"><MessageCircle size={22} strokeWidth={2.4} /><span>Inbox</span></button>
-        <button type="button" onClick={() => { window.location.href = "/profile"; }} aria-label="Profile"><UserRound size={22} strokeWidth={2.4} /><span>Profile</span></button>
+        <button type="button" onClick={() => { window.location.href = "/"; }}><Home size={22} /><span>Home</span></button>
+        <button type="button" onClick={() => { window.location.href = "/discover"; }}><Users size={22} /><span>Friends</span></button>
+        <button type="button" className="shorts-mobile-create" onClick={() => user ? setComposerOpen(true) : onSignIn()} aria-label="Create a Short"><span className="shorts-create-mark">S</span></button>
+        <button type="button" onClick={() => { window.location.href = "/messages"; }}><MessageCircle size={22} /><span>Inbox</span></button>
+        <button type="button" onClick={() => { window.location.href = "/profile"; }}><UserRound size={22} /><span>Profile</span></button>
       </nav>
     </section>
 
