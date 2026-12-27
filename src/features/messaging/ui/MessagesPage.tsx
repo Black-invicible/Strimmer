@@ -469,8 +469,8 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
           const id = conversation.user_a === user.id ? conversation.user_b : conversation.user_a;
           const person = members[id];
           return <button className={selected?.id === conversation.id ? "messages-conversation is-selected" : "messages-conversation"} type="button" key={conversation.id} onClick={() => setSelected(conversation)}>
-            <span className={onlineMembers[personId] ? "messages-avatar is-online" : "messages-avatar"}>{person?.avatar_url ? <img src={person.avatar_url} alt="" /> : (person?.display_name || "S").slice(0,1)}{onlineMembers[personId] && <i aria-label="Online now"/>}</span>
-            <span className="messages-conversation-copy"><strong>{person?.display_name || person?.username || "Strimmer member"}</strong><small>{onlineMembers[personId] ? "Online now" : new Date(conversation.last_message_at).toLocaleDateString()}</small></span>
+            <span className={onlineMembers[id] ? "messages-avatar is-online" : "messages-avatar"}>{person?.avatar_url ? <img src={person.avatar_url} alt="" /> : (person?.display_name || "S").slice(0,1)}{onlineMembers[id] && <i aria-label="Online now"/>}</span>
+            <span className="messages-conversation-copy"><strong>{person?.display_name || person?.username || "Strimmer member"}</strong><small>{onlineMembers[id] ? "Online now" : new Date(conversation.last_message_at).toLocaleDateString()}</small></span>
           </button>;
         })}
       </aside>
