@@ -282,11 +282,11 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
     const extension = file.name.split(".").pop()?.toLowerCase() || "";
     const mimeByExtension: Record<string, string> = {
       jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",gif:"image/gif",heic:"image/heic",heif:"image/heif",
-      mp4:"video/mp4",webm:"video/webm",mov:"video/quicktime",3gp:"video/3gpp",
+      mp4:"video/mp4",webm:"video/webm",mov:"video/quicktime","3gp":"video/3gpp",
       pdf:"application/pdf",doc:"application/msword",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       ppt:"application/vnd.ms-powerpoint",pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",
       xls:"application/vnd.ms-excel",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",csv:"text/csv",txt:"text/plain",rtf:"application/rtf",
-      mp3:"audio/mpeg",m4a:"audio/mp4",aac:"audio/aac",wav:"audio/wav",ogg:"audio/ogg",opus:"audio/ogg",3ga:"audio/3gpp",amr:"audio/3gpp"
+      mp3:"audio/mpeg",m4a:"audio/mp4",aac:"audio/aac",wav:"audio/wav",ogg:"audio/ogg",opus:"audio/ogg","3ga":"audio/3gpp",amr:"audio/3gpp"
     };
     const mime = file.type && file.type !== "application/octet-stream" ? file.type : (mimeByExtension[extension] || file.type || "application/octet-stream");
     const allowed = [
