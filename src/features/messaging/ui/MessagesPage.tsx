@@ -673,7 +673,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
     window.setTimeout(() => document.querySelector<HTMLTextAreaElement>(".messages-composer textarea")?.focus(), 0);
   }
 
-  return <main className={selected ? "messages-page container-fluid chat-open" : "messages-page container-fluid"}>
+  return <main id="messages" className={selected ? "messages-page container-fluid chat-open" : "messages-page container-fluid"}>
     <div className="messages-page-heading messages-page-heading-compact">
       <div className="messages-brand-lockup"><span className="messages-brand-symbol">S</span><span className="messages-brand-wordmark"><strong>Strimmer</strong><small>STREAM · SHARE · EARN</small></span></div>
       <div className="messages-heading-actions"><h1>Messages</h1><button className="icon-button" type="button" onClick={() => document.querySelector<HTMLInputElement>(".messages-search input")?.focus()} aria-label="Search messages and members" title="Search"><Search size={21}/></button><button className="icon-button messages-compose-shortcut" type="button" onClick={() => document.querySelector<HTMLInputElement>(".messages-search input")?.focus()} aria-label="Start a new chat" title="New message"><MessageCircle size={21}/></button></div>

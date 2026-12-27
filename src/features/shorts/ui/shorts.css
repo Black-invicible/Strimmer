@@ -198,3 +198,8 @@
 .shorts-upload-coach-dismiss{position:absolute;right:8px;top:7px;width:27px;height:27px;border:0;border-radius:50%;background:#f5eedf;color:#80601d;font-size:20px}
 @keyframes shorts-upload-pulse{50%{box-shadow:0 0 0 11px rgba(214,173,85,.08),0 0 34px rgba(214,173,85,.8)!important}}
 @media(max-width:700px){.shorts-upload-coach{top:calc(env(safe-area-inset-top,0px) + 64px);right:10px}.shorts-top-actions button:first-child,.shorts-top-actions button:nth-child(2){display:none!important}.shorts-top-actions .shorts-upload-trigger{display:grid!important}}
+
+
+/* Regression guard: the Shorts upload action must remain visible in the top-right on every viewport. */
+.shorts-topbar .shorts-top-actions .shorts-upload-trigger{display:grid!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:95!important;flex:0 0 42px!important;}
+@media(max-width:700px){.shorts-topbar .shorts-top-actions{display:flex!important;visibility:visible!important;opacity:1!important}.shorts-topbar .shorts-top-actions .shorts-upload-trigger{display:grid!important;width:42px!important;height:42px!important;min-width:42px!important;flex-basis:42px!important;}}
