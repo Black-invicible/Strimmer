@@ -2462,3 +2462,16 @@ button,a{accent-color:#b78a2b}
 :root[data-strimmer-theme="dark"] .notification-heading,:root[data-strimmer-theme="dark"] .notification-section,:root[data-strimmer-theme="dark"] .notification-item{color:#f2e6ca;background:#191919;border-color:rgba(217,182,109,.24)}
 :root[data-strimmer-theme="dark"] .notification-item.is-unread{background:#211c12;border-left-color:#d9b66d}
 :root[data-strimmer-theme="dark"] .notification-copy>span,:root[data-strimmer-theme="dark"] .notification-heading>p:last-child{color:#d0bd98}
+
+/* Notification inbox filters and live refresh */
+.notification-heading-actions{display:flex;align-items:center;gap:12px}
+.notification-refresh{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid rgba(153,112,26,.25);border-radius:10px;background:#fffaf0;color:#916a1b;font-size:.8rem;font-weight:800}
+.notification-refresh:disabled{opacity:.55;cursor:wait}
+.notification-filters{display:flex;gap:8px;overflow-x:auto;padding:4px 0 14px;scrollbar-width:thin}
+.notification-filter{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;padding:9px 13px;border:1px solid rgba(153,112,26,.2);border-radius:999px;background:#fff;color:#806b46;font-size:.8rem;font-weight:800;white-space:nowrap}
+.notification-filter span{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#f5ecd9;color:#89651d;font-size:.68rem}
+.notification-filter.is-active{background:#a87918;color:#fff;border-color:#a87918;box-shadow:0 5px 14px rgba(153,112,26,.2)}
+.notification-filter.is-active span{background:rgba(255,255,255,.2);color:#fff}
+@media(max-width:540px){.notification-section-title{align-items:flex-start}.notification-heading-actions{gap:6px}.notification-refresh{padding:7px 9px}}
+:root[data-strimmer-theme="dark"] .notification-filter,:root[data-strimmer-theme="dark"] .notification-refresh{background:#191919;color:#d9b66d;border-color:rgba(217,182,109,.28)}
+:root[data-strimmer-theme="dark"] .notification-filter.is-active{background:#a87918;color:#fff}

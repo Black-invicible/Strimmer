@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
-import { AtSign, Bell, Heart, MessageCircle, Radio, Store, UserPlus, WalletCards } from "lucide-react";
+import { AtSign, Bell, Heart, MessageCircle, Radio, RefreshCw, Store, UserPlus, WalletCards } from "lucide-react";
+import { supabase } from "../../../core/lib/supabase";
 import {
   getNotificationPreferences,
   getNotifications,
@@ -17,6 +18,16 @@ import { areDesktopNotificationsEnabled, disableDesktopNotifications, enableDesk
 import { disableNativePush, enableNativePush, isAndroidNativeApp, isNativePushDeviceRegistered } from "../data/native-push-service";
 
 interface NotificationCenterPageProps { user: User; onBack: () => void; }
+type NotificationFilter = "all" | "unread" | "messages" | "social" | "marketplace";
+
+function matchesNotificationFilter(item: StrimmerNotification, filter: NotificationFilter) {
+  if (filter === "all") return true;
+  if (filter === "unread") return !item.is_read;
+  const kind = item.kind.toLowerCase();
+  if (filter === "messages") return kind.includes("message") || item.target_type === "conversation";
+  if (filter === "marketplace") return kind.includes("marketplace") || item.target_type === "marketplace";
+  return !kind.includes("message") && !kind.includes("marketplace") && item.target_type !== "conversation" && item.target_type !== "marketplace";
+}
 
 function notificationIcon(kind: string) {
   if (kind.includes("message")) return <MessageCircle size={19} strokeWidth={2.4} />;
@@ -41,6 +52,7 @@ function timeAgo(value: string) {
 export function NotificationCenterPage({ user, onBack }: NotificationCenterPageProps) {
   const navigate = useNavigate();
   const [items, setItems] = useState<StrimmerNotification[]>([]);
+  const [filter, setFilter] = useState<NotificationFilter>("all");
   const [preferences, setPreferences] = useState<NotificationPreferences | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -69,7 +81,27 @@ export function NotificationCenterPage({ user, onBack }: NotificationCenterPageP
     }
   }, [user.id]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    void refresh();
+    const channel = supabase.channel("strimmer-notifications-" + user.id)
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "strimmer_notifications",
+        filter: "recipient_id=eq." + user.id,
+      }, () => { void refresh(); })
+      .subscribe();
+    const onFocus = () => { if (document.visibilityState === "visible") void refresh(); };
+    document.addEventListener("visibilitychange", onFocus);
+    const fallback = window.setInterval(() => {
+      if (document.visibilityState === "visible") void refresh();
+    }, 45000);
+    return () => {
+      document.removeEventListener("visibilitychange", onFocus);
+      window.clearInterval(fallback);
+      void supabase.removeChannel(channel);
+    };
+  }, [refresh, user.id]);
 
   useEffect(() => {
     let active = true;
@@ -219,6 +251,14 @@ export function NotificationCenterPage({ user, onBack }: NotificationCenterPageP
   }
 
   const unread = items.filter((item) => !item.is_read).length;
+  const filteredItems = items.filter((item) => matchesNotificationFilter(item, filter));
+  const filterOptions: { value: NotificationFilter; label: string; count?: number }[] = [
+    { value: "all", label: "All", count: items.length },
+    { value: "unread", label: "Unread", count: unread },
+    { value: "messages", label: "Messages" },
+    { value: "social", label: "Social" },
+    { value: "marketplace", label: "Marketplace" },
+  ];
   return (
     <main className="notification-page">
       <button className="text-button" type="button" onClick={onBack}>← Back</button>
@@ -232,13 +272,26 @@ export function NotificationCenterPage({ user, onBack }: NotificationCenterPageP
       <section className="notification-section">
         <div className="notification-section-title">
           <h2>Recent activity</h2>
-          <button className="text-button" type="button" onClick={() => void readAll()} disabled={unread === 0}>Mark all as read</button>
+          <div className="notification-heading-actions">
+            <button className="notification-refresh" type="button" onClick={() => void refresh()} disabled={loading} aria-label="Refresh notifications"><RefreshCw size={16} /> Refresh</button>
+            <button className="text-button" type="button" onClick={() => void readAll()} disabled={unread === 0}>Mark all as read</button>
+          </div>
+        </div>
+        <div className="notification-filters" role="tablist" aria-label="Filter notifications">
+          {filterOptions.map((option) => (
+            <button key={option.value} type="button" role="tab" aria-selected={filter === option.value} className={filter === option.value ? "notification-filter is-active" : "notification-filter"} onClick={() => setFilter(option.value)}>
+              {option.label}{option.count !== undefined && <span>{option.count}</span>}
+            </button>
+          ))}
         </div>
         {loading ? <p className="identity-muted">Loading notifications…</p> : items.length === 0 ? (
           <div className="social-empty"><h3>You're all caught up.</h3><p>When people interact with you on Strimmer, updates will appear here.</p></div>
         ) : (
+          filteredItems.length === 0 ? (
+            <div className="social-empty"><h3>No updates in this filter.</h3><p>Try another category to see more Strimmer activity.</p></div>
+          ) : (
           <div className="notification-list">
-            {items.map((item) => (
+            {filteredItems.map((item) => (
               <button className={item.is_read ? "notification-item" : "notification-item is-unread"} key={item.id} type="button" onClick={() => void openNotification(item)}>
                 <span className="notification-icon">{notificationIcon(item.kind)}</span>
                 <span className="notification-copy"><strong>{item.title}</strong><span>{item.body}</span><small>{timeAgo(item.created_at)}</small></span>
@@ -246,6 +299,7 @@ export function NotificationCenterPage({ user, onBack }: NotificationCenterPageP
               </button>
             ))}
           </div>
+          )
         )}
       </section>
       {isAndroidNativeApp() && (
