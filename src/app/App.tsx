@@ -302,10 +302,29 @@ function SettingsPage({ user }: { user: User | null }) {
 }
 
 type FloatingChatBubbleData = { conversationId: string; name: string; avatarUrl: string | null };
-function FloatingChatBubbles() {
+type FloatingChatMessage = { id: string; sender_id: string; body: string; created_at: string; message_type: string };
+function FloatingChatBubbles({ userId }: { userId: string }) {
   const [bubbles, setBubbles] = useState<FloatingChatBubbleData[]>([]);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [messages, setMessages] = useState<Record<string, FloatingChatMessage[]>>({});
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState<Record<string, boolean>>({});
+  const [sending, setSending] = useState<Record<string, boolean>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const navigate = useNavigate();
+  const activeBubble = bubbles.find((item) => item.conversationId === expanded) || null;
+  const loadFloatingMessages = async (conversationId: string) => {
+    setLoading((current) => ({ ...current, [conversationId]: true }));
+    const { data, error } = await supabase.from("direct_messages").select("id,sender_id,body,created_at,message_type")
+      .eq("conversation_id", conversationId).order("created_at", { ascending: false }).limit(30);
+    if (error) setErrors((current) => ({ ...current, [conversationId]: error.message }));
+    else {
+      setMessages((current) => ({ ...current, [conversationId]: (data || []).reverse() as FloatingChatMessage[] }));
+      await supabase.from("direct_messages").update({ read_at: new Date().toISOString() })
+        .eq("conversation_id", conversationId).neq("sender_id", userId).is("read_at", null);
+    }
+    setLoading((current) => ({ ...current, [conversationId]: false }));
+  };
   useEffect(() => {
     const onFloat = (event: Event) => {
       const detail = (event as CustomEvent<FloatingChatBubbleData>).detail;
@@ -316,13 +335,50 @@ function FloatingChatBubbles() {
     window.addEventListener("strimmer:float-chat", onFloat);
     return () => window.removeEventListener("strimmer:float-chat", onFloat);
   }, []);
-  if (!bubbles.length) return null;
+  useEffect(() => {
+    if (!expanded) return;
+    void loadFloatingMessages(expanded);
+    const channel = supabase.channel("strimmer-floating-chat-" + expanded)
+      .on("postgres_changes", { event: "*", schema: "public", table: "direct_messages", filter: "conversation_id=eq." + expanded }, () => { void loadFloatingMessages(expanded); })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [expanded, userId]);
+  async function sendFloatingMessage(event: React.FormEvent<HTMLFormElement>, conversationId: string) {
+    event.preventDefault();
+    const body = (drafts[conversationId] || "").trim();
+    if (!body || sending[conversationId]) return;
+    setSending((current) => ({ ...current, [conversationId]: true }));
+    setErrors((current) => ({ ...current, [conversationId]: "" }));
+    const clientId = crypto.randomUUID();
+    const { error } = await supabase.from("direct_messages").upsert({
+      conversation_id: conversationId, sender_id: userId, body, message_type: "text", client_message_id: clientId,
+    }, { onConflict: "client_message_id", ignoreDuplicates: true });
+    if (error) setErrors((current) => ({ ...current, [conversationId]: error.message }));
+    else {
+      setDrafts((current) => ({ ...current, [conversationId]: "" }));
+      await loadFloatingMessages(conversationId);
+    }
+    setSending((current) => ({ ...current, [conversationId]: false }));
+  }
   return <aside className="strimmer-floating-chat-dock" aria-label="Floating conversations">
     {bubbles.map((bubble) => <div className="strimmer-floating-chat-wrap" key={bubble.conversationId}>
       {expanded === bubble.conversationId && <section className="strimmer-floating-chat-card" role="dialog" aria-label={"Chat with " + bubble.name}>
-        <div className="strimmer-floating-chat-card-head"><strong>{bubble.name}</strong><button type="button" onClick={() => setExpanded(null)} aria-label="Minimise chat bubble"><X size={16}/></button></div>
-        <p>Your conversation is ready. Open it without losing your place in Strimmer.</p>
-        <button className="strimmer-floating-chat-open" type="button" onClick={() => { navigate("/messages?conversation=" + encodeURIComponent(bubble.conversationId)); setExpanded(null); }}>Open conversation <MessageCircle size={15}/></button>
+        <div className="strimmer-floating-chat-card-head">
+          <div className="strimmer-floating-chat-person">{bubble.avatarUrl ? <img src={bubble.avatarUrl} alt=""/> : <span>{bubble.name.slice(0,1).toUpperCase()}</span>}<strong>{bubble.name}</strong></div>
+          <div className="strimmer-floating-chat-head-actions"><button type="button" onClick={() => navigate("/messages?conversation=" + encodeURIComponent(bubble.conversationId))} aria-label="Open full conversation" title="Open full conversation"><Link2 size={15}/></button><button type="button" onClick={() => setExpanded(null)} aria-label="Minimise chat bubble"><X size={16}/></button></div>
+        </div>
+        <div className="strimmer-floating-chat-messages" aria-live="polite">
+          {loading[bubble.conversationId] && !(messages[bubble.conversationId] || []).length ? <p className="strimmer-floating-chat-empty">Loading messages…</p> :
+          (messages[bubble.conversationId] || []).length ? (messages[bubble.conversationId] || []).map((message) => <div key={message.id} className={"strimmer-floating-chat-message " + (message.sender_id === userId ? "is-mine" : "is-theirs")}>
+            <p>{message.message_type === "text" ? message.body : message.message_type === "sticker" ? "Sticker" : message.message_type === "voice" ? "Voice message — open full chat to play" : "Attachment — open full chat to view"}</p>
+            <time>{new Date(message.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+          </div>) : <p className="strimmer-floating-chat-empty">No messages yet. Say hello.</p>}
+        </div>
+        {errors[bubble.conversationId] && <p className="strimmer-floating-chat-error" role="alert">{errors[bubble.conversationId]}</p>}
+        <form className="strimmer-floating-chat-compose" onSubmit={(event) => void sendFloatingMessage(event, bubble.conversationId)}>
+          <input aria-label="Write a message" placeholder="Message…" value={drafts[bubble.conversationId] || ""} onChange={(event) => setDrafts((current) => ({ ...current, [bubble.conversationId]: event.target.value }))} maxLength={5000}/>
+          <button type="submit" disabled={!(drafts[bubble.conversationId] || "").trim() || Boolean(sending[bubble.conversationId])} aria-label="Send message"><Send size={17}/></button>
+        </form>
       </section>}
       <div className="strimmer-floating-chat-actions">
         <button className="strimmer-floating-chat-avatar" type="button" onClick={() => setExpanded((current) => current === bubble.conversationId ? null : bubble.conversationId)} aria-label={"Toggle floating chat with " + bubble.name} title={bubble.name}>
@@ -625,7 +681,7 @@ function StrimmerWorkspaceApp() {
     {controlCentreOpen && <StrimmerControlCentre onClose={() => setControlCentreOpen(false)} brightness={brightness} setBrightness={setBrightness} volume={volume} setVolume={setVolume} deviceControlError={deviceControlError} setDeviceControlError={setDeviceControlError} />}
     <AuthDialog open={authOpen} initialMode={authMode} onClose={() => setAuthOpen(false)} />
     <IncomingCalls user={user} />
-    {user && <FloatingChatBubbles />}
+    {user && <FloatingChatBubbles userId={user.id} />}
     {showReleaseNotice && <div className="release-notice-backdrop" role="presentation"><section className="release-notice" role="dialog" aria-modal="true" aria-labelledby="release-notice-title"><span className="release-notice-mark release-v11-mark"><Film size={25} /><i aria-hidden="true" /></span><p className="eyebrow">STRIMMER · THE NEXT CHAPTER</p><h2 id="release-notice-title">Version 1.1 is here.</h2><p>Version 1.1 brings a more connected creative experience: build music playlists, discover independent audio, share richer status updates and enjoy a smoother community experience.</p><div className="release-feature-grid"><article><span>♫</span><strong>Music Playlists</strong><small>Create, organise and follow playlists from Strimmer creators.</small></article><article><span>◉</span><strong>Better Status</strong><small>Share photo, video and text moments with music and reactions.</small></article><article><span>✦</span><strong>More Audio Support</strong><small>Upload a wider range of audio formats in Creator Studio.</small></article></div><div className="release-next"><span className="release-next-dot" /><span><strong>🎄 Merry Christmas & Happy New Year in advance!</strong><small>From everyone at Strimmer, we wish you joy, creativity, peace and a brilliant year ahead. Thank you for being part of our journey. ✨🥂</small></span></div><div className="release-actions"><Link className="button button-gold" to="/watch" onClick={dismissReleaseNotice}>Explore music playlists <span aria-hidden="true">→</span></Link><button className="release-secondary" type="button" onClick={dismissReleaseNotice}>Continue to Strimmer</button></div><small className="release-note-foot">This message will not appear again on this device after you close it.</small></section></div>}
   </div>;
 }
