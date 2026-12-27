@@ -5,6 +5,7 @@ import { ArrowLeft, Search, RefreshCw, Send, MessageCircle, Phone, Video, Paperc
 import { supabase } from "../../../core/lib/supabase";
 import { searchPublicProfiles } from "../../identity/data/public-profile-service";
 import { addCallMessage, createDirectCall, type CallKind } from "../../calls/data/calls-service";
+import "./messages-premium.css";
 
 type Conversation = import("../../../core/database.types").Database["public"]["Tables"]["direct_conversations"]["Row"];
 type Message = import("../../../core/database.types").Database["public"]["Tables"]["direct_messages"]["Row"];
