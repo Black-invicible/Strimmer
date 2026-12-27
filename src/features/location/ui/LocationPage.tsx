@@ -197,23 +197,17 @@ export function LocationPage({user}:{user:User}){
   setShareBusy(true);setShareError("");setShareMessage("");
   navigator.geolocation.getCurrentPosition(async position=>{
    try{
-    const now=Date.now();
-    const expiresAt=new Date(now+Number(shareDuration)*60_000-15_000).toISOString();
-    const {data:share,error:createError}=await(supabase as any).from("strimmer_live_location_shares").insert({
-     owner_id:user.id,latitude:position.coords.latitude,longitude:position.coords.longitude,
-     accuracy_m:Number.isFinite(position.coords.accuracy)?position.coords.accuracy:null,
-     expires_at:expiresAt,updated_at:new Date(now).toISOString()
-    }).select("*").single();
+    const {data:shareId,error:createError}=await(supabase as any).rpc("strimmer_start_live_location_share",{
+     p_recipient_ids:selectedRecipients,
+     p_duration_minutes:Number(shareDuration),
+     p_latitude:position.coords.latitude,
+     p_longitude:position.coords.longitude,
+     p_accuracy_m:Number.isFinite(position.coords.accuracy)?position.coords.accuracy:null
+    });
     if(createError)throw createError;
-    const invitations=selectedRecipients.map(userId=>({share_id:share.id,user_id:userId,added_by:user.id}));
-    const {error:inviteError}=await(supabase as any).from("strimmer_location_share_members").insert(invitations);
-    if(inviteError){
-     await(supabase as any).from("strimmer_live_location_shares").update({stopped_at:new Date().toISOString()}).eq("id",share.id);
-     throw inviteError;
-    }
-    setSelectedRecipients([]);setActiveShare(share as LiveShare);
-    setShareMessage("Live location invitations sent. Recipients must accept before they can see your location.");
+    setSelectedRecipients([]);
     await loadSharing();
+    setShareMessage("Live location invitations sent. Recipients must accept before they can see your location.");
    }catch(cause){setShareError(cause instanceof Error?cause.message:"Could not start live location sharing.")}
    finally{setShareBusy(false)}
   },geoError=>{

@@ -1,0 +1,2 @@
+drop policy if exists "Recipients accept their own location invitations" on public.strimmer_location_share_members;
+create policy "Recipients accept active location invitations" on public.strimmer_location_share_members for update to authenticated using(user_id=(select auth.uid()) and accepted_at is null and exists(select 1 from public.strimmer_live_location_shares s where s.id=share_id and s.stopped_at is null and s.expires_at>now())) with check(user_id=(select auth.uid()) and accepted_at is not null);
