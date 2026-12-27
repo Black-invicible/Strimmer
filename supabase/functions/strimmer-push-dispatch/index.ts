@@ -106,9 +106,14 @@ Deno.serve(async (req: Request) => {
 
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: notification, error: notificationError } = await admin
-      .from("strimmer_notifications").select("id,recipient_id,title,body,target_type,target_id,created_at")
+      .from("strimmer_notifications").select("id,recipient_id,actor_id,title,body,target_type,target_id,created_at")
       .eq("id", notificationId).maybeSingle();
     if (notificationError || !notification) return Response.json({ error: "Notification not found" }, { status: 404, headers: cors });
+
+    const { data: actorProfile } = notification.actor_id
+      ? await admin.from("profiles").select("display_name,username").eq("id", notification.actor_id).maybeSingle()
+      : { data: null };
+    const actorName = actorProfile?.display_name || actorProfile?.username || "";
 
     const category = ["conversation", "message"].includes(notification.target_type)
       ? "private_messages"
@@ -140,12 +145,18 @@ Deno.serve(async (req: Request) => {
     if (!subscriptions?.length && !nativeTokens?.length) return Response.json({ sent: 0, skipped: "no_devices" }, { headers: cors });
 
     const url = notification.target_type === "group" ? "/#groups"
-      : ["conversation", "message"].includes(notification.target_type) ? "/#messages"
-      : ["art-auction", "art-payout"].includes(notification.target_type) ? "/#art-auctions" : "/#home-feed";
+      : ["conversation", "message"].includes(notification.target_type) ? "/messages?conversation=" + encodeURIComponent(notification.target_id || "")
+      : notification.target_type === "status" ? "/?status=" + encodeURIComponent(notification.target_id || "")
+      : notification.target_type === "marketplace" ? "/marketplace?item=" + encodeURIComponent(notification.target_id || "")
+      : ["art-auction", "art-payout"].includes(notification.target_type) ? "/#art-auctions"
+      : notification.target_type === "profile" ? "/discover?profile=" + encodeURIComponent(notification.target_id || "")
+      : "/?post=" + encodeURIComponent(notification.target_id || "");
     const message = {
       title: notification.title || "Strimmer",
-      body: notification.body || "You have a new notification.",
+      body: (notification.kind === "private_message" && actorName ? actorName + " · " : "") + (notification.body || "You have a new notification."),
       url,
+      icon: "/assets/icons/strimmer.svg",
+      badge: "/assets/icons/strimmer.svg",
       tag: "strimmer-" + notification.id,
     };
     let webSent = 0, fcmSent = 0, expired = 0, failed = 0;
