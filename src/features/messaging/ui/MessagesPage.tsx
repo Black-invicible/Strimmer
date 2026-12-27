@@ -135,9 +135,9 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   const loadMessages = useCallback(async () => {
     if (!selected) { setMessages([]); return; }
     const { data, error: queryError } = await supabase.from("direct_messages")
-      .select("*").eq("conversation_id", selected.id).order("created_at", { ascending: true }).limit(150);
+      .select("*").eq("conversation_id", selected.id).order("created_at", { ascending: false }).limit(150);
     if (queryError) { setError(queryError.message); return; }
-    const rows = data ?? [];
+    const rows = [...(data ?? [])].reverse();
     if (rows.length) {
       const { data: savedRows, error: savedError } = await (supabase as any).from("direct_message_saves").select("message_id").eq("user_id", user.id).in("message_id", rows.map((message) => message.id));
       if (savedError) { setError(savedError.message); return; }
@@ -189,6 +189,14 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   }, [conversations, user.id]);
 
   useEffect(() => { void loadInbox(); }, [loadInbox]);
+
+  useEffect(() => {
+    const channel = supabase.channel("strimmer-inbox-conversations-" + user.id)
+      .on("postgres_changes", { event: "*", schema: "public", table: "direct_conversations", filter: "user_a=eq." + user.id }, () => { void loadInbox(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "direct_conversations", filter: "user_b=eq." + user.id }, () => { void loadInbox(); })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [loadInbox, user.id]);
 
   useEffect(() => {
     let active = true;
@@ -480,7 +488,9 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
       xls:"application/vnd.ms-excel",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",csv:"text/csv",txt:"text/plain",rtf:"application/rtf",
       mp3:"audio/mpeg",m4a:"audio/mp4",aac:"audio/aac",wav:"audio/wav",ogg:"audio/ogg",opus:"audio/ogg","3ga":"audio/3gpp",amr:"audio/3gpp"
     };
-    const mime = file.type && file.type !== "application/octet-stream" ? file.type : (mimeByExtension[extension] || file.type || "application/octet-stream");
+    const rawMime = file.type && file.type !== "application/octet-stream" ? file.type : (mimeByExtension[extension] || file.type || "application/octet-stream");
+    const mimeAliases: Record<string, string> = { "audio/x-m4a": "audio/mp4", "audio/m4a": "audio/mp4", "audio/amr": "audio/3gpp", "audio/x-wav": "audio/wav", "audio/x-pn-wav": "audio/wav", "video/3gpp2": "video/3gpp" };
+    const mime = mimeAliases[rawMime.toLowerCase()] || rawMime;
     const allowed = [
       "image/jpeg","image/png","image/webp","image/gif","image/heic","image/heif",
       "video/mp4","video/webm","video/quicktime","video/3gpp",
@@ -659,8 +669,15 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
     if (message.sender_id !== user.id) return;
     if (!window.confirm("Delete this message for everyone?")) return;
     try {
-      const { error: deleteError } = await supabase.from("direct_messages").update({ deleted_at: new Date().toISOString(), body: "This message was deleted." }).eq("id", message.id);
+      const { error: deleteError } = await supabase.from("direct_messages").update({
+        deleted_at: new Date().toISOString(), body: "This message was deleted.",
+        attachment_path: null, attachment_type: null, attachment_name: null,
+      }).eq("id", message.id);
       if (deleteError) throw deleteError;
+      if (message.attachment_path) {
+        const { error: cleanupError } = await supabase.storage.from("strimmer-chat-media").remove([message.attachment_path]);
+        if (cleanupError) console.warn("Deleted message media cleanup failed:", cleanupError.message);
+      }
       setNotice("Message deleted for everyone.");
       setActiveMessageMenu(null);
       await loadMessages();
@@ -707,12 +724,12 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
             const groupedReactions = [...new Set(messageReactions.map((item) => item.reaction))];
             return <article className={(message.sender_id === user.id ? "message-bubble is-mine" : "message-bubble") + " bubble-style-" + bubbleStyle + (activeMessageMenu === message.id ? " message-menu-open" : "")} key={message.id} id={"message-" + message.id} onPointerDown={(event) => startMessageLongPress(message.id, event.currentTarget)} onPointerUp={clearMessageLongPress} onPointerLeave={clearMessageLongPress} onPointerCancel={clearMessageLongPress} onTouchStart={(event) => { const touch = event.touches[0]; if (touch) messageTouchStartRef.current = { x: touch.clientX, y: touch.clientY }; }} onTouchEnd={(event) => { const start = messageTouchStartRef.current; const touch = event.changedTouches[0]; messageTouchStartRef.current = null; if (!start || !touch) return; const dx = touch.clientX - start.x; const dy = touch.clientY - start.y; if (dx > 64 && Math.abs(dx) > Math.abs(dy) * 1.25) { clearMessageLongPress(); beginReply(message); } }} onContextMenu={(event) => { event.preventDefault(); openMessageMenu(message.id, event.currentTarget); }}>
               {quoted && <button className="message-reply-preview" type="button" onClick={() => document.getElementById("message-" + quoted.id)?.scrollIntoView({ behavior: "smooth", block: "center" })}><strong>↩ Replying to {quoted.sender_id === user.id ? "you" : peer?.display_name || "member"}</strong><span>{quoted.deleted_at ? "Deleted message" : (quoted.body || quoted.attachment_name || (quoted.message_type === "voice" ? "Voice message" : quoted.message_type === "image" ? "Photo" : quoted.message_type === "video" ? "Video" : "Attachment")).slice(0, 120)}</span></button>}
-              {message.attachment_path && mediaUrls[message.id] && message.message_type === "image" && <a className="message-media-image" href={mediaUrls[message.id]} target="_blank" rel="noreferrer"><img src={mediaUrls[message.id]} alt={message.attachment_name || "Photo"} loading="lazy" /></a>}
-              {message.message_type === "sticker" && (message.body.startsWith("https://") || message.body.startsWith("http://")) && <img className="message-media-sticker" src={message.body} alt="Strimmer sticker" loading="lazy" /> }
-              {message.attachment_path && mediaUrls[message.id] && message.message_type === "video" && <video className="message-media-video" src={mediaUrls[message.id]} controls playsInline preload="metadata" />}
-              {message.attachment_path && mediaUrls[message.id] && message.message_type === "voice" && <audio className="message-media-audio" src={mediaUrls[message.id]} controls preload="metadata" />}
-              {message.attachment_path && mediaUrls[message.id] && message.message_type === "file" && <a className="message-media-file" href={mediaUrls[message.id]} target="_blank" rel="noreferrer" download={message.attachment_name || "attachment"}><FileText size={22}/><span>{message.attachment_name || "Download file"}</span></a>}
-              {!message.attachment_path && !(message.message_type === "sticker" && (message.body.startsWith("https://") || message.body.startsWith("http://"))) && <p>{message.deleted_at ? "This message was deleted." : callId ? "📞 Strimmer call invitation" : message.body}</p>}
+              {!message.deleted_at && message.attachment_path && mediaUrls[message.id] && message.message_type === "image" && <a className="message-media-image" href={mediaUrls[message.id]} target="_blank" rel="noreferrer"><img src={mediaUrls[message.id]} alt={message.attachment_name || "Photo"} loading="lazy" /></a>}
+              {!message.deleted_at && message.message_type === "sticker" && (message.body.startsWith("https://") || message.body.startsWith("http://")) && <img className="message-media-sticker" src={message.body} alt="Strimmer sticker" loading="lazy" /> }
+              {!message.deleted_at && message.attachment_path && mediaUrls[message.id] && message.message_type === "video" && <video className="message-media-video" src={mediaUrls[message.id]} controls playsInline preload="metadata" />}
+              {!message.deleted_at && message.attachment_path && mediaUrls[message.id] && message.message_type === "voice" && <audio className="message-media-audio" src={mediaUrls[message.id]} controls preload="metadata" />}
+              {!message.deleted_at && message.attachment_path && mediaUrls[message.id] && message.message_type === "file" && <a className="message-media-file" href={mediaUrls[message.id]} target="_blank" rel="noreferrer" download={message.attachment_name || "attachment"}><FileText size={22}/><span>{message.attachment_name || "Download file"}</span></a>}
+              {(message.deleted_at || (!message.attachment_path && !(message.message_type === "sticker" && (message.body.startsWith("https://") || message.body.startsWith("http://"))))) && <p>{message.deleted_at ? "This message was deleted." : callId ? "📞 Strimmer call invitation" : message.body}</p>}
               {callId && <button className="button button-gold" type="button" onClick={() => navigate("/calls/" + callId)}>Join call</button>}
               <div className="message-inline-actions"><button type="button" className="message-reply-action" onClick={() => beginReply(message)} aria-label="Reply to message" title="Reply"><Reply size={17}/></button><div className="message-quick-reactions">{QUICK_REACTIONS.map((emoji) => { const mine = messageReactions.some((item) => item.user_id === user.id && item.reaction === emoji); return <button type="button" key={emoji} className={mine ? "message-quick-reaction is-active" : "message-quick-reaction"} onClick={() => void toggleMessageReaction(message.id, emoji)} aria-label={"React " + emoji}>{emoji}</button>; })}</div></div>
               {activeMessageMenu === message.id && <div className="message-context-menu" role="menu" style={messageMenuPosition ? { position: "fixed", top: messageMenuPosition.top, left: messageMenuPosition.left, right: "auto", bottom: "auto" } : undefined} onPointerDown={(event) => event.stopPropagation()}>
