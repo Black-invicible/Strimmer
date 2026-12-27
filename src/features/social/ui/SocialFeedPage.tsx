@@ -6,7 +6,7 @@ import type { StrimmerProfile } from "../../identity/domain/profile";
 import { StatusRail } from "./StatusRail";
 import { LinkifiedText } from "../../../core/ui/LinkifiedText";
 import { getSocialFeed, publishPost, updateSocialPost, deleteSocialPost, getSavedPostIds, setPostSaved, blockStrimmerUser, reportStrimmerUser, getFollowingCreatorIds, getBlockedStrimmerUsers, unblockStrimmerUser, searchSocialPosts, searchStrimmerProfiles, getTrendingHashtags } from "../data/social-service";
-import { addPostComment, getPostComments, getPostEngagement, setPostReaction, updatePostComment, deletePostComment, type PostReaction } from "../data/engagement-service";
+import { addPostComment, getPostComments, getPostEngagement, getPostCommentLikes, setPostCommentLike, setPostReaction, updatePostComment, deletePostComment, type PostReaction } from "../data/engagement-service";
 
 type FeedPost = Awaited<ReturnType<typeof getSocialFeed>>[number];
 type FeedComment = Awaited<ReturnType<typeof getPostComments>>[number];
