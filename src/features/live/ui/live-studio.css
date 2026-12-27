@@ -168,3 +168,30 @@
 .live-event-actions .live-event-share{background:linear-gradient(110deg,#c99a43,#f0d28c);color:#17130b;border:0}
 .live-event-footnote{display:block;color:rgba(255,255,255,.48);line-height:1.6}
 @media(max-width:480px){.live-scheduled-event-card{align-items:flex-start;flex-direction:column}.live-scheduled-event-card button{width:100%;justify-content:center}.live-event-countdown{gap:6px}.live-event-countdown>div{padding:12px 3px}.live-event-actions{grid-template-columns:1fr}}
+
+
+/* Strimmer white-and-gold live studio: responsive mobile controls and desktop canvas */
+.live-studio-page{width:min(100%,920px);max-width:920px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 16px) clamp(14px,3vw,34px) calc(92px + env(safe-area-inset-bottom,0px));color:#4f3a12;background:#fff;border:1px solid rgba(153,112,26,.16);border-radius:24px;box-shadow:0 16px 54px rgba(74,52,10,.07)}
+.live-studio-header{color:#4f3a12;border-bottom:1px solid rgba(153,112,26,.16)}
+.live-studio-header button,.live-settings{color:#a87918}
+.live-brand{color:#9b711b}
+.live-brand-mark{display:grid;place-items:center;border:1px solid #b98a2d;border-radius:11px;color:#f2c65e;background:#050505;font-weight:950;text-shadow:0 0 8px rgba(242,198,94,.85),0 0 16px rgba(242,198,94,.55);box-shadow:0 0 15px rgba(201,154,56,.25)}
+.live-title-panel,.live-form-section,.live-replay-panel,.live-ready-row,.live-share-actions{color:#4f3a12;background:#fff;border:1px solid rgba(153,112,26,.2);border-radius:17px;box-shadow:0 8px 26px rgba(74,52,10,.045)}
+.live-title-panel strong,.live-form-section h2,.live-replay-panel h2{color:#a87918}
+.live-title-panel textarea,.live-schedule-field input,.live-schedule-field textarea{color:#4f3a12;background:#fff;border:1px solid rgba(153,112,26,.3);border-radius:11px}
+.live-category-grid button,.live-audience-grid button,.live-feature-list label,.live-asset-actions button{color:#6f5525;background:#fff;border:1px solid rgba(153,112,26,.24);border-radius:12px}
+.live-category-grid button.selected,.live-audience-grid button.selected{color:#805b12;background:#fbf5e8;border-color:#c39a46;box-shadow:inset 0 0 0 1px rgba(195,154,70,.16)}
+.live-form-section p,.live-schedule-field,.live-replay-panel p,.live-share-actions p{color:#806b46}
+.live-schedule-button,.live-go-button,.live-share-link{color:#fff;background:linear-gradient(135deg,#b98a2d,#8d6519);border:1px solid #a87918;box-shadow:0 8px 18px rgba(153,112,26,.18)}
+.live-scheduled-event-card{color:#4f3a12;background:#fbf6eb;border:1px solid rgba(153,112,26,.24);border-radius:13px}
+.live-scheduled-event-card strong{color:#9b711b}
+.live-scheduled-event-card small{color:#806b46}
+.live-notice{color:#76561b;background:#fff8e8;border:1px solid rgba(153,112,26,.3)}
+.live-ready-row{align-items:center}
+.live-chat-preview,.live-gift-summary{color:#765b28}
+.live-bottom-nav{background:#fff;border:1px solid rgba(153,112,26,.2);box-shadow:0 8px 24px rgba(74,52,10,.08)}
+.live-bottom-nav button{color:#7b6337}
+.live-bottom-nav button.active{color:#a87918}
+.live-bottom-nav .live-plus{width:46px;height:46px;color:#f2c65e;background:#050505;border:1.5px solid #c99a38;box-shadow:0 0 17px rgba(218,177,78,.35);font-weight:900;text-shadow:0 0 9px rgba(242,198,94,.8)}
+@media(min-width:900px){.live-studio-page{padding:26px 34px 34px}.live-studio-header{height:74px;margin-bottom:20px}.live-preview-wrap{border-radius:20px;overflow:hidden}.live-form-section,.live-title-panel,.live-replay-panel,.live-ready-row,.live-share-actions{padding:20px}.live-bottom-nav{position:static;transform:none;width:100%;margin-top:22px;border-radius:16px}}
+@media(max-width:680px){.live-studio-page{width:100%;max-width:none;margin:0;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px calc(86px + env(safe-area-inset-bottom,0px));border:0;border-radius:0;box-shadow:none}.live-studio-header{height:56px;margin-bottom:12px}.live-preview-wrap{border-radius:16px}.live-form-section{padding:15px}.live-title-panel{padding:13px}.live-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.live-schedule-field input{min-height:46px}.live-schedule-field textarea{min-height:88px}.live-go-button{min-height:54px}.live-bottom-nav{padding-bottom:env(safe-area-inset-bottom)}}
