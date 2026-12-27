@@ -21,6 +21,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [unreadByConversation, setUnreadByConversation] = useState<Record<string, number>>({});
   const [members, setMembers] = useState<Record<string, Member>>({});
   const [onlineMembers, setOnlineMembers] = useState<Record<string, boolean>>({});
   const [messages, setMessages] = useState<Message[]>([]);
@@ -59,6 +60,26 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
 
   const peerId = selected ? (selected.user_a === user.id ? selected.user_b : selected.user_a) : "";
   const peer = peerId ? members[peerId] : undefined;
+  const refreshUnreadCounts = useCallback(async () => {
+    const { data, error: unreadError } = await supabase.from("direct_messages")
+      .select("conversation_id").neq("sender_id", user.id).is("read_at", null).limit(5000);
+    if (unreadError) return;
+    const counts: Record<string, number> = {};
+    for (const row of data ?? []) counts[row.conversation_id] = (counts[row.conversation_id] || 0) + 1;
+    setUnreadByConversation(counts);
+  }, [user.id]);
+
+  useEffect(() => {
+    void refreshUnreadCounts();
+    const channel = supabase.channel("strimmer-unread-messages-" + user.id)
+      .on("postgres_changes", { event: "*", schema: "public", table: "direct_messages" }, () => { void refreshUnreadCounts(); })
+      .subscribe();
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible") void refreshUnreadCounts(); }, 25000);
+    const onVisible = () => { if (document.visibilityState === "visible") void refreshUnreadCounts(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); void supabase.removeChannel(channel); };
+  }, [refreshUnreadCounts, user.id]);
+
   const visibleMessages = messages.filter((message) => {
     if (chatViewFilter === "media") return ["image", "video", "voice"].includes(message.message_type);
     if (chatViewFilter === "files") return message.message_type === "file";
@@ -214,9 +235,10 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
       const { error: readError } = await supabase.from("direct_messages").update({ read_at: new Date().toISOString() })
         .eq("conversation_id", selected.id).neq("sender_id", user.id).is("read_at", null);
       if (active && readError) setError(readError.message);
+      if (active && !readError) await refreshUnreadCounts();
     })();
     return () => { active = false; };
-  }, [selected?.id, user.id]);
+  }, [selected?.id, user.id, refreshUnreadCounts]);
 
   useEffect(() => {
     let active = true;
@@ -635,13 +657,13 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
         <label className="messages-search"><span><Search size={16} /> Find a member</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name or username…" /></label>
         {search.trim().length >= 2 && <div className="messages-search-results">{people.map((person) => <button type="button" key={person.id} onClick={() => void openConversation(person.id)}><span className="messages-avatar">{person.avatar_url ? <img src={person.avatar_url} alt="" /> : (person.display_name || "S").slice(0,1)}</span><span><strong>{person.display_name || "Strimmer member"}</strong><small>@{person.username || "member"}</small></span></button>)}</div>}
         {conversations.length > 0 && <section className="messages-quick-contacts"><div className="messages-quick-heading"><span>RECENT PEOPLE</span><small>{conversations.length} chats</small></div><div className="messages-quick-row">{conversations.slice(0,8).map((conversation) => { const id = conversation.user_a === user.id ? conversation.user_b : conversation.user_a; const person = members[id]; return <button type="button" key={conversation.id} onClick={() => setSelected(conversation)} aria-label={"Open chat with " + (person?.display_name || "member")}><span className={onlineMembers[id] ? "messages-quick-avatar is-online" : "messages-quick-avatar"}>{person?.avatar_url ? <img src={person.avatar_url} alt=""/> : (person?.display_name || "S").slice(0,1)}{onlineMembers[id] && <i aria-label="Online now"/>}</span><strong>{(person?.display_name || person?.username || "Member").split(" ")[0]}</strong></button>; })}</div></section>}
-        <div className="messages-inbox-title"><h2>Inbox</h2><button className="icon-button" type="button" onClick={() => void loadInbox()} aria-label="Refresh inbox" title="Refresh inbox"><RefreshCw size={16} /></button></div>
+        <div className="messages-inbox-title"><h2>Inbox</h2>{Object.values(unreadByConversation).reduce((sum, count) => sum + count, 0) > 0 && <span className="messages-inbox-unread-total">{Object.values(unreadByConversation).reduce((sum, count) => sum + count, 0)} unread</span>}<button className="icon-button" type="button" onClick={() => void loadInbox()} aria-label="Refresh inbox" title="Refresh inbox"><RefreshCw size={16} /></button></div>
         {loading ? <p className="identity-muted">Loading conversations…</p> : conversations.length === 0 ? <p className="identity-muted">No conversations yet. Search for a Strimmer member to start one.</p> : conversations.map((conversation) => {
           const id = conversation.user_a === user.id ? conversation.user_b : conversation.user_a;
           const person = members[id];
           return <button className={selected?.id === conversation.id ? "messages-conversation is-selected" : "messages-conversation"} type="button" key={conversation.id} onClick={() => setSelected(conversation)}>
             <span className={onlineMembers[id] ? "messages-avatar is-online" : "messages-avatar"}>{person?.avatar_url ? <img src={person.avatar_url} alt="" /> : (person?.display_name || "S").slice(0,1)}{onlineMembers[id] && <i aria-label="Online now"/>}</span>
-            <span className="messages-conversation-copy"><strong>{person?.display_name || person?.username || "Strimmer member"}</strong><small>{onlineMembers[id] ? "Online now" : new Date(conversation.last_message_at).toLocaleDateString()}</small></span>
+            <span className="messages-conversation-copy"><strong>{person?.display_name || person?.username || "Strimmer member"}</strong><small>{onlineMembers[id] ? "Online now" : new Date(conversation.last_message_at).toLocaleDateString()}</small></span>{(unreadByConversation[conversation.id] || 0) > 0 && <span className="messages-unread-count" aria-label={(unreadByConversation[conversation.id] || 0) + " unread messages"}>{unreadByConversation[conversation.id] > 99 ? "99+" : unreadByConversation[conversation.id]}</span>}
           </button>;
         })}
       </aside>

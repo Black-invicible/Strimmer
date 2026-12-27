@@ -46,3 +46,23 @@
 .message-bubble.bubble-style-outline p{color:#765719}
 .message-bubble.bubble-style-compact{padding:8px 11px;border-radius:18px!important}
 @media(max-width:760px){.messages-bubble-style-options{gap:4px}.messages-bubble-style-options button{padding:7px 1px}.messages-bubble-style-options b{font-size:.56rem}}
+
+/* Chat media must stay inside the message bubble instead of expanding the whole thread. */
+.message-bubble{min-width:0;overflow-wrap:anywhere;contain:layout paint;max-width:min(78%,620px)}
+.message-media-image{display:block;width:min(100%,360px);max-width:100%;max-height:280px;overflow:hidden;border-radius:13px;background:#f6f0e2;line-height:0}
+.message-media-image img{display:block;width:100%;height:auto;max-width:100%;max-height:280px;object-fit:cover;object-position:center;border-radius:13px}
+.message-media-video{display:block;width:min(100%,380px);max-width:100%;max-height:280px;object-fit:contain;border-radius:13px;background:#111}
+.message-media-audio{display:block;width:min(100%,340px);max-width:100%;height:42px}
+.message-media-file{display:flex;align-items:center;gap:10px;max-width:100%;overflow-wrap:anywhere}
+.messages-inbox-title{display:flex;align-items:center;gap:9px}
+.messages-inbox-unread-total{margin-left:auto;color:#946b17;font-size:.72rem;font-weight:850}
+.messages-unread-count{display:inline-flex;flex:0 0 auto;min-width:22px;height:22px;align-items:center;justify-content:center;padding:0 6px;border-radius:999px;background:#b88724;color:#fff;font-size:.68rem;font-weight:900;box-shadow:0 2px 8px rgba(184,135,36,.22)}
+.messages-conversation{min-width:0}
+.messages-conversation-copy{min-width:0;flex:1}
+.messages-conversation-copy strong,.messages-conversation-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.message-bubble.bubble-style-rounded{border-radius:22px!important}
+.message-bubble.bubble-style-soft{box-shadow:0 5px 18px rgba(40,28,8,.13)}
+.message-bubble.bubble-style-outline{background:#fff!important;color:#765719;border:1.5px solid #b88724!important}
+.message-bubble.bubble-style-compact{padding:8px 11px}
+:root[data-strimmer-theme="dark"] .messages-unread-count{background:#e2bd68;color:#171717}
+@media(max-width:760px){.message-bubble{max-width:88%;padding:10px 12px}.message-media-image,.message-media-image img{max-height:220px}.message-media-video{max-height:220px}.messages-thread.is-active{min-width:0;width:100%}}
