@@ -19,3 +19,7 @@
 
 .messages-tool-filters button{min-width:0}
 @media(max-width:760px){.messages-tool-filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+/* Conversation mute action uses the same high-contrast gold tool treatment. */
+.messages-symbol-tool-grid > button span { color: var(--gold, #c99a32); }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
-import { ArrowLeft, Search, RefreshCw, Send, MessageCircle, Phone, Video, Paperclip, Camera, Mic, Square, FileText, Copy, Pin, Trash2, MoreHorizontal, X, Reply, Link2, SearchCheck, Download, Bookmark, } from "lucide-react";
+import { ArrowLeft, Search, RefreshCw, Send, MessageCircle, Phone, Video, Paperclip, Camera, Mic, Square, FileText, Copy, Pin, Trash2, MoreHorizontal, X, Reply, Link2, SearchCheck, Download, Bookmark, Bell, BellOff, } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import { searchPublicProfiles } from "../../identity/data/public-profile-service";
 import { addCallMessage, createDirectCall, type CallKind } from "../../calls/data/calls-service";
@@ -40,6 +40,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   const [chatSearch, setChatSearch] = useState("");
   const [chatViewFilter, setChatViewFilter] = useState<"all" | "media" | "files" | "links" | "pinned" | "saved">("all");
   const [savedMessageIds, setSavedMessageIds] = useState<string[]>([]);
+  const [conversationMuted, setConversationMuted] = useState(false);
   const timelineRef = useRef<HTMLDivElement>(null);
   const shouldStickToLatestRef = useRef(true);
   const [showLatestButton, setShowLatestButton] = useState(false);
@@ -179,6 +180,20 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   useEffect(() => { void loadMessages(); }, [loadMessages]);
 
   useEffect(() => {
+    let active = true;
+    setConversationMuted(false);
+    if (!selected) return () => { active = false; };
+    void (async () => {
+      const { data, error: muteError } = await (supabase as any).from("strimmer_conversation_mutes")
+        .select("conversation_id").eq("conversation_id", selected.id).eq("user_id", user.id).maybeSingle();
+      if (!active) return;
+      if (muteError) { setError(muteError.message); return; }
+      setConversationMuted(Boolean(data));
+    })();
+    return () => { active = false; };
+  }, [selected?.id, user.id]);
+
+  useEffect(() => {
     shouldStickToLatestRef.current = true;
     setShowLatestButton(false);
   }, [selected?.id]);
@@ -290,6 +305,25 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
         setNotice("Message saved.");
       }
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update Saved messages."); }
+  }
+
+  async function toggleConversationMute() {
+    if (!selected) return;
+    try {
+      if (conversationMuted) {
+        const { error: muteError } = await (supabase as any).from("strimmer_conversation_mutes").delete()
+          .eq("conversation_id", selected.id).eq("user_id", user.id);
+        if (muteError) throw muteError;
+        setConversationMuted(false);
+        setNotice("Conversation notifications unmuted.");
+      } else {
+        const { error: muteError } = await (supabase as any).from("strimmer_conversation_mutes").insert({ conversation_id: selected.id, user_id: user.id });
+        if (muteError) throw muteError;
+        setConversationMuted(true);
+        setNotice("Conversation muted. You can still open and read messages.");
+      }
+      setChatToolsOpen(false);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update conversation notifications."); }
   }
 
   function copyConversationLink() {
@@ -574,7 +608,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
       </aside>
       <section className={selected ? "messages-thread is-active" : "messages-thread is-empty"}>
         {selected ? <>
-          <header className="messages-thread-header"><button className="messages-thread-back" type="button" onClick={() => { setSelected(null); setReplyTo(null); setError(""); setNotice(""); }} aria-label="Back to conversations" title="Back to conversations"><ArrowLeft size={22} /></button><span className={onlineMembers[peerId] ? "messages-avatar is-online" : "messages-avatar"}>{peer?.avatar_url ? <img src={peer.avatar_url} alt="" /> : (peer?.display_name || "S").slice(0,1)}{onlineMembers[peerId] && <i aria-label="Online now"/>}</span><div><strong>{peer?.display_name || peer?.username || "Strimmer member"}</strong><small>{onlineMembers[peerId] ? "Online now" : "Last active recently"}</small></div><div className="messages-call-actions"><button className="icon-button messages-tools-trigger" type="button" onClick={() => setChatToolsOpen((open) => !open)} aria-expanded={chatToolsOpen} aria-label="Open conversation tools" title="Conversation tools"><MoreHorizontal size={21}/></button><button className="icon-button" type="button" onClick={() => void startCall("audio")} aria-label="Start audio call" title="Audio call"><Phone size={18} /></button><button className="icon-button" type="button" onClick={() => void startCall("video")} aria-label="Start video call" title="Video call"><Video size={18} /></button></div>{chatToolsOpen && <section className="messages-symbol-tools" aria-label="Conversation tools"><div className="messages-symbol-tools-heading"><strong>Conversation tools</strong><button type="button" onClick={() => setChatToolsOpen(false)} aria-label="Close tools"><X size={16}/></button></div><label className="messages-tool-search"><span><SearchCheck size={15}/> Find in this chat</span><div><input value={chatSearch} onChange={(event) => setChatSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") findInConversation(); }} placeholder="Search messages…"/><button type="button" onClick={findInConversation}>Find</button></div></label><div className="messages-symbol-tool-grid"><button type="button" onClick={copyConversationLink}><span><Link2 size={19}/></span><b>Copy chat link</b><small>Share this conversation</small></button><button type="button" onClick={jumpToPinnedMessage}><span><Pin size={19}/></span><b>Pinned message</b><small>Jump to the latest pin</small></button><button type="button" onClick={() => { fileInputRef.current?.click(); setChatToolsOpen(false); }}><span><Paperclip size={19}/></span><b>Send attachment</b><small>Photo, video, audio or file</small></button><button type="button" onClick={exportConversation}><span><Download size={19}/></span><b>Export chat</b><small>Save a text transcript</small></button><button type="button" onClick={() => { document.querySelector<HTMLTextAreaElement>(".messages-composer textarea")?.focus(); setChatToolsOpen(false); }}><span><FileText size={19}/></span><b>Write a message</b><small>Focus the message composer</small></button></div><div className="messages-tool-subheading">Shared content</div><div className="messages-tool-filters">{([{id:"all",label:"All"},{id:"media",label:"Media"},{id:"files",label:"Files"},{id:"links",label:"Links"},{id:"pinned",label:"Pinned"},{id:"saved",label:"Saved"}] as const).map((item) => <button type="button" key={item.id} className={chatViewFilter === item.id ? "is-active" : ""} onClick={() => { setChatViewFilter(item.id); setChatToolsOpen(false); }} aria-pressed={chatViewFilter === item.id}>{item.label}</button>)}</div></section>}</header>
+          <header className="messages-thread-header"><button className="messages-thread-back" type="button" onClick={() => { setSelected(null); setReplyTo(null); setError(""); setNotice(""); }} aria-label="Back to conversations" title="Back to conversations"><ArrowLeft size={22} /></button><span className={onlineMembers[peerId] ? "messages-avatar is-online" : "messages-avatar"}>{peer?.avatar_url ? <img src={peer.avatar_url} alt="" /> : (peer?.display_name || "S").slice(0,1)}{onlineMembers[peerId] && <i aria-label="Online now"/>}</span><div><strong>{peer?.display_name || peer?.username || "Strimmer member"}</strong><small>{onlineMembers[peerId] ? "Online now" : "Last active recently"}</small></div><div className="messages-call-actions"><button className="icon-button messages-tools-trigger" type="button" onClick={() => setChatToolsOpen((open) => !open)} aria-expanded={chatToolsOpen} aria-label="Open conversation tools" title="Conversation tools"><MoreHorizontal size={21}/></button><button className="icon-button" type="button" onClick={() => void startCall("audio")} aria-label="Start audio call" title="Audio call"><Phone size={18} /></button><button className="icon-button" type="button" onClick={() => void startCall("video")} aria-label="Start video call" title="Video call"><Video size={18} /></button></div>{chatToolsOpen && <section className="messages-symbol-tools" aria-label="Conversation tools"><div className="messages-symbol-tools-heading"><strong>Conversation tools</strong><button type="button" onClick={() => setChatToolsOpen(false)} aria-label="Close tools"><X size={16}/></button></div><label className="messages-tool-search"><span><SearchCheck size={15}/> Find in this chat</span><div><input value={chatSearch} onChange={(event) => setChatSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") findInConversation(); }} placeholder="Search messages…"/><button type="button" onClick={findInConversation}>Find</button></div></label><div className="messages-symbol-tool-grid"><button type="button" onClick={() => void toggleConversationMute()}><span>{conversationMuted ? <Bell size={19}/> : <BellOff size={19}/>}</span><b>{conversationMuted ? "Unmute chat" : "Mute chat"}</b><small>{conversationMuted ? "Turn chat alerts back on" : "Silence this conversation"}</small></button><button type="button" onClick={copyConversationLink}><span><Link2 size={19}/></span><b>Copy chat link</b><small>Share this conversation</small></button><button type="button" onClick={jumpToPinnedMessage}><span><Pin size={19}/></span><b>Pinned message</b><small>Jump to the latest pin</small></button><button type="button" onClick={() => { fileInputRef.current?.click(); setChatToolsOpen(false); }}><span><Paperclip size={19}/></span><b>Send attachment</b><small>Photo, video, audio or file</small></button><button type="button" onClick={exportConversation}><span><Download size={19}/></span><b>Export chat</b><small>Save a text transcript</small></button><button type="button" onClick={() => { document.querySelector<HTMLTextAreaElement>(".messages-composer textarea")?.focus(); setChatToolsOpen(false); }}><span><FileText size={19}/></span><b>Write a message</b><small>Focus the message composer</small></button></div><div className="messages-tool-subheading">Shared content</div><div className="messages-tool-filters">{([{id:"all",label:"All"},{id:"media",label:"Media"},{id:"files",label:"Files"},{id:"links",label:"Links"},{id:"pinned",label:"Pinned"},{id:"saved",label:"Saved"}] as const).map((item) => <button type="button" key={item.id} className={chatViewFilter === item.id ? "is-active" : ""} onClick={() => { setChatViewFilter(item.id); setChatToolsOpen(false); }} aria-pressed={chatViewFilter === item.id}>{item.label}</button>)}</div></section>}</header>
           <div className="messages-timeline" aria-live="polite" ref={timelineRef} onScroll={(event) => { const node = event.currentTarget; const distanceFromLatest = node.scrollHeight - node.scrollTop - node.clientHeight; const nearLatest = distanceFromLatest <= 100; shouldStickToLatestRef.current = nearLatest; setShowLatestButton(!nearLatest); }}>{messages.length === 0 ? <div className="messages-empty"><h3>Start the conversation.</h3><p>Send a message to {peer?.display_name || "this member"}.</p></div> : visibleMessages.length === 0 ? <div className="messages-empty"><h3>No matching items.</h3><p>There are no {chatViewFilter === "pinned" ? "pinned messages" : chatViewFilter} in this conversation yet.</p><button type="button" onClick={() => setChatViewFilter("all")}>Show all messages</button></div> : visibleMessages.map((message) => {
             const callId = message.body.split("/calls/")[1]?.slice(0, 36);
             const quoted = messages.find((item) => item.id === message.reply_to_message_id);

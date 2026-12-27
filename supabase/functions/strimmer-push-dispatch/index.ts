@@ -106,7 +106,7 @@ Deno.serve(async (req: Request) => {
 
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: notification, error: notificationError } = await admin
-      .from("strimmer_notifications").select("id,recipient_id,title,body,target_type,created_at")
+      .from("strimmer_notifications").select("id,recipient_id,title,body,target_type,target_id,created_at")
       .eq("id", notificationId).maybeSingle();
     if (notificationError || !notification) return Response.json({ error: "Notification not found" }, { status: 404, headers: cors });
 
@@ -124,6 +124,19 @@ Deno.serve(async (req: Request) => {
       admin.from("strimmer_native_push_tokens").select("id,token").eq("user_id", notification.recipient_id),
     ]);
     if (prefs && prefs[category] === false) return Response.json({ sent: 0, skipped: "preference_disabled" }, { headers: cors });
+    if (["conversation", "message"].includes(notification.target_type) && notification.target_id) {
+      let conversationId = notification.target_id;
+      if (notification.target_type === "message") {
+        const { data: messageRow } = await admin.from("direct_messages").select("conversation_id")
+          .eq("id", notification.target_id).maybeSingle();
+        conversationId = messageRow?.conversation_id || "";
+      }
+      if (conversationId) {
+        const { data: muted } = await admin.from("strimmer_conversation_mutes").select("conversation_id")
+          .eq("conversation_id", conversationId).eq("user_id", notification.recipient_id).maybeSingle();
+        if (muted) return Response.json({ sent: 0, skipped: "conversation_muted" }, { headers: cors });
+      }
+    }
     if (!subscriptions?.length && !nativeTokens?.length) return Response.json({ sent: 0, skipped: "no_devices" }, { headers: cors });
 
     const url = notification.target_type === "group" ? "/#groups"
