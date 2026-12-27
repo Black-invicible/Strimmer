@@ -300,6 +300,40 @@ function SettingsPage({ user }: { user: User | null }) {
     <p className="settings-note">Biometric app unlock and tracked referral rewards need secure platform and server-side support. They are not enabled yet; we will not show a fake security or referral switch.</p>
   </main>;
 }
+
+type FloatingChatBubbleData = { conversationId: string; name: string; avatarUrl: string | null };
+function FloatingChatBubbles() {
+  const [bubbles, setBubbles] = useState<FloatingChatBubbleData[]>([]);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const navigate = useNavigate();
+  useEffect(() => {
+    const onFloat = (event: Event) => {
+      const detail = (event as CustomEvent<FloatingChatBubbleData>).detail;
+      if (!detail?.conversationId) return;
+      setBubbles((current) => [detail, ...current.filter((item) => item.conversationId !== detail.conversationId)].slice(0, 4));
+      setExpanded(detail.conversationId);
+    };
+    window.addEventListener("strimmer:float-chat", onFloat);
+    return () => window.removeEventListener("strimmer:float-chat", onFloat);
+  }, []);
+  if (!bubbles.length) return null;
+  return <aside className="strimmer-floating-chat-dock" aria-label="Floating conversations">
+    {bubbles.map((bubble) => <div className="strimmer-floating-chat-wrap" key={bubble.conversationId}>
+      {expanded === bubble.conversationId && <section className="strimmer-floating-chat-card" role="dialog" aria-label={"Chat with " + bubble.name}>
+        <div className="strimmer-floating-chat-card-head"><strong>{bubble.name}</strong><button type="button" onClick={() => setExpanded(null)} aria-label="Minimise chat bubble"><X size={16}/></button></div>
+        <p>Your conversation is ready. Open it without losing your place in Strimmer.</p>
+        <button className="strimmer-floating-chat-open" type="button" onClick={() => { navigate("/messages?conversation=" + encodeURIComponent(bubble.conversationId)); setExpanded(null); }}>Open conversation <MessageCircle size={15}/></button>
+      </section>}
+      <div className="strimmer-floating-chat-actions">
+        <button className="strimmer-floating-chat-avatar" type="button" onClick={() => setExpanded((current) => current === bubble.conversationId ? null : bubble.conversationId)} aria-label={"Toggle floating chat with " + bubble.name} title={bubble.name}>
+          {bubble.avatarUrl ? <img src={bubble.avatarUrl} alt=""/> : <span>{bubble.name.slice(0,1).toUpperCase()}</span>}
+        </button>
+        <button className="strimmer-floating-chat-close" type="button" onClick={() => { setBubbles((current) => current.filter((item) => item.conversationId !== bubble.conversationId)); if (expanded === bubble.conversationId) setExpanded(null); }} aria-label={"Close " + bubble.name + " bubble"}><X size={11}/></button>
+      </div>
+    </div>)}
+  </aside>;
+}
+
 function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: ReturnType<typeof useAuth>["profile"]; openAuth: (mode: "login" | "join") => void }) {
   const navigate = useNavigate();
   return <Suspense fallback={<RouteLoadingFallback />}><Routes>
@@ -591,6 +625,7 @@ function StrimmerWorkspaceApp() {
     {controlCentreOpen && <StrimmerControlCentre onClose={() => setControlCentreOpen(false)} brightness={brightness} setBrightness={setBrightness} volume={volume} setVolume={setVolume} deviceControlError={deviceControlError} setDeviceControlError={setDeviceControlError} />}
     <AuthDialog open={authOpen} initialMode={authMode} onClose={() => setAuthOpen(false)} />
     <IncomingCalls user={user} />
+    {user && <FloatingChatBubbles />}
     {showReleaseNotice && <div className="release-notice-backdrop" role="presentation"><section className="release-notice" role="dialog" aria-modal="true" aria-labelledby="release-notice-title"><span className="release-notice-mark release-v11-mark"><Film size={25} /><i aria-hidden="true" /></span><p className="eyebrow">STRIMMER · THE NEXT CHAPTER</p><h2 id="release-notice-title">Version 1.1 is here.</h2><p>Version 1.1 brings a more connected creative experience: build music playlists, discover independent audio, share richer status updates and enjoy a smoother community experience.</p><div className="release-feature-grid"><article><span>♫</span><strong>Music Playlists</strong><small>Create, organise and follow playlists from Strimmer creators.</small></article><article><span>◉</span><strong>Better Status</strong><small>Share photo, video and text moments with music and reactions.</small></article><article><span>✦</span><strong>More Audio Support</strong><small>Upload a wider range of audio formats in Creator Studio.</small></article></div><div className="release-next"><span className="release-next-dot" /><span><strong>🎄 Merry Christmas & Happy New Year in advance!</strong><small>From everyone at Strimmer, we wish you joy, creativity, peace and a brilliant year ahead. Thank you for being part of our journey. ✨🥂</small></span></div><div className="release-actions"><Link className="button button-gold" to="/watch" onClick={dismissReleaseNotice}>Explore music playlists <span aria-hidden="true">→</span></Link><button className="release-secondary" type="button" onClick={dismissReleaseNotice}>Continue to Strimmer</button></div><small className="release-note-foot">This message will not appear again on this device after you close it.</small></section></div>}
   </div>;
 }
