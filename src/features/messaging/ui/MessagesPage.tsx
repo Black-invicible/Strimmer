@@ -59,7 +59,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   const visibleMessages = messages.filter((message) => {
     if (chatViewFilter === "media") return ["image", "video", "voice"].includes(message.message_type);
     if (chatViewFilter === "files") return message.message_type === "file";
-    if (chatViewFilter === "links") return /https?:\\/\\//i.test(message.body || "");
+    if (chatViewFilter === "links") return /https?:\/\//i.test(message.body || "");
     if (chatViewFilter === "pinned") return Boolean(message.pinned_at);
     return true;
   });
