@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { AlertCircle, Download, ExternalLink, History, Monitor, RefreshCw, Smartphone } from "lucide-react";
 import "./release-centre.css";
 type Asset={id:number;name:string;size:number;browser_download_url:string};
@@ -12,7 +12,7 @@ const version=(r:Release)=>{const m=(r.name+" "+r.tag_name).match(/build\s*#?\s*
 export function DownloadsPage(){
  const [items,setItems]=useState<Release[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[retry,setRetry]=useState(0);
  useEffect(()=>{const ctl=new AbortController();let active=true;void(async()=>{setLoading(true);setError("");try{const all:Release[]=[];for(let page=1;page<=5;page++){const res=await fetch(API+page,{signal:ctl.signal,headers:{Accept:"application/vnd.github+json"}});if(!res.ok)throw new Error(res.status===403?"GitHub is temporarily rate-limiting the release list. Open the complete archive below.":"The published versions could not be loaded.");const rows=await res.json() as Release[];all.push(...rows.filter(r=>!r.draft&&(find(r,/\.apk$/i)||find(r,/\.(exe|msi)$/i))));if(rows.length<100)break;}all.sort((a,b)=>new Date(b.published_at??0).getTime()-new Date(a.published_at??0).getTime());if(active)setItems(all);}catch(e){if(active&&!(e instanceof DOMException&&e.name==="AbortError"))setError(e instanceof Error?e.message:"Unable to load releases.");}finally{if(active)setLoading(false);}})();return()=>{active=false;ctl.abort();};},[retry]);
- const latest=items[0];const archive=useMemo(()=>items.slice(1),[items]);
+ const latest=items[0];
  return <main className="release-centre-page">
   <header className="release-centre-heading"><div className="release-centre-eyebrow">BLACK ORGANIZATION PRESENTS</div><div className="release-centre-title-row"><div><span className="release-centre-kicker">STRIMMER APP CENTRE</span><h1>Get the real Strimmer app.</h1><p>Install Strimmer on your Android phone or Windows computer. Choose the newest build or any earlier published version.</p></div><div className="release-centre-brand-mark" aria-hidden="true">S</div></div><div className="release-centre-platforms"><span><Smartphone size={17}/> Android app</span><span><Monitor size={17}/> Windows desktop app</span><span className="release-centre-shared">One shared Strimmer experience</span></div></header>
   {loading&&<div className="release-centre-state"><RefreshCw className="release-spin" size={20}/> Loading published app versions…</div>}

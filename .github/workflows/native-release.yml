@@ -146,16 +146,20 @@ jobs:
           tag_name: strimmer-v2.0.0-build-${{ github.run_number }}
           name: Strimmer v2.0.0 — Build #${{ github.run_number }}
           body: |
-            Strimmer Version 2.0.0 — Android and Windows native applications built from the same TypeScript release commit.
+            Strimmer Version 2.0.0 — native Android and Windows desktop applications built from the same TypeScript release commit.
 
-Version 2 highlights: responsive cross-device experience; press-and-slide feed reactions; refreshed Shorts creation; refined Go Live and event discovery; improved wallet, marketplace and Admin Centre layouts; version announcements and a complete native installer archive.
+            Version 2 highlights:
+            - Responsive experience across phones, tablets and desktop.
+            - Press-and-slide feed reactions.
+            - Refreshed Strimmer Shorts creation.
+            - Refined Go Live studio and event discovery.
+            - Improved wallet, marketplace and Admin Centre layouts.
+            - Version announcements and a complete native installer archive.
+            - Future app-source changes automatically trigger fresh Android and Windows installers.
 
-Android: install Strimmer-Android.apk. Windows: run Strimmer-Windows-Setup.exe. Online account, publishing, streaming and cloud features require an internet connection.
-
-            - Android: install Strimmer-Android.apk on an Android phone.
-            - Windows: run Strimmer-Windows-Setup.exe to install Strimmer as a desktop application.
-
-            These packages include the Strimmer application interface and branded launcher. Online publishing, streaming, account services and synchronisation still require an internet connection.
+            Android: install Strimmer-Android.apk.
+            Windows: run Strimmer-Windows-Setup.exe.
+            Online account, publishing, streaming and cloud features require an internet connection.
           files: release-output/*
           fail_on_unmatched_files: true
           make_latest: true
