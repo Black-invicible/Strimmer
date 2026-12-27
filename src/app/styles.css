@@ -1859,3 +1859,81 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 .admin-live-summary article span{color:var(--text-secondary,rgba(255,255,255,.6));font-size:.76rem}
 .admin-live-event-row .admin-art-actions a{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 @media(max-width:560px){.admin-live-summary{gap:7px}.admin-live-summary article{padding:10px 8px;gap:4px 6px}.admin-live-summary article strong{font-size:1.1rem}.admin-live-summary article span{font-size:.68rem}}
+
+
+/* STRIMMER GLOBAL BRAND SYSTEM — WHITE CANVAS / GOLD TYPOGRAPHY */
+:root{
+ color-scheme:light;
+ --gold:#a77b20;
+ --gold-bright:#c99b36;
+ --gold-soft:#ead6a5;
+ --muted:#927b4c;
+ --panel:#fff;
+ --line:rgba(174,130,35,.24);
+ --surface:#fff;
+ --surface-raised:#fff;
+ --text-primary:#8b681f;
+ --text-secondary:#927b4c;
+ --border-color:rgba(174,130,35,.24);
+ --background:#fff;
+ --background-secondary:#fff;
+}
+html,body,#root{background:#fff!important;color:#8b681f!important}
+body{color:#8b681f!important}
+.strimmer-app-shell,.app-main-column,.app-content,.strimmer-shell,main,.profile-page,.identity-page,.people-page,.social-feed-page,.messages-page,.feature-placeholder,.route-loading{background:#fff!important;color:#8b681f!important}
+.app-topbar,.app-sidebar,.app-mobile-dock,.app-footer{background:#fff!important;color:#8b681f!important;border-color:var(--line)!important}
+.app-brand,.wordmark,.app-breadcrumb,.app-topbar-profile,.app-nav-link,.app-dock-link,.app-footer span{color:#9a711e!important}
+.app-nav-link.is-active,.app-dock-link.is-active{color:#fff!important;background:#bd9132!important}
+.app-nav-icon,.app-topbar-icon,.app-menu-toggle,.app-topbar-actions svg{color:#a77b20!important}
+.app-sidebar-user,.app-sidebar-bottom,.app-nav-group{border-color:var(--line)!important}
+.app-user-avatar,.profile-avatar,.people-member-avatar,.social-composer-avatar,.social-post-avatar{color:#fff!important;background:linear-gradient(145deg,#e6c36d,#a77b20)!important;border-color:#c99b36!important}
+.profile-panel,.identity-panel,.people-directory-card,.public-profile-stats>div,.public-creation-card,.public-post-card,.social-composer,.social-post-card,.social-discovery-panel,.feature-placeholder-panel,.admin-centre-panel,.admin-centre-section,.world-card{background:#fff!important;color:#8b681f!important;border-color:var(--line)!important;box-shadow:0 8px 28px rgba(157,116,29,.07)!important}
+h1,h2,h3,h4,h5,h6,strong,label,.eyebrow,.section-heading,.profile-heading h1,.people-page-heading h1,.social-feed-heading h1,.identity-page-heading h1{color:#916b1d!important}
+p,small,span,li,.identity-muted,.profile-help,.people-member-copy small,.public-profile-bio,.social-post-copy,.social-composer-main label{color:inherit}
+input,textarea,select,.auth-field input,.profile-field input,.profile-field textarea,.people-search-field input,.social-composer-main textarea,.identity-form select{color:#8b681f!important;background:#fff!important;border-color:var(--line)!important}
+input::placeholder,textarea::placeholder{color:#b29a68!important;opacity:1}
+button,a{accent-color:#b78a2b}
+.button-gold,.button-primary,.auth-submit,.profile-save,.people-view-button{background:linear-gradient(135deg,#e5c66f,#b48728)!important;color:#fff!important;border-color:#bd9132!important}
+.button-outline,.text-button,.auth-utilities button,.social-inline-tag{color:#a77b20!important;border-color:var(--line)!important}
+.auth-backdrop{background:rgba(255,255,255,.78)!important}
+.auth-dialog{background:#fff!important;color:#8b681f!important;border-color:var(--line)!important;box-shadow:0 24px 90px rgba(157,116,29,.18)!important}
+.auth-dialog h2,.auth-field,.auth-description,.auth-privacy{color:#8b681f!important}
+.auth-tabs{border-color:var(--line)!important}
+.auth-tabs button{color:#927b4c!important}
+.auth-tabs button.active{color:#fff!important;background:#bd9132!important}
+.global-error{color:#916b1d!important;background:#fffaf0!important;border-color:#d8b96d!important}
+.social-notice,.identity-status,.account-category-badge{color:#916b1d!important;background:#fffaf0!important;border-color:#d8b96d!important}
+.status-rail-heading h2,.status-rail-heading .eyebrow{color:#916b1d!important}
+.status-rail-items,.status-person-card,.status-add-card{background:#fff!important;color:#916b1d!important}
+.status-person-card strong,.status-person-card small{color:#916b1d!important}
+.status-person-ring{position:relative!important;isolation:isolate;border:2px solid transparent!important;background:linear-gradient(#fff,#fff) padding-box,conic-gradient(from 0deg,#9d741e,#f2d98f,#bd9132,#fff0bd,#9d741e) border-box!important;animation:strimmer-status-orbit 3.2s linear infinite!important;box-shadow:0 0 0 3px rgba(185,139,43,.12),0 0 18px rgba(185,139,43,.2)!important}
+.status-person-ring:after{content:"";position:absolute;inset:-5px;border:1px solid rgba(185,139,43,.38);border-radius:50%;animation:strimmer-status-pulse 2s ease-in-out infinite;pointer-events:none}
+.status-own-avatar-wrap .status-add-avatar{border:2px solid #bd9132!important;box-shadow:0 0 0 3px rgba(185,139,43,.14)!important}
+@keyframes strimmer-status-orbit{to{filter:hue-rotate(0deg);transform:rotate(360deg)}}
+@keyframes strimmer-status-pulse{0%,100%{transform:scale(.98);opacity:.35}50%{transform:scale(1.08);opacity:.85}}
+/* Messaging: remove the green chat palette completely */
+.messages-page,.messages-workspace,.messages-sidebar,.messages-thread,.messages-timeline,.messages-thread-header,.messages-composer{background:#fff!important;color:#8b681f!important}
+.messages-workspace{border-color:var(--line)!important;box-shadow:0 12px 35px rgba(157,116,29,.09)!important}
+.messages-page-heading h1,.messages-brand-wordmark strong,.messages-quick-heading,.messages-inbox-title h2,.messages-thread-header strong{color:#916b1d!important}
+.messages-brand-symbol,.messages-heading-actions .icon-button,.messages-exit,.messages-call-actions .icon-button{color:#a77b20!important;background:#fff!important;border-color:var(--line)!important}
+.messages-search input,.messages-conversation,.messages-quick-avatar,.messages-thread-header,.messages-composer textarea{background:#fff!important;color:#8b681f!important;border-color:var(--line)!important}
+.messages-conversation:hover,.messages-conversation.is-selected{background:#fffaf0!important;border-color:#c59a3d!important}
+.messages-quick-avatar,.messages-conversation .messages-avatar,.messages-thread-header .messages-avatar{border-color:#bd9132!important}
+.messages-timeline{background-color:#fff!important;background-image:radial-gradient(circle at 15% 20%,#b98b2b0b 0 1px,transparent 1.5px),radial-gradient(circle at 80% 65%,#b98b2b0b 0 1px,transparent 1.7px)!important}
+.messages-page.chat-open .messages-thread{background:#fff!important}
+.messages-page.chat-open .messages-thread-header{background:#fff!important;border-bottom:1px solid var(--line)!important}
+.messages-page.chat-open .messages-timeline{background-color:#fff!important}
+.messages-page.chat-open .message-bubble,.message-bubble{background:#fff!important;color:#8b681f!important;border:1px solid rgba(174,130,35,.2)!important;box-shadow:0 3px 12px rgba(157,116,29,.08)!important}
+.messages-page.chat-open .message-bubble.is-mine,.message-bubble.is-mine{background:#fff2c9!important;color:#765615!important;border:1px solid #d9b75f!important}
+.messages-page.chat-open .message-bubble time,.messages-page.chat-open .message-bubble.is-mine time{color:#9a7a3d!important}
+.messages-page.chat-open .messages-composer{background:#fff!important;border-top:1px solid var(--line)!important}
+.messages-page.chat-open .messages-composer textarea{background:#fff!important;color:#8b681f!important;border:1px solid var(--line)!important}
+.messages-page.chat-open .messages-composer-tools .icon-button{color:#a77b20!important}
+.messages-page.chat-open .messages-composer-tools .messages-send-button{background:linear-gradient(145deg,#e5c66f,#b48728)!important;color:#fff!important}
+.messages-page.chat-open .messages-thread-header>div:first-of-type small{color:#927b4c!important}
+.messages-page.chat-open .messages-thread-header>div:first-of-type small:before{background:#bd9132!important}
+.messages-quick-avatar.is-online:after,.messages-avatar.is-online:after{background:#bd9132!important;border:2px solid #fff!important}
+.messages-quick-avatar i,.messages-avatar i{position:absolute;right:0;bottom:0;width:11px;height:11px;border:2px solid #fff;border-radius:50%;background:#bd9132}
+.messages-quick-avatar,.messages-avatar{position:relative}
+.status-holiday-note{background:#fff!important}
+@media(max-width:760px){.messages-page.chat-open{background:#fff!important}.messages-page.chat-open .messages-workspace,.messages-page.chat-open .messages-thread{background:#fff!important}}
