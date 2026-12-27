@@ -22,6 +22,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [members, setMembers] = useState<Record<string, Member>>({});
+  const [onlineMembers, setOnlineMembers] = useState<Record<string, boolean>>({});
   const [messages, setMessages] = useState<Message[]>([]);
   const [reactions, setReactions] = useState<MessageReaction[]>([]);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
@@ -108,6 +109,25 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
       setReactions(reactionRows ?? []);
     } else setReactions([]);
   }, [selected?.id]);
+
+  useEffect(() => {
+    const ids = [...new Set(conversations.map((row) => row.user_a === user.id ? row.user_b : row.user_a))];
+    if (!ids.length) { setOnlineMembers({}); return; }
+    let active = true;
+    const refreshPresence = async () => {
+      const cutoff = new Date(Date.now() - 90000).toISOString();
+      const { data, error: presenceError } = await (supabase as any).from("strimmer_presence")
+        .select("user_id,last_seen_at").in("user_id", ids).gte("last_seen_at", cutoff);
+      if (!active || presenceError) return;
+      setOnlineMembers(Object.fromEntries(ids.map((id) => [id, (data || []).some((row: any) => row.user_id === id)])));
+    };
+    void refreshPresence();
+    const timer = window.setInterval(() => { void refreshPresence(); }, 20000);
+    const channel = supabase.channel("strimmer-presence-inbox-" + user.id)
+      .on("postgres_changes", { event: "*", schema: "public", table: "strimmer_presence" }, () => { void refreshPresence(); })
+      .subscribe();
+    return () => { active = false; window.clearInterval(timer); void supabase.removeChannel(channel); };
+  }, [conversations, user.id]);
 
   useEffect(() => { void loadInbox(); }, [loadInbox]);
 
@@ -443,20 +463,20 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
       <aside className="messages-sidebar">
         <label className="messages-search"><span><Search size={16} /> Find a member</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name or username…" /></label>
         {search.trim().length >= 2 && <div className="messages-search-results">{people.map((person) => <button type="button" key={person.id} onClick={() => void openConversation(person.id)}><span className="messages-avatar">{person.avatar_url ? <img src={person.avatar_url} alt="" /> : (person.display_name || "S").slice(0,1)}</span><span><strong>{person.display_name || "Strimmer member"}</strong><small>@{person.username || "member"}</small></span></button>)}</div>}
-        {conversations.length > 0 && <section className="messages-quick-contacts"><div className="messages-quick-heading"><span>RECENT PEOPLE</span><small>{conversations.length} chats</small></div><div className="messages-quick-row">{conversations.slice(0,8).map((conversation) => { const id = conversation.user_a === user.id ? conversation.user_b : conversation.user_a; const person = members[id]; return <button type="button" key={conversation.id} onClick={() => setSelected(conversation)} aria-label={"Open chat with " + (person?.display_name || "member")}><span className="messages-quick-avatar">{person?.avatar_url ? <img src={person.avatar_url} alt=""/> : (person?.display_name || "S").slice(0,1)}</span><strong>{(person?.display_name || person?.username || "Member").split(" ")[0]}</strong></button>; })}</div></section>}
+        {conversations.length > 0 && <section className="messages-quick-contacts"><div className="messages-quick-heading"><span>RECENT PEOPLE</span><small>{conversations.length} chats</small></div><div className="messages-quick-row">{conversations.slice(0,8).map((conversation) => { const id = conversation.user_a === user.id ? conversation.user_b : conversation.user_a; const person = members[id]; return <button type="button" key={conversation.id} onClick={() => setSelected(conversation)} aria-label={"Open chat with " + (person?.display_name || "member")}><span className={onlineMembers[id] ? "messages-quick-avatar is-online" : "messages-quick-avatar"}>{person?.avatar_url ? <img src={person.avatar_url} alt=""/> : (person?.display_name || "S").slice(0,1)}{onlineMembers[id] && <i aria-label="Online now"/>}</span><strong>{(person?.display_name || person?.username || "Member").split(" ")[0]}</strong></button>; })}</div></section>}
         <div className="messages-inbox-title"><h2>Inbox</h2><button className="icon-button" type="button" onClick={() => void loadInbox()} aria-label="Refresh inbox" title="Refresh inbox"><RefreshCw size={16} /></button></div>
         {loading ? <p className="identity-muted">Loading conversations…</p> : conversations.length === 0 ? <p className="identity-muted">No conversations yet. Search for a Strimmer member to start one.</p> : conversations.map((conversation) => {
           const id = conversation.user_a === user.id ? conversation.user_b : conversation.user_a;
           const person = members[id];
           return <button className={selected?.id === conversation.id ? "messages-conversation is-selected" : "messages-conversation"} type="button" key={conversation.id} onClick={() => setSelected(conversation)}>
-            <span className="messages-avatar">{person?.avatar_url ? <img src={person.avatar_url} alt="" /> : (person?.display_name || "S").slice(0,1)}</span>
-            <span className="messages-conversation-copy"><strong>{person?.display_name || person?.username || "Strimmer member"}</strong><small>{new Date(conversation.last_message_at).toLocaleDateString()}</small></span>
+            <span className={onlineMembers[personId] ? "messages-avatar is-online" : "messages-avatar"}>{person?.avatar_url ? <img src={person.avatar_url} alt="" /> : (person?.display_name || "S").slice(0,1)}{onlineMembers[personId] && <i aria-label="Online now"/>}</span>
+            <span className="messages-conversation-copy"><strong>{person?.display_name || person?.username || "Strimmer member"}</strong><small>{onlineMembers[personId] ? "Online now" : new Date(conversation.last_message_at).toLocaleDateString()}</small></span>
           </button>;
         })}
       </aside>
       <section className="messages-thread">
         {selected ? <>
-          <header className="messages-thread-header"><button className="messages-thread-back" type="button" onClick={() => { setSelected(null); setReplyTo(null); setError(""); setNotice(""); }} aria-label="Back to conversations" title="Back to conversations"><ArrowLeft size={22} /></button><span className="messages-avatar">{peer?.avatar_url ? <img src={peer.avatar_url} alt="" /> : (peer?.display_name || "S").slice(0,1)}</span><div><strong>{peer?.display_name || peer?.username || "Strimmer member"}</strong><small>@{peer?.username || "member"}</small></div><div className="messages-call-actions"><button className="icon-button" type="button" onClick={() => void startCall("audio")} aria-label="Start audio call" title="Audio call"><Phone size={18} /></button><button className="icon-button" type="button" onClick={() => void startCall("video")} aria-label="Start video call" title="Video call"><Video size={18} /></button></div></header>
+          <header className="messages-thread-header"><button className="messages-thread-back" type="button" onClick={() => { setSelected(null); setReplyTo(null); setError(""); setNotice(""); }} aria-label="Back to conversations" title="Back to conversations"><ArrowLeft size={22} /></button><span className={onlineMembers[peerId] ? "messages-avatar is-online" : "messages-avatar"}>{peer?.avatar_url ? <img src={peer.avatar_url} alt="" /> : (peer?.display_name || "S").slice(0,1)}{onlineMembers[peerId] && <i aria-label="Online now"/>}</span><div><strong>{peer?.display_name || peer?.username || "Strimmer member"}</strong><small>{onlineMembers[peerId] ? "Online now" : "Last active recently"}</small></div><div className="messages-call-actions"><button className="icon-button" type="button" onClick={() => void startCall("audio")} aria-label="Start audio call" title="Audio call"><Phone size={18} /></button><button className="icon-button" type="button" onClick={() => void startCall("video")} aria-label="Start video call" title="Video call"><Video size={18} /></button></div></header>
           <div className="messages-timeline" aria-live="polite" ref={timelineRef} onScroll={(event) => { const node = event.currentTarget; const distanceFromLatest = node.scrollHeight - node.scrollTop - node.clientHeight; const nearLatest = distanceFromLatest <= 100; shouldStickToLatestRef.current = nearLatest; setShowLatestButton(!nearLatest); }}>{messages.length === 0 ? <div className="messages-empty"><h3>Start the conversation.</h3><p>Send a message to {peer?.display_name || "this member"}.</p></div> : messages.map((message) => {
             const callId = message.body.split("/calls/")[1]?.slice(0, 36);
             const quoted = messages.find((item) => item.id === message.reply_to_message_id);
