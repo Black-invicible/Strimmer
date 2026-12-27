@@ -279,20 +279,39 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
 
   async function sendAttachment(file: File) {
     if (!selected || uploadingMedia) return;
-    const mime = file.type || "";
-    const allowed = ["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm","video/quicktime","application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-powerpoint","application/vnd.openxmlformats-officedocument.presentationml.presentation","text/plain","text/csv","application/rtf","text/rtf","application/vnd.ms-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"];
-    if (!allowed.includes(mime)) { setError("Unsupported file type. Choose an image, video, PDF, Office document or text file."); return; }
+    const extension = file.name.split(".").pop()?.toLowerCase() || "";
+    const mimeByExtension: Record<string, string> = {
+      jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",gif:"image/gif",heic:"image/heic",heif:"image/heif",
+      mp4:"video/mp4",webm:"video/webm",mov:"video/quicktime",3gp:"video/3gpp",
+      pdf:"application/pdf",doc:"application/msword",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      ppt:"application/vnd.ms-powerpoint",pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      xls:"application/vnd.ms-excel",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",csv:"text/csv",txt:"text/plain",rtf:"application/rtf",
+      mp3:"audio/mpeg",m4a:"audio/mp4",aac:"audio/aac",wav:"audio/wav",ogg:"audio/ogg",opus:"audio/ogg",3ga:"audio/3gpp",amr:"audio/3gpp"
+    };
+    const mime = file.type && file.type !== "application/octet-stream" ? file.type : (mimeByExtension[extension] || file.type || "application/octet-stream");
+    const allowed = [
+      "image/jpeg","image/png","image/webp","image/gif","image/heic","image/heif",
+      "video/mp4","video/webm","video/quicktime","video/3gpp",
+      "application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/vnd.ms-powerpoint","application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      "text/plain","text/csv","application/rtf","text/rtf","application/vnd.ms-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "audio/webm","audio/mp4","audio/ogg","audio/mpeg","audio/wav","audio/aac","audio/3gpp"
+    ];
+    if (!allowed.includes(mime)) { setError("This file type is not supported. Choose a photo, video, audio recording, PDF or Office document."); return; }
     if (!file.size || file.size > 25 * 1024 * 1024) { setError("Files must be between 1 byte and 25 MB."); return; }
-    const kind = mime.startsWith("image/") ? "image" : mime.startsWith("video/") ? "video" : "file";
+    const kind = mime.startsWith("image/") ? "image" : mime.startsWith("video/") ? "video" : mime.startsWith("audio/") ? "voice" : "file";
     setUploadingMedia(true); setError("");
     const safeName = file.name.replaceAll("/", "_").replaceAll("\\", "_").slice(0, 100) || "attachment";
     const path = user.id + "/" + selected.id + "/" + crypto.randomUUID() + "-" + safeName;
     try {
-      const { error: uploadError } = await supabase.storage.from("strimmer-chat-media").upload(path, file, { contentType: mime });
-      if (uploadError) throw uploadError;
+            const { error: uploadError } = await supabase.storage.from("strimmer-chat-media").upload(path, file, { contentType: mime, cacheControl: "3600" });
+      if (uploadError) throw new Error("Upload failed: " + uploadError.message);
       const { error: insertError } = await (supabase as any).from("direct_messages").insert({ conversation_id: selected.id, sender_id: user.id, body: "", message_type: kind, attachment_path: path, attachment_type: mime, attachment_name: safeName, client_message_id: crypto.randomUUID(), reply_to_message_id: replyTo?.id ?? null });
-      if (insertError) throw insertError;
-      setReplyTo(null); await Promise.all([loadMessages(), loadInbox()]); setNotice("Attachment sent.");
+      if (insertError) {
+        await supabase.storage.from("strimmer-chat-media").remove([path]);
+        throw new Error("The file uploaded but could not be added to the chat: " + insertError.message);
+      }
+      setReplyTo(null); await Promise.all([loadMessages(), loadInbox()]); setNotice(kind === "voice" ? "Audio message sent." : "Attachment sent.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Attachment could not be sent."); }
     finally { setUploadingMedia(false); }
   }
@@ -517,7 +536,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
           {showLatestButton && <button className="messages-latest-button" type="button" onClick={() => { shouldStickToLatestRef.current = true; timelineRef.current?.scrollTo({ top: timelineRef.current.scrollHeight, behavior: "smooth" }); setShowLatestButton(false); }}>↓ Latest message</button>}
           {replyTo && <div className="messages-reply-composer"><div><strong>Replying to {replyTo.sender_id === user.id ? "yourself" : peer?.display_name || "member"}</strong><span>{replyTo.deleted_at ? "Deleted message" : replyTo.body.slice(0, 140)}</span></div><button type="button" onClick={() => setReplyTo(null)} aria-label="Cancel reply">×</button></div>}
           <form className="messages-composer" onSubmit={(event) => void sendMessage(event)}>
-            <input ref={fileInputRef} type="file" hidden accept="image/*,video/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.rtf" onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void sendAttachment(file); event.currentTarget.value = ""; }} />
+            <input ref={fileInputRef} type="file" hidden accept="image/*,video/*,audio/*,.heic,.heif,.3gp,.3ga,.amr,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.rtf" onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void sendAttachment(file); event.currentTarget.value = ""; }} />
             <input ref={cameraInputRef} type="file" hidden accept="image/*" capture="environment" onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void sendAttachment(file); event.currentTarget.value = ""; }} />
             {communityEmojis.length > 0 && <div className="messages-community-emojis" aria-label="Strimmer custom emojis">{communityEmojis.map((emoji) => <button type="button" key={emoji.id} title={emoji.title} aria-label={"Insert " + emoji.title} onClick={() => setDraft((current) => current + emoji.title)}><img src={emoji.preview_url} alt="" /><span>{emoji.title}</span></button>)}</div>}
             {communityStickers.length > 0 && <div className="messages-community-stickers" aria-label="Strimmer stickers">{communityStickers.map((sticker) => <button type="button" key={sticker.id} title={"Send " + sticker.title} disabled={sending} onClick={() => void sendCommunitySticker(sticker)}><img src={sticker.preview_url} alt={sticker.title} /></button>)}</div>}
