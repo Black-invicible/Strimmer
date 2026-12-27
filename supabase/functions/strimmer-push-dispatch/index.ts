@@ -150,6 +150,7 @@ Deno.serve(async (req: Request) => {
       : notification.target_type === "marketplace" ? "/marketplace?item=" + encodeURIComponent(notification.target_id || "")
       : ["art-auction", "art-payout"].includes(notification.target_type) ? "/#art-auctions"
       : notification.target_type === "profile" ? "/discover?profile=" + encodeURIComponent(notification.target_id || "")
+      : notification.target_type === "location-share" ? "/location?share=" + encodeURIComponent(notification.target_id || "")
       : "/?post=" + encodeURIComponent(notification.target_id || "");
     const message = {
       title: notification.title || "Strimmer",
