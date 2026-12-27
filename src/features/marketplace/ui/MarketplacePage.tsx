@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   getFreeCreationDownloadUrl, getMyMarketplacePurchases, getPublishedMarketplaceCreations,
   getPurchasedCreationDownloadUrl, initializeMarketplaceCheckout, submitManualPaymentReceipt, recordCreationEvent,
@@ -26,7 +27,7 @@ function CreationCard({ item, onOpen }: { item: MarketplaceCreation; onOpen: () 
   );
 }
 
-export function MarketplacePage({ onBack }: MarketplacePageProps) {
+export function MarketplacePage({ onBack }: MarketplacePageProps) {\n  const [searchParams] = useSearchParams();\n  const autoOpenedListing = useRef("");
   const [items, setItems] = useState<MarketplaceCreation[]>([]);
   const [purchases, setPurchases] = useState<MarketplacePurchase[]>([]);
   const [category, setCategory] = useState<MarketplaceCategory>("All");
@@ -54,7 +55,7 @@ export function MarketplacePage({ onBack }: MarketplacePageProps) {
     finally { setLoading(false); }
   }, []);
 
-  const refreshPurchases = useCallback(async () => {
+  useEffect(() => {\n    const listingId = searchParams.get("item");\n    if (!listingId || loading || autoOpenedListing.current === listingId) return;\n    const listing = items.find((item) => item.id === listingId);\n    if (!listing) return;\n    autoOpenedListing.current = listingId;\n    setSelected(listing);\n    void recordCreationEvent(listing.id, "view").catch(() => undefined);\n  }, [items, loading, searchParams]);\n\n  const refreshPurchases = useCallback(async () => {
     setPurchasesLoading(true); setError("");
     try { setPurchases(await getMyMarketplacePurchases()); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Your purchases could not be loaded."); }

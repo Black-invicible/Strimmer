@@ -146,7 +146,7 @@ Deno.serve(async (req: Request) => {
 
     const url = notification.target_type === "group" ? "/#groups"
       : ["conversation", "message"].includes(notification.target_type) ? "/messages?conversation=" + encodeURIComponent(notification.target_id || "")
-      : notification.target_type === "status" ? "/?status=" + encodeURIComponent(notification.target_id || "")
+      : notification.target_type === "status" ? "/"
       : notification.target_type === "marketplace" ? "/marketplace?item=" + encodeURIComponent(notification.target_id || "")
       : ["art-auction", "art-payout"].includes(notification.target_type) ? "/#art-auctions"
       : notification.target_type === "profile" ? "/discover?profile=" + encodeURIComponent(notification.target_id || "")
