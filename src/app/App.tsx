@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import { AuthDialog, useAuth } from "../features/identity";
@@ -343,7 +343,7 @@ function FloatingChatBubbles({ userId }: { userId: string }) {
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [expanded, userId]);
-  async function sendFloatingMessage(event: React.FormEvent<HTMLFormElement>, conversationId: string) {
+  async function sendFloatingMessage(event: FormEvent<HTMLFormElement>, conversationId: string) {
     event.preventDefault();
     const body = (drafts[conversationId] || "").trim();
     if (!body || sending[conversationId]) return;
