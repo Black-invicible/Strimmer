@@ -1937,3 +1937,10 @@ button,a{accent-color:#b78a2b}
 .messages-quick-avatar,.messages-avatar{position:relative}
 .status-holiday-note{background:#fff!important}
 @media(max-width:760px){.messages-page.chat-open{background:#fff!important}.messages-page.chat-open .messages-workspace,.messages-page.chat-open .messages-thread{background:#fff!important}}
+
+
+/* Story rings orbit independently; profile photos remain upright */
+.status-person-ring{animation:none!important;transform:none!important}
+.status-person-ring:before{content:"";position:absolute;inset:-4px;border-radius:50%;padding:3px;background:conic-gradient(from 0deg,#9d741e,#f2d98f,#bd9132,#fff0bd,#9d741e);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:strimmer-status-orbit 2.8s linear infinite;pointer-events:none}
+.status-person-ring:after{inset:-6px}
+#root :is(p,small,strong,label,li,dt,dd,h1,h2,h3,h4,h5,h6,blockquote){color:#8b681f}
