@@ -139,3 +139,23 @@
   .shorts-mobile-create svg{width:25px;height:25px;stroke-width:2.8}
 }
 .shorts-top-actions .shorts-upload-trigger{width:42px;height:42px;border:1px solid #ffe7a0;border-radius:14px;color:#17130b;background:linear-gradient(145deg,#fff0b9 0%,#e2bc63 52%,#a87525 100%);box-shadow:0 5px 16px #d9b66d44,inset 0 1px 0 #fff9}
+
+/* Shorts brand polish: gold/white controls, legibility over video retained. */
+.shorts-topbar{background:#fff;border-bottom:1px solid rgba(153,112,26,.2);color:#4f3a12}
+.shorts-brand{color:#4f3a12}
+.shorts-feed-tabs button{color:#806b46}
+.shorts-feed-tabs button.is-active{color:#9b711b}
+.shorts-feed-tabs button.is-active:after{background:#b88928}
+.shorts-feed-tabs i{background:#e8dcc2}
+.shorts-top-actions button{color:#8f6718;background:#fff;border:1px solid rgba(153,112,26,.28)}
+.shorts-top-actions .shorts-upload-trigger{color:#fff;background:#a87918;border-color:#a87918}
+.shorts-action-icon{color:#fff;border:1px solid rgba(255,255,255,.65);background:rgba(25,20,12,.58);box-shadow:0 2px 12px rgba(0,0,0,.28)}
+.shorts-action-rail .is-liked{color:#f5e4b7}
+.shorts-action-rail .is-saved{color:#e9c875}
+.shorts-follow{color:#fff;background:#a87918;border-color:#fff}
+.shorts-follow.is-following{color:#fff;background:#4f3a12;border-color:#e7d4a8}
+.shorts-live-mark>span{background:#e4c16c;box-shadow:0 0 10px #e4c16c}
+.shorts-progress span{background:#d6ad55}
+.shorts-state{color:#6d5a38}
+.shorts-empty-icon{color:#a87918;border-color:rgba(153,112,26,.4);background:#f8f1e2}
+@media(max-width:640px){.shorts-topbar{grid-template-columns:auto 1fr auto;gap:8px;padding-inline:10px}.shorts-feed-tabs{gap:10px}.shorts-feed-tabs button{font-size:.82rem}.shorts-top-actions{gap:6px}}
