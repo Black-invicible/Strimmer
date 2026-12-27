@@ -159,3 +159,14 @@
 .shorts-state{color:#6d5a38}
 .shorts-empty-icon{color:#a87918;border-color:rgba(153,112,26,.4);background:#f8f1e2}
 @media(max-width:640px){.shorts-topbar{grid-template-columns:auto 1fr auto;gap:8px;padding-inline:10px}.shorts-feed-tabs{gap:10px}.shorts-feed-tabs button{font-size:.82rem}.shorts-top-actions{gap:6px}}
+
+
+/* Branded Shorts creator action — black disc, luminous bold gold S */
+.shorts-top-actions .shorts-upload-trigger{width:42px;height:42px;min-width:42px;padding:0;border:1.5px solid #c99a38;border-radius:50%;color:#f2c65e;background:#050505;box-shadow:0 0 0 2px rgba(205,158,55,.12),0 0 18px rgba(218,177,78,.24),inset 0 0 12px rgba(218,177,78,.08)}
+.shorts-create-mark{display:inline-grid;place-items:center;width:100%;height:100%;border-radius:50%;color:#f4c85e;font-family:"Space Grotesk",sans-serif;font-size:1.5rem;font-weight:900;line-height:1;text-shadow:0 0 5px #f8d77b,0 0 12px rgba(231,185,75,.95),0 0 22px rgba(231,185,75,.65);-webkit-text-stroke:.35px #ffe6a0}
+.shorts-mobile-create{display:grid;place-items:center;width:54px;height:54px;padding:0;border:1.5px solid #c99a38;border-radius:50%;color:#f4c85e;background:#050505;box-shadow:0 0 0 3px rgba(205,158,55,.14),0 0 22px rgba(218,177,78,.34),inset 0 0 14px rgba(218,177,78,.1)}
+.shorts-mobile-create .shorts-create-mark{font-size:1.9rem}
+.shorts-primary-button .shorts-create-mark{width:28px;height:28px;flex:0 0 28px;border:1px solid #c99a38;background:#050505;font-size:1.05rem}
+.shorts-top-actions .shorts-upload-trigger:hover,.shorts-mobile-create:hover{border-color:#ffe39a;box-shadow:0 0 0 3px rgba(205,158,55,.2),0 0 26px rgba(218,177,78,.48),inset 0 0 15px rgba(218,177,78,.16)}
+@media(min-width:900px){.shorts-app{max-width:1320px}.shorts-content{padding:24px 28px 0}.shorts-feed{width:min(100%,520px);height:min(80dvh,900px)}.shorts-card{min-height:600px}.shorts-top-actions .shorts-upload-trigger{width:46px;height:46px}}
+@media(max-width:700px){.shorts-top-actions .shorts-upload-trigger{width:38px;height:38px;min-width:38px}.shorts-mobile-create{width:52px;height:52px}.shorts-mobile-nav{padding-bottom:env(safe-area-inset-bottom)}}
