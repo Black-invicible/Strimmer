@@ -72,6 +72,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
   const [engagement, setEngagement] = useState<Record<string, { likes: number; loves: number; reactions: Record<string, number>; comments: number; myReaction: PostReaction | null }>>({});
   const [openComments, setOpenComments] = useState<string | null>(null);
   const [comments, setComments] = useState<Record<string, FeedComment[]>>({});
+  const [commentLikes, setCommentLikes] = useState<Record<string, { count: number; liked: boolean }>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [commentBusy, setCommentBusy] = useState(false);
   const [replyTarget, setReplyTarget] = useState<{ postId: string; commentId: string; displayName: string } | null>(null);
@@ -262,6 +263,20 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
     finally { setModerationBusy(null); }
   }
 
+  async function handleCommentLike(commentId: string) {
+    if (!user) { onSignIn(); return; }
+    const current = commentLikes[commentId] ?? { count: 0, liked: false };
+    try {
+      await setPostCommentLike(commentId, user.id, !current.liked);
+      setCommentLikes((items) => ({
+        ...items,
+        [commentId]: { count: Math.max(0, current.count + (current.liked ? -1 : 1)), liked: !current.liked },
+      }));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Your comment like could not be saved.");
+    }
+  }
+
   async function handleEditComment(comment: FeedComment) {
     const next = window.prompt("Edit your comment:", comment.body);
     if (next === null || next.trim() === comment.body.trim()) return;
@@ -289,6 +304,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
       }
       await deletePostComment(comment.id);
       setComments((items) => ({ ...items, [comment.post_id]: (items[comment.post_id] ?? []).filter((row) => !removedIds.has(row.id)) }));
+      setCommentLikes((items) => Object.fromEntries(Object.entries(items).filter(([id]) => !removedIds.has(id))));
       setEngagement((items) => {
         const current = items[comment.post_id] ?? { likes: 0, loves: 0, reactions: {}, comments: 0, myReaction: null };
         return { ...items, [comment.post_id]: { ...current, comments: Math.max(0, current.comments - removedIds.size) } };
@@ -370,6 +386,8 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
     try {
       const rows = await getPostComments(postId);
       setComments((items) => ({ ...items, [postId]: rows }));
+      const likes = await getPostCommentLikes(rows.map((row) => row.id), user?.id);
+      setCommentLikes((items) => ({ ...items, ...likes }));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Comments could not be loaded.");
     }
@@ -509,7 +527,10 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                     <div className="social-comment-content">
                       <strong>{comment.profiles?.display_name || "Strimmer member"}</strong>
                       <p><SocialRichText text={comment.body} /></p>
-                      <button type="button" className="social-comment-reply" onClick={() => setReplyTarget({ postId: post.id, commentId: comment.id, displayName: comment.profiles?.display_name || "this member" })}><Reply size={14} /> Reply</button>
+                      <div className="social-comment-actions">
+                        <button type="button" className="social-comment-reply" onClick={() => setReplyTarget({ postId: post.id, commentId: comment.id, displayName: comment.profiles?.display_name || "this member" })}><Reply size={14} /> Reply</button>
+                        <button type="button" className={commentLikes[comment.id]?.liked ? "social-comment-like is-liked" : "social-comment-like"} onClick={() => void handleCommentLike(comment.id)} aria-pressed={Boolean(commentLikes[comment.id]?.liked)} aria-label={commentLikes[comment.id]?.liked ? "Unlike comment" : "Like comment"}><Heart size={14} fill={commentLikes[comment.id]?.liked ? "currentColor" : "none"} /><span>Like</span>{(commentLikes[comment.id]?.count ?? 0) > 0 && <span className="social-comment-like-count">{commentLikes[comment.id]!.count}</span>}</button>
+                      </div>
                       {user?.id === comment.author_id && <span className="social-comment-owner-actions"><button type="button" onClick={() => void handleEditComment(comment)} aria-label="Edit comment" title="Edit comment"><Pencil size={13} /></button><button type="button" onClick={() => void handleDeleteComment(comment)} aria-label="Delete comment" title="Delete comment"><Trash2 size={13} /></button></span>}
                     </div>
                   </div>
