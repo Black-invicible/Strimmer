@@ -123,19 +123,64 @@ function AuthRequired({ onSignIn }: { onSignIn: () => void }) {
 }
 function SettingsPage({ user }: { user: User | null }) {
   const [theme, setTheme] = useState(() => {
-    try { return window.localStorage.getItem("strimmer-theme") || "dark-gold"; }
-    catch { return "dark-gold"; }
+    try { return window.localStorage.getItem("strimmer-theme") || "white-gold"; }
+    catch { return "white-gold"; }
+  });
+  const [wallpaper, setWallpaper] = useState(() => {
+    try { return window.localStorage.getItem("strimmer-chat-wallpaper") || "gold-dust"; }
+    catch { return "gold-dust"; }
   });
   useEffect(() => {
     document.documentElement.dataset.strimmerTheme = theme;
     try { window.localStorage.setItem("strimmer-theme", theme); } catch { /* storage may be unavailable */ }
   }, [theme]);
+  useEffect(() => {
+    document.documentElement.dataset.strimmerWallpaper = wallpaper;
+    try { window.localStorage.setItem("strimmer-chat-wallpaper", wallpaper); } catch { /* storage may be unavailable */ }
+  }, [wallpaper]);
   const themes = [
-    { id: "dark-gold", name: "Obsidian Gold", detail: "Black and gold", swatch: ["#08090c", "#d9b66d"] },
-    { id: "light", name: "Classic Light", detail: "White and black", swatch: ["#ffffff", "#171717"] },
-    { id: "ocean", name: "Ocean", detail: "Midnight and cyan", swatch: ["#071722", "#49c8e8"] },
-    { id: "violet", name: "Royal Violet", detail: "Deep plum and violet", swatch: ["#160d20", "#b69aff"] },
-    { id: "emerald", name: "Emerald", detail: "Forest and green", swatch: ["#071811", "#56d69a"] },
+    { id: "white-gold", name: "White Gold", detail: "Bright white with signature gold", swatch: ["#ffffff", "#a77b20"] },
+    { id: "dark-gold", name: "Obsidian Gold", detail: "Deep black and warm gold", swatch: ["#09090d", "#d9b66d"] },
+    { id: "pearl", name: "Pearl Luxe", detail: "Pearl white and champagne", swatch: ["#fffdf7", "#b58a42"] },
+    { id: "midnight", name: "Midnight Gold", detail: "Night black and luminous gold", swatch: ["#11100d", "#f2ca65"] },
+    { id: "sand", name: "Desert Sand", detail: "Warm cream and bronze", swatch: ["#f5efe3", "#946d32"] },
+    { id: "silver", name: "Silver Luxe", detail: "Soft silver and gold", swatch: ["#f4f4f2", "#9d792d"] },
+    { id: "ocean", name: "Deep Ocean", detail: "Deep navy and aqua", swatch: ["#071722", "#49c8e8"] },
+    { id: "violet", name: "Royal Violet", detail: "Plum and lavender", swatch: ["#160d20", "#b69aff"] },
+    { id: "emerald", name: "Emerald Night", detail: "Forest and mint", swatch: ["#071811", "#56d69a"] },
+    { id: "rose", name: "Rose Quartz", detail: "Soft rose and rose-gold", swatch: ["#fff3f3", "#b97880"] },
+    { id: "burgundy", name: "Burgundy Royale", detail: "Wine and antique gold", swatch: ["#241018", "#d6b06b"] },
+    { id: "copper", name: "Copper Luxe", detail: "Charcoal and copper", swatch: ["#191411", "#d69a66"] },
+    { id: "arctic", name: "Arctic Frost", detail: "Ice white and glacier blue", swatch: ["#f2f8fb", "#6b9db6"] },
+    { id: "slate", name: "Slate Modern", detail: "Slate and warm gold", swatch: ["#252a31", "#e0bd71"] },
+    { id: "lavender", name: "Lavender Mist", detail: "Pale lavender and violet", swatch: ["#f4f0fb", "#8871b8"] },
+    { id: "forest", name: "Forest Luxe", detail: "Deep forest and pale gold", swatch: ["#102019", "#c5b47a"] },
+    { id: "sky", name: "Skyline", detail: "Cloud white and sky blue", swatch: ["#f1f7ff", "#668db9"] },
+    { id: "sunset", name: "Sunset Glow", detail: "Midnight plum and amber", swatch: ["#21131b", "#e6a35a"] },
+    { id: "monochrome", name: "Monochrome", detail: "Clean white and graphite", swatch: ["#ffffff", "#383838"] },
+    { id: "royal", name: "Royal Black", detail: "Black and rich royal gold", swatch: ["#070707", "#edc45e"] }
+  ];
+  const wallpapers = [
+    { id:"gold-dust",name:"Gold Dust",detail:"Soft floating gold particles" },
+    { id:"clean-paper",name:"Clean Paper",detail:"Minimal white canvas" },
+    { id:"gold-grid",name:"Fine Gold Grid",detail:"Subtle geometric grid" },
+    { id:"silk",name:"Silk Waves",detail:"Elegant flowing lines" },
+    { id:"marble",name:"White Marble",detail:"Soft marble-inspired texture" },
+    { id:"stars",name:"Starfield",detail:"Tiny scattered stars" },
+    { id:"diamonds",name:"Diamond",detail:"Repeating diamond pattern" },
+    { id:"rings",name:"Orbit Rings",detail:"Thin orbital circles" },
+    { id:"linen",name:"Linen",detail:"Fine woven texture" },
+    { id:"bokeh",name:"Soft Bokeh",detail:"Out-of-focus light spots" },
+    { id:"contours",name:"Contour",detail:"Topographic flowing lines" },
+    { id:"confetti",name:"Gold Confetti",detail:"Sparse celebration flecks" },
+    { id:"hexagon",name:"Hexagon",detail:"Fine hexagonal pattern" },
+    { id:"waves",name:"Calm Waves",detail:"Gentle horizontal waves" },
+    { id:"noise",name:"Soft Grain",detail:"Subtle paper grain" },
+    { id:"sunburst",name:"Sunburst",detail:"Fine radiating lines" },
+    { id:"petals",name:"Petals",detail:"Minimal floral outlines" },
+    { id:"constellation",name:"Constellation",detail:"Connected tiny stars" },
+    { id:"arches",name:"Modern Arches",detail:"Repeating architectural arches" },
+    { id:"none",name:"No Wallpaper",detail:"Plain theme background" }
   ];
   const [passkeys, setPasskeys] = useState<Array<{ id: string; friendly_name?: string; created_at: string; last_used_at?: string }>>([]);
   const [passkeyBusy, setPasskeyBusy] = useState(false);
@@ -231,6 +276,14 @@ function SettingsPage({ user }: { user: User | null }) {
           <span className="strimmer-theme-swatch"><i style={{ background: item.swatch[0] }} /><i style={{ background: item.swatch[1] }} /></span>
           <span><strong>{item.name}</strong><small>{item.detail}</small></span>
           <span className="strimmer-theme-check" aria-hidden="true">{theme === item.id ? "✓" : ""}</span>
+        </button>)}
+      </div>
+      <div className="strimmer-wallpaper-heading"><div><h3>Chat wallpapers</h3><p>Choose a background pattern for your conversations. This setting stays on this device.</p></div><span>{wallpapers.length} wallpapers</span></div>
+      <div className="strimmer-wallpaper-grid" role="group" aria-label="Chat wallpapers">
+        {wallpapers.map(item => <button type="button" key={item.id} className={wallpaper === item.id ? "strimmer-wallpaper-choice is-selected" : "strimmer-wallpaper-choice"} onClick={() => setWallpaper(item.id)} aria-pressed={wallpaper === item.id}>
+          <span className={"strimmer-wallpaper-preview wallpaper-" + item.id}><i/><i/><i/></span>
+          <strong>{item.name}</strong><small>{item.detail}</small>
+          {wallpaper === item.id && <span className="strimmer-wallpaper-selected" aria-label="Selected">✓</span>}
         </button>)}
       </div>
     </section>
