@@ -1498,15 +1498,15 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 @media(max-width:560px){.music-playlists{padding:14px}.music-playlist-create{grid-template-columns:1fr}.music-playlist-create label{padding:3px 0}.music-playlists-heading>span{width:48px;height:48px;font-size:1.5rem}}
 
 
-/* Version 1.1 glowing orbital release mark */
-.release-v11-mark{position:relative;isolation:isolate;overflow:visible}
-.release-v11-mark>svg{position:relative;z-index:2}
-.release-v11-mark:before{content:"";position:absolute;inset:-7px;border:2px solid transparent;border-top-color:#fff1b7;border-right-color:#e2b44f;border-radius:50%;filter:drop-shadow(0 0 5px #ffe7a0) drop-shadow(0 0 12px #d9a83e);animation:strimmer-release-orbit 2.2s linear infinite}
-.release-v11-mark:after{content:"";position:absolute;inset:-13px;border:1px solid #e8bd5b55;border-radius:50%;box-shadow:0 0 16px #d9b66d55;animation:strimmer-release-pulse 2.2s ease-in-out infinite}
-.release-v11-mark>i{position:absolute;z-index:3;top:-9px;right:1px;width:8px;height:8px;border-radius:50%;background:#fff5cf;box-shadow:0 0 7px 3px #f4d17a,0 0 18px 6px #d9a83e;transform-origin:-15px 36px;animation:strimmer-release-orbit 2.2s linear infinite}
+/* Version 2.0.0 New Year release mark */
+.release-v2-mark{position:relative;isolation:isolate;overflow:visible}
+.release-v2-mark>svg{position:relative;z-index:2}
+.release-v2-mark:before{content:"";position:absolute;inset:-7px;border:2px solid transparent;border-top-color:#fff1b7;border-right-color:#e2b44f;border-radius:50%;filter:drop-shadow(0 0 5px #ffe7a0) drop-shadow(0 0 12px #d9a83e);animation:strimmer-release-orbit 2.2s linear infinite}
+.release-v2-mark:after{content:"";position:absolute;inset:-13px;border:1px solid #e8bd5b55;border-radius:50%;box-shadow:0 0 16px #d9b66d55;animation:strimmer-release-pulse 2.2s ease-in-out infinite}
+.release-v2-mark>i{position:absolute;z-index:3;top:-9px;right:1px;width:8px;height:8px;border-radius:50%;background:#fff5cf;box-shadow:0 0 7px 3px #f4d17a,0 0 18px 6px #d9a83e;transform-origin:-15px 36px;animation:strimmer-release-orbit 2.2s linear infinite}
 @keyframes strimmer-release-orbit{to{transform:rotate(360deg)}}
 @keyframes strimmer-release-pulse{0%,100%{opacity:.35;transform:scale(.94)}50%{opacity:1;transform:scale(1.06)}}
-@media(prefers-reduced-motion:reduce){.release-v11-mark:before,.release-v11-mark:after,.release-v11-mark>i{animation:none}}
+@media(prefers-reduced-motion:reduce){.release-v2-mark:before,.release-v2-mark:after,.release-v2-mark>i{animation:none}}
 
 
 /* WhatsApp-inspired Status refresh — Strimmer visual identity */
@@ -1547,7 +1547,7 @@ footer { display: flex; justify-content: space-between; padding: 24px clamp(20px
 }
 
 
-/* Version 1.1 release experience */
+/* Version 2.0.0 release experience */
 .release-notice{width:min(100%,540px);max-height:min(92dvh,860px);overflow:auto}
 .release-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:18px 0}
 .release-feature-grid article{display:grid;align-content:start;gap:7px;min-width:0;padding:13px 11px;border:1px solid #ffffff17;border-radius:13px;background:linear-gradient(145deg,#ffffff0b,#ffffff03)}
@@ -2690,3 +2690,19 @@ button,a{accent-color:#b78a2b}
  .location-coordinates{grid-template-columns:minmax(0,1fr)}
  .location-nearby-distance{font-size:.68rem}
 }
+
+/* Version 2.0.0 New Year announcement */
+.release-notice-v2{width:min(100%,620px);border-color:rgba(217,182,109,.55);background:radial-gradient(circle at 88% 0,rgba(217,182,109,.2),transparent 34%),linear-gradient(155deg,#171610,#09090c 72%)}
+.release-notice-v2 .release-intro{font-size:.94rem;color:#e0d8c9}
+.release-feature-grid-v2{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.release-feature-grid-v2 article{padding:14px;gap:8px}
+.release-feature-grid-v2 article>span{width:34px;height:34px}
+.release-feature-grid-v2 strong{font-size:.78rem}
+.release-feature-grid-v2 small{font-size:.69rem;line-height:1.55}
+.release-break-notice{margin:18px 0 20px;background:rgba(217,182,109,.1);border-color:rgba(217,182,109,.42)}
+.release-break-notice strong{font-size:.9rem}
+.release-break-notice small{font-size:.76rem;line-height:1.65}
+.release-break-notice small b{color:#f5d58e}
+.release-notice-v2 .release-actions{margin-top:8px}
+.release-notice-v2 .release-note-foot{margin-top:8px}
+@media(max-width:460px){.release-feature-grid-v2{grid-template-columns:1fr}.release-feature-grid-v2 article{grid-template-columns:36px 1fr;align-items:start;column-gap:10px}.release-feature-grid-v2 article>span{grid-row:span 2}.release-feature-grid-v2 small{grid-column:2}}
