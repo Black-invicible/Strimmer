@@ -2576,7 +2576,7 @@ button,a{accent-color:#b78a2b}
 /* Private live location sharing */
 .location-sharing-panel h2{display:flex;align-items:center;gap:8px}
 .location-sharing-panel h2 svg{color:var(--gold)}
-.location-duration-select{max-width:145px;padding:10px 12px;border:1px solid rgba(217,182,109,.35);border-radius:10px;background:var(--panel);color:var(--text);font:600 .82rem inherit}
+.location-duration-select{max-width:145px;padding:10px 12px;border:1px solid rgba(217,182,109,.35);border-radius:10px;background:var(--panel);color:var(--text);font:inherit;font-size:.82rem;font-weight:600}
 .location-share-contact-heading{display:grid;gap:4px;margin:16px 0 10px}
 .location-share-contact-heading strong{font-size:.88rem}
 .location-share-contact-heading small{color:var(--muted);font-size:.76rem}

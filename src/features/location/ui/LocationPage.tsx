@@ -116,7 +116,7 @@ export function LocationPage({user}:{user:User}){
 
  useEffect(()=>{
   const channel=supabase.channel("strimmer-location-share-"+user.id)
-   .on("postgres_changes",{event:"*",schema:"public",table:"strimmer_location_share_members",filter:"user_id=eq."+user.id},()=>{void loadSharing()})
+   .on("postgres_changes",{event:"*",schema:"public",table:"strimmer_location_share_members"},()=>{void loadSharing()})
    .on("postgres_changes",{event:"*",schema:"public",table:"strimmer_live_location_shares"},()=>{void loadSharing()})
    .subscribe();
   return()=>{void supabase.removeChannel(channel)};
@@ -144,6 +144,14 @@ export function LocationPage({user}:{user:User}){
   return()=>{active=false;navigator.geolocation.clearWatch(watchId);if(watchIdRef.current===watchId)watchIdRef.current=null};
  },[activeShare?.id,user.id]);
 
+
+ useEffect(()=>{
+  if(!activeShare)return;
+  const remaining=new Date(activeShare.expires_at).getTime()-Date.now();
+  if(remaining<=0){setActiveShare(null);setActiveRecipients([]);setShareMessage("Your live location session has expired.");return}
+  const timer=window.setTimeout(()=>{setActiveShare(null);setActiveRecipients([]);setShareMessage("Your live location session has expired.");},remaining);
+  return()=>window.clearTimeout(timer);
+ },[activeShare?.id,activeShare?.expires_at]);
  const mapQuery=useMemo(()=>{
   if(!saved)return "";
   const d=.012,w=Math.max(-180,saved.longitude-d),e=Math.min(180,saved.longitude+d),s=Math.max(-90,saved.latitude-d),n=Math.min(90,saved.latitude+d);
@@ -190,7 +198,7 @@ export function LocationPage({user}:{user:User}){
   navigator.geolocation.getCurrentPosition(async position=>{
    try{
     const now=Date.now();
-    const expiresAt=new Date(now+Number(shareDuration)*60_000).toISOString();
+    const expiresAt=new Date(now+Number(shareDuration)*60_000-15_000).toISOString();
     const {data:share,error:createError}=await(supabase as any).from("strimmer_live_location_shares").insert({
      owner_id:user.id,latitude:position.coords.latitude,longitude:position.coords.longitude,
      accuracy_m:Number.isFinite(position.coords.accuracy)?position.coords.accuracy:null,

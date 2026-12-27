@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
-import { AtSign, Bell, Heart, MessageCircle, Radio, RefreshCw, Store, UserPlus, WalletCards } from "lucide-react";
+import { AtSign, Bell, Heart, MessageCircle, Radio, RefreshCw, Store, UserPlus, WalletCards, MapPin } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import {
   getNotificationPreferences,
@@ -33,6 +33,7 @@ function notificationIcon(kind: string) {
   if (kind.includes("message")) return <MessageCircle size={19} strokeWidth={2.4} />;
   if (kind.includes("reaction") || kind.includes("like")) return <Heart size={19} strokeWidth={2.4} />;
   if (kind.includes("status")) return <Radio size={19} strokeWidth={2.4} />;
+  if (kind.includes("location")) return <MapPin size={19} strokeWidth={2.4} />;
   if (kind.includes("marketplace")) return <Store size={19} strokeWidth={2.4} />;
   if (kind.includes("follower")) return <UserPlus size={19} strokeWidth={2.4} />;
   if (kind.includes("mention")) return <AtSign size={19} strokeWidth={2.4} />;
@@ -220,6 +221,7 @@ export function NotificationCenterPage({ user, onBack }: NotificationCenterPageP
     else if (item.target_type === "status") navigate("/");
     else if (item.target_type === "marketplace") navigate("/marketplace?item=" + encodeURIComponent(item.target_id));
     else if (item.target_type === "wallet") navigate("/wallet");
+    else if (item.target_type === "location-share") navigate("/location?share=" + encodeURIComponent(item.target_id));
   }
 
   async function readAll() {
