@@ -2641,3 +2641,52 @@ button,a{accent-color:#b78a2b}
 :root[data-strimmer-theme="dark"] .location-map-stage-header{background:#171614;border-color:rgba(217,182,109,.25)}
 :root[data-strimmer-theme="dark"] .location-map-stage-header strong{color:#e2bd68}
 @media(max-width:560px){.location-map-stage{height:74svh;min-height:470px}.location-map-stage .location-map-pin-avatar{width:34px;height:34px}.location-map-stage .location-map-pin b{font-size:.56rem;max-width:76px}}
+
+
+/* Location mobile fit and nearby member avatar sizing */
+.location-page{box-sizing:border-box;max-width:100%;overflow-x:clip}
+.location-page *{box-sizing:border-box}
+.location-nearby-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.location-nearby-heading>div{min-width:0;flex:1}
+.location-nearby-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.location-nearby-person{display:flex;align-items:center;gap:10px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:13px;background:var(--panel);color:var(--text);text-decoration:none}
+.location-nearby-avatar{display:grid!important;place-items:center;flex:0 0 42px!important;width:42px!important;height:42px!important;min-width:42px!important;max-width:42px!important;min-height:42px!important;max-height:42px!important;overflow:hidden;border:2px solid rgba(217,182,109,.5);border-radius:50%;background:rgba(217,182,109,.1);color:var(--gold);font-weight:800}
+.location-nearby-avatar img{display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;object-fit:cover!important;border-radius:50%!important}
+.location-nearby-copy{display:grid;gap:3px;flex:1;min-width:0}
+.location-nearby-copy strong,.location-nearby-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.location-nearby-copy strong{font-size:.82rem}
+.location-nearby-copy small{font-size:.7rem;color:var(--muted)}
+.location-nearby-distance{flex:0 0 auto;color:var(--gold);font-size:.72rem;font-weight:800;white-space:nowrap}
+.location-map-stage{height:min(68svh,720px);min-height:420px}
+.location-map-stage .location-fullscreen-canvas{touch-action:pan-x pan-y pinch-zoom}
+@media(max-width:760px){
+ .location-page{padding:18px 12px calc(82px + env(safe-area-inset-bottom))}
+ .location-map-stage{height:clamp(320px,54svh,500px);min-height:320px}
+ .location-map-stage-header{min-height:54px;padding:8px 12px}
+ .location-map-stage-header strong{font-size:.94rem}
+ .location-map-stage-header small{font-size:.72rem;line-height:1.35}
+ .location-map-stage .location-map-legend{gap:8px;padding:9px 12px;font-size:.7rem}
+ .location-map-stage .location-map-legend small{font-size:.68rem}
+ .location-hero{margin:20px 0 16px;align-items:center}
+ .location-hero h1{font-size:clamp(1.65rem,7vw,2.25rem)}
+ .location-hero p:not(.eyebrow){font-size:.86rem;line-height:1.55}
+ .location-grid{gap:12px}
+ .location-panel{padding:15px}
+ .location-panel p{font-size:.84rem;line-height:1.55}
+ .location-nearby-list{grid-template-columns:minmax(0,1fr);gap:8px}
+ .location-nearby-person{padding:9px}
+ .location-nearby-avatar{flex-basis:40px!important;width:40px!important;height:40px!important;min-width:40px!important;max-width:40px!important;min-height:40px!important;max-height:40px!important}
+ .location-nearby-heading{gap:8px}
+ .location-nearby-heading>.location-action{flex:0 0 auto;min-height:38px;padding:8px 10px;font-size:.76rem}
+ .location-coordinates{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .location-coordinate{min-width:0;padding:10px}
+ .location-coordinate strong{font-size:.84rem}
+ .location-share-contact-list{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:380px){
+ .location-map-stage{height:320px}
+ .location-map-stage .location-map-pin-avatar{width:30px;height:30px}
+ .location-map-stage .location-map-pin b{font-size:.58rem;max-width:68px}
+ .location-coordinates{grid-template-columns:minmax(0,1fr)}
+ .location-nearby-distance{font-size:.68rem}
+}
