@@ -415,6 +415,7 @@ function StrimmerWorkspaceApp() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
+  const [unreadMessageCount, setUnreadMessageCount] = useState(0);
   const [showReleaseNotice, setShowReleaseNotice] = useState(false);
   const [controlCentreOpen, setControlCentreOpen] = useState(false);
   const [brightness, setBrightness] = useState(() => {
@@ -516,6 +517,39 @@ function StrimmerWorkspaceApp() {
 
   useEffect(() => {
     let active = true;
+    if (!user) {
+      setUnreadMessageCount(0);
+      return () => { active = false; };
+    }
+    const refreshUnreadMessages = async () => {
+      const { count, error } = await supabase.from("direct_messages")
+        .select("id", { count: "exact", head: true })
+        .neq("sender_id", user.id).is("read_at", null);
+      if (active && !error) setUnreadMessageCount(count ?? 0);
+    };
+    void refreshUnreadMessages();
+    const channel = supabase.channel("strimmer-global-unread-messages-" + user.id)
+      .on("postgres_changes", { event: "*", schema: "public", table: "direct_messages" }, () => {
+        void refreshUnreadMessages();
+      })
+      .subscribe();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void refreshUnreadMessages();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void refreshUnreadMessages();
+    }, 45000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      void supabase.removeChannel(channel);
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
+    let active = true;
     if (!user) { setIsAdmin(false); return () => { active = false; }; }
     void supabase.from("strimmer_admin_users").select("user_id").eq("user_id", user.id).maybeSingle()
       .then(({ data }) => { if (active) setIsAdmin(Boolean(data)); });
@@ -538,7 +572,7 @@ function StrimmerWorkspaceApp() {
     {sidebarOpen && <button className="app-sidebar-scrim" aria-label="Close navigation" onClick={() => setSidebarOpen(false)} />}
     <aside className={sidebarOpen ? "app-sidebar is-open" : "app-sidebar"}>
       <Link className="app-brand" to="/" onClick={() => setSidebarOpen(false)}>STRIMMER<span>.</span><small>CREATIVE UNIVERSE</small></Link>
-      <div className="app-sidebar-scroll">{visibleNavGroups.map(group => <div className="app-nav-group" key={group.title}><p>{group.title}</p>{group.items.filter(item => !(item.path === "/creator-studio" || item.path === "/notifications") || user).map(item => <NavLink end={item.path === "/"} key={item.path} to={item.path} onClick={() => setSidebarOpen(false)} className={({isActive}) => isActive ? "app-nav-link is-active" : "app-nav-link"}><span className="app-nav-icon"><item.icon size={18} strokeWidth={1.8} /></span><span className="app-nav-label">{item.label}</span>{item.path === "/notifications" && unreadNotificationCount > 0 && <span className="app-unread-badge" aria-label={unreadNotificationCount + " unread notifications"}>{unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}</span>}</NavLink>)}</div>)}</div>
+      <div className="app-sidebar-scroll">{visibleNavGroups.map(group => <div className="app-nav-group" key={group.title}><p>{group.title}</p>{group.items.filter(item => !(item.path === "/creator-studio" || item.path === "/notifications") || user).map(item => <NavLink end={item.path === "/"} key={item.path} to={item.path} onClick={() => setSidebarOpen(false)} className={({isActive}) => isActive ? "app-nav-link is-active" : "app-nav-link"}><span className="app-nav-icon"><item.icon size={18} strokeWidth={1.8} /></span><span className="app-nav-label">{item.label}</span>{item.path === "/notifications" && unreadNotificationCount > 0 && <span className="app-unread-badge" aria-label={unreadNotificationCount + " unread notifications"}>{unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}</span>}{item.path === "/messages" && unreadMessageCount > 0 && <span className="app-unread-badge" aria-label={unreadMessageCount + " unread messages"}>{unreadMessageCount > 99 ? "99+" : unreadMessageCount}</span>}</NavLink>)}</div>)}</div>
       <div className="app-sidebar-bottom">{user ? <><NavLink to="/profile" onClick={() => setSidebarOpen(false)} className={({isActive}) => isActive ? "app-nav-link is-active" : "app-nav-link"}><span className="app-nav-icon"><UserRound size={18} /></span><span>My profile</span></NavLink><NavLink to="/account" onClick={() => setSidebarOpen(false)} className={({isActive}) => isActive ? "app-nav-link is-active" : "app-nav-link"}><span className="app-nav-icon"><Shield size={18} /></span><span>Account</span></NavLink></> : null}
         <NavLink to="/settings" onClick={() => setSidebarOpen(false)} className={({isActive}) => isActive ? "app-nav-link is-active" : "app-nav-link"}><span className="app-nav-icon"><SettingsIcon size={18} /></span><span>Settings</span></NavLink>
         <div className="app-sidebar-user"><div className="app-user-avatar">{(profile?.display_name?.[0] || user?.email?.[0] || "S").toUpperCase()}</div><div className="app-user-copy"><strong>{profile?.display_name || (user ? user.email : "Guest")}</strong><small>{user ? (isAdmin ? "Strimmer administrator" : "Strimmer account") : "Explore as guest"}</small></div><button title={user ? "Sign out" : "Log in"} onClick={() => void handleAccountAction()} disabled={loading || accountBusy}>{user ? <LogOut size={17} /> : <LogIn size={17} />}</button></div>
@@ -550,7 +584,7 @@ function StrimmerWorkspaceApp() {
       <NavLink to="/" end className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><House size={19} /><small>Home</small></NavLink>
       <NavLink to="/discover" className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><Search size={19} /><small>Discover</small></NavLink>
       <NavLink to="/shorts" className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><Film size={19} /><small>Shorts</small></NavLink>
-      <NavLink to="/messages" className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><MessageCircle size={19} /><small>Messages</small></NavLink>
+      <NavLink to="/messages" className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><span className="app-dock-message-icon"><MessageCircle size={19} />{unreadMessageCount > 0 && <i className="app-unread-dot" aria-label={unreadMessageCount + " unread messages"} />}</span><small>Messages</small></NavLink>
       <button className="app-dock-link app-dock-more" type="button" onClick={() => setSidebarOpen(true)}><span className="app-dock-more-icon"><Menu size={19} />{unreadNotificationCount > 0 && <i className="app-unread-dot" aria-label={unreadNotificationCount + " unread notifications"} />}</span><small>More</small></button>
     </nav>
     </section>
