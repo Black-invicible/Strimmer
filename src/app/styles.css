@@ -1944,3 +1944,113 @@ button,a{accent-color:#b78a2b}
 .status-person-ring:before{content:"";position:absolute;inset:-4px;border-radius:50%;padding:3px;background:conic-gradient(from 0deg,#9d741e,#f2d98f,#bd9132,#fff0bd,#9d741e);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:strimmer-status-orbit 2.8s linear infinite;pointer-events:none}
 .status-person-ring:after{inset:-6px}
 #root :is(p,small,strong,label,li,dt,dd,h1,h2,h3,h4,h5,h6,blockquote){color:#8b681f}
+
+
+/* Professional interaction layer: consistent icon controls, overlays and readable surfaces */
+:root{
+ --bo-gold:#876015;
+ --bo-gold-strong:#72500f;
+ --bo-gold-mid:#b3872c;
+ --bo-gold-soft:#f8f0dc;
+ --bo-gold-line:rgba(135,96,21,.24);
+ --bo-ink:#463719;
+ --bo-muted:#76684d;
+ --bo-white:#fff;
+}
+#root{
+ color:#463719;
+ font-family:Inter,"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+ text-rendering:optimizeLegibility;
+ -webkit-font-smoothing:antialiased;
+}
+#root :is(button,[role="button"],a,input,textarea,select){-webkit-tap-highlight-color:transparent}
+#root :is(button,[role="button"]){font-family:inherit}
+#root :is(button.icon-button,button[aria-label],button[title]){
+ display:inline-flex;align-items:center;justify-content:center;
+ transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease,transform .16s ease;
+}
+#root :is(button.icon-button,button[aria-label],button[title]):not(:disabled):active{transform:scale(.96)}
+#root :is(button.icon-button,button[aria-label],button[title]):focus-visible,
+#root a:focus-visible,#root input:focus-visible,#root textarea:focus-visible,#root select:focus-visible{
+ outline:2px solid #b3872c!important;outline-offset:3px!important;
+}
+#root button:disabled{cursor:not-allowed;opacity:.48}
+#root :is(svg.lucide,button svg){flex-shrink:0;stroke-width:2.05}
+#root :is(.icon-button,button[aria-label],button[title]) svg{width:19px;height:19px}
+#root :is(.card,.panel,.surface-card,.feature-card,.dashboard-card,.settings-card,.admin-card){
+ border-color:var(--bo-gold-line);
+}
+#root :is(input,textarea,select){
+ border-color:var(--bo-gold-line);
+}
+#root :is(input,textarea,select):focus{
+ border-color:#b3872c!important;box-shadow:0 0 0 3px rgba(179,135,44,.12)!important;
+}
+#root :is(.section-heading,.page-heading,.feature-heading,.panel-heading){
+ letter-spacing:-.025em;
+}
+#root :is(.muted,.helper-text,.field-hint,.empty-state-description){
+ color:var(--bo-muted);
+}
+#root :is(.tabs,[role="tablist"]){border-color:var(--bo-gold-line)}
+#root :is(.tabs button,[role="tab"]){transition:all .16s ease}
+#root :is(.tabs button[aria-selected="true"],[role="tab"][aria-selected="true"]){
+ color:#fff!important;background:linear-gradient(135deg,#c59b43,#8a641b)!important;border-color:#a77b20!important;
+}
+#root :is(.dropdown-menu,.context-menu,[role="menu"],.popover,.tooltip-panel,.modal-content){
+ z-index:10050;
+}
+#root :is(.dropdown-menu,.context-menu,[role="menu"]){
+ background:#fff;color:#72500f;border:1px solid rgba(135,96,21,.24);
+ box-shadow:0 18px 50px rgba(61,43,12,.2);
+}
+#root :is(.dropdown-menu,.context-menu,[role="menu"]) :is(button,a){
+ color:#72500f;
+}
+#root :is(.dropdown-menu,.context-menu,[role="menu"]) :is(button,a):hover{
+ background:#fbf5e8;color:#67490e;
+}
+#root :is(.modal-backdrop,.dialog-backdrop){z-index:10040}
+#root :is(.modal,.dialog,.popover,.dropdown-menu,.context-menu){isolation:isolate}
+#root :is(.empty-state,.empty-panel,.feature-empty-state){
+ color:#72500f;background:#fff;border-color:var(--bo-gold-line);
+}
+#root :is(.primary-button,.button-primary,.btn-primary){
+ color:#fff;background:linear-gradient(135deg,#c9a24c,#91691d);border-color:#a77b20;
+}
+#root :is(.secondary-button,.button-secondary,.btn-secondary){
+ color:#72500f;background:#fff;border:1px solid var(--bo-gold-line);
+}
+#root :is(.danger-button,.button-danger,.btn-danger){filter:saturate(.55)}
+#root :is(table,th,td){border-color:var(--bo-gold-line)}
+#root :is(th){color:#72500f;background:#fbf6e9}
+#root :is(.badge,.chip,.pill){border-color:var(--bo-gold-line)}
+/* A message menu is a true viewport overlay, never trapped behind the bubble or clipped by the scroller. */
+.message-bubble.message-menu-open{z-index:10020!important;isolation:isolate}
+.message-bubble.message-menu-open::after{z-index:10000!important;background:rgba(74,54,17,.10)!important;pointer-events:none!important}
+.message-context-menu{
+ position:fixed!important;z-index:10060!important;transform:none!important;
+ width:224px!important;min-width:224px!important;max-width:calc(100vw - 24px)!important;
+ max-height:min(62dvh,420px)!important;overflow-y:auto!important;
+ padding:8px!important;border:1px solid rgba(135,96,21,.25)!important;
+ border-radius:17px!important;background:#fff!important;color:#72500f!important;
+ box-shadow:0 22px 70px rgba(54,39,12,.26)!important;
+}
+.message-context-menu button{
+ min-height:42px!important;padding:10px 11px!important;border-radius:10px!important;
+ color:#72500f!important;background:transparent!important;font-size:.86rem!important;
+}
+.message-context-menu button:hover,.message-context-menu button:focus-visible{background:#fbf4e3!important}
+.message-context-menu button svg{width:18px;height:18px;color:#a77b20}
+.message-context-menu button.is-danger{color:#876015!important}
+.message-menu-reactions{display:flex;justify-content:space-around;gap:5px;padding:5px 3px 9px;margin-bottom:5px;border-bottom:1px solid var(--bo-gold-line)}
+.message-menu-reactions button{width:34px;min-height:34px;padding:4px!important;border:1px solid transparent!important;border-radius:50%!important}
+.message-menu-reactions button.is-active{background:#fbf1d8!important;border-color:#c39b48!important}
+.message-inline-actions .message-reply-action{width:34px;height:34px;padding:0;border:1px solid var(--bo-gold-line);border-radius:50%;background:#fff;color:#876015;font-size:0}
+.message-inline-actions .message-reply-action svg{width:17px;height:17px}
+@media(max-width:760px){
+ .message-context-menu{left:auto!important;right:auto!important;bottom:auto!important;transform:none!important;width:224px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #root *,#root *:before,#root *:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
