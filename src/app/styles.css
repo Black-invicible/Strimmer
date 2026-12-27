@@ -2430,3 +2430,8 @@ button,a{accent-color:#b78a2b}
 .social-comment-like{display:inline-flex;align-items:center;gap:5px;padding:2px 0;border:0;background:transparent;color:var(--muted-text,#777);font:inherit;font-size:.76rem;font-weight:650;cursor:pointer}
 .social-comment-like:hover,.social-comment-like.is-liked{color:var(--gold,#b88a2b)}
 .social-comment-like-count{font-variant-numeric:tabular-nums;color:var(--text-color,#333)}
+.social-comments-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.social-comments-heading h3{margin:0}
+.social-comment-sort{display:inline-flex;align-items:center;gap:3px;padding:3px;border:1px solid rgba(153,112,26,.22);border-radius:999px;background:#fff}
+.social-comment-sort button{border:0;border-radius:999px;padding:5px 10px;background:transparent;color:#766b55;font-size:.75rem;font-weight:700;cursor:pointer}
+.social-comment-sort button.is-active{background:#f7edda;color:#8b641a;box-shadow:inset 0 0 0 1px rgba(153,112,26,.18)}

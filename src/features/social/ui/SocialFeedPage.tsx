@@ -75,6 +75,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
   const [commentLikes, setCommentLikes] = useState<Record<string, { count: number; liked: boolean }>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [commentBusy, setCommentBusy] = useState(false);
+  const [commentSorts, setCommentSorts] = useState<Record<string, "top" | "newest">>({});
   const [replyTarget, setReplyTarget] = useState<{ postId: string; commentId: string; displayName: string } | null>(null);
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [feedView, setFeedView] = useState<"latest" | "following" | "saved" | "blocked" | "search">("latest");
@@ -519,6 +520,11 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
             {posts.map((post) => {
               const author = post.profiles;
               const postComments = comments[post.id] ?? [];
+              const rootComments = postComments.filter((comment) => !comment.parent_comment_id);
+              const commentSort = commentSorts[post.id] ?? "top";
+              const sortedRootComments = [...rootComments].sort((a, b) => commentSort === "newest"
+                ? new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+                : (commentLikes[b.id]?.count ?? 0) - (commentLikes[a.id]?.count ?? 0) || new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
               const activeReplyId = replyTarget?.postId === post.id ? replyTarget?.commentId ?? null : null;
               const renderComment = (comment: FeedComment, depth = 0): ReactNode => (
                 <div className="social-comment-thread" key={comment.id} style={{ marginLeft: depth ? Math.min(depth * 18, 54) : 0 }}>
@@ -605,8 +611,8 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                   </div>
                   {openComments === post.id && (
                     <div className="social-comments">
-                      <h3>Comments</h3>
-                      {postComments.filter((comment) => !comment.parent_comment_id).map((comment) => renderComment(comment))}
+                      <div className="social-comments-heading"><h3>Comments</h3><div className="social-comment-sort" role="group" aria-label="Sort comments"><button type="button" className={commentSort === "top" ? "is-active" : ""} onClick={() => setCommentSorts((items) => ({ ...items, [post.id]: "top" }))} aria-pressed={commentSort === "top"}>Top</button><button type="button" className={commentSort === "newest" ? "is-active" : ""} onClick={() => setCommentSorts((items) => ({ ...items, [post.id]: "newest" }))} aria-pressed={commentSort === "newest"}>Newest</button></div></div>
+                      {sortedRootComments.map((comment) => renderComment(comment))}
                       {postComments.length === 0 && <p className="identity-muted">No comments yet. Start the conversation.</p>}
                       {activeReplyId && replyTarget && <div className="social-reply-context"><span>Replying to <strong>{replyTarget.displayName}</strong></span><button type="button" className="icon-action" onClick={() => setReplyTarget(null)} aria-label="Cancel reply"><X size={14} /></button></div>}
                       <div className="social-comment-compose">
