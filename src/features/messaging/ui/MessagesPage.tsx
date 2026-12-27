@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
-import { ArrowLeft, Search, RefreshCw, Send, MessageCircle, Phone, Video, Paperclip, Camera, Mic, Square, FileText, Copy, Pin, Trash2, MoreHorizontal, X } from "lucide-react";
+import { ArrowLeft, Search, RefreshCw, Send, MessageCircle, Phone, Video, Paperclip, Camera, Mic, Square, FileText, Copy, Pin, Trash2, MoreHorizontal, X, Reply, } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import { searchPublicProfiles } from "../../identity/data/public-profile-service";
 import { addCallMessage, createDirectCall, type CallKind } from "../../calls/data/calls-service";
@@ -490,14 +490,14 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
               {message.attachment_path && mediaUrls[message.id] && message.message_type === "file" && <a className="message-media-file" href={mediaUrls[message.id]} target="_blank" rel="noreferrer" download={message.attachment_name || "attachment"}><FileText size={22}/><span>{message.attachment_name || "Download file"}</span></a>}
               {!message.attachment_path && <p>{message.deleted_at ? "This message was deleted." : callId ? "📞 Strimmer call invitation" : message.body}</p>}
               {callId && <button className="button button-gold" type="button" onClick={() => navigate("/calls/" + callId)}>Join call</button>}
-              <div className="message-inline-actions"><button type="button" className="message-reply-action" onClick={() => beginReply(message)} aria-label="Reply to message">↩ Reply</button><div className="message-quick-reactions">{QUICK_REACTIONS.map((emoji) => { const mine = messageReactions.some((item) => item.user_id === user.id && item.reaction === emoji); return <button type="button" key={emoji} className={mine ? "message-quick-reaction is-active" : "message-quick-reaction"} onClick={() => void toggleMessageReaction(message.id, emoji)} aria-label={"React " + emoji}>{emoji}</button>; })}</div></div>
+              <div className="message-inline-actions"><button type="button" className="message-reply-action" onClick={() => beginReply(message)} aria-label="Reply to message" title="Reply"><Reply size={17}/></button><div className="message-quick-reactions">{QUICK_REACTIONS.map((emoji) => { const mine = messageReactions.some((item) => item.user_id === user.id && item.reaction === emoji); return <button type="button" key={emoji} className={mine ? "message-quick-reaction is-active" : "message-quick-reaction"} onClick={() => void toggleMessageReaction(message.id, emoji)} aria-label={"React " + emoji}>{emoji}</button>; })}</div></div>
               {activeMessageMenu === message.id && <div className="message-context-menu" role="menu" onPointerDown={(event) => event.stopPropagation()}>
                 <div className="message-menu-reactions">{QUICK_REACTIONS.map((emoji) => { const mine = messageReactions.some((item) => item.user_id === user.id && item.reaction === emoji); return <button type="button" key={emoji} className={mine ? "is-active" : ""} onClick={() => { void toggleMessageReaction(message.id, emoji); setActiveMessageMenu(null); }} aria-label={"React " + emoji}>{emoji}</button>; })}</div>
-                <button type="button" role="menuitem" onClick={() => { beginReply(message); setActiveMessageMenu(null); }}><MessageCircle size={17}/> Reply</button>
-                {message.body && <button type="button" role="menuitem" onClick={() => void copyMessage(message)}><Copy size={17}/> Copy text</button>}
-                <button type="button" role="menuitem" onClick={() => void togglePinMessage(message)}><Pin size={17}/> {message.pinned_at ? "Unpin message" : "Pin message"}</button>
-                {message.sender_id === user.id && !message.deleted_at && <button type="button" role="menuitem" className="is-danger" onClick={() => void deleteMessageForEveryone(message)}><Trash2 size={17}/> Delete for everyone</button>}
-                <button type="button" role="menuitem" onClick={() => setActiveMessageMenu(null)}><X size={17}/> Close</button>
+                <button type="button" role="menuitem" title="Reply" aria-label="Reply" onClick={() => { beginReply(message); setActiveMessageMenu(null); }}><Reply size={17}/><span>Reply</span></button>
+                {message.body && <button type="button" role="menuitem" title="Copy message" onClick={() => void copyMessage(message)}><Copy size={17}/><span>Copy message</span></button>}
+                <button type="button" role="menuitem" title={message.pinned_at ? "Unpin message" : "Pin message"} onClick={() => void togglePinMessage(message)}><Pin size={17}/><span>{message.pinned_at ? "Unpin message" : "Pin message"}</span></button>
+                {message.sender_id === user.id && !message.deleted_at && <button type="button" role="menuitem" className="is-danger" title="Delete for everyone" onClick={() => void deleteMessageForEveryone(message)}><Trash2 size={17}/><span>Delete for everyone</span></button>}
+                
               </div>}
               {groupedReactions.length > 0 && <div className="message-reaction-summary">{groupedReactions.map((emoji) => <button type="button" key={emoji} className={messageReactions.some((item) => item.user_id === user.id && item.reaction === emoji) ? "message-reaction-count is-active" : "message-reaction-count"} onClick={() => void toggleMessageReaction(message.id, emoji)}>{emoji} {messageReactions.filter((item) => item.reaction === emoji).length}</button>)}</div>}
               <time>{new Date(message.created_at).toLocaleString()}</time>{message.edited_at && <small>Edited</small>}
@@ -513,7 +513,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
             <textarea value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={5000} rows={2} placeholder="Write a message…" aria-label="Write a message" onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (draft.trim() && !sending) event.currentTarget.form?.requestSubmit(); } }} />
             <div className="messages-composer-tools"><button type="button" className="icon-button" onClick={() => fileInputRef.current?.click()} disabled={uploadingMedia || sending} aria-label="Attach photo, video or document" title="Attach"><Paperclip size={21}/></button><button type="button" className="icon-button" onClick={() => cameraInputRef.current?.click()} disabled={uploadingMedia || sending} aria-label="Take a photo" title="Camera"><Camera size={21}/></button><button type="button" className={recording ? "icon-button is-recording" : "icon-button"} onClick={() => void toggleVoiceRecording()} disabled={uploadingMedia || sending} aria-label={recording ? "Stop and send voice message" : "Record voice message"} title={recording ? "Stop and send" : "Voice message"}>{recording ? <Square size={18}/> : <Mic size={21}/>}</button><button className="icon-button messages-send-button" type="submit" disabled={sending || uploadingMedia || !draft.trim()} aria-label={sending ? "Sending message" : "Send message"} title="Send message · Enter">{sending || uploadingMedia ? <RefreshCw size={19} className="spin-icon" /> : <Send size={19} />}</button></div>
           </form>
-        </> : <div className="messages-empty messages-empty-start"><span><MessageCircle size={30} /></span><h2>Your conversations start here.</h2><p>Choose a conversation or search for a member to send a private message.</p></div>}
+        </> : null}
       </section>
     </div>
   </main>;
