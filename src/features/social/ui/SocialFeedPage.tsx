@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode, type PointerEvent as ReactPointerEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { Heart, ThumbsUp, MessageCircle, Send, ImagePlus, X, RefreshCw, UserRound, ArrowUpRight, Reply, Share2, Bookmark, Flag, Ban, Pencil, Trash2, MoreHorizontal, Search, TrendingUp } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -86,6 +86,9 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
   const [savedLoaded, setSavedLoaded] = useState(false);
   const [moderationBusy, setModerationBusy] = useState<string | null>(null);
   const [openReactionPost, setOpenReactionPost] = useState<string | null>(null);
+  const [hoveredReaction, setHoveredReaction] = useState<PostReaction | null>(null);
+  const reactionGestureRef = useRef<{ postId: string; timer: number | null; opened: boolean; hovered: PostReaction | null } | null>(null);
+  const suppressReactionClickRef = useRef(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -314,6 +317,52 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
     }
   }
 
+  function startReactionGesture(postId: string, event: ReactPointerEvent<HTMLButtonElement>) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    const previous = reactionGestureRef.current;
+    if (previous?.timer !== null && previous?.timer !== undefined) window.clearTimeout(previous.timer);
+    const gesture = { postId, timer: null as number | null, opened: false, hovered: null as PostReaction | null };
+    reactionGestureRef.current = gesture;
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* Pointer capture is optional on older browsers. */ }
+    gesture.timer = window.setTimeout(() => {
+      if (reactionGestureRef.current !== gesture) return;
+      gesture.opened = true;
+      setOpenReactionPost(postId);
+      setHoveredReaction(null);
+    }, 280);
+  }
+
+  function moveReactionGesture(event: ReactPointerEvent<HTMLButtonElement>) {
+    const gesture = reactionGestureRef.current;
+    if (!gesture?.opened) return;
+    const option = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-reaction-option]");
+    const value = option?.dataset.reactionOption as PostReaction | undefined;
+    gesture.hovered = value ?? null;
+    setHoveredReaction(value ?? null);
+  }
+
+  function finishReactionGesture(postId: string) {
+    const gesture = reactionGestureRef.current;
+    if (!gesture || gesture.postId !== postId) return;
+    if (gesture.timer !== null) window.clearTimeout(gesture.timer);
+    reactionGestureRef.current = null;
+    if (!gesture.opened) return;
+    suppressReactionClickRef.current = true;
+    const selected = gesture.hovered ?? "like";
+    void handleReaction(postId, selected);
+    setOpenReactionPost(null);
+    setHoveredReaction(null);
+    window.setTimeout(() => { suppressReactionClickRef.current = false; }, 0);
+  }
+
+  function cancelReactionGesture() {
+    const gesture = reactionGestureRef.current;
+    if (gesture?.timer !== null && gesture?.timer !== undefined) window.clearTimeout(gesture.timer);
+    reactionGestureRef.current = null;
+    setOpenReactionPost(null);
+    setHoveredReaction(null);
+  }
+
   async function toggleComments(postId: string) {
     if (openComments === postId) { setOpenComments(null); return; }
     setOpenComments(postId);
@@ -522,13 +571,12 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                   </div>
                   <div className="social-post-actions social-post-reaction-actions">
                     <div className="social-reaction-control">
-                      <button type="button" className={engagement[post.id]?.myReaction ? "social-action is-active" : "social-action"} onClick={() => void handleReaction(post.id, engagement[post.id]?.myReaction ?? "like")} aria-label={engagement[post.id]?.myReaction ? "Remove your reaction" : "Like post"} aria-pressed={Boolean(engagement[post.id]?.myReaction)}>
+                      <button type="button" className={engagement[post.id]?.myReaction ? "social-action is-active" : "social-action"} onPointerDown={(event) => startReactionGesture(post.id, event)} onPointerMove={moveReactionGesture} onPointerUp={() => finishReactionGesture(post.id)} onPointerCancel={cancelReactionGesture} onClick={() => { if (suppressReactionClickRef.current) { suppressReactionClickRef.current = false; return; } void handleReaction(post.id, engagement[post.id]?.myReaction ?? "like"); }} aria-label="Like post. Press and hold, then slide to choose a reaction." aria-pressed={Boolean(engagement[post.id]?.myReaction)}>
                         <span aria-hidden="true">{({like:"👍",love:"❤️",laugh:"😂",wow:"😮",sad:"😢",angry:"😡"} as const)[engagement[post.id]?.myReaction ?? "like"]}</span>
                         <span>{engagement[post.id]?.myReaction ? ({like:"Like",love:"Love",laugh:"Haha",wow:"Wow",sad:"Sad",angry:"Angry"} as const)[engagement[post.id]!.myReaction!] : "Like"}</span>
                       </button>
-                      <button type="button" className="social-reaction-more" onClick={() => setOpenReactionPost((current) => current === post.id ? null : post.id)} aria-label="Choose a reaction" aria-expanded={openReactionPost === post.id}>⌄</button>
-                      {openReactionPost === post.id && <div className="social-reaction-picker" role="group" aria-label="Choose your reaction">
-                        {([{value:"like",emoji:"👍",label:"Like"},{value:"love",emoji:"❤️",label:"Love"},{value:"laugh",emoji:"😂",label:"Haha"},{value:"wow",emoji:"😮",label:"Wow"},{value:"sad",emoji:"😢",label:"Sad"},{value:"angry",emoji:"😡",label:"Angry"}] as const).map((reaction) => <button key={reaction.value} type="button" className={engagement[post.id]?.myReaction === reaction.value ? "is-selected" : ""} onClick={() => { void handleReaction(post.id, reaction.value); setOpenReactionPost(null); }} aria-label={reaction.label} title={reaction.label}>{reaction.emoji}</button>)}
+                      {openReactionPost === post.id && <div className="social-reaction-picker" role="group" aria-label="Slide to choose your reaction">
+                        {([{value:"like",emoji:"👍",label:"Like"},{value:"love",emoji:"❤️",label:"Love"},{value:"laugh",emoji:"😂",label:"Haha"},{value:"wow",emoji:"😮",label:"Wow"},{value:"sad",emoji:"😢",label:"Sad"},{value:"angry",emoji:"😡",label:"Angry"}] as const).map((reaction) => <button key={reaction.value} type="button" data-reaction-option={reaction.value} className={engagement[post.id]?.myReaction === reaction.value || hoveredReaction === reaction.value ? "is-selected" : ""} onClick={() => { void handleReaction(post.id, reaction.value); setOpenReactionPost(null); }} aria-label={reaction.label} title={reaction.label}>{reaction.emoji}</button>)}
                       </div>}
                     </div>
                     <button type="button" className="social-action" onClick={() => void toggleComments(post.id)} aria-label="View comments" title="Comment"><MessageCircle size={17} /><span>{engagement[post.id]?.comments ?? 0}</span></button>
