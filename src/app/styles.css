@@ -2607,3 +2607,10 @@ button,a{accent-color:#b78a2b}
 .location-invite-decline{border-color:var(--line);color:var(--muted)}
 .location-invite-map{background:rgba(217,182,109,.08)}
 @media(max-width:560px){.location-share-contact-list{grid-template-columns:1fr}.location-duration-select{max-width:130px}}
+
+
+/* Strimmer icon consistency: Lucide SVGs stay crisp, bold and legible across the workspace. */
+.strimmer-app-shell svg{flex-shrink:0}
+.strimmer-app-shell button svg,.strimmer-app-shell a svg{opacity:1;stroke-width:2.15}
+.strimmer-app-shell .app-nav-link svg,.strimmer-app-shell .app-dock-link svg,.strimmer-app-shell .app-topbar-icon svg{stroke-width:2.25}
+.strimmer-app-shell button:focus-visible svg,.strimmer-app-shell a:focus-visible svg{filter:drop-shadow(0 0 2px rgba(217,182,109,.38))}

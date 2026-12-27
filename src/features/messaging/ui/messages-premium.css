@@ -119,3 +119,26 @@
 #messages .message-media-video{width:min(100%,280px)!important;max-width:100%!important;max-height:190px!important;object-fit:contain!important;}
 #messages .message-media-sticker{max-width:128px!important;max-height:128px!important;object-fit:contain!important;}
 @media(max-width:760px){#messages .messages-conversation .messages-avatar{flex-basis:44px!important;width:44px!important;height:44px!important}#messages .message-media-image,#messages .message-media-image img{max-height:160px!important}#messages .message-media-video{max-height:160px!important}}
+
+
+/* Recent People: Instagram-style circular avatars with status-aware Strimmer rings.
+   Gold = an active status not yet viewed; white = active statuses already viewed. */
+#messages .messages-quick-row>button{display:flex!important;flex:0 0 62px!important;width:62px!important;min-width:62px!important;max-width:62px!important;flex-direction:column!important;align-items:center!important;gap:7px!important;padding:2px 0 4px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#messages .messages-quick-avatar,#messages .messages-avatar{position:relative!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 46px!important;width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;max-width:46px!important;max-height:46px!important;aspect-ratio:1/1!important;overflow:visible!important;border:0!important;border-radius:50%!important;padding:0!important;line-height:1!important;background:#fff!important;isolation:isolate!important}
+#messages .messages-quick-avatar img,#messages .messages-avatar img{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;border:0!important;border-radius:50%!important;margin:0!important;padding:0!important}
+#messages .messages-quick-avatar.has-status-ring:before,#messages .messages-avatar.has-status-ring:before{content:""!important;position:absolute!important;inset:-3px!important;z-index:2!important;border:2.5px solid #bd9132!important;border-radius:50%!important;pointer-events:none!important;box-shadow:0 0 0 1px rgba(255,255,255,.9)!important}
+#messages .messages-quick-avatar.status-seen:before,#messages .messages-avatar.status-seen:before{border-color:#fff!important;box-shadow:0 0 0 1px rgba(189,145,50,.42)!important}
+#messages .messages-quick-avatar.is-online i,#messages .messages-avatar.is-online i{z-index:4!important;right:-1px!important;bottom:-1px!important;width:11px!important;height:11px!important;border:2px solid #fff!important;border-radius:50%!important;background:#bd9132!important}
+#messages .messages-quick-row>button>strong{display:block!important;max-width:62px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;text-align:center!important;font-size:.68rem!important;font-weight:700!important}
+#messages .messages-quick-avatar:not(.has-status-ring){outline:1px solid rgba(189,145,50,.42)!important;outline-offset:0!important}
+#messages .messages-quick-avatar.has-status-ring{outline:0!important}
+#messages .messages-search-results .messages-avatar{overflow:hidden!important}
+#messages .messages-search-results .messages-avatar.has-status-ring{overflow:visible!important}
+#messages .messages-search-results .messages-avatar.has-status-ring img{inset:0!important}
+#messages .messages-quick-avatar.has-status-ring img{inset:0!important}
+#messages .messages-quick-avatar.is-online:after,#messages .messages-avatar.is-online:after{display:none!important}
+
+/* Consistent bold, high-contrast SVG icon treatment throughout Messages. */
+#messages button svg{display:block!important;flex:0 0 auto!important;opacity:1!important;stroke-width:2.35!important;vector-effect:non-scaling-stroke}
+#messages .icon-button svg,#messages .messages-call-actions svg{color:#9a701c!important;stroke:#9a701c!important}
+#messages button:disabled svg{opacity:.65!important}

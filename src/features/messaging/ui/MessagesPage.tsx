@@ -27,6 +27,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   const [inboxSearch, setInboxSearch] = useState("");
   const [members, setMembers] = useState<Record<string, Member>>({});
   const [onlineMembers, setOnlineMembers] = useState<Record<string, boolean>>({});
+  const [statusRingByMember, setStatusRingByMember] = useState<Record<string, "unseen" | "seen">>({});
   const [messages, setMessages] = useState<Message[]>([]);
   const [reactions, setReactions] = useState<MessageReaction[]>([]);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
@@ -168,6 +169,39 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
       setReactions(reactionRows ?? []);
     } else setReactions([]);
   }, [selected?.id, user.id]);
+
+  useEffect(() => {
+    const ids = [...new Set(conversations.map((row) => row.user_a === user.id ? row.user_b : row.user_a))];
+    if (!ids.length) { setStatusRingByMember({}); return; }
+    let active = true;
+    const refreshStatusRings = async () => {
+      const { data: activeStatuses, error: statusError } = await supabase
+        .from("strimmer_statuses")
+        .select("id,user_id")
+        .in("user_id", ids)
+        .gt("expires_at", new Date().toISOString());
+      if (!active || statusError) return;
+      const rows = activeStatuses ?? [];
+      if (!rows.length) { setStatusRingByMember({}); return; }
+      const statusIds = rows.map((status) => status.id);
+      const { data: receipts, error: receiptError } = await supabase
+        .from("strimmer_status_views")
+        .select("status_id")
+        .eq("viewer_id", user.id)
+        .in("status_id", statusIds);
+      if (!active || receiptError) return;
+      const viewed = new Set((receipts ?? []).map((receipt) => receipt.status_id));
+      const nextRings: Record<string, "unseen" | "seen"> = {};
+      for (const status of rows) {
+        const state = viewed.has(status.id) ? "seen" : "unseen";
+        if (nextRings[status.user_id] !== "unseen") nextRings[status.user_id] = state;
+      }
+      setStatusRingByMember(nextRings);
+    };
+    void refreshStatusRings();
+    const timer = window.setInterval(() => { void refreshStatusRings(); }, 30000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [conversations, user.id]);
 
   useEffect(() => {
     const ids = [...new Set(conversations.map((row) => row.user_a === user.id ? row.user_b : row.user_a))];
@@ -701,8 +735,8 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
     <div className={selected ? "messages-workspace has-active-chat" : "messages-workspace"}>
       <aside className="messages-sidebar">
         <label className="messages-search"><span><Search size={16} /> Find a member</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name or username…" /></label>
-        {search.trim().length >= 2 && <div className="messages-search-results">{people.map((person) => <button type="button" key={person.id} onClick={() => void openConversation(person.id)}><span className="messages-avatar">{person.avatar_url ? <img src={person.avatar_url} alt="" /> : (person.display_name || "S").slice(0,1)}</span><span><strong>{person.display_name || "Strimmer member"}</strong><small>@{person.username || "member"}</small></span></button>)}</div>}
-        {conversations.length > 0 && <section className="messages-quick-contacts"><div className="messages-quick-heading"><span>RECENT PEOPLE</span><small>{conversations.length} chats</small></div><div className="messages-quick-row">{conversations.slice(0,8).map((conversation) => { const id = conversation.user_a === user.id ? conversation.user_b : conversation.user_a; const person = members[id]; return <button type="button" key={conversation.id} onClick={() => setSelected(conversation)} aria-label={"Open chat with " + (person?.display_name || "member")}><span className={onlineMembers[id] ? "messages-quick-avatar is-online" : "messages-quick-avatar"}>{person?.avatar_url ? <img src={person.avatar_url} alt=""/> : (person?.display_name || "S").slice(0,1)}{onlineMembers[id] && <i aria-label="Online now"/>}</span><strong>{(person?.display_name || person?.username || "Member").split(" ")[0]}</strong></button>; })}</div></section>}
+        {search.trim().length >= 2 && <div className="messages-search-results">{people.map((person) => <button type="button" key={person.id} onClick={() => void openConversation(person.id)}><span className={`messages-avatar ${statusRingByMember[person.id] ? "has-status-ring status-" + statusRingByMember[person.id] : ""}`}>{person.avatar_url ? <img src={person.avatar_url} alt="" /> : (person.display_name || "S").slice(0,1)}</span><span><strong>{person.display_name || "Strimmer member"}</strong><small>@{person.username || "member"}</small></span></button>)}</div>}
+        {conversations.length > 0 && <section className="messages-quick-contacts"><div className="messages-quick-heading"><span>RECENT PEOPLE</span><small>{conversations.length} chats</small></div><div className="messages-quick-row">{conversations.slice(0,8).map((conversation) => { const id = conversation.user_a === user.id ? conversation.user_b : conversation.user_a; const person = members[id]; return <button type="button" key={conversation.id} onClick={() => setSelected(conversation)} aria-label={"Open chat with " + (person?.display_name || "member")}><span className={`messages-quick-avatar ${onlineMembers[id] ? "is-online " : ""}${statusRingByMember[id] ? "has-status-ring status-" + statusRingByMember[id] : ""}`}>{person?.avatar_url ? <img src={person.avatar_url} alt=""/> : (person?.display_name || "S").slice(0,1)}{onlineMembers[id] && <i aria-label="Online now"/>}</span><strong>{(person?.display_name || person?.username || "Member").split(" ")[0]}</strong></button>; })}</div></section>}
         <div className="messages-inbox-title"><h2>Inbox</h2>{Object.values(unreadByConversation).reduce((sum, count) => sum + count, 0) > 0 && <span className="messages-inbox-unread-total">{Object.values(unreadByConversation).reduce((sum, count) => sum + count, 0)} unread</span>}<button className="icon-button" type="button" onClick={() => void loadInbox()} aria-label="Refresh inbox" title="Refresh inbox"><RefreshCw size={16} /></button></div>
         <div className="messages-inbox-controls"><div className="messages-inbox-filters">{([{id:"all",label:"All"},{id:"unread",label:"Unread"},{id:"pinned",label:"Pinned"}] as const).map((filter) => <button key={filter.id} type="button" className={inboxFilter === filter.id ? "is-active" : ""} onClick={() => setInboxFilter(filter.id)}>{filter.label}{filter.id === "unread" && Object.values(unreadByConversation).reduce((sum, count) => sum + count, 0) > 0 ? " · " + Object.values(unreadByConversation).reduce((sum, count) => sum + count, 0) : ""}</button>)}</div><input className="messages-inbox-search" value={inboxSearch} onChange={(event) => setInboxSearch(event.target.value)} placeholder="Search conversations…" aria-label="Search conversations"/></div>
         {loading ? <p className="identity-muted">Loading conversations…</p> : conversations.length === 0 ? <p className="identity-muted">No conversations yet. Search for a Strimmer member to start one.</p> : filteredConversations.length === 0 ? <p className="identity-muted">No conversations match this filter.</p> : filteredConversations.map((conversation) => {
