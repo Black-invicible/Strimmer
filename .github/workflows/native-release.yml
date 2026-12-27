@@ -8,6 +8,11 @@ on:
       - "public/**"
       - "assets/**"
       - "package.json"
+      - "package-lock.json"
+      - "index.html"
+      - "scripts/**"
+      - "native/**"
+      - "*.config.*"
       - "capacitor.config.json"
       - "vite.config.ts"
       - "tsconfig.json"
@@ -56,6 +61,22 @@ jobs:
           fi
       - name: Sync Capacitor Android project
         run: npx cap sync android
+      - name: Set Android app version for this build
+        env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          python - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+          gradle = Path("android/app/build.gradle")
+          source = gradle.read_text(encoding="utf-8")
+          source, code_count = re.subn(r"versionCode\s+\d+", f"versionCode {int(os.environ['GITHUB_RUN_NUMBER'])}", source, count=1)
+          source, name_count = re.subn(r'versionName\s+"[^"]+"', 'versionName "2.0.0"', source, count=1)
+          if code_count != 1 or name_count != 1:
+              raise SystemExit("Could not set the Android versionCode and versionName.")
+          gradle.write_text(source, encoding="utf-8")
+          PY
       - name: Install Strimmer native brightness and volume controls
         run: python scripts/install-android-device-controls.py
       - name: Generate Strimmer launcher icons
@@ -122,10 +143,14 @@ jobs:
       - name: Publish public Strimmer installers
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: strimmer-native-build-${{ github.run_number }}
-          name: Strimmer Native Apps — build #${{ github.run_number }}
+          tag_name: strimmer-v2.0.0-build-${{ github.run_number }}
+          name: Strimmer v2.0.0 — Build #${{ github.run_number }}
           body: |
-            Installable Strimmer applications built from the approved TypeScript rebuild.
+            Strimmer Version 2.0.0 — Android and Windows native applications built from the same TypeScript release commit.
+
+Version 2 highlights: responsive cross-device experience; press-and-slide feed reactions; refreshed Shorts creation; refined Go Live and event discovery; improved wallet, marketplace and Admin Centre layouts; version announcements and a complete native installer archive.
+
+Android: install Strimmer-Android.apk. Windows: run Strimmer-Windows-Setup.exe. Online account, publishing, streaming and cloud features require an internet connection.
 
             - Android: install Strimmer-Android.apk on an Android phone.
             - Windows: run Strimmer-Windows-Setup.exe to install Strimmer as a desktop application.

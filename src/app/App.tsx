@@ -21,7 +21,7 @@ import { supabase } from "../core/lib/supabase";
 import { hasNativeDeviceControls, openNativeNetworkSettings, setNativeDeviceBrightness, setNativeDeviceVolume } from "../shared/lib/device-controls";
 import { NativeNotificationBridge } from "../features/notifications/ui/NativeNotificationBridge";
 import { PlatformAnnouncementBanner } from "../features/notifications/ui/PlatformAnnouncementBanner";
-import { House, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Film, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn, Globe, Wifi, Bluetooth, Signal, Plane, Flashlight, BatteryCharging, Sun, Volume2, Cast, RotateCcw, Monitor, Smartphone, Gauge, HardDrive, Radio, X, Moon, BellOff, Wallet } from "lucide-react";
+import { House, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Film, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn, Globe, Wifi, Bluetooth, Signal, Plane, Flashlight, BatteryCharging, Sun, Volume2, Cast, RotateCcw, Monitor, Smartphone, Gauge, HardDrive, Radio, X, Moon, BellOff, Wallet, Download } from "lucide-react";
 
 
 const AccountCategoriesPage = lazy(() => import("../features/identity/ui/AccountCategoriesPage").then((module) => ({ default: module.AccountCategoriesPage })));
@@ -44,13 +44,15 @@ const StudyPage = lazy(() => import("../features/study/ui/StudyPage").then((modu
 const AdminControlCentrePage = lazy(() => import("../features/admin/ui/AdminControlCentrePage").then((module) => ({ default: module.AdminControlCentrePage })));
 const FeedbackPage = lazy(() => import("../features/feedback/ui/FeedbackPage").then((module) => ({ default: module.FeedbackPage })));
 const BrowserPage = lazy(() => import("../features/browser/ui/BrowserPage"));
+const DownloadsPage = lazy(() => import("../features/releases/ui/DownloadsPage").then((module) => ({ default: module.DownloadsPage })));
+const WhatsNewPage = lazy(() => import("../features/releases/ui/WhatsNewPage").then((module) => ({ default: module.WhatsNewPage })));
 
 function RouteLoadingFallback() {
   return <main className="route-loading container" role="status" aria-live="polite"><span className="route-loading-spinner" /><p>Loading your Strimmer space…</p></main>;
 }
 
 const navGroups = [
-  { title: "Workspace", items: [{ path: "/", label: "Home", icon: House }, { path: "/discover", label: "Discover", icon: Search }, { path: "/browser", label: "Browser", icon: Globe }] },
+  { title: "Workspace", items: [{ path: "/", label: "Home", icon: House }, { path: "/discover", label: "Discover", icon: Search }, { path: "/browser", label: "Browser", icon: Globe }, { path: "/downloads", label: "App downloads", icon: Download }] },
   { title: "Create & explore", items: [{ path: "/shorts", label: "Strimmer Shorts", icon: Film }, { path: "/watch", label: "Listen & Watch", icon: Play }, { path: "/study", label: "Study", icon: BookOpen }, { path: "/marketplace", label: "Marketplace", icon: ShoppingBag }, { path: "/auctions", label: "Auctions", icon: Gavel }, { path: "/creator-studio", label: "Creator Studio", icon: Sparkles }, { path: "/wallet", label: "Wallet", icon: Wallet }, { path: "/live", label: "Go Live", icon: Radio }] },
   { title: "Connect", items: [{ path: "/messages", label: "Messages", icon: MessageCircle }, { path: "/notifications", label: "Notifications", icon: Bell }] },
 ];
@@ -304,6 +306,8 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="/feed" element={<Navigate to="/" replace />} />
     <Route path="/discover" element={<PeopleDirectoryPage onBack={() => navigate("/")} />} />
     <Route path="/browser" element={<BrowserPage />} />
+     <Route path="/downloads" element={<DownloadsPage />} />
+     <Route path="/whats-new" element={<WhatsNewPage />} />
     <Route path="/marketplace" element={<MarketplacePage onBack={() => navigate("/")} />} />
     <Route path="/creator-studio" element={user ? <CreatorStudioPage user={user} onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/wallet" element={user ? <WalletPage onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
