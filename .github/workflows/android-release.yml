@@ -86,3 +86,5 @@ jobs:
           make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+# Android releases are published independently from the Windows installer.
