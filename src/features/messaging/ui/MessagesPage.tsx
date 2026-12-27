@@ -279,31 +279,73 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   async function toggleVoiceRecording() {
     if (recording) { recorderRef.current?.stop(); return; }
     if (!selected || uploadingMedia) return;
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") { setError("Voice recording is not supported in this browser."); return; }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setError("Voice recording is not supported in this browser. Update Chrome or allow microphone access.");
+      return;
+    }
+    let stream: MediaStream | null = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((type) => MediaRecorder.isTypeSupported(type));
-      const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      setError(""); setNotice("");
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      const supported = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"]
+        .find((type) => MediaRecorder.isTypeSupported(type));
+      const recorder = new MediaRecorder(stream, supported ? { mimeType: supported, audioBitsPerSecond: 64000 } : undefined);
+      const conversationId = selected.id;
       recordingChunksRef.current = [];
-      recorder.ondataavailable = (event) => { if (event.data.size) recordingChunksRef.current.push(event.data); };
-      recorder.onstop = async () => {
-        stream.getTracks().forEach((track) => track.stop());
-        const blob = new Blob(recordingChunksRef.current, { type: recorder.mimeType || "audio/webm" });
-        if (!blob.size || !selected) { setRecording(false); return; }
-        setUploadingMedia(true);
-        const ext = blob.type.includes("mp4") ? "m4a" : "webm";
-        const path = user.id + "/" + selected.id + "/" + crypto.randomUUID() + "-voice." + ext;
-        try {
-          const { error: uploadError } = await supabase.storage.from("strimmer-chat-media").upload(path, blob, { contentType: (blob.type || "audio/webm").split(";")[0] });
-          if (uploadError) throw uploadError;
-          const { error: insertError } = await (supabase as any).from("direct_messages").insert({ conversation_id: selected.id, sender_id: user.id, body: "", message_type: "voice", attachment_path: path, attachment_type: (blob.type || "audio/webm").split(";")[0], attachment_name: "Voice message", client_message_id: crypto.randomUUID(), reply_to_message_id: replyTo?.id ?? null });
-          if (insertError) throw insertError;
-          setReplyTo(null); await Promise.all([loadMessages(), loadInbox()]); setNotice("Voice message sent.");
-        } catch (cause) { setError(cause instanceof Error ? cause.message : "Voice message could not be sent."); }
-        finally { setUploadingMedia(false); setRecording(false); }
+      recorder.ondataavailable = (event) => { if (event.data.size > 0) recordingChunksRef.current.push(event.data); };
+      recorder.onerror = (event) => {
+        stream?.getTracks().forEach((track) => track.stop());
+        setRecording(false); setUploadingMedia(false);
+        const detail = (event as Event & { error?: DOMException }).error?.message;
+        setError(detail ? "Recording failed: " + detail : "The microphone recording failed. Please try again.");
       };
-      recorderRef.current = recorder; recorder.start(); setRecording(true); setNotice("Recording… tap the microphone again to send.");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Microphone permission was denied."); }
+      recorder.onstop = async () => {
+        stream?.getTracks().forEach((track) => track.stop());
+        const actualMime = (recorder.mimeType || supported || "audio/webm").split(";")[0].toLowerCase();
+        const extension = actualMime === "audio/mp4" ? "m4a" : actualMime === "audio/ogg" ? "ogg" : "webm";
+        const blob = new Blob(recordingChunksRef.current, { type: actualMime });
+        if (!blob.size) {
+          setRecording(false);
+          setError("No audio was captured. Check microphone permission and try recording again.");
+          return;
+        }
+        if (blob.size > 25 * 1024 * 1024) {
+          setRecording(false);
+          setError("This voice note is too large. Record a shorter message.");
+          return;
+        }
+        setUploadingMedia(true); setError(""); setNotice("Sending voice message…");
+        const path = user.id + "/" + conversationId + "/" + crypto.randomUUID() + "-voice." + extension;
+        try {
+          const { error: uploadError } = await supabase.storage.from("strimmer-chat-media")
+            .upload(path, blob, { contentType: actualMime, cacheControl: "3600" });
+          if (uploadError) throw new Error("Audio upload failed: " + uploadError.message);
+          const { error: insertError } = await (supabase as any).from("direct_messages").insert({
+            conversation_id: conversationId, sender_id: user.id, body: "", message_type: "voice",
+            attachment_path: path, attachment_type: actualMime, attachment_name: "Voice message",
+            client_message_id: crypto.randomUUID(), reply_to_message_id: replyTo?.id ?? null,
+          });
+          if (insertError) {
+            await supabase.storage.from("strimmer-chat-media").remove([path]);
+            throw new Error("Voice note was uploaded but could not be added to the chat: " + insertError.message);
+          }
+          setReplyTo(null);
+          await Promise.all([loadMessages(), loadInbox()]);
+          setNotice("Voice message sent.");
+        } catch (cause) {
+          setError(cause instanceof Error ? cause.message : "Voice message could not be sent. Please try again.");
+          setNotice("");
+        } finally { setUploadingMedia(false); setRecording(false); }
+      };
+      recorderRef.current = recorder;
+      recorder.start(250);
+      setRecording(true);
+      setNotice("Recording… tap the microphone again to send.");
+    } catch (cause) {
+      stream?.getTracks().forEach((track) => track.stop());
+      setRecording(false);
+      setError(cause instanceof Error ? cause.message : "Microphone permission was denied. Allow microphone access and try again.");
+    }
   }
   async function sendCommunitySticker(sticker: CommunitySticker) {
     if (!selected || sending) return;
