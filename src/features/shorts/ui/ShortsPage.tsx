@@ -224,7 +224,7 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
         <div className="shorts-top-actions">
           <button type="button" aria-label="Refresh feed" title="Refresh feed" onClick={() => void refresh()} disabled={loading}><RefreshCw size={19} className={loading ? "spin-icon" : ""} /></button>
           <button type="button" aria-label="Search creators" title="Search creators" onClick={() => { window.location.href = "/discover"; }}><Search size={20} /></button>
-          <button type="button" className="shorts-upload-trigger" aria-label="Create a Short" title="Create a Short" onClick={() => user ? setComposerOpen(true) : onSignIn()}><Plus size={20} /></button>
+          <button type="button" className="shorts-upload-trigger" aria-label="Create a Short" title="Create a Short" onClick={() => user ? setComposerOpen(true) : onSignIn()}><span className="shorts-create-mark">S</span></button>
         </div>
       </header>
       <div className="shorts-content">
@@ -234,7 +234,7 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
           <div className="shorts-state shorts-empty-state"><span className="shorts-empty-icon"><Film size={34} /></span>
             <h2>{feedMode === "following" ? "Your Following feed is waiting." : feedMode === "saved" ? "No saved Shorts yet." : "The feed is ready for its first moment."}</h2>
             <p>{feedMode === "following" ? "Follow creators and their new videos will appear here." : feedMode === "saved" ? "Tap the bookmark on any video to keep it here." : "Be the first to share a video with the Strimmer community."}</p>
-            <button className="shorts-primary-button" type="button" onClick={() => feedMode === "saved" ? setFeedMode("for-you") : user ? setComposerOpen(true) : onSignIn()}><Plus size={18} /> {feedMode === "saved" ? "Explore videos" : "Create a Short"}</button>
+            <button className="shorts-primary-button" type="button" onClick={() => feedMode === "saved" ? setFeedMode("for-you") : user ? setComposerOpen(true) : onSignIn()}>{feedMode === "saved" ? <Plus size={18} /> : <span className="shorts-create-mark">S</span>} {feedMode === "saved" ? "Explore videos" : "Create a Short"}</button>
           </div>
         ) : (
           <div className="shorts-feed" ref={feedRef}>
@@ -275,7 +275,7 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
       <nav className="shorts-mobile-nav" aria-label="Main navigation">
         <button type="button" onClick={() => { window.location.href = "/"; }}><Home size={22} /><span>Home</span></button>
         <button type="button" onClick={() => { window.location.href = "/discover"; }}><Users size={22} /><span>Friends</span></button>
-        <button type="button" className="shorts-mobile-create" onClick={() => user ? setComposerOpen(true) : onSignIn()} aria-label="Create a Short"><Plus size={27} /></button>
+        <button type="button" className="shorts-mobile-create" onClick={() => user ? setComposerOpen(true) : onSignIn()} aria-label="Create a Short"><span className="shorts-create-mark">S</span></button>
         <button type="button" onClick={() => { window.location.href = "/messages"; }}><MessageCircle size={22} /><span>Inbox</span></button>
         <button type="button" onClick={() => { window.location.href = "/profile"; }}><UserRound size={22} /><span>Profile</span></button>
       </nav>
