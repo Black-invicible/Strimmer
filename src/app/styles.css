@@ -2162,3 +2162,190 @@ button,a{accent-color:#b78a2b}
 .messages-composer-tools .is-recording{border-color:#a77b20!important;box-shadow:0 0 0 4px rgba(167,123,32,.16)!important}
 .messages-composer-tools .is-recording svg{stroke-width:3!important}
 @media(max-width:420px){.messages-composer-tools{gap:4px!important}.messages-composer-tools .icon-button{width:38px!important;min-width:38px!important;height:42px!important}.messages-composer-tools .icon-button svg{width:22px!important;height:22px!important}}
+
+
+/* STRIMMER DESIGN SYSTEM — unified gold/white UI, accessible controls and responsive surfaces */
+:root {
+  --strimmer-brand-gold: #a87918;
+  --strimmer-brand-gold-bright: #c69a3b;
+  --strimmer-brand-gold-soft: #f5ecd7;
+  --strimmer-brand-white: #ffffff;
+  --strimmer-brand-ink: #4f3a12;
+  --strimmer-focus-ring: 0 0 0 3px rgba(177,132,35,.24);
+}
+:root:not([data-strimmer-theme]), :root[data-strimmer-theme="light"], :root[data-strimmer-theme="white-gold"] {
+  color-scheme: light;
+  color: var(--strimmer-brand-ink);
+  background: #fff;
+  --gold: var(--strimmer-brand-gold);
+  --muted: #816b43;
+  --panel: #fff;
+  --line: rgba(153,112,26,.2);
+}
+:root:not([data-strimmer-theme]) body,
+:root:not([data-strimmer-theme]) .strimmer-app-shell,
+:root:not([data-strimmer-theme]) .app-main-column,
+:root:not([data-strimmer-theme]) .app-content,
+:root[data-strimmer-theme="light"] body,
+:root[data-strimmer-theme="light"] .strimmer-app-shell,
+:root[data-strimmer-theme="light"] .app-main-column,
+:root[data-strimmer-theme="light"] .app-content,
+:root[data-strimmer-theme="white-gold"] body,
+:root[data-strimmer-theme="white-gold"] .strimmer-app-shell,
+:root[data-strimmer-theme="white-gold"] .app-main-column,
+:root[data-strimmer-theme="white-gold"] .app-content {
+  color: var(--strimmer-brand-ink);
+  background: #fff;
+}
+:root:not([data-strimmer-theme]) .app-sidebar,
+:root:not([data-strimmer-theme]) .app-topbar,
+:root:not([data-strimmer-theme]) .app-mobile-dock,
+:root[data-strimmer-theme="light"] .app-sidebar,
+:root[data-strimmer-theme="light"] .app-topbar,
+:root[data-strimmer-theme="light"] .app-mobile-dock,
+:root[data-strimmer-theme="white-gold"] .app-sidebar,
+:root[data-strimmer-theme="white-gold"] .app-topbar,
+:root[data-strimmer-theme="white-gold"] .app-mobile-dock {
+  color: var(--strimmer-brand-ink);
+  background: rgba(255,255,255,.97);
+  border-color: rgba(153,112,26,.2);
+}
+:root:not([data-strimmer-theme]) :is(.app-brand,.app-nav-link,.app-breadcrumb,.app-sidebar-user,.app-topbar-profile,.app-footer,.app-dock-link),
+:root[data-strimmer-theme="light"] :is(.app-brand,.app-nav-link,.app-breadcrumb,.app-sidebar-user,.app-topbar-profile,.app-footer,.app-dock-link),
+:root[data-strimmer-theme="white-gold"] :is(.app-brand,.app-nav-link,.app-breadcrumb,.app-sidebar-user,.app-topbar-profile,.app-footer,.app-dock-link) {
+  color: var(--strimmer-brand-ink);
+}
+:root:not([data-strimmer-theme]) :is(.app-nav-link.is-active,.app-topbar-icon,.app-dock-link.is-active,.eyebrow,.text-button),
+:root[data-strimmer-theme="light"] :is(.app-nav-link.is-active,.app-topbar-icon,.app-dock-link.is-active,.eyebrow,.text-button),
+:root[data-strimmer-theme="white-gold"] :is(.app-nav-link.is-active,.app-topbar-icon,.app-dock-link.is-active,.eyebrow,.text-button) {
+  color: var(--strimmer-brand-gold);
+}
+:root:not([data-strimmer-theme]) :is(.settings-card,.settings-account-card,.settings-row,.profile-panel,.identity-panel,.people-directory-card,.social-composer,.social-post-card,.dashboard-app-card,.dashboard-feature,.feature-placeholder-panel,.messages-sidebar,.messages-thread,.messages-workspace),
+:root[data-strimmer-theme="light"] :is(.settings-card,.settings-account-card,.settings-row,.profile-panel,.identity-panel,.people-directory-card,.social-composer,.social-post-card,.dashboard-app-card,.dashboard-feature,.feature-placeholder-panel,.messages-sidebar,.messages-thread,.messages-workspace),
+:root[data-strimmer-theme="white-gold"] :is(.settings-card,.settings-account-card,.settings-row,.profile-panel,.identity-panel,.people-directory-card,.social-composer,.social-post-card,.dashboard-app-card,.dashboard-feature,.feature-placeholder-panel,.messages-sidebar,.messages-thread,.messages-workspace) {
+  color: var(--strimmer-brand-ink);
+  background: #fff;
+  border-color: rgba(153,112,26,.2);
+  box-shadow: 0 8px 28px rgba(74,52,10,.045);
+}
+:root:not([data-strimmer-theme]) :is(h1,h2,h3,h4,.settings-heading h1,.dashboard-welcome h1,.dashboard-section-heading h2,.profile-heading h1,.people-page-heading h1,.social-feed-heading h1),
+:root[data-strimmer-theme="light"] :is(h1,h2,h3,h4,.settings-heading h1,.dashboard-welcome h1,.dashboard-section-heading h2,.profile-heading h1,.people-page-heading h1,.social-feed-heading h1),
+:root[data-strimmer-theme="white-gold"] :is(h1,h2,h3,h4,.settings-heading h1,.dashboard-welcome h1,.dashboard-section-heading h2,.profile-heading h1,.people-page-heading h1,.social-feed-heading h1) {
+  color: var(--strimmer-brand-gold);
+}
+:root:not([data-strimmer-theme]) :is(p,small,label,span,.profile-help,.identity-muted,.people-member-copy small,.social-post-author span),
+:root[data-strimmer-theme="light"] :is(p,small,label,span,.profile-help,.identity-muted,.people-member-copy small,.social-post-author span),
+:root[data-strimmer-theme="white-gold"] :is(p,small,label,span,.profile-help,.identity-muted,.people-member-copy small,.social-post-author span) {
+  text-wrap: pretty;
+}
+:root:not([data-strimmer-theme]) :is(input,textarea,select),
+:root[data-strimmer-theme="light"] :is(input,textarea,select),
+:root[data-strimmer-theme="white-gold"] :is(input,textarea,select) {
+  color: #4f3a12;
+  background: #fff;
+  border: 1px solid rgba(153,112,26,.32);
+}
+:root:not([data-strimmer-theme]) :is(input,textarea,select):focus-visible,
+:root[data-strimmer-theme="light"] :is(input,textarea,select):focus-visible,
+:root[data-strimmer-theme="white-gold"] :is(input,textarea,select):focus-visible {
+  outline: none;
+  border-color: var(--strimmer-brand-gold);
+  box-shadow: var(--strimmer-focus-ring);
+}
+:root:not([data-strimmer-theme]) :is(button,.button,.app-topbar-icon,.app-nav-link,.app-dock-link),
+:root[data-strimmer-theme="light"] :is(button,.button,.app-topbar-icon,.app-nav-link,.app-dock-link),
+:root[data-strimmer-theme="white-gold"] :is(button,.button,.app-topbar-icon,.app-nav-link,.app-dock-link) {
+  -webkit-tap-highlight-color: transparent;
+}
+:root:not([data-strimmer-theme]) :is(button,.button):focus-visible,
+:root[data-strimmer-theme="light"] :is(button,.button):focus-visible,
+:root[data-strimmer-theme="white-gold"] :is(button,.button):focus-visible {
+  outline: 2px solid var(--strimmer-brand-gold);
+  outline-offset: 3px;
+}
+:root:not([data-strimmer-theme]) .button-gold,
+:root:not([data-strimmer-theme]) .button-primary,
+:root[data-strimmer-theme="light"] .button-gold,
+:root[data-strimmer-theme="light"] .button-primary,
+:root[data-strimmer-theme="white-gold"] .button-gold,
+:root[data-strimmer-theme="white-gold"] .button-primary {
+  color: #fff;
+  background: var(--strimmer-brand-gold);
+  border-color: var(--strimmer-brand-gold);
+}
+:root:not([data-strimmer-theme]) .button-gold:hover,
+:root:not([data-strimmer-theme]) .button-primary:hover,
+:root[data-strimmer-theme="light"] .button-gold:hover,
+:root[data-strimmer-theme="light"] .button-primary:hover,
+:root[data-strimmer-theme="white-gold"] .button-gold:hover,
+:root[data-strimmer-theme="white-gold"] .button-primary:hover {
+  background: #8e6717;
+  border-color: #8e6717;
+}
+:root:not([data-strimmer-theme]) .app-nav-link.is-active,
+:root[data-strimmer-theme="light"] .app-nav-link.is-active,
+:root[data-strimmer-theme="white-gold"] .app-nav-link.is-active {
+  color: var(--strimmer-brand-gold);
+  background: #f8f1e2;
+  border-color: rgba(153,112,26,.22);
+}
+:root:not([data-strimmer-theme]) .app-nav-icon,
+:root[data-strimmer-theme="light"] .app-nav-icon,
+:root[data-strimmer-theme="white-gold"] .app-nav-icon { color: var(--strimmer-brand-gold); }
+:root:not([data-strimmer-theme]) .app-topbar-icon,
+:root[data-strimmer-theme="light"] .app-topbar-icon,
+:root[data-strimmer-theme="white-gold"] .app-topbar-icon {
+  border-color: rgba(153,112,26,.28);
+  background: #fff;
+}
+:root:not([data-strimmer-theme]) .social-post-actions,
+:root[data-strimmer-theme="light"] .social-post-actions,
+:root[data-strimmer-theme="white-gold"] .social-post-actions { border-color: rgba(153,112,26,.2); }
+:root:not([data-strimmer-theme]) .message-bubble.is-mine,
+:root[data-strimmer-theme="light"] .message-bubble.is-mine,
+:root[data-strimmer-theme="white-gold"] .message-bubble.is-mine {
+  color: #4f3a12;
+  background: #f6edd9;
+  border: 1px solid rgba(153,112,26,.28);
+}
+:root:not([data-strimmer-theme]) .message-bubble:not(.is-mine),
+:root[data-strimmer-theme="light"] .message-bubble:not(.is-mine),
+:root[data-strimmer-theme="white-gold"] .message-bubble:not(.is-mine) {
+  color: #4f3a12;
+  background: #fff;
+  border: 1px solid rgba(153,112,26,.2);
+}
+:root[data-strimmer-theme="dark"] {
+  color-scheme: dark;
+  color: #f2e6ca;
+  background: #101010;
+  --gold: #d9b66d;
+  --muted: #c1b18d;
+  --panel: #191919;
+  --line: rgba(217,182,109,.2);
+}
+:root[data-strimmer-theme="dark"] body,
+:root[data-strimmer-theme="dark"] .strimmer-app-shell,
+:root[data-strimmer-theme="dark"] .app-main-column,
+:root[data-strimmer-theme="dark"] .app-content { color:#f2e6ca; background:#101010; }
+:root[data-strimmer-theme="dark"] .app-sidebar,
+:root[data-strimmer-theme="dark"] .app-topbar,
+:root[data-strimmer-theme="dark"] .app-mobile-dock,
+:root[data-strimmer-theme="dark"] :is(.settings-card,.settings-account-card,.settings-row,.profile-panel,.identity-panel,.people-directory-card,.social-composer,.social-post-card,.messages-sidebar,.messages-thread,.messages-workspace) {
+  color:#f2e6ca; background:#191919; border-color:rgba(217,182,109,.2);
+}
+:root[data-strimmer-theme="dark"] :is(h1,h2,h3,h4,.app-nav-link,.app-breadcrumb,.app-brand,.app-sidebar-user,.message-bubble p) { color:#e4c77f; }
+:root[data-strimmer-theme="dark"] :is(input,textarea,select) { color:#f2e6ca; background:#111; border-color:rgba(217,182,109,.3); }
+:root[data-strimmer-theme="dark"] .message-bubble.is-mine { color:#f2e6ca; background:#302719; border-color:#9b762e; }
+:root[data-strimmer-theme="dark"] .message-bubble:not(.is-mine) { color:#f2e6ca; background:#1c1c1c; border-color:rgba(217,182,109,.2); }
+:where(button,a,[role="button"],input,textarea,select) { touch-action: manipulation; }
+:where(button,a,[role="button"]) svg { flex-shrink: 0; }
+:where(button,a,[role="button"]):disabled { cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) {
+  *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
+}
+@media (max-width: 760px) {
+  .app-content { min-width: 0; }
+  .app-footer { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .app-mobile-dock { padding-bottom: env(safe-area-inset-bottom); }
+}
