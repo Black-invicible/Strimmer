@@ -15,4 +15,4 @@ Keep feature UI, domain logic, data access adapters and tests inside this featur
 - Creator follows reuse the existing `creator_follows` relationship.
 - The feature is available at `/shorts` and uses the existing Strimmer identity/session.
 
-The version 1.1 announcement is displayed once per browser after this release and can be dismissed.
+The Strimmer v2.0.0 New Year announcement is displayed once per browser and can be dismissed. It highlights the product upgrades and the planned development break through January 1, 2027, with upgrades resuming January 2, 2027.
