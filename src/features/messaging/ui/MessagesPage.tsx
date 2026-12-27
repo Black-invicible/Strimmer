@@ -778,7 +778,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
                 
               </div>}
               {groupedReactions.length > 0 && <div className="message-reaction-summary">{groupedReactions.map((emoji) => <button type="button" key={emoji} className={messageReactions.some((item) => item.user_id === user.id && item.reaction === emoji) ? "message-reaction-count is-active" : "message-reaction-count"} onClick={() => void toggleMessageReaction(message.id, emoji)}>{emoji} {messageReactions.filter((item) => item.reaction === emoji).length}</button>)}</div>}
-              <time>{new Date(message.created_at).toLocaleString()}</time>{message.edited_at && <small>Edited</small>}
+              <div className="message-meta"><time>{new Date(message.created_at).toLocaleString()}</time>{message.edited_at && <small>Edited</small>}{message.sender_id === user.id && <span className={message.read_at ? "message-receipt is-read" : "message-receipt"} aria-label={message.read_at ? "Read" : "Sent"} title={message.read_at ? "Read" : "Sent"}>{message.read_at ? "✓✓" : "✓"}<small>{message.read_at ? "Read" : "Sent"}</small></span>}</div>
             </article>;
           })}</div>
           {showLatestButton && <button className="messages-latest-button" type="button" onClick={() => { shouldStickToLatestRef.current = true; timelineRef.current?.scrollTo({ top: timelineRef.current.scrollHeight, behavior: "smooth" }); setShowLatestButton(false); }}>↓ Latest message</button>}
