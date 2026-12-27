@@ -47,6 +47,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   const recordingChunksRef = useRef<Blob[]>([]);
   const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
   const [activeMessageMenu, setActiveMessageMenu] = useState<string | null>(null);
+  const [messageMenuPosition, setMessageMenuPosition] = useState<{ top: number; left: number } | null>(null);
   const longPressTimerRef = useRef<number | null>(null);
 
   const peerId = selected ? (selected.user_a === user.id ? selected.user_b : selected.user_a) : "";
@@ -406,9 +407,19 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
     longPressTimerRef.current = null;
   }
 
-  function startMessageLongPress(messageId: string) {
+  function openMessageMenu(messageId: string, element: HTMLElement) {
+    const rect = element.getBoundingClientRect();
+    const menuHeight = 270;
+    const menuWidth = 224;
+    const top = Math.max(12, Math.min(rect.top - menuHeight - 10, window.innerHeight - menuHeight - 12));
+    const left = Math.max(12, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 12));
+    setMessageMenuPosition({ top, left });
+    setActiveMessageMenu(messageId);
+  }
+
+  function startMessageLongPress(messageId: string, element: HTMLElement) {
     clearMessageLongPress();
-    longPressTimerRef.current = window.setTimeout(() => setActiveMessageMenu(messageId), 480);
+    longPressTimerRef.current = window.setTimeout(() => openMessageMenu(messageId, element), 480);
   }
 
   async function copyMessage(message: Message) {
@@ -419,7 +430,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
     } catch {
       setError("Clipboard access is unavailable in this browser.");
     }
-    setActiveMessageMenu(null);
+    setActiveMessageMenu(null); setMessageMenuPosition(null);
   }
 
   async function togglePinMessage(message: Message) {
@@ -482,7 +493,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
             const quoted = messages.find((item) => item.id === message.reply_to_message_id);
             const messageReactions = reactions.filter((item) => item.message_id === message.id);
             const groupedReactions = [...new Set(messageReactions.map((item) => item.reaction))];
-            return <article className={(message.sender_id === user.id ? "message-bubble is-mine" : "message-bubble") + (activeMessageMenu === message.id ? " message-menu-open" : "")} key={message.id} id={"message-" + message.id} onPointerDown={() => startMessageLongPress(message.id)} onPointerUp={clearMessageLongPress} onPointerLeave={clearMessageLongPress} onPointerCancel={clearMessageLongPress} onContextMenu={(event) => { event.preventDefault(); setActiveMessageMenu(message.id); }}>
+            return <article className={(message.sender_id === user.id ? "message-bubble is-mine" : "message-bubble") + (activeMessageMenu === message.id ? " message-menu-open" : "")} key={message.id} id={"message-" + message.id} onPointerDown={(event) => startMessageLongPress(message.id, event.currentTarget)} onPointerUp={clearMessageLongPress} onPointerLeave={clearMessageLongPress} onPointerCancel={clearMessageLongPress} onContextMenu={(event) => { event.preventDefault(); openMessageMenu(message.id, event.currentTarget); }}>
               {quoted && <button className="message-reply-preview" type="button" onClick={() => document.getElementById("message-" + quoted.id)?.scrollIntoView({ behavior: "smooth", block: "center" })}><strong>↩ Replying to {quoted.sender_id === user.id ? "you" : peer?.display_name || "member"}</strong><span>{quoted.deleted_at ? "Deleted message" : quoted.body.slice(0, 120)}</span></button>}
               {message.attachment_path && mediaUrls[message.id] && message.message_type === "image" && <a className="message-media-image" href={mediaUrls[message.id]} target="_blank" rel="noreferrer"><img src={mediaUrls[message.id]} alt={message.attachment_name || "Photo"} loading="lazy" /></a>}
               {message.attachment_path && mediaUrls[message.id] && message.message_type === "video" && <video className="message-media-video" src={mediaUrls[message.id]} controls playsInline preload="metadata" />}
@@ -491,7 +502,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
               {!message.attachment_path && <p>{message.deleted_at ? "This message was deleted." : callId ? "📞 Strimmer call invitation" : message.body}</p>}
               {callId && <button className="button button-gold" type="button" onClick={() => navigate("/calls/" + callId)}>Join call</button>}
               <div className="message-inline-actions"><button type="button" className="message-reply-action" onClick={() => beginReply(message)} aria-label="Reply to message" title="Reply"><Reply size={17}/></button><div className="message-quick-reactions">{QUICK_REACTIONS.map((emoji) => { const mine = messageReactions.some((item) => item.user_id === user.id && item.reaction === emoji); return <button type="button" key={emoji} className={mine ? "message-quick-reaction is-active" : "message-quick-reaction"} onClick={() => void toggleMessageReaction(message.id, emoji)} aria-label={"React " + emoji}>{emoji}</button>; })}</div></div>
-              {activeMessageMenu === message.id && <div className="message-context-menu" role="menu" onPointerDown={(event) => event.stopPropagation()}>
+              {activeMessageMenu === message.id && <div className="message-context-menu" role="menu" style={messageMenuPosition ? { position: "fixed", top: messageMenuPosition.top, left: messageMenuPosition.left, right: "auto", bottom: "auto" } : undefined} onPointerDown={(event) => event.stopPropagation()}>
                 <div className="message-menu-reactions">{QUICK_REACTIONS.map((emoji) => { const mine = messageReactions.some((item) => item.user_id === user.id && item.reaction === emoji); return <button type="button" key={emoji} className={mine ? "is-active" : ""} onClick={() => { void toggleMessageReaction(message.id, emoji); setActiveMessageMenu(null); }} aria-label={"React " + emoji}>{emoji}</button>; })}</div>
                 <button type="button" role="menuitem" title="Reply" aria-label="Reply" onClick={() => { beginReply(message); setActiveMessageMenu(null); }}><Reply size={17}/><span>Reply</span></button>
                 {message.body && <button type="button" role="menuitem" title="Copy message" onClick={() => void copyMessage(message)}><Copy size={17}/><span>Copy message</span></button>}
