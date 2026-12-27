@@ -5,7 +5,7 @@ import { supabase } from "../../../core/lib/supabase";
 
 type SavedLocation={latitude:number;longitude:number;accuracy_m:number|null;updated_at:string};
 type LocationSettings={nearby_discovery_enabled:boolean};
-type NearbyMember={member_id:string;username:string|null;display_name:string|null;avatar_url:string|null;approximate_distance_km:number};
+type NearbyMember={member_id:string;username:string|null;display_name:string|null;avatar_url:string|null;approximate_distance_km:number;approximate_latitude:number;approximate_longitude:number};
 type Member={id:string;username:string|null;display_name:string|null;avatar_url:string|null};
 type LiveShare={id:string;owner_id:string;latitude:number;longitude:number;accuracy_m:number|null;expires_at:string;stopped_at:string|null;created_at:string};
 type ShareInvite={share_id:string;user_id:string;added_by:string;accepted_at:string|null;created_at:string;owner?:Member};
@@ -18,6 +18,7 @@ export function LocationPage({user}:{user:User}){
  const [loading,setLoading]=useState(true);
  const [busy,setBusy]=useState(false);
  const [showMap,setShowMap]=useState(false);
+ const [showFullMap,setShowFullMap]=useState(false);
  const [nearbyMembers,setNearbyMembers]=useState<NearbyMember[]>([]);
  const [nearbyLoading,setNearbyLoading]=useState(false);
  const [nearbyError,setNearbyError]=useState("");
@@ -121,11 +122,24 @@ export function LocationPage({user}:{user:User}){
  },[user.id,loadSharing]);
 
 
+ const mapBounds=useMemo(()=>{
+  if(!saved)return null;
+  const points=[{latitude:saved.latitude,longitude:saved.longitude},...nearbyMembers.map(member=>({latitude:member.approximate_latitude,longitude:member.approximate_longitude}))];
+  const minLat=Math.min(...points.map(point=>point.latitude)),maxLat=Math.max(...points.map(point=>point.latitude));
+  const minLon=Math.min(...points.map(point=>point.longitude)),maxLon=Math.max(...points.map(point=>point.longitude));
+  const latPad=Math.max(.025,(maxLat-minLat)*.18),lonPad=Math.max(.025,(maxLon-minLon)*.18);
+  return {south:Math.max(-90,minLat-latPad),north:Math.min(90,maxLat+latPad),west:Math.max(-180,minLon-lonPad),east:Math.min(180,maxLon+lonPad)};
+ },[saved,nearbyMembers]);
  const mapQuery=useMemo(()=>{
-  if(!saved)return "";
-  const d=.012,w=Math.max(-180,saved.longitude-d),e=Math.min(180,saved.longitude+d),s=Math.max(-90,saved.latitude-d),n=Math.min(90,saved.latitude+d);
-  return new URLSearchParams({bbox:[w,s,e,n].join(","),layer:"mapnik",marker:saved.latitude+","+saved.longitude}).toString();
- },[saved]);
+  if(!saved||!mapBounds)return "";
+  return new URLSearchParams({bbox:[mapBounds.west,mapBounds.south,mapBounds.east,mapBounds.north].join(","),layer:"mapnik"}).toString();
+ },[saved,mapBounds]);
+ function markerPosition(latitude:number,longitude:number){
+  if(!mapBounds)return {left:"50%",top:"50%"};
+  const x=Math.max(4,Math.min(96,((longitude-mapBounds.west)/(mapBounds.east-mapBounds.west))*100));
+  const y=Math.max(7,Math.min(93,(1-(latitude-mapBounds.south)/(mapBounds.north-mapBounds.south))*100));
+  return {left:x+"%",top:y+"%"};
+ }
 
  function captureLocation(){
   setError("");setMessage("");
@@ -215,13 +229,22 @@ export function LocationPage({user}:{user:User}){
  }
 
  return <main className="location-page">
+  {showFullMap&&saved&&<div className="location-fullscreen-map" role="dialog" aria-modal="true" aria-label="Strimmer member map">
+   <header className="location-fullscreen-header"><button type="button" className="location-map-back" onClick={()=>setShowFullMap(false)} aria-label="Back to Location"><X size={20}/><span>Back</span></button><div><strong>Strimmer Map</strong><small>{nearbyMembers.length+1} visible profile{nearbyMembers.length===0?"":"s"} · approximate member locations</small></div><button type="button" className="location-map-refresh" onClick={()=>{if(nearbyEnabled&&saved){setNearbyLoading(true);void(supabase as any).rpc("strimmer_nearby_members",{p_radius_km:50,p_limit:40}).then(({data,error:rpcError}:any)=>{if(rpcError)setNearbyError(rpcError.message);else setNearbyMembers((data||[]) as NearbyMember[]);setNearbyLoading(false);});}}} aria-label="Refresh nearby profiles"><RefreshCw size={18}/></button></header>
+   <div className="location-fullscreen-canvas"><iframe title="Strimmer map" loading="lazy" referrerPolicy="no-referrer" src={"https://www.openstreetmap.org/export/embed.html?"+mapQuery}/>
+    <a className="location-map-pin location-map-pin-self" style={markerPosition(saved.latitude,saved.longitude)} href={"/discover?profile="+encodeURIComponent(user.id)} aria-label="Open your profile"><span className="location-map-pin-avatar">{user.user_metadata?.avatar_url?<img src={String(user.user_metadata.avatar_url)} alt=""/>:<MapPin size={19}/>}</span><b>You</b></a>
+    {nearbyMembers.map(member=><a key={member.member_id} className="location-map-pin" style={markerPosition(member.approximate_latitude,member.approximate_longitude)} href={"/discover?profile="+encodeURIComponent(member.member_id)} aria-label={"Open "+(member.display_name||member.username||"member")+" profile"}><span className="location-map-pin-avatar">{member.avatar_url?<img src={member.avatar_url} alt=""/>:(member.display_name||member.username||"S").slice(0,1).toUpperCase()}</span><b>{member.display_name||member.username||"Member"}</b></a>)}
+   </div><div className="location-map-legend"><span><i/> You</span><span><i/> Nearby members who opted in</span><small>Member pins are intentionally approximate for privacy. Tap a profile photo or name to open that profile.</small></div>
+  </div>}
+
   <header className="location-hero"><div><p className="eyebrow">STRIMMER LOCATION</p><h1>Your location. Your control.</h1><p>Use location to find your way, save a private position and share live updates only with people you choose.</p></div><span className="location-mark"><MapPin size={27}/></span></header>
   <div className="location-grid">
    <section className="location-panel">
     <h2>My location</h2><p>Strimmer asks for device permission only when you press the button. Your exact coordinates are private and readable only by your account unless you approve a live share.</p>
     <div className="location-actions">
      <button className="location-action primary" type="button" onClick={captureLocation} disabled={busy||loading}><Crosshair size={17}/>{busy?"Getting location…":saved?"Refresh my location":"Use my current location"}</button>
-     {saved&&<button className="location-action" type="button" onClick={()=>setShowMap(v=>!v)}><Navigation size={16}/>{showMap?"Hide map":"Preview on map"}</button>}
+     {saved&&<button className="location-action" type="button" onClick={()=>setShowFullMap(true)}><Navigation size={16}/>Open full-screen map</button>}
+     {saved&&<button className="location-action" type="button" onClick={()=>setShowMap(v=>!v)}>{showMap?"Hide preview":"Preview map"}</button>}
      {saved&&<button className="location-action" type="button" onClick={()=>void clearLocation()} disabled={busy}><Trash2 size={16}/>Clear saved location</button>}
     </div>
     {loading&&<div className="location-status"><LoaderCircle size={14}/> Loading your private location settings…</div>}

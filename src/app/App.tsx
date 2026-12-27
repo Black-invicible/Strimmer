@@ -423,7 +423,7 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes></Suspense>;
 }
-function StrimmerControlCentre({ onClose, brightness, setBrightness, volume, setVolume, deviceControlError, setDeviceControlError }: { onClose: () => void; brightness: number; setBrightness: (value: number) => void; volume: number; setVolume: (value: number) => void; deviceControlError: string; setDeviceControlError: (value: string) => void }) {
+function StrimmerControlCentre({ onClose, onOpenLocation, brightness, setBrightness, volume, setVolume, deviceControlError, setDeviceControlError }: { onClose: () => void; onOpenLocation: () => void; brightness: number; setBrightness: (value: number) => void; volume: number; setVolume: (value: number) => void; deviceControlError: string; setDeviceControlError: (value: string) => void }) {
   const [toggles, setToggles] = useState<Record<string, boolean>>({ wifi: true, mobile: true, hotspot: false, airplane: false, silent: false, dark: true });
   const [deviceWidth, setDeviceWidth] = useState(() => typeof window === "undefined" ? 1280 : window.innerWidth);
   useEffect(() => {
@@ -436,6 +436,7 @@ function StrimmerControlCentre({ onClose, brightness, setBrightness, volume, set
     { id: "mobile", label: "Strimmer Data", detail: "Mobile data", icon: Signal, primary: true },
     { id: "wifi", label: "Wi-Fi", detail: "Strimmer network", icon: Wifi, primary: true },
     { id: "blacktooth", label: "Blacktooth", detail: "Coming soon", icon: Bluetooth, primary: true, coming: true },
+    { id: "location", label: "Location", detail: "Open Strimmer map", icon: MapPin, primary: true },
     { id: "hotspot", label: "Hotspot", detail: "Share connection", icon: Radio },
     { id: "airplane", label: "Airplane mode", detail: "Connection mode", icon: Plane },
     { id: "cast", label: "Screen cast", detail: "Connect a display", icon: Cast, coming: true },
@@ -453,7 +454,7 @@ function StrimmerControlCentre({ onClose, brightness, setBrightness, volume, set
         {tiles.map(tile => {
           const active = tile.id === "wifi" || tile.id === "mobile" ? false : Boolean(toggles[tile.id]);
           const Icon = tile.icon;
-          return <button key={tile.id} type="button" aria-pressed={active} onClick={async () => { if (tile.coming) return; if (tile.id === "wifi" || tile.id === "mobile") { try { const opened = await openNativeNetworkSettings(); if (!opened) setDeviceControlError("Open your device quick settings to switch Wi-Fi or mobile data. Browsers cannot change network hardware directly."); else setDeviceControlError(""); } catch (cause) { setDeviceControlError(cause instanceof Error ? cause.message : "Could not open network settings."); } return; } setToggles(value => ({ ...value, [tile.id]: !value[tile.id] })); }} style={{ minHeight: 94, textAlign: "left", padding: 15, borderRadius: 18, border: active ? "1px solid rgba(218,180,98,.55)" : "1px solid rgba(255,255,255,.1)", background: active ? "linear-gradient(135deg, rgba(184,143,63,.3), rgba(218,180,98,.1))" : "rgba(255,255,255,.055)", color: "#f7f2e8", opacity: tile.coming ? .72 : 1, cursor: tile.coming ? "default" : "pointer" }}>
+          return <button key={tile.id} type="button" aria-pressed={active} onClick={async () => { if (tile.id === "location") { onOpenLocation(); return; } if (tile.coming) return; if (tile.id === "wifi" || tile.id === "mobile") { try { const opened = await openNativeNetworkSettings(); if (!opened) setDeviceControlError("Open your device quick settings to switch Wi-Fi or mobile data. Browsers cannot change network hardware directly."); else setDeviceControlError(""); } catch (cause) { setDeviceControlError(cause instanceof Error ? cause.message : "Could not open network settings."); } return; } setToggles(value => ({ ...value, [tile.id]: !value[tile.id] })); }} style={{ minHeight: 94, textAlign: "left", padding: 15, borderRadius: 18, border: active ? "1px solid rgba(218,180,98,.55)" : "1px solid rgba(255,255,255,.1)", background: active ? "linear-gradient(135deg, rgba(184,143,63,.3), rgba(218,180,98,.1))" : "rgba(255,255,255,.055)", color: "#f7f2e8", opacity: tile.coming ? .72 : 1, cursor: tile.coming ? "default" : "pointer" }}>
             <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}><Icon size={21} color={active ? "#f0ce83" : "#c6c2b9"}/><span style={{ fontSize: 10, color: tile.coming ? "#d9b66d" : active ? "#e9c77c" : "rgba(255,255,255,.45)" }}>{tile.coming ? "SOON" : tile.id === "wifi" || tile.id === "mobile" ? "OPEN" : active ? "ON" : "OFF"}</span></span>
             <strong style={{ display: "block", marginTop: 12, fontSize: 14 }}>{tile.label}</strong><small style={{ display: "block", marginTop: 3, color: "rgba(255,255,255,.55)", fontSize: 11 }}>{tile.detail}</small>
           </button>;
@@ -500,6 +501,7 @@ function StrimmerPresenceHeartbeat({ userId }: { userId: string | null }) {
 
 function StrimmerWorkspaceApp() {
   const { user, profile, loading, signOutCurrentUser } = useAuth();
+  const navigate = useNavigate();
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "join">("login");
   const [accountBusy, setAccountBusy] = useState(false);
@@ -735,7 +737,7 @@ function StrimmerWorkspaceApp() {
       <button className="app-dock-link app-dock-more" type="button" onClick={() => setSidebarOpen(true)}><span className="app-dock-more-icon"><Menu size={19} />{unreadNotificationCount > 0 && <i className="app-unread-dot" aria-label={unreadNotificationCount + " unread notifications"} />}</span><small>More</small></button>
     </nav>
     </section>
-    {controlCentreOpen && <StrimmerControlCentre onClose={() => setControlCentreOpen(false)} brightness={brightness} setBrightness={setBrightness} volume={volume} setVolume={setVolume} deviceControlError={deviceControlError} setDeviceControlError={setDeviceControlError} />}
+    {controlCentreOpen && <StrimmerControlCentre onClose={() => setControlCentreOpen(false)} onOpenLocation={() => { setControlCentreOpen(false); navigate("/location"); }} brightness={brightness} setBrightness={setBrightness} volume={volume} setVolume={setVolume} deviceControlError={deviceControlError} setDeviceControlError={setDeviceControlError} />}
     <AuthDialog open={authOpen} initialMode={authMode} onClose={() => setAuthOpen(false)} />
     <IncomingCalls user={user} />
     {user && <FloatingChatBubbles userId={user.id} />}
