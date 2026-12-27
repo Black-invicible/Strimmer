@@ -26,6 +26,10 @@ for permission in permissions:
             changed = True
         else:
             text = text.replace("</manifest>", "    " + permission + "\n</manifest>")
+default_channel = '<meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="strimmer_messages" />'
+if default_channel not in text:
+    text = text.replace("</application>", "        " + default_channel + "\n    </application>")
+    changed = True
 if changed:
     manifest.write_text(text, encoding="utf-8")
-print("Installed Strimmer Android brightness and media-volume controls.")
+print("Installed Strimmer Android device controls and message notification channel.")

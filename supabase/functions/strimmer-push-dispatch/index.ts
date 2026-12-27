@@ -56,7 +56,7 @@ async function sendFirebaseNotification(accessToken: string, projectId: string, 
         token: deviceToken,
         notification: { title: notification.title, body: notification.body },
         data: { url: notification.url, tag: notification.tag },
-        android: { priority: "HIGH" },
+        android: { priority: "HIGH", notification: { channel_id: "strimmer_messages", sound: "strimmer_message" } },
       },
     }),
   });

@@ -29,7 +29,9 @@ self.addEventListener("push", event => {
     badge: payload.badge || "/assets/icons/strimmer.svg",
     tag: payload.tag || "strimmer-push",
     data: { url: payload.url || "/#home-feed" },
-    renotify: false
+    renotify: false,
+    vibrate: [180, 90, 180],
+    silent: false
   };
   event.waitUntil(self.registration.showNotification(title, options));
 });
