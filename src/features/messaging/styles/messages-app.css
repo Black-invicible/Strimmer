@@ -139,8 +139,41 @@
 }
 @media(max-width:390px){
  #messages.strimmer-messages-feature .voice-record-btn,
- #messages.strimmer-messages-feature .voice-record-stop{display:none}
+ #messages.strimmer-messages-feature .voice-record-stop{display:grid!important}
  #messages.strimmer-messages-feature .chat-send-form .btn{font-size:10px}
+}
+/* Keep every composer action available on compact Android screens. */
+#messages.strimmer-messages-feature .messages-composer-tools{display:flex!important;align-items:center;gap:7px;flex-wrap:nowrap}
+#messages.strimmer-messages-feature .messages-composer-tools>.icon-button{
+ display:grid!important;place-items:center!important;flex:0 0 42px!important;width:42px!important;height:44px!important;
+ min-width:42px!important;padding:0!important;border:1.5px solid var(--gold,#b58a42)!important;
+ border-radius:13px!important;background:var(--panel,#fff)!important;color:var(--gold,#946d32)!important;
+ opacity:1!important;visibility:visible!important;box-shadow:0 2px 9px #9b76251c!important
+}
+#messages.strimmer-messages-feature .messages-composer-tools>.icon-button svg{
+ width:22px!important;height:22px!important;stroke-width:2.8!important;opacity:1!important
+}
+#messages.strimmer-messages-feature .messages-composer-tools>.messages-send-button{
+ flex-basis:48px!important;width:48px!important;height:48px!important;min-width:48px!important;
+ border-radius:50%!important;background:var(--gold,#946d32)!important;color:#fff!important
+}
+#messages.strimmer-messages-feature .messages-composer-tools>.icon-button:disabled{opacity:.45!important}
+#messages.strimmer-messages-feature .messages-composer-tools>.icon-button.is-recording{
+ background:#fff1cf!important;color:#8b5b00!important;border-color:#8b5b00!important;
+ box-shadow:0 0 0 4px #b58a422b!important
+}
+#messages.strimmer-messages-feature .messages-composer-tools>.icon-button:focus-visible{
+ outline:3px solid var(--gold,#946d32)!important;outline-offset:3px
+}
+@media(max-width:430px){
+ #messages.strimmer-messages-feature .messages-composer-tools{gap:4px!important}
+ #messages.strimmer-messages-feature .messages-composer-tools>.icon-button{
+  flex-basis:38px!important;width:38px!important;height:40px!important;min-width:38px!important
+ }
+ #messages.strimmer-messages-feature .messages-composer-tools>.messages-send-button{
+  flex-basis:44px!important;width:44px!important;height:44px!important;min-width:44px!important
+ }
+ #messages.strimmer-messages-feature .messages-composer-tools>.icon-button svg{width:21px!important;height:21px!important}
 }
 @media(prefers-reduced-motion:reduce){
  #messages.strimmer-messages-feature *{scroll-behavior:auto!important;transition:none!important}
