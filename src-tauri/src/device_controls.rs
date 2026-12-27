@@ -21,11 +21,13 @@ pub fn set_device_volume(value: u8) -> Result<(), String> {
     let value = value.min(100);
     #[cfg(target_os = "windows")]
     {
-        use windows::Win32::Media::Audio::{eMultimedia, eRender, IAudioEndpointVolume, IMMDeviceEnumerator, MMDeviceEnumerator};
+        use windows::Win32::Media::Audio::{eMultimedia, eRender, IMMDeviceEnumerator, MMDeviceEnumerator};
+        use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
         use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED};
 
         unsafe {
             CoInitializeEx(None, COINIT_MULTITHREADED)
+                .ok()
                 .map_err(|error| format!("Could not initialise Windows audio: {error}"))?;
             let result = (|| {
                 let enumerator: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
