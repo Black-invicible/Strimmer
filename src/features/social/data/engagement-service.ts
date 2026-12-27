@@ -50,6 +50,29 @@ export async function setPostReaction(postId: string, userId: string, reaction: 
   if (error) throw new Error(error.message);
 }
 
+export async function getPostCommentLikes(commentIds: string[], userId?: string): Promise<Record<string, { count: number; liked: boolean }>> {
+  if (commentIds.length === 0) return {};
+  const { data, error } = await supabase.from("post_comment_likes").select("comment_id,user_id").in("comment_id", commentIds);
+  if (error) throw new Error(error.message);
+  const result: Record<string, { count: number; liked: boolean }> = {};
+  for (const id of commentIds) result[id] = { count: 0, liked: false };
+  for (const row of data ?? []) {
+    const item = result[row.comment_id];
+    if (!item) continue;
+    item.count += 1;
+    if (userId && row.user_id === userId) item.liked = true;
+  }
+  return result;
+}
+
+export async function setPostCommentLike(commentId: string, userId: string, liked: boolean) {
+  const query = supabase.from("post_comment_likes");
+  const { error } = liked
+    ? await query.upsert({ comment_id: commentId, user_id: userId }, { onConflict: "comment_id,user_id", ignoreDuplicates: true })
+    : await query.delete().eq("comment_id", commentId).eq("user_id", userId);
+  if (error) throw new Error(error.message);
+}
+
 export async function getPostComments(postId: string) {
   const { data, error } = await supabase
     .from("post_comments")

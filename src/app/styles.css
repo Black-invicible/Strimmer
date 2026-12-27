@@ -2424,3 +2424,9 @@ button,a{accent-color:#b78a2b}
 .social-reaction-picker button:active{transform:translateY(-8px) scale(1.2)}
 @media(max-width:600px){.social-reaction-picker{left:0;bottom:calc(100% + 8px);gap:3px;padding:7px;border-radius:999px}.social-reaction-picker button{width:39px;height:39px;font-size:1.3rem}}
 @media(min-width:900px){.social-reaction-picker button:hover{transform:translateY(-7px) scale(1.18)}}
+
+/* Per-comment engagement actions */
+.social-comment-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:5px}
+.social-comment-like{display:inline-flex;align-items:center;gap:5px;padding:2px 0;border:0;background:transparent;color:var(--muted-text,#777);font:inherit;font-size:.76rem;font-weight:650;cursor:pointer}
+.social-comment-like:hover,.social-comment-like.is-liked{color:var(--gold,#b88a2b)}
+.social-comment-like-count{font-variant-numeric:tabular-nums;color:var(--text-color,#333)}
