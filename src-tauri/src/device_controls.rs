@@ -34,7 +34,7 @@ pub fn set_device_volume(value: u8) -> Result<(), String> {
                     .map_err(|error| format!("Could not access Windows audio devices: {error}"))?;
                 let device = enumerator.GetDefaultAudioEndpoint(eRender, eMultimedia)
                     .map_err(|error| format!("Could not find the default audio output: {error}"))?;
-                let endpoint: IAudioEndpointVolume = device.Activate(CLSCTX_ALL, None)
+                let endpoint: IAudioEndpointVolume = device.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None)
                     .map_err(|error| format!("Could not access the master volume control: {error}"))?;
                 endpoint.SetMasterVolumeLevelScalar(value as f32 / 100.0, std::ptr::null())
                     .map_err(|error| format!("Windows rejected the master volume change: {error}"))?;
