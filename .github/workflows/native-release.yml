@@ -29,7 +29,7 @@ permissions:
 
 concurrency:
   group: strimmer-native-release
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   android:
