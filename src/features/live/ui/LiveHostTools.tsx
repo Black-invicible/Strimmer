@@ -26,11 +26,11 @@ export function LiveHostTools({sessionId,hostId,userId,comments,viewerCount}:Pro
 
  async function refresh() {
   const [p,m,i,pin,e] = await Promise.all([
-   supabase.from("strimmer_live_polls").select("id,question,options,is_open").eq("session_id",sessionId).order("created_at",{ascending:false}).limit(8),
-   supabase.from("strimmer_live_moderators").select("id,moderator_id").eq("session_id",sessionId),
-   supabase.from("strimmer_live_guest_invites").select("id,guest_id,status").eq("session_id",sessionId).order("created_at",{ascending:false}).limit(12),
-   supabase.from("strimmer_live_pinned_comments").select("comment_id").eq("session_id",sessionId).maybeSingle(),
-   supabase.from("strimmer_live_analytics_events").select("event_type").eq("session_id",sessionId)
+   (supabase as any).from("strimmer_live_polls").select("id,question,options,is_open").eq("session_id",sessionId).order("created_at",{ascending:false}).limit(8),
+   (supabase as any).from("strimmer_live_moderators").select("id,moderator_id").eq("session_id",sessionId),
+   (supabase as any).from("strimmer_live_guest_invites").select("id,guest_id,status").eq("session_id",sessionId).order("created_at",{ascending:false}).limit(12),
+   (supabase as any).from("strimmer_live_pinned_comments").select("comment_id").eq("session_id",sessionId).maybeSingle(),
+   (supabase as any).from("strimmer_live_analytics_events").select("event_type").eq("session_id",sessionId)
   ]);
   setPolls((p.data||[]) as Poll[]); setMods((m.data||[]) as Mod[]); setInvites((i.data||[]) as Invite[]);
   setPinned(pin.data?.comment_id||null);
@@ -40,7 +40,7 @@ export function LiveHostTools({sessionId,hostId,userId,comments,viewerCount}:Pro
   const ids=[...(m.data||[]).map((x:any)=>x.moderator_id),...(i.data||[]).map((x:any)=>x.guest_id)];
   if(ids.length){const {data}=await supabase.from("profiles").select("id,display_name,username").in("id",ids);const map:Record<string,string>={};(data||[]).forEach((x:any)=>map[x.id]=x.display_name||x.username||"Strimmer member");setProfiles(map);}
   const pollIds=(p.data||[]).map((x:any)=>x.id);
-  if(pollIds.length){const {data}=await supabase.from("strimmer_live_poll_votes").select("poll_id,option_index").in("poll_id",pollIds);const total:Record<string,number[]>={};(p.data||[]).forEach((x:any)=>total[x.id]=Array((x.options as string[]).length).fill(0));(data||[]).forEach((x:any)=>{if(total[x.poll_id]&&x.option_index<total[x.poll_id].length)total[x.poll_id][x.option_index]++;});setPollTotals(total);}
+  if(pollIds.length){const {data}=await (supabase as any).from("strimmer_live_poll_votes").select("poll_id,option_index").in("poll_id",pollIds);const total:Record<string,number[]>={};(p.data||[]).forEach((x:any)=>total[x.id]=Array((x.options as string[]).length).fill(0));(data||[]).forEach((x:any)=>{if(total[x.poll_id]&&x.option_index<total[x.poll_id].length)total[x.poll_id][x.option_index]++;});setPollTotals(total);}
  }
  useEffect(()=>{void refresh();const channel=supabase.channel("host-tools-"+sessionId)
   .on("postgres_changes",{event:"*",schema:"public",table:"strimmer_live_polls",filter:"session_id=eq."+sessionId},()=>void refresh())
@@ -51,31 +51,31 @@ export function LiveHostTools({sessionId,hostId,userId,comments,viewerCount}:Pro
  async function createPoll(){
   const clean=options.map(x=>x.trim()).filter(Boolean);
   if(question.trim().length<3||clean.length<2){setNotice("Add a question and at least two options.");return;}
-  setBusy(true);const {error}=await supabase.from("strimmer_live_polls").insert({session_id:sessionId,host_id:hostId,question:question.trim(),options:clean});
+  setBusy(true);const {error}=await (supabase as any).from("strimmer_live_polls").insert({session_id:sessionId,host_id:hostId,question:question.trim(),options:clean});
   setBusy(false);if(error){setNotice(error.message);return;}setQuestion("");setOptions(["",""]);setNotice("Poll published to your live audience.");await refresh();
  }
- async function closePoll(id:string){const {error}=await supabase.from("strimmer_live_polls").update({is_open:false,closed_at:new Date().toISOString()}).eq("id",id).eq("host_id",hostId);setNotice(error?.message||"Poll closed.");await refresh();}
+ async function closePoll(id:string){const {error}=await (supabase as any).from("strimmer_live_polls").update({is_open:false,closed_at:new Date().toISOString()}).eq("id",id).eq("host_id",hostId);setNotice(error?.message||"Poll closed.");await refresh();}
  async function addMember(kind:"moderator"|"guest"){
   const id=(kind==="moderator"?moderatorId:guestId).trim();
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)){setNotice("Enter the member's Strimmer user ID (UUID).");return;}
   if(id===userId){setNotice("You are already the host.");return;}
   setBusy(true);
   const result=kind==="moderator"
-   ? await supabase.from("strimmer_live_moderators").upsert({session_id:sessionId,host_id:hostId,moderator_id:id},{onConflict:"session_id,moderator_id"})
-   : await supabase.from("strimmer_live_guest_invites").upsert({session_id:sessionId,host_id:hostId,guest_id:id,status:"pending"},{onConflict:"session_id,guest_id"});
+   ? await (supabase as any).from("strimmer_live_moderators").upsert({session_id:sessionId,host_id:hostId,moderator_id:id},{onConflict:"session_id,moderator_id"})
+   : await (supabase as any).from("strimmer_live_guest_invites").upsert({session_id:sessionId,host_id:hostId,guest_id:id,status:"pending"},{onConflict:"session_id,guest_id"});
   setBusy(false);if(result.error){setNotice(result.error.message);return;}
   if(kind==="moderator")setModeratorId("");else setGuestId("");
   setNotice(kind==="moderator"?"Moderator added.":"Guest invitation sent.");await refresh();
  }
  async function pinComment(commentId:string){
   const result=pinned===commentId
-   ? await supabase.from("strimmer_live_pinned_comments").delete().eq("session_id",sessionId)
-   : await supabase.from("strimmer_live_pinned_comments").upsert({session_id:sessionId,comment_id:commentId,pinned_by:userId},{onConflict:"session_id"});
+   ? await (supabase as any).from("strimmer_live_pinned_comments").delete().eq("session_id",sessionId)
+   : await (supabase as any).from("strimmer_live_pinned_comments").upsert({session_id:sessionId,comment_id:commentId,pinned_by:userId},{onConflict:"session_id"});
   setNotice(result.error?.message||(pinned===commentId?"Pinned comment removed.":"Comment pinned for viewers."));await refresh();
  }
- async function removeModerator(id:string){const {error}=await supabase.from("strimmer_live_moderators").delete().eq("id",id).eq("host_id",hostId);setNotice(error?.message||"Moderator removed.");await refresh();}
- async function revokeInvite(id:string){const {error}=await supabase.from("strimmer_live_guest_invites").update({status:"revoked"}).eq("id",id).eq("host_id",hostId);setNotice(error?.message||"Invitation revoked.");await refresh();}
- async function removeComment(id:string){const {error}=await supabase.from("strimmer_live_comments").delete().eq("id",id).eq("session_id",sessionId);setNotice(error?.message||"Comment removed by host.");}
+ async function removeModerator(id:string){const {error}=await (supabase as any).from("strimmer_live_moderators").delete().eq("id",id).eq("host_id",hostId);setNotice(error?.message||"Moderator removed.");await refresh();}
+ async function revokeInvite(id:string){const {error}=await (supabase as any).from("strimmer_live_guest_invites").update({status:"revoked"}).eq("id",id).eq("host_id",hostId);setNotice(error?.message||"Invitation revoked.");await refresh();}
+ async function removeComment(id:string){const {error}=await (supabase as any).from("strimmer_live_comments").delete().eq("id",id).eq("session_id",sessionId);setNotice(error?.message||"Comment removed by host.");}
 
  return <section className="gl-pro-tools" aria-label="Creator live tools">
   <header><div><strong>Creator control room</strong><small>Manage your audience while you broadcast</small></div><span className="gl-pro-live">PRO TOOLS</span></header>
