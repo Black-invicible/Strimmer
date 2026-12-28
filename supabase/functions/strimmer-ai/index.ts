@@ -65,9 +65,9 @@ Deno.serve(async (req: Request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-  const openAiKey = Deno.env.get("OPENAI_API_KEY") || "";
+  const groqKey = Deno.env.get("GROQ_API_KEY") || "";
   if (!supabaseUrl || !anonKey || !serviceKey) return json(503, { error: "Strimmer AI server configuration is incomplete." });
-  if (!openAiKey) return json(503, { error: "Strimmer AI is installed, but its AI provider key has not been configured yet. The administrator must add OPENAI_API_KEY to Supabase Edge Function secrets." });
+  if (!groqKey) return json(503, { error: "Strimmer AI is installed, but its Groq provider key has not been configured yet. The administrator must add GROQ_API_KEY to Supabase Edge Function secrets." });
 
   try {
     const authClient = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -113,10 +113,10 @@ Deno.serve(async (req: Request) => {
       { role: "user", content: message }
     ];
 
-    const aiResponse = await fetch("https://api.openai.com/v1/responses", {
+    const aiResponse = await fetch("https://api.groq.com/openai/v1/responses", {
       method: "POST",
-      headers: { "Authorization": "Bearer " + openAiKey, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: "gpt-6.3-astra", instructions, input, max_output_tokens: 900, store: false })
+      headers: { "Authorization": "Bearer " + groqKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: "openai/gpt-oss-20b", instructions, input, max_output_tokens: 900 })
     });
     const aiPayload = await aiResponse.json().catch(() => ({}));
     if (!aiResponse.ok) {
