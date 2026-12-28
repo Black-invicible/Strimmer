@@ -21,7 +21,8 @@ const categories = [
 ];
 type StoreStory = MarketplaceCreation & { coverUrl: string | null };
 
-export function STMStorePage({ onBack }: { onBack: () => void }) {\n  const navigate = useNavigate();
+export function STMStorePage({ onBack }: { onBack: () => void }) {
+  const navigate = useNavigate();
   const [stories, setStories] = useState<StoreStory[]>([]);
   const [category, setCategory] = useState("Trending");
   const [format, setFormat] = useState<"all" | "written" | "video">("all");
