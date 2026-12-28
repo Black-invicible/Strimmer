@@ -23,15 +23,20 @@ export async function uploadCreationChapter(creatorId:string,creationId:string,t
  const ext=file.name.split(".").pop()?.toLowerCase()||"";
  const allowed:Record<string,string>={pdf:"application/pdf",html:"text/html",htm:"text/html",epub:"application/epub+zip",txt:"text/plain",doc:"application/msword",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"};
  if(!allowed[ext]) throw new Error("Supported chapter formats: PDF, HTML, EPUB, DOC, DOCX and TXT.");
- const {data:existing,error:loadError}=await (supabase as any).from("strimmer_creation_chapters").select("chapter_number").eq("creation_id",creationId).order("chapter_number",{ascending:false}).limit(1);
+ const {data:slots,error:loadError}=await (supabase as any).from("strimmer_creation_chapters").select("id,chapter_number").eq("creation_id",creationId).is("file_path",null).order("chapter_number").limit(1);
  if(loadError) throw new Error(loadError.message);
- const chapterNumber=Number(existing?.[0]?.chapter_number||0)+1;
+ const {data:existing,error:existingError}=await (supabase as any).from("strimmer_creation_chapters").select("chapter_number").eq("creation_id",creationId).order("chapter_number",{ascending:false}).limit(1);
+ if(existingError) throw new Error(existingError.message);
+ const chapterNumber=slots?.[0]?.chapter_number ?? Number(existing?.[0]?.chapter_number||0)+1;
  const safe=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").slice(-90);
  const path=creatorId+"/"+creationId+"/chapters/"+crypto.randomUUID()+"-"+safe;
  const {error:uploadError}=await supabase.storage.from("strimmer-creations").upload(path,file,{contentType:allowed[ext],cacheControl:"3600",upsert:false});
  if(uploadError) throw new Error(uploadError.message);
- const {error}=await (supabase as any).from("strimmer_creation_chapters").insert({creation_id:creationId,creator_id:creatorId,chapter_number:chapterNumber,title:title.trim(),preview_text:previewText.trim(),file_path:path,file_name:file.name,file_size:file.size,mime_type:allowed[ext],price:250});
- if(error){await supabase.storage.from("strimmer-creations").remove([path]);throw new Error(error.message);}
+ const payload={title:title.trim(),preview_text:previewText.trim(),file_path:path,file_name:file.name,file_size:file.size,mime_type:allowed[ext],price:250,body_text:"",status:"published"};
+ const result=slots?.[0]
+   ? await (supabase as any).from("strimmer_creation_chapters").update(payload).eq("id",slots[0].id)
+   : await (supabase as any).from("strimmer_creation_chapters").insert({creation_id:creationId,creator_id:creatorId,chapter_number:chapterNumber,...payload});
+ if(result.error){await supabase.storage.from("strimmer-creations").remove([path]);throw new Error(result.error.message);}
 }
 
 export async function initializeChapterCheckout(chapterId:string):Promise<{orderId:string;amount:number;alreadyPaid:boolean;checkoutUrl?:string}>{
