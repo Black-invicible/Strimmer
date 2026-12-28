@@ -76,7 +76,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     void (supabase as any).from("strimmer_live_sessions").select("id,title,replay_path,replay_status")
       .eq("host_id", user.id).eq("status", "ended").eq("replay_status", "ready")
       .not("replay_path", "is", null).order("ended_at", { ascending: false }).limit(1).maybeSingle()
-      .then(async ({ data }) => {
+      .then(async ({ data }: { data: any }) => {
         if (!active || !data?.replay_path) return;
         setReplaySessionId(data.id);
         setReplayPath(data.replay_path);
@@ -93,7 +93,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     let active = true;
     void (supabase as any).from("strimmer_live_sessions").select("*").eq("host_id", user.id).eq("status", "scheduled")
       .gt("scheduled_at", new Date().toISOString()).order("scheduled_at", { ascending: true }).limit(1).maybeSingle()
-      .then(({ data }) => { if (active) { setScheduledSession(data ?? null); if (data?.scheduled_at) { const local = new Date(new Date(data.scheduled_at).getTime() - new Date(data.scheduled_at).getTimezoneOffset() * 60000).toISOString().slice(0,16); setScheduleAt(local); setTitle(data.title || ""); setEventDescription(data.event_description || ""); } } });
+      .then(({ data }: { data: any }) => { if (active) { setScheduledSession(data ?? null); if (data?.scheduled_at) { const local = new Date(new Date(data.scheduled_at).getTime() - new Date(data.scheduled_at).getTimezoneOffset() * 60000).toISOString().slice(0,16); setScheduleAt(local); setTitle(data.title || ""); setEventDescription(data.event_description || ""); } } });
     return () => { active = false; };
   }, [user?.id]);
   useEffect(() => {
@@ -117,7 +117,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     if (!liveSessionId || !broadcasting) { setLiveComments([]); return; }
     let active = true;
     void (supabase as any).from("strimmer_live_comments").select("id,user_id,body,created_at").eq("session_id", liveSessionId).order("created_at", { ascending: true }).limit(100)
-      .then(({ data, error }) => { if (active && !error) setLiveComments(data ?? []); });
+      .then(({ data, error }: { data: any; error: any }) => { if (active && !error) setLiveComments(data ?? []); });
     const channel = supabase.channel("live-host-chat-" + liveSessionId)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "strimmer_live_comments", filter: "session_id=eq." + liveSessionId }, payload => {
         const comment = payload.new as {id:string;user_id:string;body:string;created_at:string};
