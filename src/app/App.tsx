@@ -683,9 +683,13 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
     if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
       const input = el;
       const start = input.selectionStart ?? input.value.length, end = input.selectionEnd ?? input.value.length;
-      input.setRangeText(value, start, end, "end");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      input.focus();
+      const nextValue = input.value.slice(0, start) + value + input.value.slice(end);
+      const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), "value")?.set;
+      if (setter) setter.call(input, nextValue); else input.value = nextValue;
+      const caret = start + value.length;
+      input.setSelectionRange(caret, caret);
+      input.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: value }));
+      input.focus({ preventScroll: true });
     } else {
       el.focus();
       document.execCommand("insertText", false, value);
@@ -697,8 +701,12 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
       if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
         const start = el.selectionStart ?? el.value.length, end = el.selectionEnd ?? el.value.length;
         const from = start === end ? Math.max(0, start - 1) : start;
-        el.setRangeText("", from, end, "end");
-        el.dispatchEvent(new Event("input", { bubbles: true })); el.focus();
+        const nextValue = el.value.slice(0, from) + el.value.slice(end);
+        const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value")?.set;
+        if (setter) setter.call(el, nextValue); else el.value = nextValue;
+        el.setSelectionRange(from, from);
+        el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "deleteContentBackward" }));
+        el.focus({ preventScroll: true });
       } else if (el) document.execCommand("delete");
       return;
     }
@@ -758,13 +766,25 @@ function StrimmerWorkspaceApp() {
   const [showReleaseNotice, setShowReleaseNotice] = useState(false);
   const [controlCentreOpen, setControlCentreOpen] = useState(false);
   const [strimmerInputMode, setStrimmerInputMode] = useState<"keyboard" | "emoji" | null>(null);
+  const [keyboardShortcutPosition, setKeyboardShortcutPosition] = useState(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem("strimmer-keyboard-shortcut-position") || "null");
+      if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) return saved;
+    } catch {}
+    return { x: Math.max(8, window.innerWidth - 124), y: Math.max(8, window.innerHeight - 174) };
+  });
+  const keyboardShortcutDrag = useRef<{ pointerX: number; pointerY: number; startX: number; startY: number; moved: boolean } | null>(null);
   useEffect(() => {
     const rememberTypingTarget = (event: FocusEvent) => {
       const el = event.target;
       if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el instanceof HTMLElement && el.isContentEditable)) strimmerTypingTarget = el;
     };
-    const openKeyboard = () => { if (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) strimmerTypingTarget = document.activeElement; setStrimmerInputMode("keyboard"); };
-    const openEmoji = () => { if (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) strimmerTypingTarget = document.activeElement; setStrimmerInputMode("emoji"); };
+    const captureActiveTarget = () => {
+      const el = document.activeElement;
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el instanceof HTMLElement && el.isContentEditable)) strimmerTypingTarget = el;
+    };
+    const openKeyboard = () => { captureActiveTarget(); setStrimmerInputMode("keyboard"); };
+    const openEmoji = () => { captureActiveTarget(); setStrimmerInputMode("emoji"); };
     document.addEventListener("focusin", rememberTypingTarget);
     window.addEventListener("strimmer:open-keyboard", openKeyboard);
     window.addEventListener("strimmer:open-emoji", openEmoji);
@@ -1085,17 +1105,48 @@ function StrimmerWorkspaceApp() {
     {!strimmerInputMode && !showReleaseNotice && <button
       type="button"
       className="strimmer-keyboard-shortcut"
-      aria-label="Open Strimmer Keyboard"
-      title="Open Strimmer Keyboard"
-      onClick={() => window.dispatchEvent(new Event("strimmer:open-keyboard"))}
-    ><Keyboard size={21} strokeWidth={2.4} /><span>Keyboard</span></button>}
+      aria-label="Open Strimmer Keyboard — drag to move"
+      title="Hold and drag to move · Tap to open"
+      style={{ left: keyboardShortcutPosition.x, top: keyboardShortcutPosition.y }}
+      onPointerDown={(event) => {
+        event.preventDefault();
+        const rect = event.currentTarget.getBoundingClientRect();
+        keyboardShortcutDrag.current = { pointerX: event.clientX, pointerY: event.clientY, startX: rect.left, startY: rect.top, moved: false };
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={(event) => {
+        const drag = keyboardShortcutDrag.current;
+        if (!drag || !(event.buttons & 1 || event.pointerType === "touch")) return;
+        const dx = event.clientX - drag.pointerX, dy = event.clientY - drag.pointerY;
+        if (Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true;
+        if (!drag.moved) return;
+        const width = event.currentTarget.offsetWidth, height = event.currentTarget.offsetHeight;
+        setKeyboardShortcutPosition({
+          x: Math.min(Math.max(8, drag.startX + dx), Math.max(8, window.innerWidth - width - 8)),
+          y: Math.min(Math.max(8, drag.startY + dy), Math.max(8, window.innerHeight - height - 8))
+        });
+      }}
+      onPointerUp={(event) => {
+        const drag = keyboardShortcutDrag.current;
+        if (!drag) return;
+        if (drag.moved) {
+          try { window.localStorage.setItem("strimmer-keyboard-shortcut-position", JSON.stringify(keyboardShortcutPosition)); } catch {}
+        } else {
+          window.dispatchEvent(new Event("strimmer:open-keyboard"));
+        }
+        keyboardShortcutDrag.current = null;
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+      }}
+      onPointerCancel={() => { keyboardShortcutDrag.current = null; }}
+      onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") window.dispatchEvent(new Event("strimmer:open-keyboard")); }}
+    ><Keyboard size={21} strokeWidth={2.4} /><span>Keyboard</span><span className="strimmer-keyboard-grip" aria-hidden="true">⠿</span></button>}
     {strimmerInputMode && <StrimmerKeyboard mode={strimmerInputMode} onClose={() => setStrimmerInputMode(null)} onEmojiPicker={() => setStrimmerInputMode("emoji")} />}
     <style>{`
       .strimmer-keyboard-shortcut {
         position: fixed;
         z-index: 2400;
-        right: max(16px, env(safe-area-inset-right));
-        bottom: calc(88px + env(safe-area-inset-bottom));
+        touch-action: none;
+        user-select: none;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -1113,16 +1164,15 @@ function StrimmerWorkspaceApp() {
         cursor: pointer;
         -webkit-tap-highlight-color: transparent;
       }
-      .strimmer-keyboard-shortcut:active { transform: scale(.96); }
+      .strimmer-keyboard-shortcut:active { transform: scale(.97); cursor: grabbing; }
+      .strimmer-keyboard-grip { margin-left: 2px; opacity: .55; font-size: 16px; line-height: 1; }
+      .strimmer-keyboard-shortcut { position: fixed; }
       html[data-strimmerTheme="dark-gold"] .strimmer-keyboard-shortcut,
       html[data-strimmerTheme="midnight"] .strimmer-keyboard-shortcut,
       html[data-strimmerTheme="royal"] .strimmer-keyboard-shortcut {
         color: #f1d28b;
         background: #111;
         border-color: rgba(218,180,98,.72);
-      }
-      @media (min-width: 900px) {
-        .strimmer-keyboard-shortcut { bottom: 24px; right: 24px; }
       }
     `}</style>
     <AuthDialog open={authOpen} initialMode={authMode} onClose={() => setAuthOpen(false)} />
