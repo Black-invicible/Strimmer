@@ -716,7 +716,7 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 9 }}>
         <strong style={{ color: "#e3c477", letterSpacing: ".12em", fontSize: 12 }}>STRIMMER {mode === "emoji" ? "EMOJI" : "KEYBOARD"}</strong>
         <div style={{ display: "flex", gap: 7 }}>
-          {mode === "keyboard" && <button type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>onClose()} style={{ ...keyStyle, height: 34, padding: "0 12px", fontSize: 12 }}>Use phone keyboard</button>}
+          {mode === "keyboard" && <button type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>{ onClose(); window.setTimeout(()=>target()?.focus(), 0); }} style={{ ...keyStyle, height: 34, padding: "0 12px", fontSize: 12 }}>Use phone keyboard</button>}
           <button type="button" aria-label="Close Strimmer keyboard" onClick={onClose} style={{ ...keyStyle, width: 36, height: 34, fontSize: 16 }}>×</button>
         </div>
       </div>
