@@ -66,6 +66,7 @@ export function CallsPage({ user, onBack }: { user: User; onBack: () => void }) 
     let otherId = "";
     let startedOffer = false;
     let processing = Promise.resolve();
+    let signalPollTimer: number | null = null;
 
     const run = async () => {
       try {
@@ -144,10 +145,30 @@ export function CallsPage({ user, onBack }: { user: User; onBack: () => void }) 
           }
         };
 
+        // Realtime is the fast path. Polling is a mobile-network fallback for
+        // suspended/dropped WebSocket subscriptions so offers and ICE candidates
+        // are still delivered when the app resumes or realtime misses an event.
+        const pollSignals = async () => {
+          if (!alive) return;
+          try {
+            const queued = await getCallSignals(session.id);
+            for (const signal of queued) {
+              if (!alive) break;
+              processing = processing.then(() => handleSignal(signal)).catch((cause) => {
+                setError(cause instanceof Error ? cause.message : String((cause as any)?.message || "Call signaling failed."));
+              });
+            }
+          } catch (cause) {
+            if (alive) setError(cause instanceof Error ? cause.message : String((cause as any)?.message || "Could not refresh call signals."));
+          }
+        };
+        signalPollTimer = window.setInterval(() => { void pollSignals(); }, 1400);
+        void pollSignals();
+
         signalChannel = supabase.channel("strimmer-call-signals-" + session.id)
           .on("postgres_changes", { event: "INSERT", schema: "public", table: "strimmer_call_signals", filter: "call_id=eq." + session.id }, (payload) => {
             const signal = payload.new as CallSignal;
-            processing = processing.then(() => handleSignal(signal)).catch((cause) => setError(cause instanceof Error ? cause.message : "Call signaling failed."));
+            processing = processing.then(() => handleSignal(signal)).catch((cause) => setError(cause instanceof Error ? cause.message : String((cause as any)?.message || "Call signaling failed.")));
           })
           .subscribe(async (channelStatus) => {
             if (channelStatus !== "SUBSCRIBED" || !alive) return;
@@ -172,13 +193,14 @@ export function CallsPage({ user, onBack }: { user: User; onBack: () => void }) 
             }
           }).subscribe();
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : "The call could not be started.");
+        setError(cause instanceof Error ? cause.message : String((cause as any)?.message || (cause as any)?.details || "The call could not be started. Check microphone/camera permission and try again."));
       }
     };
     void run();
     return () => {
       alive = false;
       ringbackRef.current?.(); ringbackRef.current = null;
+      if (signalPollTimer !== null) window.clearInterval(signalPollTimer);
       if (signalChannel) void supabase.removeChannel(signalChannel);
       if (callChannel) void supabase.removeChannel(callChannel);
       pcRef.current?.close(); pcRef.current = null;
