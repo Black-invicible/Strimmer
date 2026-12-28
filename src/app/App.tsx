@@ -445,6 +445,7 @@ function StrimmerControlCentre({ onClose, onNavigate, brightness, setBrightness,
 }) {
   const [deviceWidth, setDeviceWidth] = useState(() => typeof window === "undefined" ? 1280 : window.innerWidth);
   const [toolStatus, setToolStatus] = useState("");
+  const closeSwipeStartY = useRef<number | null>(null);
   const [recordingKind, setRecordingKind] = useState<"audio" | "screen" | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordingStreamRef = useRef<MediaStream | null>(null);
@@ -590,7 +591,8 @@ function StrimmerControlCentre({ onClose, onNavigate, brightness, setBrightness,
   };
   const sectionTitle = (label: string) => <h3 style={{ margin: "20px 0 10px", fontSize: 11, letterSpacing: ".15em", textTransform: "uppercase", color: "#d9b66d" }}>{label}</h3>;
   return <div role="presentation" onPointerDown={event => { if (event.target === event.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 3000, background: "rgba(0,0,0,.66)", backdropFilter: "blur(14px)", display: "flex", justifyContent: "center", alignItems: "flex-start", padding: "max(10px, env(safe-area-inset-top)) 10px 12px", overflowY: "auto" }}>
-    <section role="dialog" aria-modal="true" aria-label="Strimmer Control Centre" style={{ width: "min(100%, 760px)", maxHeight: "calc(100dvh - 24px)", overflowY: "auto", borderRadius: 28, padding: "clamp(16px, 3vw, 26px)", color: "#f7f2e8", background: "linear-gradient(155deg, #242117, #090b0f 72%)", border: "1px solid rgba(218,180,98,.38)", boxShadow: "0 28px 100px rgba(0,0,0,.58)" }}>
+    <section role="dialog" aria-modal="true" aria-label="Strimmer Control Centre" onTouchStart={event => { closeSwipeStartY.current = event.touches[0]?.clientY ?? null; }} onTouchEnd={event => { const startY = closeSwipeStartY.current; const endY = event.changedTouches[0]?.clientY ?? 0; closeSwipeStartY.current = null; if (startY !== null && startY <= 110 && startY - endY > 75 && event.currentTarget.scrollTop <= 2) onClose(); }} style={{ width: "min(100%, 760px)", maxHeight: "calc(100dvh - 24px)", overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", borderRadius: 28, padding: "clamp(16px, 3vw, 26px)", color: "#f7f2e8", background: "linear-gradient(155deg, #242117, #090b0f 72%)", border: "1px solid rgba(218,180,98,.38)", boxShadow: "0 28px 100px rgba(0,0,0,.58)" }}>
+      <div style={{ width: 42, height: 5, borderRadius: 99, background: "rgba(228,196,119,.58)", margin: "0 auto 14px" }} aria-hidden="true" />
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 14 }}>
         <div><p style={{ margin: 0, color: "#d9b66d", fontSize: 10, letterSpacing: ".2em", fontWeight: 800 }}>STRIMMER</p><h2 style={{ margin: "5px 0 0", fontSize: "clamp(1.25rem, 4vw, 1.7rem)" }}>Control Centre</h2><small style={{ color: "rgba(255,255,255,.48)" }}>{deviceLabel} · {theme === "white-gold" ? "White Gold" : "Obsidian Gold"}</small></div>
         <button type="button" onClick={onClose} aria-label="Close Control Centre" style={{ width: 42, height: 42, borderRadius: 15, color: "#f7e6bd", background: "rgba(255,255,255,.07)", border: "1px solid rgba(218,180,98,.24)", cursor: "pointer" }}><X size={20}/></button>
@@ -866,7 +868,7 @@ function StrimmerWorkspaceApp() {
     observer.observe(document.body, { childList: true, subtree: true });
     return () => observer.disconnect();
   }, [volume]);
-  const touchStartY = useState({ value: 0 })[0];
+  const touchStartY = useRef(0);
   useEffect(() => {
     try { if (window.localStorage.getItem("strimmer-v2-0-0-new-year-notice-dismissed") !== "yes") setShowReleaseNotice(true); }
     catch { setShowReleaseNotice(true); }
@@ -965,7 +967,7 @@ function StrimmerWorkspaceApp() {
   const visibleNavGroups = isAdmin ? [...navGroups, { title: "Administration", items: [{ path: "/admin", label: "Admin Control Centre", icon: Shield }] }] : navGroups;
   const allNavItems = [...visibleNavGroups.flatMap(group => group.items), { path: "/settings", label: "Settings", icon: SettingsIcon }];
   const currentTitle = allNavItems.find(item => item.path === location.pathname)?.label || "Strimmer";
-  return <div className="strimmer-app-shell" onTouchStart={event => { touchStartY.value = event.touches[0]?.clientY ?? 0; }} onTouchEnd={event => { const endY = event.changedTouches[0]?.clientY ?? 0; if (touchStartY.value < 90 && endY - touchStartY.value > 90) setControlCentreOpen(true); }}><NativeNotificationBridge userId={user?.id ?? null} /><StrimmerPresenceHeartbeat userId={user?.id ?? null} />
+  return <div className="strimmer-app-shell" onTouchStart={event => { touchStartY.current = event.touches[0]?.clientY ?? 0; }} onTouchEnd={event => { const endY = event.changedTouches[0]?.clientY ?? 0; if (!controlCentreOpen && touchStartY.current <= 120 && endY - touchStartY.current > 70) setControlCentreOpen(true); touchStartY.current = 0; }}><NativeNotificationBridge userId={user?.id ?? null} /><StrimmerPresenceHeartbeat userId={user?.id ?? null} />
     {sidebarOpen && <button className="app-sidebar-scrim" aria-label="Close navigation" onClick={() => setSidebarOpen(false)} />}
     <aside className={sidebarOpen ? "app-sidebar is-open" : "app-sidebar"}>
       <Link className="app-brand" to="/" onClick={() => setSidebarOpen(false)}>STRIMMER<span>.</span><small>CREATIVE UNIVERSE</small></Link>
