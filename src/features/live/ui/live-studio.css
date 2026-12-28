@@ -236,3 +236,38 @@
 .gl-pro-comment-row{flex-wrap:wrap}
 .gl-pro-comment-row .gl-pro-comment-delete{display:grid;place-items:center;min-width:34px;min-height:34px}
 .gl-pro-comment-row .gl-pro-comment-delete svg{width:16px;height:16px}
+
+
+/* Scheduled live waiting room — Strimmer white and gold */
+.live-waiting-room{width:min(100% - 28px,720px);margin:-24px auto 42px;padding:18px;border:1px solid rgba(153,112,26,.22);border-radius:20px;background:#fff;color:#4f3a12;box-shadow:0 12px 34px rgba(74,52,10,.06)}
+.live-waiting-head{display:flex;align-items:center;gap:11px}
+.live-waiting-icon{width:42px;height:42px;display:grid;place-items:center;flex:none;border:1px solid rgba(153,112,26,.24);border-radius:13px;color:#a87918;background:#fbf6eb}
+.live-waiting-head>div{display:grid;gap:3px;min-width:0}
+.live-waiting-head>div strong{color:#8e671b;font-size:.98rem}
+.live-waiting-head>div small{color:#887653;font-size:.76rem;line-height:1.4}
+.live-waiting-count{margin-left:auto;flex:none;padding:7px 10px;border:1px solid rgba(153,112,26,.2);border-radius:999px;background:#fbf6eb;color:#8e671b;font-size:.75rem;font-weight:850;white-space:nowrap}
+.live-waiting-audience{display:flex;align-items:center;gap:12px;margin:16px 0;padding:12px;border-radius:13px;background:#fbf8f1}
+.live-waiting-avatar-stack{display:flex;align-items:center;padding-left:4px}
+.live-waiting-avatar-stack span{width:31px;height:31px;display:grid;place-items:center;margin-left:-4px;border:2px solid #fff;border-radius:50%;background:#d9bd7a;color:#4b3510;font-size:.7rem;font-weight:900}
+.live-waiting-audience p{margin:0;color:#796642;font-size:.8rem;line-height:1.45}
+.live-waiting-join{width:100%;min-height:46px;display:flex;align-items:center;justify-content:center;gap:9px;border:0;border-radius:12px;background:linear-gradient(135deg,#b98a2d,#8d6519);color:#fff;font-weight:850}
+.live-waiting-join svg,.live-waiting-chat h3 svg{width:18px;height:18px}
+.live-waiting-joined{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border:1px solid rgba(153,112,26,.2);border-radius:12px;background:#fffaf0;color:#80601d;font-size:.8rem;font-weight:800}
+.live-waiting-joined span{display:flex;align-items:center;gap:8px}
+.live-waiting-joined i{width:8px;height:8px;border-radius:50%;background:#b98a2d;box-shadow:0 0 0 4px rgba(185,138,45,.12)}
+.live-waiting-joined button{padding:7px 10px;border:1px solid rgba(153,112,26,.24);border-radius:9px;background:#fff;color:#8b681e;font-weight:750}
+.live-waiting-chat{margin-top:16px;padding-top:15px;border-top:1px solid rgba(153,112,26,.14)}
+.live-waiting-chat h3{display:flex;align-items:center;gap:8px;margin:0 0 10px;color:#946d1d;font-size:.9rem}
+.live-waiting-messages{height:160px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid rgba(153,112,26,.12);border-radius:12px;background:#fdfbf7}
+.live-waiting-messages>p{display:grid;gap:3px;align-self:flex-start;max-width:92%;margin:0;padding:8px 10px;border-radius:10px;background:#f5edda;color:#5c4825;font-size:.82rem;line-height:1.45;overflow-wrap:anywhere}
+.live-waiting-messages>p strong{color:#9a711f;font-size:.68rem}
+.live-waiting-messages>small{margin:auto;color:#8b795a;font-size:.78rem}
+.live-waiting-chat form{display:flex;gap:8px;margin-top:9px}
+.live-waiting-chat input{flex:1;min-width:0;height:43px;padding:0 12px;border:1px solid rgba(153,112,26,.22);border-radius:999px;background:#fff;color:#4f3a12;font:inherit;outline:none}
+.live-waiting-chat input:focus{border-color:#b98a2d;box-shadow:0 0 0 3px rgba(185,138,45,.1)}
+.live-waiting-chat input:disabled{background:#f8f5ef;color:#9a8d73}
+.live-waiting-chat form button{width:43px;height:43px;display:grid;place-items:center;border:0;border-radius:50%;background:#9b711b;color:#fff}
+.live-waiting-chat form button:disabled{opacity:.4}
+.live-waiting-chat form button svg{width:17px;height:17px}
+.live-waiting-error{margin:9px 0 0;color:#a13d2e;font-size:.78rem;overflow-wrap:anywhere}
+@media(max-width:520px){.live-waiting-room{width:calc(100% - 28px);padding:14px}.live-waiting-head>div small{font-size:.7rem}.live-waiting-count{padding:6px 8px}}
