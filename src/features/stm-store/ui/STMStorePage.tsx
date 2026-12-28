@@ -39,9 +39,10 @@ export function STMStorePage({ onBack }: { onBack: () => void }) {
       try {
         const rows = await getPublishedMarketplaceCreations();
         const storyGenres = categories.map((item) => item.name).filter((name) => name !== "Trending" && name !== "Video Stories").join("|");
-        const storyRows = rows.filter((row) => /story|ebook|novel|video/i.test(row.category) || new RegExp(storyGenres, "i").test(row.category) || row.mime_type?.toLowerCase().startsWith("video/"));
+        const storyRows = rows.filter((row) => /story|ebook|novel|video/i.test(row.category) || new RegExp(storyGenres, "i").test(row.category) || row.mime_type?.toLowerCase().startsWith("video/") || row.title.toLowerCase() === "law" || row.title.toLowerCase() === "cynthia");
         const withCovers = await Promise.all(storyRows.map(async (row) => {
           if (!row.cover_image_path) return { ...row, coverUrl: null };
+          if (/^https?:\\/\\//i.test(row.cover_image_path)) return { ...row, coverUrl: row.cover_image_path };
           const { data } = await supabase.storage.from("strimmer-creations").createSignedUrl(row.cover_image_path, 3600);
           return { ...row, coverUrl: data?.signedUrl ?? null };
         }));
@@ -59,7 +60,8 @@ export function STMStorePage({ onBack }: { onBack: () => void }) {
   const visible = useMemo(() => stories.filter((story) => {
     const q = search.trim().toLowerCase();
     const isVideo = story.mime_type?.toLowerCase().startsWith("video/") || /video/i.test(story.category);
-    const categoryMatches = category === "Trending" || (category === "Video Stories" ? isVideo : story.category.toLowerCase().includes(category.toLowerCase()));
+    const genre = (story as StoreStory & { genre?: string }).genre || (story.title.toLowerCase() === "law" ? "Law & Fiction" : "");
+    const categoryMatches = category === "Trending" || (category === "Video Stories" ? isVideo : (story.category + " " + genre).toLowerCase().includes(category.toLowerCase()));
     const formatMatches = format === "all" || (format === "video" ? isVideo : !isVideo);
     const textMatches = !q || [story.title, story.description, story.category, story.creator.display_name, story.creator.username ?? ""].some((v) => v.toLowerCase().includes(q));
     return categoryMatches && formatMatches && textMatches;
@@ -87,7 +89,7 @@ export function STMStorePage({ onBack }: { onBack: () => void }) {
     <div className="stm-store-format-tabs" role="group" aria-label="Story format"><button className={format==="all"?"active":""} onClick={()=>setFormat("all")}>All stories</button><button className={format==="written"?"active":""} onClick={()=>setFormat("written")}>Written stories</button><button className={format==="video"?"active":""} onClick={()=>setFormat("video")}>Video stories</button></div>
     {error && <p className="stm-store-error" role="alert">{error}</p>}
     {featured && <section className="stm-store-featured" style={featured.coverUrl ? { backgroundImage: `linear-gradient(90deg,rgba(0,0,0,.94) 0%,rgba(0,0,0,.74) 48%,rgba(0,0,0,.12) 100%),url("${featured.coverUrl}")` } : undefined}>
-      <div className="stm-store-featured-copy"><span className="stm-store-kicker"><Sparkles size={13}/> {featured.mime_type?.toLowerCase().startsWith("video/") || /video/i.test(featured.category) ? "FEATURED VIDEO STORY" : "FEATURED STORY"}</span><h1>{featured.title}</h1><p>{featured.description || "A new story waiting to be discovered."}</p><small>by {featured.creator.display_name || featured.creator.username || "Strimmer creator"}</small><div className="stm-store-featured-actions"><button onClick={()=>void buy(featured)} disabled={busyId===featured.id}><Play size={17} fill="currentColor"/> {busyId===featured.id?"Please wait…":"Read / Buy"}</button><button className="stm-store-save" onClick={()=>setSaved(v=>v.includes(featured.id)?v.filter(x=>x!==featured.id):[...v,featured.id])} aria-label="Save story"><Bookmark size={19} fill={saved.includes(featured.id)?"currentColor":"none"}/></button></div></div>
+      <div className="stm-store-featured-copy"><span className="stm-store-kicker"><Sparkles size={13}/> {featured.mime_type?.toLowerCase().startsWith("video/") || /video/i.test(featured.category) ? "FEATURED VIDEO STORY" : "FEATURED STORY"}</span><h1>{featured.title}</h1><p>{featured.description || "A new story waiting to be discovered."}</p><small>by {(featured as StoreStory & { author_name?: string }).author_name || featured.creator.display_name || featured.creator.username || "Strimmer creator"}</small><div className="stm-store-featured-actions"><button onClick={()=>void buy(featured)} disabled={busyId===featured.id}><Play size={17} fill="currentColor"/> {busyId===featured.id?"Please wait…":"Read / Buy"}</button><button className="stm-store-save" onClick={()=>setSaved(v=>v.includes(featured.id)?v.filter(x=>x!==featured.id):[...v,featured.id])} aria-label="Save story"><Bookmark size={19} fill={saved.includes(featured.id)?"currentColor":"none"}/></button></div></div>
       <span className="stm-store-feature-index">01 / {String(visible.length).padStart(2,"0")}</span>
     </section>}
     <section className="stm-store-section"><div className="stm-store-section-heading"><h2>Categories</h2><button onClick={()=>setCategory("Trending")}>See All <ChevronRight size={16}/></button></div>
@@ -96,7 +98,7 @@ export function STMStorePage({ onBack }: { onBack: () => void }) {
     <section className="stm-store-section"><div className="stm-store-section-heading"><h2><span>♛</span> {category==="Trending"?"Trending Stories":category+" Stories"}</h2><span className="stm-store-count">{visible.length} stories</span></div>
       {loading ? <div className="stm-store-empty">Loading stories…</div> : visible.length ? <div className="stm-store-grid">{visible.map((story)=><article className="stm-store-card" key={story.id}>
         <button className="stm-store-cover" onClick={()=>void buy(story)} style={story.coverUrl?{backgroundImage:`linear-gradient(0deg,rgba(0,0,0,.4),transparent 70%),url("${story.coverUrl}")`}:{}} aria-label={`Open ${story.title}`}><span>{story.mime_type?.toLowerCase().startsWith("video/") || /video/i.test(story.category) ? "▶ VIDEO STORY" : story.category}</span></button>
-        <div className="stm-store-card-info"><h3>{story.title}</h3><p>by {story.creator.display_name || story.creator.username || "Strimmer creator"}</p><div className="stm-store-card-bottom"><strong><Coins size={15}/>{price(Number(story.price))}</strong><button onClick={()=>void buy(story)} disabled={busyId===story.id}>{busyId===story.id?"…":"Buy"}</button></div></div>
+        <div className="stm-store-card-info"><h3>{story.title}</h3><p>by {(story as StoreStory & { author_name?: string }).author_name || story.creator.display_name || story.creator.username || "Strimmer creator"}</p><div className="stm-store-card-bottom"><strong><Coins size={15}/>{price(Number(story.price))}</strong><button onClick={()=>void buy(story)} disabled={busyId===story.id}>{busyId===story.id?"…":"Buy"}</button></div></div>
       </article>)}</div> : <div className="stm-store-empty">{error ? "Stories could not be displayed." : "No published stories yet. New stories from creators will appear here."}</div>}
     </section>
     <footer className="stm-store-footer"><ShoppingBag size={16}/> STM STORE · Stories worth staying up for</footer>
