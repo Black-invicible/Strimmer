@@ -671,6 +671,25 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
   const [layout, setLayout] = useState<"letters" | "symbols">("letters");
   const [shift, setShift] = useState(false);
   const [emojiSearch, setEmojiSearch] = useState("");
+  const [panelPosition, setPanelPosition] = useState(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem("strimmer-keyboard-panel-position") || "null");
+      if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) return saved;
+    } catch {}
+    const width = Math.min(760, Math.max(280, window.innerWidth - 20));
+    return { x: Math.max(10, (window.innerWidth - width) / 2), y: Math.max(64, (window.innerHeight - 340) / 2) };
+  });
+  const panelDrag = useRef<{ pointerX: number; pointerY: number; startX: number; startY: number; moved: boolean } | null>(null);
+  useEffect(() => {
+    const clampPanel = () => setPanelPosition(current => {
+      const panel = document.querySelector(".strimmer-keyboard-panel") as HTMLElement | null;
+      const width = panel?.offsetWidth ?? Math.min(760, window.innerWidth - 20);
+      const height = panel?.offsetHeight ?? 340;
+      return { x: Math.min(Math.max(8, current.x), Math.max(8, window.innerWidth - width - 8)), y: Math.min(Math.max(8, current.y), Math.max(8, window.innerHeight - height - 8)) };
+    });
+    window.addEventListener("resize", clampPanel);
+    return () => window.removeEventListener("resize", clampPanel);
+  }, []);
   const target = () => {
     const el = strimmerTypingTarget;
     if (!el || !el.isConnected) return;
@@ -719,10 +738,39 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
   };
   const rows = layout === "letters" ? ["qwertyuiop","asdfghjkl","⇧zxcvbnm⌫"] : ["1234567890","@#$%&-*+()","=/:;!?⌫"];
   const keyStyle: React.CSSProperties = { minWidth: 0, height: 48, border: "1px solid rgba(218,180,98,.3)", borderRadius: 9, background: "linear-gradient(180deg,#fff,#eee9df)", color: "#17140e", fontSize: 18, fontWeight: 700, boxShadow: "0 2px 0 rgba(0,0,0,.2)", touchAction: "manipulation" };
-  return <section role="dialog" aria-label={mode === "emoji" ? "Strimmer emoji picker" : "Strimmer keyboard"} style={{ position: "fixed", zIndex: 4100, left: 0, right: 0, bottom: 0, padding: "10px max(10px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left))", background: "linear-gradient(160deg,#262116,#090a0d)", borderTop: "1px solid #c9a65a", boxShadow: "0 -14px 50px rgba(0,0,0,.38)", color: "#f8edcf" }}>
+  return <section className="strimmer-keyboard-panel" role="dialog" aria-label={mode === "emoji" ? "Strimmer emoji picker" : "Strimmer keyboard"} style={{ position: "fixed", zIndex: 4100, left: panelPosition.x, top: panelPosition.y, width: "min(760px, calc(100vw - 20px))", maxHeight: "calc(100dvh - 16px)", overflowY: "auto", boxSizing: "border-box", padding: "10px max(10px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left))", background: "linear-gradient(160deg,#262116,#090a0d)", border: "1px solid #c9a65a", borderRadius: 18, boxShadow: "0 14px 50px rgba(0,0,0,.42)", color: "#f8edcf" }}>
     <div style={{ maxWidth: 760, margin: "0 auto" }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 9 }}>
-        <strong style={{ color: "#e3c477", letterSpacing: ".12em", fontSize: 12 }}>STRIMMER {mode === "emoji" ? "EMOJI" : "KEYBOARD"}</strong>
+      <div
+        onPointerDown={event => {
+          if ((event.target as HTMLElement).closest("button")) return;
+          const rect = event.currentTarget.parentElement?.parentElement?.getBoundingClientRect();
+          if (!rect) return;
+          panelDrag.current = { pointerX: event.clientX, pointerY: event.clientY, startX: rect.left, startY: rect.top, moved: false };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={event => {
+          const drag = panelDrag.current;
+          if (!drag) return;
+          const dx = event.clientX - drag.pointerX, dy = event.clientY - drag.pointerY;
+          if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+          if (!drag.moved) return;
+          const panel = event.currentTarget.parentElement?.parentElement;
+          const width = panel?.getBoundingClientRect().width ?? 760;
+          const height = panel?.getBoundingClientRect().height ?? 340;
+          setPanelPosition({ x: Math.min(Math.max(8, drag.startX + dx), Math.max(8, window.innerWidth - width - 8)), y: Math.min(Math.max(8, drag.startY + dy), Math.max(8, window.innerHeight - height - 8)) });
+        }}
+        onPointerUp={event => {
+          if (panelDrag.current?.moved) {
+            try { window.localStorage.setItem("strimmer-keyboard-panel-position", JSON.stringify(panelPosition)); } catch {}
+          }
+          panelDrag.current = null;
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+        }}
+        onPointerCancel={() => { panelDrag.current = null; }}
+        style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 9, cursor: "move", touchAction: "none", userSelect: "none", minHeight: 34 }}
+        title="Drag to move the keyboard anywhere"
+      >
+        <strong style={{ color: "#e3c477", letterSpacing: ".12em", fontSize: 12 }}>⠿ DRAG · STRIMMER {mode === "emoji" ? "EMOJI" : "KEYBOARD"}</strong>
         <div style={{ display: "flex", gap: 7 }}>
           {mode === "keyboard" && <button type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>{ onClose(); window.setTimeout(()=>target()?.focus(), 0); }} style={{ ...keyStyle, height: 34, padding: "0 12px", fontSize: 12 }}>Use phone keyboard</button>}
           <button type="button" aria-label="Close Strimmer keyboard" onClick={onClose} style={{ ...keyStyle, width: 36, height: 34, fontSize: 16 }}>×</button>
