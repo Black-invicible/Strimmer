@@ -741,7 +741,7 @@ function StrimmerWorkspaceApp() {
     <nav className="app-mobile-dock" aria-label="Main">
       <NavLink to="/" end className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><House size={22} /><small>Home</small></NavLink>
       <NavLink to="/discover" className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><Search size={22} /><small>Discover</small></NavLink>
-      <NavLink to={user ? "/creator-studio" : "/discover"} className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><SquarePlus size={22} /><small>Create</small></NavLink>
+      <NavLink to="/stm-store" className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><ShoppingBag size={22} /><small>Store</small></NavLink>
       <NavLink to="/messages" className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><span className="app-dock-message-icon"><MessageCircle size={22} />{unreadMessageCount > 0 && <i className="app-unread-dot" aria-label={unreadMessageCount + " unread messages"} />}</span><small>Messages</small></NavLink>
       <NavLink to={user ? "/profile" : "/settings"} className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><UserRound size={22} /><small>{user ? "Profile" : "Account"}</small></NavLink>
     </nav>
