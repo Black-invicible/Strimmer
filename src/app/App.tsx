@@ -34,6 +34,7 @@ const NotificationCenterPage = lazy(() => import("../features/notifications/ui/N
 const CreatorStudioPage = lazy(() => import("../features/creator-studio/ui/CreatorStudioPage").then((module) => ({ default: module.CreatorStudioPage })));
 const WalletPage = lazy(() => import("../features/wallet/ui/WalletPage").then((module) => ({ default: module.WalletPage })));
 const MarketplacePage = lazy(() => import("../features/marketplace/ui/MarketplacePage").then((module) => ({ default: module.MarketplacePage })));
+const STMStorePage = lazy(() => import("../features/stm-store/ui/STMStorePage").then((module) => ({ default: module.STMStorePage })));
 const MessagesPage = lazy(() => import("../features/messaging/ui/MessagesPage").then((module) => ({ default: module.MessagesPage })));
 const WatchPage = lazy(() => import("../features/watch/ui/WatchPage").then((module) => ({ default: module.WatchPage })));
 const ShortsPage = lazy(() => import("../features/shorts/ui/ShortsPage").then((module) => ({ default: module.ShortsPage })));
@@ -59,7 +60,7 @@ function RouteLoadingFallback() {
 
 const navGroups = [
   { title: "Workspace", items: [{ path: "/", label: "Home", icon: House }, { path: "/discover", label: "Discover", icon: Search }, { path: "/browser", label: "Browser", icon: Globe }, { path: "/downloads", label: "App downloads", icon: Download }, { path: "/location", label: "Location", icon: MapPin }] },
-  { title: "Create & explore", items: [{ path: "/shorts", label: "Strimmer Shorts", icon: Film }, { path: "/movies", label: "Strimmer Movies", icon: Clapperboard }, { path: "/watch", label: "Listen & Watch", icon: Play }, { path: "/study", label: "Study", icon: BookOpen }, { path: "/marketplace", label: "Marketplace", icon: ShoppingBag }, { path: "/auctions", label: "Auctions", icon: Gavel }, { path: "/creator-studio", label: "Creator Studio", icon: Sparkles }, { path: "/wallet", label: "Wallet", icon: Wallet }, { path: "/personal-cards", label: "Personal Card", icon: CreditCard }, { path: "/live", label: "Go Live", icon: Radio }] },
+  { title: "Create & explore", items: [{ path: "/shorts", label: "Strimmer Shorts", icon: Film }, { path: "/movies", label: "Strimmer Movies", icon: Clapperboard }, { path: "/watch", label: "Listen & Watch", icon: Play }, { path: "/study", label: "Study", icon: BookOpen }, { path: "/stm-store", label: "STM Store", icon: ShoppingBag }, { path: "/marketplace", label: "Marketplace", icon: ShoppingBag }, { path: "/auctions", label: "Auctions", icon: Gavel }, { path: "/creator-studio", label: "Creator Studio", icon: Sparkles }, { path: "/wallet", label: "Wallet", icon: Wallet }, { path: "/personal-cards", label: "Personal Card", icon: CreditCard }, { path: "/live", label: "Go Live", icon: Radio }] },
   { title: "Connect", items: [{ path: "/messages", label: "Messages", icon: MessageCircle }, { path: "/notifications", label: "Notifications", icon: Bell }] },
 ];
 
@@ -406,6 +407,7 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
      <Route path="/downloads" element={<DownloadsPage />} />
      <Route path="/whats-new" element={<WhatsNewPage />} />
     <Route path="/marketplace" element={<MarketplacePage onBack={() => navigate("/")} />} />
+     <Route path="/stm-store" element={<STMStorePage onBack={() => navigate("/")} />} />
     <Route path="/creator-studio" element={user ? <CreatorStudioPage user={user} onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/wallet" element={user ? <WalletPage onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/personal-cards" element={user ? <PersonalCardsPage user={user} onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
