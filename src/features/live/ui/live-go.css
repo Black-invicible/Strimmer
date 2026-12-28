@@ -52,7 +52,7 @@
   font-weight: 900;
 }
 
-/* Round gold-edged icon buttons used across the page */
+/* Round gold-edged icon buttons used across the page — solid, high-contrast (not faded) */
 .gl-icon,
 .gl-btn,
 .gl-chip-btn,
@@ -60,12 +60,26 @@
 .gl-small {
   display: grid;
   place-items: center;
-  border: 1px solid var(--gb-line);
-  background: var(--gb-glass);
-  color: var(--gb-gold-2);
+  border: 1.5px solid var(--gb-gold-2);
+  background: linear-gradient(180deg, rgba(247, 207, 87, 0.22), rgba(214, 154, 28, 0.14));
+  color: var(--gb-gold-1);
   cursor: pointer;
   font: inherit;
-  transition: transform 120ms ease, background 160ms ease;
+  transition: transform 120ms ease, background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+  box-shadow: 0 0 0 1px rgba(247, 207, 87, 0.12), 0 4px 14px rgba(0, 0, 0, 0.25);
+  opacity: 1;
+}
+
+.gl-icon svg,
+.gl-btn svg,
+.gl-chip-btn svg,
+.gl-flip svg,
+.gl-small svg,
+.gl-go svg {
+  color: inherit;
+  stroke: currentColor;
+  opacity: 1;
+  flex-shrink: 0;
 }
 
 .gl-icon,
@@ -91,9 +105,18 @@
 .gl-btn[aria-pressed="true"],
 .gl-chip-btn.is-on,
 .gl-btn.is-on {
-  background: linear-gradient(180deg, rgba(247, 207, 87, 0.32), rgba(214, 154, 28, 0.22));
-  border-color: var(--gb-gold-2);
+  background: linear-gradient(180deg, rgba(247, 207, 87, 0.48), rgba(214, 154, 28, 0.32));
+  border-color: var(--gb-gold-1);
   color: var(--gb-gold-1);
+  box-shadow: 0 0 16px rgba(247, 207, 87, 0.35);
+}
+
+.gl-btn:hover:not(:disabled),
+.gl-icon:hover,
+.gl-chip-btn:hover:not(.is-locked) {
+  background: linear-gradient(180deg, rgba(247, 207, 87, 0.38), rgba(214, 154, 28, 0.24));
+  border-color: var(--gb-gold-1);
+  color: #fff8d0;
 }
 
 /* Camera stage */
@@ -459,4 +482,65 @@
     transition: none;
     transform: none;
   }
+}
+
+/* Host-side live chat panel while broadcasting */
+.gl-host-chat {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--gb-line);
+  border-radius: 20px;
+  background: var(--gb-glass);
+}
+.gl-host-chat h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--gb-gold-1);
+}
+.gl-host-comments {
+  max-height: min(28vh, 220px);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gl-host-comments p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--gb-text);
+}
+.gl-host-comments strong {
+  color: var(--gb-gold-2);
+  margin-right: 6px;
+}
+.gl-host-compose {
+  display: flex;
+  gap: 8px;
+}
+.gl-host-compose input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--gb-line);
+  border-radius: 999px;
+  background: var(--gb-field);
+  color: var(--gb-text);
+  font: inherit;
+}
+.gl-host-compose button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--gb-gold-1), var(--gb-gold-2) 55%, var(--gb-gold-3));
+  color: #120d05;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
 }
