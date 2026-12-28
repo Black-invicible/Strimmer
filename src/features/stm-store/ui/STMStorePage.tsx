@@ -17,7 +17,7 @@ const categories = [
   { name: "Christian", icon: Heart }, { name: "Poetry", icon: Sparkles },
   { name: "Biography", icon: Drama }, { name: "Children", icon: Heart },
   { name: "Young Adult", icon: Heart }, { name: "Non-fiction", icon: Sparkles },
-  { name: "Video Stories", icon: Play },
+  { name: "Video Stories", icon: Play }, { name: "Law & Fiction", icon: Drama },
 ];
 type StoreStory = MarketplaceCreation & { coverUrl: string | null };
 
