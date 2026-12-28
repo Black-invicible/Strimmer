@@ -191,7 +191,7 @@ export function VoiceMessage({
 
   // Simulated playback when there is no src (preview mode)
   useEffect(() => {
-    if (src || !playing) return;
+    if (effectiveSrc || !playing) return;
     if (duration <= 0) {
       setPlaying(false);
       return;
@@ -213,7 +213,7 @@ export function VoiceMessage({
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [src, playing, duration, setPos]);
+  }, [effectiveSrc, playing, duration, setPos]);
 
   const togglePlay = useCallback(async () => {
     if (consumed) return;
