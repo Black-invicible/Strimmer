@@ -3,7 +3,7 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 type StrimmerDeviceControlsPlugin = {
   setBrightness(options: { value: number }): Promise<void>;
   setVolume(options: { value: number }): Promise<void>;
-  openNetworkSettings(): Promise<void>;
+  openNetworkSettings(): Promise<void>;\n  openSystemSettings(options: { panel: string }): Promise<void>;
 };
 
 const androidControls = registerPlugin<StrimmerDeviceControlsPlugin>("StrimmerDeviceControls");
@@ -59,5 +59,19 @@ export async function openNativeNetworkSettings(): Promise<boolean> {
     window.location.href = "ms-settings:network";
     return true;
   }
+  return false;
+}
+
+export async function openNativeSystemSettings(panel: string): Promise<boolean> {
+  if (Capacitor.getPlatform() === "android") {
+    await androidControls.openSystemSettings({ panel });
+    return true;
+  }
+  if (isTauriDesktop()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    await invoke("open_system_settings", { panel });
+    return true;
+  }
+  if (panel === "internet") return openNativeNetworkSettings();
   return false;
 }
