@@ -8,6 +8,7 @@ import "./live-go.css";
 import "../../../shared/ui/gold-black.css";
 import { publishPost } from "../../social/data/social-service";
 import { LiveAttendeeRing } from "./LiveAttendeeRing";
+import { LiveHostTools } from "./LiveHostTools";
 
 type Props = { user: User | null; onBack: () => void; onSignIn: () => void };
 type Category = "Music" | "Just Chatting" | "Gaming" | "Education";
@@ -494,6 +495,8 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     </section>}
 
     {showLiveChat && <section id="gl-live-chat" className="gl-live-chat" aria-label="Live chat"><header><strong><MessageCircle size={18} aria-hidden="true" /> Live chat</strong><span>{liveComments.length} messages</span><button type="button" onClick={() => setShowLiveChat(false)} aria-label="Close chat"><ChevronDown size={18} /></button></header><div className="gl-live-chat-list" ref={liveChatRef} aria-live="polite">{liveComments.length === 0 ? <p className="gl-chat-empty">Your live chat will appear here when viewers join the conversation.</p> : liveComments.map(comment => <p key={comment.id}><strong>{comment.user_id === user?.id ? "You" : "Viewer"}</strong><span>{comment.body}</span></p>)}</div>{allowComments && <form className="gl-live-chat-compose" onSubmit={event => { event.preventDefault(); void sendLiveMessage(); }}><input value={liveMessage} onChange={event => setLiveMessage(event.target.value)} maxLength={500} placeholder="Reply to your viewers…" aria-label="Live chat message" /><button type="submit" disabled={!liveMessage.trim() || sendingLiveMessage} aria-label="Send message"><Send size={18} /></button></form>}{!allowComments && <p className="gl-chat-disabled">Comments are turned off for this broadcast.</p>}</section>}
+
+    {broadcasting && liveSessionId && user && <LiveHostTools sessionId={liveSessionId} hostId={user.id} userId={user.id} comments={liveComments} />}
 
     {showSchedule && <section id="gl-schedule" className="gl-sheet" aria-label="Schedule">
       <input className="gl-field" type="datetime-local" aria-label="Start time" value={scheduleAt} min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000 + 60000).toISOString().slice(0, 16)} onChange={event => setScheduleAt(event.target.value)} />
