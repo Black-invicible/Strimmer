@@ -671,7 +671,7 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
   const [layout, setLayout] = useState<"letters" | "symbols">("letters");
   const [shift, setShift] = useState(false);
   const [emojiSearch, setEmojiSearch] = useState("");
-  const [panelPosition, setPanelPosition] = useState(() => {
+  const [panelPosition, setPanelPosition] = useState<{ x: number; y: number }>(() => {
     try {
       const saved = JSON.parse(window.localStorage.getItem("strimmer-keyboard-panel-position") || "null");
       if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) return saved;
