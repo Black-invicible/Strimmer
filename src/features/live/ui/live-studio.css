@@ -229,3 +229,10 @@
 .live-viewer-polls article>button svg{width:17px;height:17px}.live-viewer-polls article>small{color:#8b6a2b;font-size:.74rem}
 .live-pinned-comment{display:flex;align-items:flex-start;gap:9px;margin:10px 0;padding:11px 13px;border:1px solid rgba(194,151,58,.5);border-radius:13px;background:#f8f0dc;color:#624914;font-size:.82rem}
 .live-pinned-comment>svg{width:18px;height:18px;flex:0 0 18px}.live-pinned-comment span{display:grid;gap:3px}.live-pinned-comment strong{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:#9b711b}
+
+.gl-pro-safety-label{display:flex;flex-direction:column;gap:8px;margin:14px 0;color:#f0d27d;font-size:.86rem;font-weight:800}
+.gl-pro-safety-label select,.gl-pro-safety-label textarea{width:100%;box-sizing:border-box;padding:12px 13px;border:1px solid #d9b45a66;border-radius:12px;background:#101115;color:#f8f2e4;font:inherit;outline:none}
+.gl-pro-safety-label textarea{resize:vertical;min-height:86px;line-height:1.5}
+.gl-pro-comment-row{flex-wrap:wrap}
+.gl-pro-comment-row .gl-pro-comment-delete{display:grid;place-items:center;min-width:34px;min-height:34px}
+.gl-pro-comment-row .gl-pro-comment-delete svg{width:16px;height:16px}
