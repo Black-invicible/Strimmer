@@ -130,12 +130,32 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
   async function sendLiveMessage() {
     const body = liveMessage.trim();
     if (!user) { onSignIn(); return; }
-    if (!liveSessionId || !body || sendingLiveMessage) return;
+    if (!liveSessionId) {
+      setCameraError("Your live room is still connecting. Please wait a moment and try again.");
+      return;
+    }
+    if (!body || sendingLiveMessage) return;
+    if (!allowComments) {
+      setCameraError("Live chat is turned off for this broadcast.");
+      return;
+    }
     setSendingLiveMessage(true);
-    const { error } = await (supabase as any).from("strimmer_live_comments").insert({ session_id: liveSessionId, user_id: user.id, body });
-    if (error) setCameraError("Your live chat message could not be sent: " + error.message);
-    else setLiveMessage("");
-    setSendingLiveMessage(false);
+    setCameraError("");
+    try {
+      const { error } = await (supabase as any)
+        .from("strimmer_live_comments")
+        .insert({ session_id: liveSessionId, user_id: user.id, body });
+      if (error) {
+        setCameraError("Your message was not sent: " + error.message);
+        return;
+      }
+      setLiveMessage("");
+      setShowLiveChat(true);
+    } catch (error) {
+      setCameraError("Live chat could not reach Strimmer. Your message is still here; please try again. " + (error instanceof Error ? error.message : ""));
+    } finally {
+      setSendingLiveMessage(false);
+    }
   }
 
   async function toggleLiveMicrophone() {
