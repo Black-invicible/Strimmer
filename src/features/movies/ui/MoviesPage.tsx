@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Clapperboard, Clock, Search, Star, Play } from "lucide-react";
+import { Clapperboard, Clock, Search, Settings, Star, Play } from "lucide-react";
+import { isCurrentUserAdmin } from "../data/movies-admin-service";
 import { formatDuration, listMovies, type Movie } from "../data/movies-service";
 import "./movies.css";
 
@@ -14,9 +15,11 @@ export function MoviesPage() {
   const [error, setError] = useState("");
   const [genre, setGenre] = useState("All");
   const [query, setQuery] = useState("");
+  const [admin, setAdmin] = useState(false);
 
   useEffect(() => {
     let active = true;
+    void isCurrentUserAdmin().then((ok) => { if (active) setAdmin(ok); }).catch(() => undefined);
     listMovies()
       .then((rows) => { if (active) setMovies(rows); })
       .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : "Movies could not be loaded."); })
@@ -35,6 +38,7 @@ export function MoviesPage() {
   return <main className="mv-page gb-surface">
     <header className="mv-top">
       <div className="mv-brand"><span className="mv-brand-mark">S</span><span>Movies</span><Clapperboard size={20} aria-hidden="true" /></div>
+      {admin && <Link className="mv-back" to="/admin/movies" aria-label="Manage movies"><Settings size={20} aria-hidden="true" /></Link>}
     </header>
 
     <label className="mv-search">

@@ -315,3 +315,140 @@
     align-items: start;
   }
 }
+
+/* Admin: title form and list */
+.mv-form {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--gb-line);
+  border-radius: 22px;
+  background: var(--gb-glass);
+}
+
+.mv-form-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mv-field {
+  display: grid;
+  gap: 6px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--gb-muted);
+}
+
+.mv-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  border: 1px solid var(--gb-line);
+  border-radius: 14px;
+  background: var(--gb-field);
+  color: var(--gb-text);
+  font: inherit;
+  font-weight: 500;
+  color-scheme: inherit;
+}
+
+.mv-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mv-toggles {
+  display: flex;
+  gap: 8px;
+}
+
+.mv-toggles .mv-chip {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 40px;
+  padding: 0;
+}
+
+.mv-files {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mv-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px dashed var(--gb-line);
+  border-radius: 14px;
+  color: var(--gb-gold-2);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mv-file span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--gb-text);
+}
+
+.mv-hint {
+  margin: 0;
+  color: var(--gb-muted);
+  font-size: 0.8rem;
+}
+
+.mv-form-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.mv-admin-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mv-admin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--gb-line);
+  border-radius: 18px;
+  background: var(--gb-glass);
+}
+
+.mv-admin-info {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mv-admin-info strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mv-admin-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.mv-admin-row .mv-back {
+  width: 38px;
+  height: 38px;
+}
