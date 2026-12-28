@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import { AuthDialog, useAuth } from "../features/identity";
@@ -22,7 +22,7 @@ import { getUnreadNotificationCount } from "../features/notifications/data/notif
 import { hasNativeDeviceControls, openNativeNetworkSettings, setNativeDeviceBrightness, setNativeDeviceVolume } from "../shared/lib/device-controls";
 import { NativeNotificationBridge } from "../features/notifications/ui/NativeNotificationBridge";
 import { PlatformAnnouncementBanner } from "../features/notifications/ui/PlatformAnnouncementBanner";
-import { House, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Film, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn, Globe, Wifi, Bluetooth, Signal, Plane, Flashlight, BatteryCharging, Sun, Volume2, Cast, RotateCcw, Monitor, Smartphone, Gauge, HardDrive, Radio, X, Moon, BellOff, Wallet, Download, MapPin, Link2, Send, Fingerprint, Check, ArrowRight, ArrowUpRight, Zap, Gem, Minus, Plus, ChevronUp, SquarePlus, Clapperboard, CreditCard } from "lucide-react";
+import { House, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Film, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn, Globe, Wifi, Bluetooth, Signal, Plane, Flashlight, BatteryCharging, Sun, Volume2, Cast, RotateCcw, Monitor, Smartphone, Gauge, HardDrive, Radio, X, Moon, BellOff, Wallet, Download, Camera, Mic, ScreenShare, ScanLine, Copy, Languages, Eye, EyeOff, Focus, VolumeX, Database, Type, Accessibility, BookOpenText, Video, Upload, FileText, PictureInPicture2, CirclePause, MapPin, Link2, Send, Fingerprint, Check, ArrowRight, ArrowUpRight, Zap, Gem, Minus, Plus, ChevronUp, SquarePlus, Clapperboard, CreditCard } from "lucide-react";
 
 
 const AccountCategoriesPage = lazy(() => import("../features/identity/ui/AccountCategoriesPage").then((module) => ({ default: module.AccountCategoriesPage })));
@@ -433,15 +433,33 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes></Suspense>;
 }
-function StrimmerControlCentre({ onClose, onOpenLocation, brightness, setBrightness, volume, setVolume, deviceControlError, setDeviceControlError }: { onClose: () => void; onOpenLocation: () => void; brightness: number; setBrightness: (value: number) => void; volume: number; setVolume: (value: number) => void; deviceControlError: string; setDeviceControlError: (value: string) => void }) {
+type ControlCentrePreferences = {
+  doNotDisturb: boolean; muteSounds: boolean; dataSaver: boolean; privacyMode: boolean;
+  focusMode: boolean; autoPlay: boolean; readerMode: boolean; reducedMotion: boolean;
+};
+function StrimmerControlCentre({ onClose, onNavigate, brightness, setBrightness, volume, setVolume, deviceControlError, setDeviceControlError, preferences, onTogglePreference, theme, onToggleTheme }: {
+  onClose: () => void; onNavigate: (path: string) => void; brightness: number; setBrightness: (value: number) => void;
+  volume: number; setVolume: (value: number) => void; deviceControlError: string; setDeviceControlError: (value: string) => void;
+  preferences: ControlCentrePreferences; onTogglePreference: (key: keyof ControlCentrePreferences) => void;
+  theme: string; onToggleTheme: () => void;
+}) {
   const [deviceWidth, setDeviceWidth] = useState(() => typeof window === "undefined" ? 1280 : window.innerWidth);
+  const [toolStatus, setToolStatus] = useState("");
+  const [recordingKind, setRecordingKind] = useState<"audio" | "screen" | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordingStreamRef = useRef<MediaStream | null>(null);
+  const qrInputRef = useRef<HTMLInputElement | null>(null);
   useEffect(() => {
     const update = () => setDeviceWidth(window.innerWidth);
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
   }, []);
+  useEffect(() => () => {
+    try { mediaRecorderRef.current?.stop(); } catch { /* recorder may already be stopped */ }
+    recordingStreamRef.current?.getTracks().forEach(track => track.stop());
+  }, []);
   const deviceLabel = deviceWidth < 600 ? "Phone" : deviceWidth < 900 ? "Tablet" : "Desktop";
-  const tiles = [
+  const deviceTiles = [
     { id: "wifi", label: "Wi-Fi", icon: Wifi, panel: "internet" },
     { id: "mobile", label: "Mobile data", icon: Signal, panel: "internet" },
     { id: "bluetooth", label: "Bluetooth", icon: Bluetooth, panel: "bluetooth" },
@@ -452,42 +470,167 @@ function StrimmerControlCentre({ onClose, onOpenLocation, brightness, setBrightn
     { id: "sound", label: "Sound", icon: Volume2, panel: "sound" },
     { id: "location", label: "Location", icon: MapPin, panel: "location" },
   ];
+  const quickActions = [
+    { label: "Go Live", icon: Radio, path: "/live/create" },
+    { label: "Shorts", icon: Film, path: "/shorts" },
+    { label: "Status", icon: Camera, path: "/?create=status" },
+    { label: "Messages", icon: MessageCircle, path: "/messages" },
+    { label: "Wallet", icon: Wallet, path: "/wallet" },
+    { label: "Marketplace", icon: ShoppingBag, path: "/marketplace" },
+    { label: "Notifications", icon: Bell, path: "/notifications" },
+    { label: "Creator Studio", icon: Sparkles, path: "/creator-studio" },
+    { label: "Uploads", icon: Upload, path: "/creator-studio" },
+    { label: "Drafts", icon: FileText, path: "/creator-studio" },
+  ];
+  const preferenceTiles: { key: keyof ControlCentrePreferences; label: string; icon: typeof Moon }[] = [
+    { key: "doNotDisturb", label: "Do not disturb", icon: BellOff },
+    { key: "muteSounds", label: "Mute sounds", icon: VolumeX },
+    { key: "dataSaver", label: "Low data", icon: Database },
+    { key: "privacyMode", label: "Privacy mode", icon: EyeOff },
+    { key: "focusMode", label: "Focus mode", icon: Focus },
+    { key: "autoPlay", label: "Auto-play", icon: Play },
+    { key: "readerMode", label: "Reading mode", icon: BookOpenText },
+    { key: "reducedMotion", label: "Reduce motion", icon: Accessibility },
+  ];
   const openTile = async (panel: string) => {
-    if (panel === "location") { onOpenLocation(); return; }
+    if (panel === "location") { onNavigate("/location"); return; }
     try {
       const opened = await openNativeSystemSettings(panel);
-      if (!opened) setDeviceControlError("This control needs the installed Strimmer app on Android. Open your device settings to change it.");
+      if (!opened) setDeviceControlError("This device does not expose that system shortcut here. Open your device settings to change it.");
       else setDeviceControlError("");
     } catch (cause) {
       setDeviceControlError(cause instanceof Error ? cause.message : "Could not open device settings.");
     }
   };
+  const downloadBlob = (blob: Blob, filename: string) => {
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url; anchor.download = filename; anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+  };
+  const captureScreenshot = async () => {
+    try {
+      if (!navigator.mediaDevices?.getDisplayMedia) { setToolStatus("Screen capture is not supported by this browser or installed app."); return; }
+      const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+      const video = document.createElement("video");
+      video.srcObject = stream; video.muted = true; await video.play();
+      await new Promise(resolve => window.setTimeout(resolve, 250));
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth || 1280; canvas.height = video.videoHeight || 720;
+      canvas.getContext("2d")?.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png"));
+      stream.getTracks().forEach(track => track.stop()); video.srcObject = null;
+      if (!blob) throw new Error("Could not create the screenshot.");
+      downloadBlob(blob, "strimmer-screenshot-" + Date.now() + ".png");
+      setToolStatus("Screenshot saved to your downloads.");
+    } catch (cause) { setToolStatus(cause instanceof Error ? cause.message : "Screenshot was cancelled or unavailable."); }
+  };
+  const toggleRecording = async (kind: "audio" | "screen") => {
+    if (recordingKind) {
+      mediaRecorderRef.current?.stop();
+      setRecordingKind(null);
+      return;
+    }
+    try {
+      const stream = kind === "audio"
+        ? await navigator.mediaDevices.getUserMedia({ audio: true })
+        : await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+      const recorder = new MediaRecorder(stream);
+      const chunks: BlobPart[] = [];
+      recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: recorder.mimeType || (kind === "audio" ? "audio/webm" : "video/webm") });
+        if (blob.size) downloadBlob(blob, "strimmer-" + kind + "-" + Date.now() + ".webm");
+        stream.getTracks().forEach(track => track.stop());
+        recordingStreamRef.current = null; mediaRecorderRef.current = null;
+        setToolStatus(kind === "audio" ? "Voice recording saved." : "Screen recording saved.");
+      };
+      stream.getVideoTracks().forEach(track => track.addEventListener("ended", () => {
+        if (mediaRecorderRef.current === recorder && recorder.state !== "inactive") recorder.stop();
+        setRecordingKind(null);
+      }));
+      mediaRecorderRef.current = recorder; recordingStreamRef.current = stream; recorder.start(500); setRecordingKind(kind);
+      setToolStatus(kind === "audio" ? "Recording voice. Tap the microphone again to finish." : "Recording your selected screen. Tap again to finish.");
+    } catch (cause) { setToolStatus(cause instanceof Error ? cause.message : "Recording permission was not granted."); }
+  };
+  const scanQrImage = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]; event.target.value = "";
+    if (!file) return;
+    try {
+      const Detector = (window as any).BarcodeDetector;
+      if (!Detector) { setToolStatus("QR scanning is not supported by this browser. Try a browser with Barcode Detection support."); return; }
+      const detector = new Detector({ formats: ["qr_code"] });
+      const bitmap = await createImageBitmap(file);
+      const codes = await detector.detect(bitmap); bitmap.close();
+      if (!codes.length) { setToolStatus("No QR code was found in that image."); return; }
+      const value = String(codes[0].rawValue || "");
+      setToolStatus("QR code found: " + value.slice(0, 160));
+      if (/^https?:\/\//i.test(value) && window.confirm("Open this QR link?\n" + value)) window.open(value, "_blank", "noopener,noreferrer");
+    } catch (cause) { setToolStatus(cause instanceof Error ? cause.message : "Could not scan that image."); }
+  };
+  const copyCurrentLink = async () => {
+    try { await navigator.clipboard.writeText(window.location.href); setToolStatus("Current Strimmer link copied."); }
+    catch { setToolStatus("Clipboard access is unavailable. Copy the address from your browser."); }
+  };
+  const openPictureInPicture = async () => {
+    const video = Array.from(document.querySelectorAll("video")).find(item => item.readyState >= 2 && !item.paused);
+    try {
+      if (!video || !(video as any).requestPictureInPicture) { setToolStatus("Play a video first. Picture-in-picture is not supported here."); return; }
+      await (video as any).requestPictureInPicture(); setToolStatus("Picture-in-picture opened.");
+    } catch (cause) { setToolStatus(cause instanceof Error ? cause.message : "Could not open picture-in-picture."); }
+  };
+  const translateSelection = () => {
+    const selected = window.getSelection()?.toString().trim();
+    if (!selected) { setToolStatus("Select some text first, then use Translate."); return; }
+    window.open("https://translate.google.com/?sl=auto&tl=en&text=" + encodeURIComponent(selected) + "&op=translate", "_blank", "noopener,noreferrer");
+  };
+  const actionButton = (label: string, icon: typeof Camera, onClick: () => void, active = false) => {
+    const Icon = icon;
+    return <button key={label} type="button" onClick={onClick} aria-label={label} title={label} style={{ minHeight: 76, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 7, borderRadius: 16, border: "1px solid rgba(218,180,98,.2)", background: active ? "rgba(218,180,98,.23)" : "rgba(255,255,255,.045)", color: "#f4e7c8", cursor: "pointer" }}><Icon size={22} color="#e4c477"/><span style={{ fontSize: 10, fontWeight: 700 }}>{label}</span></button>;
+  };
+  const sectionTitle = (label: string) => <h3 style={{ margin: "20px 0 10px", fontSize: 11, letterSpacing: ".15em", textTransform: "uppercase", color: "#d9b66d" }}>{label}</h3>;
   return <div role="presentation" onPointerDown={event => { if (event.target === event.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 3000, background: "rgba(0,0,0,.66)", backdropFilter: "blur(14px)", display: "flex", justifyContent: "center", alignItems: "flex-start", padding: "max(10px, env(safe-area-inset-top)) 10px 12px", overflowY: "auto" }}>
-    <section role="dialog" aria-modal="true" aria-label="Strimmer Control Centre" style={{ width: "min(100%, 720px)", maxHeight: "calc(100dvh - 24px)", overflowY: "auto", borderRadius: 28, padding: "clamp(16px, 3vw, 26px)", color: "#f7f2e8", background: "linear-gradient(155deg, #242117, #090b0f 72%)", border: "1px solid rgba(218,180,98,.38)", boxShadow: "0 28px 100px rgba(0,0,0,.58)" }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 18 }}>
-        <div><p style={{ margin: 0, color: "#d9b66d", fontSize: 10, letterSpacing: ".2em", fontWeight: 800 }}>STRIMMER</p><h2 style={{ margin: "5px 0 0", fontSize: "clamp(1.25rem, 4vw, 1.7rem)" }}>Control Centre</h2><small style={{ color: "rgba(255,255,255,.48)" }}>{deviceLabel} controls</small></div>
+    <section role="dialog" aria-modal="true" aria-label="Strimmer Control Centre" style={{ width: "min(100%, 760px)", maxHeight: "calc(100dvh - 24px)", overflowY: "auto", borderRadius: 28, padding: "clamp(16px, 3vw, 26px)", color: "#f7f2e8", background: "linear-gradient(155deg, #242117, #090b0f 72%)", border: "1px solid rgba(218,180,98,.38)", boxShadow: "0 28px 100px rgba(0,0,0,.58)" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 14 }}>
+        <div><p style={{ margin: 0, color: "#d9b66d", fontSize: 10, letterSpacing: ".2em", fontWeight: 800 }}>STRIMMER</p><h2 style={{ margin: "5px 0 0", fontSize: "clamp(1.25rem, 4vw, 1.7rem)" }}>Control Centre</h2><small style={{ color: "rgba(255,255,255,.48)" }}>{deviceLabel} · {theme === "white-gold" ? "White Gold" : "Obsidian Gold"}</small></div>
         <button type="button" onClick={onClose} aria-label="Close Control Centre" style={{ width: 42, height: 42, borderRadius: 15, color: "#f7e6bd", background: "rgba(255,255,255,.07)", border: "1px solid rgba(218,180,98,.24)", cursor: "pointer" }}><X size={20}/></button>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 }}>
-        {tiles.map(tile => {
-          const Icon = tile.icon;
-          return <button key={tile.id} type="button" onClick={() => void openTile(tile.panel)} aria-label={tile.label} style={{ minWidth: 0, minHeight: 94, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 9, padding: "13px 6px 11px", borderRadius: 19, border: "1px solid rgba(218,180,98,.2)", background: "linear-gradient(145deg, rgba(218,180,98,.13), rgba(255,255,255,.035))", color: "#f6e8c7", cursor: "pointer", transition: "transform .16s ease, border-color .16s ease" }}>
-            <Icon size={25} strokeWidth={2.15} color="#e4c477"/>
-            <span style={{ fontSize: 11, lineHeight: 1.2, fontWeight: 700, textAlign: "center", color: "#f4eee0" }}>{tile.label}</span>
-          </button>;
-        })}
+      {sectionTitle("Device")}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 9 }}>
+        {deviceTiles.map(tile => { const Icon = tile.icon; return <button key={tile.id} type="button" onClick={() => void openTile(tile.panel)} aria-label={tile.label} style={{ minWidth: 0, minHeight: 82, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, padding: "10px 5px", borderRadius: 17, border: "1px solid rgba(218,180,98,.2)", background: "linear-gradient(145deg, rgba(218,180,98,.13), rgba(255,255,255,.035))", color: "#f6e8c7", cursor: "pointer" }}><Icon size={23} strokeWidth={2.15} color="#e4c477"/><span style={{ fontSize: 10, fontWeight: 700, textAlign: "center" }}>{tile.label}</span></button>; })}
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 230px), 1fr))", gap: 11, marginTop: 14 }}>
-        <div style={{ padding: 14, borderRadius: 18, background: "rgba(255,255,255,.045)", border: "1px solid rgba(218,180,98,.18)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#f4e7c8" }}><span style={{ display: "flex", alignItems: "center", gap: 8 }}><Sun size={17} color="#e4c477"/> Brightness</span><strong>{brightness}%</strong></div>
-          <input aria-label="Screen brightness" type="range" min="10" max="100" value={brightness} onChange={event => setBrightness(Number(event.target.value))} style={{ width: "100%", accentColor: "#d9b66d", marginTop: 13 }}/>
-        </div>
-        <div style={{ padding: 14, borderRadius: 18, background: "rgba(255,255,255,.045)", border: "1px solid rgba(218,180,98,.18)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#f4e7c8" }}><span style={{ display: "flex", alignItems: "center", gap: 8 }}><Volume2 size={17} color="#e4c477"/> Media volume</span><strong>{volume}%</strong></div>
-          <input aria-label="Media volume" type="range" min="0" max="100" value={volume} onChange={event => setVolume(Number(event.target.value))} style={{ width: "100%", accentColor: "#d9b66d", marginTop: 13 }}/>
-        </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 10, marginTop: 12 }}>
+        <div style={{ padding: 13, borderRadius: 16, background: "rgba(255,255,255,.045)", border: "1px solid rgba(218,180,98,.18)" }}><div style={{ display: "flex", justifyContent: "space-between", color: "#f4e7c8" }}><span><Sun size={15} color="#e4c477" style={{ verticalAlign: "middle" }}/> Brightness</span><strong>{brightness}%</strong></div><input aria-label="Screen brightness" type="range" min="10" max="100" value={brightness} onChange={event => setBrightness(Number(event.target.value))} style={{ width: "100%", accentColor: "#d9b66d", marginTop: 11 }}/></div>
+        <div style={{ padding: 13, borderRadius: 16, background: "rgba(255,255,255,.045)", border: "1px solid rgba(218,180,98,.18)" }}><div style={{ display: "flex", justifyContent: "space-between", color: "#f4e7c8" }}><span><Volume2 size={15} color="#e4c477" style={{ verticalAlign: "middle" }}/> Media volume</span><strong>{volume}%</strong></div><input aria-label="Media volume" type="range" min="0" max="100" value={volume} onChange={event => setVolume(Number(event.target.value))} style={{ width: "100%", accentColor: "#d9b66d", marginTop: 11 }}/></div>
       </div>
-      {deviceControlError && <p role="alert" style={{ margin: "12px 0 0", color: "#ffb6a8", fontSize: 12, lineHeight: 1.5 }}>{deviceControlError}</p>}
+      {sectionTitle("Strimmer")}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 8 }}>
+        {actionButton(theme === "white-gold" ? "Dark theme" : "Light theme", theme === "white-gold" ? Moon : Sun, onToggleTheme)}
+        {preferenceTiles.map(item => { const Icon = item.icon; return actionButton(item.label, Icon, () => onTogglePreference(item.key), preferences[item.key]); })}
+      </div>
+      {sectionTitle("Social & creator")}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 8 }}>
+        {quickActions.map(item => { const Icon = item.icon; return actionButton(item.label, Icon, () => { onClose(); onNavigate(item.path); }); })}
+      </div>
+      {sectionTitle("Creator tools")}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 8 }}>
+        {actionButton("Screenshot", Camera, () => void captureScreenshot())}
+        {actionButton(recordingKind === "audio" ? "Stop voice" : "Voice record", Mic, () => void toggleRecording("audio"), recordingKind === "audio")}
+        {actionButton(recordingKind === "screen" ? "Stop screen" : "Screen record", ScreenShare, () => void toggleRecording("screen"), recordingKind === "screen")}
+        {actionButton("QR scan", ScanLine, () => qrInputRef.current?.click())}
+        {actionButton("Copy link", Copy, () => void copyCurrentLink())}
+        {actionButton("Mini player", PictureInPicture2, () => void openPictureInPicture())}
+        {actionButton("Translate", Languages, translateSelection)}
+        {actionButton("Reading view", BookOpenText, () => onTogglePreference("readerMode"), preferences.readerMode)}
+      </div>
+      <input ref={qrInputRef} type="file" accept="image/*" hidden onChange={event => void scanQrImage(event)}/>
+      {sectionTitle("Accessibility")}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
+        {actionButton("Text size", Type, () => { const current = Number(document.documentElement.dataset.strimmerTextScale || "1"); const next = current >= 1.25 ? 1 : current + .1; document.documentElement.dataset.strimmerTextScale = String(next); try { localStorage.setItem("strimmer-text-scale", String(next)); } catch { /* storage may be unavailable */ } setToolStatus("Text size: " + Math.round(next * 100) + "%"); })}
+        {actionButton("Reduce motion", Accessibility, () => onTogglePreference("reducedMotion"), preferences.reducedMotion)}
+        {actionButton("Focus mode", Focus, () => onTogglePreference("focusMode"), preferences.focusMode)}
+      </div>
+      {(deviceControlError || toolStatus) && <p role="status" aria-live="polite" style={{ margin: "12px 0 0", color: "#f0d89f", fontSize: 11, lineHeight: 1.5 }}>{toolStatus || deviceControlError}</p>}
       <p style={{ margin: "14px 2px 0", color: "rgba(255,255,255,.42)", fontSize: 10, textAlign: "center" }}>Swipe down from the top edge to open · Tap outside to close</p>
     </section>
   </div>;
@@ -540,6 +683,55 @@ function StrimmerWorkspaceApp() {
     catch { return 62; }
   });
   const [deviceControlError, setDeviceControlError] = useState("");
+  const [controlPreferences, setControlPreferences] = useState<ControlCentrePreferences>(() => {
+    const defaults: ControlCentrePreferences = { doNotDisturb: false, muteSounds: false, dataSaver: false, privacyMode: false, focusMode: false, autoPlay: true, readerMode: false, reducedMotion: false };
+    try { const saved = JSON.parse(window.localStorage.getItem("strimmer-control-preferences") || "{}"); return { ...defaults, ...saved }; }
+    catch { return defaults; }
+  });
+  const [controlTheme, setControlTheme] = useState(() => {
+    try { return window.localStorage.getItem("strimmer-theme") || "white-gold"; } catch { return "white-gold"; }
+  });
+  const toggleControlPreference = (key: keyof ControlCentrePreferences) => setControlPreferences(current => ({ ...current, [key]: !current[key] }));
+  const toggleControlTheme = () => setControlTheme(current => {
+    const next = current === "white-gold" ? "dark-gold" : "white-gold";
+    try { window.localStorage.setItem("strimmer-theme", next); } catch { /* storage may be unavailable */ }
+    document.documentElement.dataset.strimmerTheme = next;
+    return next;
+  });
+  useEffect(() => {
+    try { window.localStorage.setItem("strimmer-control-preferences", JSON.stringify(controlPreferences)); } catch { /* storage may be unavailable */ }
+    const root = document.documentElement;
+    root.dataset.strimmerDoNotDisturb = String(controlPreferences.doNotDisturb);
+    root.dataset.strimmerMuteSounds = String(controlPreferences.muteSounds);
+    root.dataset.strimmerDataSaver = String(controlPreferences.dataSaver);
+    root.dataset.strimmerPrivacyMode = String(controlPreferences.privacyMode);
+    root.dataset.strimmerFocusMode = String(controlPreferences.focusMode);
+    root.dataset.strimmerAutoPlay = String(controlPreferences.autoPlay);
+    root.dataset.strimmerReaderMode = String(controlPreferences.readerMode);
+    root.dataset.strimmerReducedMotion = String(controlPreferences.reducedMotion);
+  }, [controlPreferences]);
+  useEffect(() => {
+    document.documentElement.dataset.strimmerTheme = controlTheme;
+    try { window.localStorage.setItem("strimmer-theme", controlTheme); } catch { /* storage may be unavailable */ }
+  }, [controlTheme]);
+  useEffect(() => {
+    const root = document.documentElement;
+    const styleId = "strimmer-control-centre-preferences";
+    let style = document.getElementById(styleId) as HTMLStyleElement | null;
+    if (!style) { style = document.createElement("style"); style.id = styleId; document.head.appendChild(style); }
+    style.textContent = `
+      html[data-strimmerReducedMotion="true"] *, html[data-strimmerReducedMotion="true"] *::before, html[data-strimmerReducedMotion="true"] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+      html[data-strimmerPrivacyMode="true"] .strimmer-floating-chat-message, html[data-strimmerPrivacyMode="true"] .app-topbar-profile, html[data-strimmerPrivacyMode="true"] .app-sidebar-user .app-user-copy { filter: blur(7px); }
+      html[data-strimmerPrivacyMode="true"] .strimmer-floating-chat-message:hover, html[data-strimmerPrivacyMode="true"] .app-topbar-profile:hover, html[data-strimmerPrivacyMode="true"] .app-sidebar-user:hover .app-user-copy { filter: none; }
+      html[data-strimmerFocusMode="true"] .app-unread-badge, html[data-strimmerFocusMode="true"] .app-unread-dot { display: none !important; }
+      html[data-strimmerReaderMode="true"] .app-content { max-width: 900px; margin-inline: auto; line-height: 1.8; }
+      html[data-strimmerTextScale] .app-content { font-size: calc(1em * var(--strimmer-text-scale, 1)); }
+      html[data-strimmerDataSaver="true"] video[autoplay], html[data-strimmerDataSaver="true"] img[data-high-bandwidth="true"] { content-visibility: auto; }
+    `;
+    const scale = window.localStorage.getItem("strimmer-text-scale") || "1";
+    root.style.setProperty("--strimmer-text-scale", scale);
+    return () => { /* Keep the preferences stylesheet active across app routes. */ };
+  }, []);
   useEffect(() => {
     if (!user) return;
     let active = true;
@@ -755,7 +947,7 @@ function StrimmerWorkspaceApp() {
       <NavLink to={user ? "/profile" : "/settings"} className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><UserRound size={22} /><small>{user ? "Profile" : "Account"}</small></NavLink>
     </nav>
     </section>
-    {controlCentreOpen && <StrimmerControlCentre onClose={() => setControlCentreOpen(false)} onOpenLocation={() => { setControlCentreOpen(false); navigate("/location"); }} brightness={brightness} setBrightness={setBrightness} volume={volume} setVolume={setVolume} deviceControlError={deviceControlError} setDeviceControlError={setDeviceControlError} />}
+    {controlCentreOpen && <StrimmerControlCentre onClose={() => setControlCentreOpen(false)} onNavigate={(path) => navigate(path)} brightness={brightness} setBrightness={setBrightness} volume={volume} setVolume={setVolume} deviceControlError={deviceControlError} setDeviceControlError={setDeviceControlError} preferences={controlPreferences} onTogglePreference={toggleControlPreference} theme={controlTheme} onToggleTheme={toggleControlTheme} />}
     <AuthDialog open={authOpen} initialMode={authMode} onClose={() => setAuthOpen(false)} />
     <IncomingCalls user={user} />
     {user && <FloatingChatBubbles userId={user.id} />}
