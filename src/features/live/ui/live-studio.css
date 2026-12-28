@@ -219,3 +219,13 @@
 .gl-live-chat-compose button:disabled{opacity:.45}
 .gl-chat-disabled{margin:10px 0 0;color:#8c7854;font-size:.78rem}
 @media(max-width:380px){.gl-bar{gap:5px;padding:9px 5px}.gl-bar .gl-btn{width:38px;height:40px}}
+
+
+.live-viewer-polls{display:grid;gap:12px;margin:14px 0;padding:14px;border:1px solid rgba(190,145,48,.3);border-radius:17px;background:rgba(255,255,255,.96);color:#30230d}
+.live-viewer-polls h2{display:flex;align-items:center;gap:8px;margin:0;color:#805b12;font-size:1rem}
+.live-viewer-polls article{display:grid;gap:8px}.live-viewer-polls article>strong{font-size:.9rem}
+.live-viewer-polls article>button{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 12px;border:1px solid rgba(160,116,29,.24);border-radius:11px;background:#fff;color:#59431c;text-align:left}
+.live-viewer-polls article>button.selected{background:#f5ebd2;border-color:#b98a2d;color:#6e4b0b}.live-viewer-polls article>button:disabled{opacity:.85}
+.live-viewer-polls article>button svg{width:17px;height:17px}.live-viewer-polls article>small{color:#8b6a2b;font-size:.74rem}
+.live-pinned-comment{display:flex;align-items:flex-start;gap:9px;margin:10px 0;padding:11px 13px;border:1px solid rgba(194,151,58,.5);border-radius:13px;background:#f8f0dc;color:#624914;font-size:.82rem}
+.live-pinned-comment>svg{width:18px;height:18px;flex:0 0 18px}.live-pinned-comment span{display:grid;gap:3px}.live-pinned-comment strong{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:#9b711b}
