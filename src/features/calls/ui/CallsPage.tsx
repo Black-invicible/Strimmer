@@ -111,7 +111,26 @@ export function CallsPage({ user, onBack }: { user: User; onBack: () => void }) 
         };
         local.getTracks().forEach(track => pc.addTrack(track, local));
         pc.onicecandidate = (event) => {
-          if (event.candidate && alive) void sendCallSignal(session.id, user.id, otherId, "ice-candidate", event.candidate.toJSON()).catch(() => setError("Network setup signal could not be sent."));
+          if (!event.candidate || !alive) return;
+          const candidate = event.candidate.toJSON();
+          void (async () => {
+            let lastFailure: unknown;
+            for (let attempt = 0; attempt < 3 && alive; attempt += 1) {
+              try {
+                await sendCallSignal(session.id, user.id, otherId, "ice-candidate", candidate);
+                setError(current => current.startsWith("Network setup signal could not be sent") ? "" : current);
+                return;
+              } catch (cause) {
+                lastFailure = cause;
+                if (attempt < 2) await new Promise(resolve => window.setTimeout(resolve, 300 * (attempt + 1)));
+              }
+            }
+            if (!alive) return;
+            const failure = lastFailure && typeof lastFailure === "object" ? lastFailure : {};
+            const detail = String(failure.message || failure.details || failure.hint || lastFailure || "Network request failed");
+            const code = failure.code ? " (" + String(failure.code) + ")" : "";
+            setError("Network setup signal could not be sent: " + detail + code);
+          })();
         };
         pc.onconnectionstatechange = () => {
           if (!alive) return;
