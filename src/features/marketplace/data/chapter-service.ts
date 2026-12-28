@@ -3,11 +3,11 @@ import { supabase } from "../../../core/lib/supabase";
 export interface PaidChapter {
  id:string; creation_id:string; chapter_number:number; title:string; preview_text:string;
  file_path:string; file_name:string; file_size:number; mime_type:string; price:number;
- purchased?:boolean;
+ status?:string; body_text?:string; purchased?:boolean;
 }
 
 export async function getCreationChapters(creationId:string):Promise<PaidChapter[]> {
- const {data,error}=await (supabase as any).from("strimmer_creation_chapters").select("id,creation_id,chapter_number,title,preview_text,file_path,file_name,file_size,mime_type,price").eq("creation_id",creationId).order("chapter_number");
+ const {data,error}=await (supabase as any).from("strimmer_creation_chapters").select("id,creation_id,chapter_number,title,preview_text,file_path,file_name,file_size,mime_type,price,status,body_text").eq("creation_id",creationId).order("chapter_number");
  if(error) throw new Error(error.message);
  const rows=(data||[]) as PaidChapter[];
  const {data:session}=await supabase.auth.getSession();
@@ -48,6 +48,7 @@ export async function verifyChapterPayment(reference:string):Promise<void>{
  if(!data?.verified) throw new Error("Paystack has not confirmed this chapter payment yet.");
 }
 export async function getPaidChapterUrl(chapter:PaidChapter):Promise<string>{
+ if(!chapter.file_path) throw new Error("This chapter has not been written yet.");
  const {data,error}=await supabase.storage.from("strimmer-creations").createSignedUrl(chapter.file_path,300,{download:chapter.file_name||true});
  if(error) throw new Error(error.message);
  return data.signedUrl;
