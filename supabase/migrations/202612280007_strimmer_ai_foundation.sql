@@ -23,7 +23,9 @@ create table if not exists public.strimmer_ai_conversations (
 create index if not exists strimmer_ai_conversations_owner_updated_idx on public.strimmer_ai_conversations(user_id, updated_at desc);
 alter table public.strimmer_ai_profiles enable row level security;
 alter table public.strimmer_ai_conversations enable row level security;
+drop policy if exists "Users manage their own Strimmer AI profile" on public.strimmer_ai_profiles;
 create policy "Users manage their own Strimmer AI profile" on public.strimmer_ai_profiles for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+drop policy if exists "Users manage their own Strimmer AI conversations" on public.strimmer_ai_conversations;
 create policy "Users manage their own Strimmer AI conversations" on public.strimmer_ai_conversations for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 grant select, insert, update, delete on public.strimmer_ai_profiles to authenticated;
 grant select, insert, update, delete on public.strimmer_ai_conversations to authenticated;
