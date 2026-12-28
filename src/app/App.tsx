@@ -666,20 +666,14 @@ function StrimmerPresenceHeartbeat({ userId }: { userId: string | null }) {
 
 let strimmerTypingTarget: HTMLElement | null = null;
 const STRIMMER_EMOJIS = ["😀","😃","😄","😁","😆","🥹","😂","🤣","😊","😍","🥰","😘","😎","🤩","🥳","😭","😢","😡","🤔","🙏","👏","👍","👎","❤️","🧡","💛","💚","💙","💜","🖤","🤍","💯","🔥","✨","⭐","🌟","🎉","🎊","🎵","🎶","💎","👑","🚀","🌍","☀️","🌙","🍀","🌹","🫶","🤝","💪","🙌","💃","🕺","🎯","📌","💡","✅","❌","⚡","☕","🍕","🐈","🐕","🦋","🌈"];
-function StrimmerKeyboard({ mode, onClose }: { mode: "keyboard" | "emoji"; onClose: () => void }) {
+function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" | "emoji"; onClose: () => void; onEmojiPicker: () => void }) {
   const [layout, setLayout] = useState<"letters" | "symbols">("letters");
   const [shift, setShift] = useState(false);
   const [emojiSearch, setEmojiSearch] = useState("");
   const target = () => {
     const el = strimmerTypingTarget;
     if (!el || !el.isConnected) return;
-    const value = (el as HTMLInputElement | HTMLTextAreaElement).value;
-    if (typeof value === "string" && typeof (el as HTMLInputElement).setRangeText === "function") {
-      const input = el as HTMLInputElement | HTMLTextAreaElement;
-      const start = input.selectionStart ?? value.length, end = input.selectionEnd ?? value.length;
-      input.setRangeText("", start, end, "end");
-      return input;
-    }
+    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) return el;
     return el;
   };
   const insert = (value: string) => {
@@ -737,7 +731,7 @@ function StrimmerKeyboard({ mode, onClose }: { mode: "keyboard" | "emoji"; onClo
           </div>)}
           <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr 4fr 1fr 1.2fr", gap: 5 }}>
             <button type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>setLayout(layout==="letters"?"symbols":"letters")} style={{ ...keyStyle, height: 44, fontSize: 12 }}>{layout==="letters"?"?123":"ABC"}</button>
-            <button type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>onClose()} style={{ ...keyStyle, height: 44, fontSize: 17 }}>😊</button>
+            <button type="button" onPointerDown={e=>e.preventDefault()} onClick={onEmojiPicker} style={{ ...keyStyle, height: 44, fontSize: 17 }}>😊</button>
             <button type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>key("space")} style={{ ...keyStyle, height: 44, fontSize: 12 }}>space</button>
             <button type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>key(",")} style={{ ...keyStyle, height: 44 }}>,</button>
             <button type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>key("↵")} style={{ ...keyStyle, height: 44, fontSize: 15 }}>↵</button>
@@ -764,11 +758,16 @@ function StrimmerWorkspaceApp() {
   const [controlCentreOpen, setControlCentreOpen] = useState(false);
   const [strimmerInputMode, setStrimmerInputMode] = useState<"keyboard" | "emoji" | null>(null);
   useEffect(() => {
-    const openKeyboard = () => { strimmerTypingTarget = document.activeElement instanceof HTMLElement ? document.activeElement : null; setStrimmerInputMode("keyboard"); };
-    const openEmoji = () => { strimmerTypingTarget = document.activeElement instanceof HTMLElement ? document.activeElement : null; setStrimmerInputMode("emoji"); };
+    const rememberTypingTarget = (event: FocusEvent) => {
+      const el = event.target;
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el instanceof HTMLElement && el.isContentEditable)) strimmerTypingTarget = el;
+    };
+    const openKeyboard = () => { if (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) strimmerTypingTarget = document.activeElement; setStrimmerInputMode("keyboard"); };
+    const openEmoji = () => { if (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) strimmerTypingTarget = document.activeElement; setStrimmerInputMode("emoji"); };
+    document.addEventListener("focusin", rememberTypingTarget);
     window.addEventListener("strimmer:open-keyboard", openKeyboard);
     window.addEventListener("strimmer:open-emoji", openEmoji);
-    return () => { window.removeEventListener("strimmer:open-keyboard", openKeyboard); window.removeEventListener("strimmer:open-emoji", openEmoji); };
+    return () => { document.removeEventListener("focusin", rememberTypingTarget); window.removeEventListener("strimmer:open-keyboard", openKeyboard); window.removeEventListener("strimmer:open-emoji", openEmoji); };
   }, []);
   const [brightness, setBrightness] = useState(() => {
     try { return Math.min(100, Math.max(10, Number(window.localStorage.getItem("strimmer-screen-brightness")) || 78)); }
@@ -1082,7 +1081,7 @@ function StrimmerWorkspaceApp() {
     </nav>
     </section>
     {controlCentreOpen && <StrimmerControlCentre onClose={() => setControlCentreOpen(false)} onNavigate={(path) => navigate(path)} onOpenKeyboard={() => { setControlCentreOpen(false); window.dispatchEvent(new Event("strimmer:open-keyboard")); }} onOpenEmojiPicker={() => { setControlCentreOpen(false); window.dispatchEvent(new Event("strimmer:open-emoji")); }} brightness={brightness} setBrightness={setBrightness} volume={volume} setVolume={setVolume} deviceControlError={deviceControlError} setDeviceControlError={setDeviceControlError} preferences={controlPreferences} onTogglePreference={toggleControlPreference} theme={controlTheme} onToggleTheme={toggleControlTheme} />}
-    {strimmerInputMode && <StrimmerKeyboard mode={strimmerInputMode} onClose={() => setStrimmerInputMode(null)} />}
+    {strimmerInputMode && <StrimmerKeyboard mode={strimmerInputMode} onClose={() => setStrimmerInputMode(null)} onEmojiPicker={() => setStrimmerInputMode("emoji")} />}
     <AuthDialog open={authOpen} initialMode={authMode} onClose={() => setAuthOpen(false)} />
     <IncomingCalls user={user} />
     {user && <FloatingChatBubbles userId={user.id} />}
