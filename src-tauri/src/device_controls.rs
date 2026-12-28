@@ -87,3 +87,32 @@ pub fn open_network_settings() -> Result<(), String> {
         Err("Opening the native network settings panel is currently supported on Windows desktop and Android.".into())
     }
 }
+
+
+#[tauri::command]
+pub fn open_system_settings(panel: String) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        use std::process::Command;
+        let target = match panel.as_str() {
+            "internet" => "ms-settings:network",
+            "bluetooth" => "ms-settings:bluetooth",
+            "airplane" => "ms-settings:network-airplanemode",
+            "hotspot" => "ms-settings:network-mobilehotspot",
+            "battery" => "ms-settings:batterysaver",
+            "display" => "ms-settings:display",
+            "sound" => "ms-settings:sound",
+            _ => "ms-settings:",
+        };
+        Command::new("cmd")
+            .args(["/C", "start", "", target])
+            .spawn()
+            .map(|_| ())
+            .map_err(|error| format!("Could not open Windows settings: {error}"))
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = panel;
+        Err("Native system settings shortcuts are currently supported on Windows desktop and Android.".into())
+    }
+}
