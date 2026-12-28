@@ -22,7 +22,7 @@ import { getUnreadNotificationCount } from "../features/notifications/data/notif
 import { hasNativeDeviceControls, openNativeNetworkSettings, setNativeDeviceBrightness, setNativeDeviceVolume } from "../shared/lib/device-controls";
 import { NativeNotificationBridge } from "../features/notifications/ui/NativeNotificationBridge";
 import { PlatformAnnouncementBanner } from "../features/notifications/ui/PlatformAnnouncementBanner";
-import { House, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Film, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn, Globe, Wifi, Bluetooth, Signal, Plane, Flashlight, BatteryCharging, Sun, Volume2, Cast, RotateCcw, Monitor, Smartphone, Gauge, HardDrive, Radio, X, Moon, BellOff, Wallet, Download, MapPin, Link2, Send, Fingerprint, Check, ArrowRight, ArrowUpRight, Zap, Gem, Minus, Plus, ChevronUp, SquarePlus } from "lucide-react";
+import { House, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Film, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn, Globe, Wifi, Bluetooth, Signal, Plane, Flashlight, BatteryCharging, Sun, Volume2, Cast, RotateCcw, Monitor, Smartphone, Gauge, HardDrive, Radio, X, Moon, BellOff, Wallet, Download, MapPin, Link2, Send, Fingerprint, Check, ArrowRight, ArrowUpRight, Zap, Gem, Minus, Plus, ChevronUp, SquarePlus, Clapperboard } from "lucide-react";
 
 
 const AccountCategoriesPage = lazy(() => import("../features/identity/ui/AccountCategoriesPage").then((module) => ({ default: module.AccountCategoriesPage })));
@@ -40,6 +40,8 @@ const ShortsPage = lazy(() => import("../features/shorts/ui/ShortsPage").then((m
 const LiveStudioPage = lazy(() => import("../features/live/ui/LiveStudioPage").then((module) => ({ default: module.LiveStudioPage })));
 const LiveDiscoveryPage = lazy(() => import("../features/live/ui/LiveDiscoveryPage").then((module) => ({ default: module.LiveDiscoveryPage })));
 const LiveViewerPage = lazy(() => import("../features/live/ui/LiveViewerPage").then((module) => ({ default: module.LiveViewerPage })));
+const MoviesPage = lazy(() => import("../features/movies/ui/MoviesPage").then((module) => ({ default: module.MoviesPage })));
+const MovieDetailPage = lazy(() => import("../features/movies/ui/MovieDetailPage").then((module) => ({ default: module.MovieDetailPage })));
 const CallsPage = lazy(() => import("../features/calls/ui/CallsPage").then((module) => ({ default: module.CallsPage })));
 const StudyPage = lazy(() => import("../features/study/ui/StudyPage").then((module) => ({ default: module.StudyPage })));
 const AdminControlCentrePage = lazy(() => import("../features/admin/ui/AdminControlCentrePage").then((module) => ({ default: module.AdminControlCentrePage })));
@@ -55,7 +57,7 @@ function RouteLoadingFallback() {
 
 const navGroups = [
   { title: "Workspace", items: [{ path: "/", label: "Home", icon: House }, { path: "/discover", label: "Discover", icon: Search }, { path: "/browser", label: "Browser", icon: Globe }, { path: "/downloads", label: "App downloads", icon: Download }, { path: "/location", label: "Location", icon: MapPin }] },
-  { title: "Create & explore", items: [{ path: "/shorts", label: "Strimmer Shorts", icon: Film }, { path: "/watch", label: "Listen & Watch", icon: Play }, { path: "/study", label: "Study", icon: BookOpen }, { path: "/marketplace", label: "Marketplace", icon: ShoppingBag }, { path: "/auctions", label: "Auctions", icon: Gavel }, { path: "/creator-studio", label: "Creator Studio", icon: Sparkles }, { path: "/wallet", label: "Wallet", icon: Wallet }, { path: "/live", label: "Go Live", icon: Radio }] },
+  { title: "Create & explore", items: [{ path: "/shorts", label: "Strimmer Shorts", icon: Film }, { path: "/movies", label: "Strimmer Movies", icon: Clapperboard }, { path: "/watch", label: "Listen & Watch", icon: Play }, { path: "/study", label: "Study", icon: BookOpen }, { path: "/marketplace", label: "Marketplace", icon: ShoppingBag }, { path: "/auctions", label: "Auctions", icon: Gavel }, { path: "/creator-studio", label: "Creator Studio", icon: Sparkles }, { path: "/wallet", label: "Wallet", icon: Wallet }, { path: "/live", label: "Go Live", icon: Radio }] },
   { title: "Connect", items: [{ path: "/messages", label: "Messages", icon: MessageCircle }, { path: "/notifications", label: "Notifications", icon: Bell }] },
 ];
 
@@ -415,6 +417,8 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="/admin" element={user ? <AdminControlCentrePage /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/shorts" element={<ShortsPage user={user} onSignIn={() => openAuth("login")} />} />
     <Route path="/live" element={<LiveDiscoveryPage />} />
+    <Route path="/movies" element={<MoviesPage />} />
+    <Route path="/movies/:movieId" element={<MovieDetailPage />} />
     <Route path="/live/create" element={<LiveStudioPage user={user} onBack={() => navigate("/live")} onSignIn={() => openAuth("login")} />} />
     <Route path="/live/:sessionId" element={<LiveViewerRoute user={user} onBack={() => navigate("/")} onSignIn={() => openAuth("login")} />} />
     <Route path="/watch" element={<WatchPage />} />
