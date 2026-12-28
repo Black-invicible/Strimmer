@@ -705,7 +705,7 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
     if (value === "⇧") { setShift(v => !v); return; }
     if (value === "?123") { setLayout("symbols"); return; }
     if (value === "ABC") { setLayout("letters"); return; }
-    if (value === "↵") { insert("\n"); return; }
+    if (value === "↵") { const el = target(); if (el instanceof HTMLInputElement && el.form) el.form.requestSubmit(); else insert("\n"); return; }
     insert(value === "space" ? " " : shift ? value.toUpperCase() : value);
     if (shift && value.length === 1) setShift(false);
   };
