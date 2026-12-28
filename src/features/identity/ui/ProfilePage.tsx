@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { profileToForm } from "../data/profile-service";
 import type { ProfileFormValues } from "../domain/profile";
@@ -126,7 +127,7 @@ export function ProfilePage({ onBack }: ProfilePageProps) {
 
   return (
     <main className="profile-page">
-      <button className="text-button" type="button" onClick={onBack}>← Back to Strimmer</button>
+      <button className="text-button" type="button" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" /> Back to Strimmer</button>
       <section className="profile-heading">
         <div className="profile-avatar-control">
           <div className="profile-avatar">

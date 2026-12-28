@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useAuth } from "../application/AuthProvider";
 import {
@@ -82,7 +83,7 @@ export function AccountCategoriesPage({ onBack }: AccountCategoriesPageProps) {
 
   return (
     <main className="identity-page">
-      <button className="text-button" type="button" onClick={onBack}>← Back to Strimmer</button>
+      <button className="text-button" type="button" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" /> Back to Strimmer</button>
       <header className="identity-page-heading">
         <p className="eyebrow">One account. More ways to belong.</p>
         <h1>Account identities.</h1>
