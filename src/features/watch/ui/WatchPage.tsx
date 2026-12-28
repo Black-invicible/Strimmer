@@ -1,3 +1,4 @@
+import { Music, Disc3 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { getFreeCreationDownloadUrl, getPublishedMarketplaceCreations, recordCreationEvent } from "../../marketplace/data/marketplace-service";
@@ -86,7 +87,7 @@ export function WatchPage() {
         const isPlaying = playingId === item.id;
         const paid = Number(item.price) > 0;
         return <article className={isPlaying ? "watch-track-card is-playing" : "watch-track-card"} key={item.id}>
-          <div className="watch-track-art"><span>{item.category === "Music" ? "♫" : "◖"}</span><small>{mediaLabel(item)}</small></div>
+          <div className="watch-track-art"><span>{item.category === "Music" ? <Music size={22} aria-hidden="true" /> : <Disc3 size={22} aria-hidden="true" />}</span><small>{mediaLabel(item)}</small></div>
           <div className="watch-track-copy"><span className="watch-track-category">{item.category}</span><h3>{item.title}</h3><p>{item.description || "An original creation from the Strimmer community."}</p><span className="watch-track-creator">By {item.creator.display_name || item.creator.username || "Strimmer creator"}</span></div>
           <div className="watch-track-actions"><strong>{paid ? "PAID ACCESS" : "FREE TO PLAY"}</strong>{paid ? <Link className="button button-gold" to="/marketplace">Explore in Marketplace ↗</Link> : <button className="button button-gold" type="button" disabled={busyId === item.id} onClick={() => void play(item)}>{busyId === item.id ? "Preparing…" : isPlaying ? "Reload stream" : "▶ Play"}</button>}</div>
         </article>;

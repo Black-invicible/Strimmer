@@ -1,3 +1,4 @@
+import { Crown } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Radio, CalendarClock, Users, ShieldCheck } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
@@ -216,7 +217,7 @@ export function AdminControlCentrePage() {
   return <main className="admin-centre">
     <header className="admin-centre-heading"><div><p className="eyebrow">BLACK ORGANIZATION · PLATFORM OPERATIONS</p><h1>Admin Control Centre</h1><p>Monitor Strimmer and oversee the community from one secure workspace.</p></div><button type="button" className="button button-outline" onClick={() => void load()} disabled={busy}>{busy ? "Refreshing…" : "Refresh data"}</button></header>
     {error && <p className="global-error" role="alert">{error}</p>}
-    <section className="admin-centre-banner"><span className="admin-centre-shield">♛</span><div><strong>Administrator access verified</strong><p>Administrative data is loaded through a server-side permission check. Only approved administrator accounts can retrieve it.</p></div></section>
+    <section className="admin-centre-banner"><span className="admin-centre-shield"><Crown size={22} aria-hidden="true" /></span><div><strong>Administrator access verified</strong><p>Administrative data is loaded through a server-side permission check. Only approved administrator accounts can retrieve it.</p></div></section>
     <section className="admin-centre-section admin-social-ops">
       <div className="admin-centre-section-heading"><div><p className="eyebrow">COMMUNITY INTELLIGENCE</p><h2>Social operations</h2><p>Live engagement and moderation indicators for the last 30 days.</p></div><button type="button" className="button button-outline" onClick={() => void loadSocialOps()} disabled={socialOpsBusy}>{socialOpsBusy ? "Updating…" : "Refresh insights"}</button></div>
       <div className="admin-metrics-grid">

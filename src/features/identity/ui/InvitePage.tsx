@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
@@ -61,7 +62,7 @@ export function InvitePage({ user }: { user: User }) {
   }
 
   return <main className="invite-page">
-    <button className="text-button" type="button" onClick={() => navigate("/settings")}>← Back to settings</button>
+    <button className="text-button" type="button" onClick={() => navigate("/settings")}><ArrowLeft size={16} aria-hidden="true" /> Back to settings</button>
     <section className="invite-hero">
       <span className="invite-icon"><Users size={28} /></span>
       <p className="eyebrow">GROW THE STRIMMER COMMUNITY</p>
