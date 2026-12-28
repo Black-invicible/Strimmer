@@ -715,6 +715,44 @@ function StrimmerWorkspaceApp() {
     try { window.localStorage.setItem("strimmer-theme", controlTheme); } catch { /* storage may be unavailable */ }
   }, [controlTheme]);
   useEffect(() => {
+    const remembered = new WeakMap<HTMLMediaElement, boolean>();
+    const apply = (element: HTMLMediaElement) => {
+      if (controlPreferences.muteSounds) {
+        if (!remembered.has(element)) remembered.set(element, element.muted);
+        element.muted = true;
+      } else if (remembered.has(element)) {
+        element.muted = remembered.get(element) ?? false;
+        remembered.delete(element);
+      }
+    };
+    document.querySelectorAll("audio, video").forEach(element => apply(element as HTMLMediaElement));
+    const observer = new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
+      if (node instanceof HTMLMediaElement) apply(node);
+      else if (node instanceof HTMLElement) node.querySelectorAll("audio, video").forEach(element => apply(element as HTMLMediaElement));
+    })));
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => { observer.disconnect(); document.querySelectorAll("audio, video").forEach(element => apply(element as HTMLMediaElement)); };
+  }, [controlPreferences.muteSounds]);
+  useEffect(() => {
+    const limitMedia = controlPreferences.dataSaver || !controlPreferences.autoPlay;
+    const apply = (element: HTMLMediaElement) => {
+      if (limitMedia) {
+        if (element.dataset.strimmerOriginalAutoplay === undefined) element.dataset.strimmerOriginalAutoplay = element.autoplay ? "true" : "false";
+        element.autoplay = false; element.preload = "metadata"; element.pause();
+      } else if (element.dataset.strimmerOriginalAutoplay !== undefined) {
+        element.autoplay = element.dataset.strimmerOriginalAutoplay === "true";
+        delete element.dataset.strimmerOriginalAutoplay;
+      }
+    };
+    document.querySelectorAll("video, audio").forEach(element => apply(element as HTMLMediaElement));
+    const observer = new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
+      if (node instanceof HTMLMediaElement) apply(node);
+      else if (node instanceof HTMLElement) node.querySelectorAll("audio, video").forEach(element => apply(element as HTMLMediaElement));
+    })));
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [controlPreferences.dataSaver, controlPreferences.autoPlay]);
+  useEffect(() => {
     const root = document.documentElement;
     const styleId = "strimmer-control-centre-preferences";
     let style = document.getElementById(styleId) as HTMLStyleElement | null;
@@ -723,7 +761,7 @@ function StrimmerWorkspaceApp() {
       html[data-strimmerReducedMotion="true"] *, html[data-strimmerReducedMotion="true"] *::before, html[data-strimmerReducedMotion="true"] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
       html[data-strimmerPrivacyMode="true"] .strimmer-floating-chat-message, html[data-strimmerPrivacyMode="true"] .app-topbar-profile, html[data-strimmerPrivacyMode="true"] .app-sidebar-user .app-user-copy { filter: blur(7px); }
       html[data-strimmerPrivacyMode="true"] .strimmer-floating-chat-message:hover, html[data-strimmerPrivacyMode="true"] .app-topbar-profile:hover, html[data-strimmerPrivacyMode="true"] .app-sidebar-user:hover .app-user-copy { filter: none; }
-      html[data-strimmerFocusMode="true"] .app-unread-badge, html[data-strimmerFocusMode="true"] .app-unread-dot { display: none !important; }
+      html[data-strimmerFocusMode="true"] .app-unread-badge, html[data-strimmerFocusMode="true"] .app-unread-dot, html[data-strimmerDoNotDisturb="true"] .app-unread-badge, html[data-strimmerDoNotDisturb="true"] .app-unread-dot { display: none !important; }
       html[data-strimmerReaderMode="true"] .app-content { max-width: 900px; margin-inline: auto; line-height: 1.8; }
       html[data-strimmerTextScale] .app-content { font-size: calc(1em * var(--strimmer-text-scale, 1)); }
       html[data-strimmerDataSaver="true"] video[autoplay], html[data-strimmerDataSaver="true"] img[data-high-bandwidth="true"] { content-visibility: auto; }
