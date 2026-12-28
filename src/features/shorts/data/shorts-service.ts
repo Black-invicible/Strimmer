@@ -8,10 +8,14 @@ const MAX_DURATION_SECONDS = 60;
 const ALLOWED_MIME_TYPES = new Set(["video/mp4", "video/webm", "video/quicktime", "video/x-m4v"]);
 
 function resolveVideoMimeType(file: File): string {
-  if (ALLOWED_MIME_TYPES.has(file.type)) return file.type;
+  const reportedType = file.type.toLowerCase().split(";")[0].trim();
+  if (ALLOWED_MIME_TYPES.has(reportedType)) return reportedType;
+  // Android gallery providers sometimes report application/octet-stream or a
+  // vendor MIME type for ordinary MP4/MOV files. Trust the supported extension
+  // when the browser's MIME label is missing or non-standard.
   const extension = file.name.split(".").pop()?.toLowerCase();
   const byExtension: Record<string, string> = { mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", m4v: "video/x-m4v" };
-  return file.type ? "" : byExtension[extension ?? ""] ?? "";
+  return byExtension[extension ?? ""] ?? "";
 }
 
 export interface ShortComment {
@@ -110,7 +114,10 @@ export async function publishShort(userId: string, file: File, caption: string, 
         onProgress: (uploaded, total) => onProgress?.(total > 0 ? Math.min(100, Math.round(uploaded / total * 100)) : 0),
         onSuccess: () => resolve(),
       });
-      upload.start();
+      void upload.findPreviousUploads().then((previousUploads) => {
+        if (previousUploads.length) upload.resumeFromPreviousUpload(previousUploads[0]);
+        upload.start();
+      }).catch(reject);
     });
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : String(cause);
