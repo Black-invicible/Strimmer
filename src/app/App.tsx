@@ -665,6 +665,19 @@ function StrimmerPresenceHeartbeat({ userId }: { userId: string | null }) {
 
 
 let strimmerTypingTarget: HTMLElement | null = null;
+const strimmerOriginalInputModes = new WeakMap<HTMLElement, string | null>();
+function suppressStrimmerNativeKeyboard(element: HTMLElement | null) {
+  if (!element) return;
+  if (!strimmerOriginalInputModes.has(element)) strimmerOriginalInputModes.set(element, element.getAttribute("inputmode"));
+  element.setAttribute("inputmode", "none");
+}
+function restoreStrimmerNativeKeyboard(element: HTMLElement | null) {
+  if (!element || !strimmerOriginalInputModes.has(element)) return;
+  const previous = strimmerOriginalInputModes.get(element);
+  if (previous === null) element.removeAttribute("inputmode");
+  else if (previous !== undefined) element.setAttribute("inputmode", previous);
+  strimmerOriginalInputModes.delete(element);
+}
 const STRIMMER_EMOJIS = ["😀","😃","😄","😁","😆","🥹","😂","🤣","😊","😍","🥰","😘","😎","🤩","🥳","😭","😢","😡","🤔","🙏","👏","👍","👎","❤️","🧡","💛","💚","💙","💜","🖤","🤍","💯","🔥","✨","⭐","🌟","🎉","🎊","🎵","🎶","💎","👑","🚀","🌍","☀️","🌙","🍀","🌹","🫶","🤝","💪","🙌","💃","🕺","🎯","📌","💡","✅","❌","⚡","☕","🍕","🐈","🐕","🦋","🌈"];
 const STRIMMER_EMOJI_SEARCH: Record<string,string> = {"😀":"smile happy","😃":"smile happy","😄":"laugh smile","😁":"grin","😆":"laugh","🥹":"tears touched","😂":"laugh cry","🤣":"rolling laugh","😊":"blush smile","😍":"love eyes","🥰":"love hearts","😘":"kiss","😎":"cool","🤩":"star struck","🥳":"party birthday","😭":"cry sad","😢":"sad tear","😡":"angry","🤔":"think","🙏":"pray thanks","👏":"clap","👍":"like good","👎":"dislike bad","❤️":"heart love","💯":"hundred perfect","🔥":"fire hot","✨":"sparkle magic","⭐":"star","🎉":"celebrate party","🎊":"confetti","🎵":"music note","🎶":"music","💎":"diamond gem","👑":"crown king queen","🚀":"rocket launch","🌍":"world earth","☀️":"sun","🌙":"moon night","🌹":"rose flower","🫶":"hands heart love","🤝":"handshake","💪":"strong muscle","🙌":"hands praise","💃":"dance","🕺":"dance","🎯":"target","📌":"pin","💡":"idea light","✅":"check yes","❌":"no cross","⚡":"lightning energy","☕":"coffee","🍕":"pizza","🐈":"cat","🐕":"dog","🦋":"butterfly","🌈":"rainbow"};
 function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" | "emoji"; onClose: () => void; onEmojiPicker: () => void }) {
@@ -680,6 +693,27 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
     return { x: Math.max(10, (window.innerWidth - width) / 2), y: Math.max(64, (window.innerHeight - 340) / 2) };
   });
   const panelDrag = useRef<{ pointerX: number; pointerY: number; startX: number; startY: number; moved: boolean } | null>(null);
+  useEffect(() => {
+    const activeTarget = strimmerTypingTarget;
+    suppressStrimmerNativeKeyboard(activeTarget);
+    const suppressOnFocus = (event: FocusEvent) => {
+      const element = event.target;
+      if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || (element instanceof HTMLElement && element.isContentEditable)) {
+        strimmerTypingTarget = element;
+        suppressStrimmerNativeKeyboard(element);
+      }
+    };
+    document.addEventListener("focusin", suppressOnFocus, true);
+    if (activeTarget?.isConnected) {
+      activeTarget.blur();
+      activeTarget.focus({ preventScroll: true });
+    }
+    return () => {
+      document.removeEventListener("focusin", suppressOnFocus, true);
+      restoreStrimmerNativeKeyboard(activeTarget);
+      if (strimmerTypingTarget !== activeTarget) restoreStrimmerNativeKeyboard(strimmerTypingTarget);
+    };
+  }, []);
   useEffect(() => {
     const clampPanel = () => setPanelPosition(current => {
       const panel = document.querySelector(".strimmer-keyboard-panel") as HTMLElement | null;
@@ -831,8 +865,8 @@ function StrimmerWorkspaceApp() {
       const el = document.activeElement;
       if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el instanceof HTMLElement && el.isContentEditable)) strimmerTypingTarget = el;
     };
-    const openKeyboard = () => { captureActiveTarget(); setStrimmerInputMode("keyboard"); };
-    const openEmoji = () => { captureActiveTarget(); setStrimmerInputMode("emoji"); };
+    const openKeyboard = () => { captureActiveTarget(); suppressStrimmerNativeKeyboard(strimmerTypingTarget); setStrimmerInputMode("keyboard"); };
+    const openEmoji = () => { captureActiveTarget(); suppressStrimmerNativeKeyboard(strimmerTypingTarget); setStrimmerInputMode("emoji"); };
     document.addEventListener("focusin", rememberTypingTarget);
     window.addEventListener("strimmer:open-keyboard", openKeyboard);
     window.addEventListener("strimmer:open-emoji", openEmoji);
