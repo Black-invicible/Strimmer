@@ -3,7 +3,8 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 type StrimmerDeviceControlsPlugin = {
   setBrightness(options: { value: number }): Promise<void>;
   setVolume(options: { value: number }): Promise<void>;
-  openNetworkSettings(): Promise<void>;\n  openSystemSettings(options: { panel: string }): Promise<void>;
+  openNetworkSettings(): Promise<void>;
+  openSystemSettings(options: { panel: string }): Promise<void>;
 };
 
 const androidControls = registerPlugin<StrimmerDeviceControlsPlugin>("StrimmerDeviceControls");
