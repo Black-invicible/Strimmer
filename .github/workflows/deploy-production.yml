@@ -1,5 +1,7 @@
 name: Deploy Strimmer production
 
+# Production deployment also validates and ships the current media-upload fixes.
+
 on:
   push:
     branches: [typescript-rebuild]
