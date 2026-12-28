@@ -92,7 +92,7 @@ function MovieForm({ movie, onDone, onCancel }: { movie: AdminMovie | null; onDo
       <label className="mv-file" title="Video file">
         <Upload size={20} aria-hidden="true" />
         <span>{video ? video.name : (movie?.video_path ? "Replace video" : "Video")}</span>
-        <input type="file" accept="video/mp4,video/webm,video/quicktime" hidden onChange={(e) => setVideo(e.target.files?.[0] ?? null)} aria-label="Video file" />
+        <input type="file" accept="video/*,.mp4,.m4v,.webm,.mov" hidden onChange={(e) => setVideo(e.target.files?.[0] ?? null)} aria-label="Video file" />
         {(video || movie?.video_path) && <Check size={15} aria-hidden="true" />}
       </label>
     </div>
