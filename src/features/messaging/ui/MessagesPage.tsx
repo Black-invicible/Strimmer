@@ -428,7 +428,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
       try { await addCallMessage(selected.id, user.id, call.id, callType); } catch { invitationSaved = false; }
       setNotice(invitationSaved ? `${callType === "video" ? "Video" : "Audio"} call invitation sent.` : "Call started. The invitation could not be added to the chat, but the incoming call alert is active.");
       navigate("/calls/" + call.id);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "The call could not be started."); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : String((cause as any)?.message || (cause as any)?.details || "The call could not be started. Please check your connection and try again.")); }
   }
 
   async function toggleSaveMessage(message: Message) {
