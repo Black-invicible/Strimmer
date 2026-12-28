@@ -21,6 +21,9 @@ export interface VoiceMessageProps {
   avatarUrl?: string | null;
   senderName?: string;
   isOwn?: boolean;
+  listenOnce?: boolean;
+  onRequestPlay?: () => Promise<string | null>;
+  onConsumed?: () => void | Promise<void>;
   /** Called when the bubble is swiped right past the threshold. */
   onReply?: (id: string) => void;
   replyThreshold?: number;
@@ -83,6 +86,9 @@ export function VoiceMessage({
   avatarUrl,
   senderName,
   isOwn = false,
+  listenOnce = false,
+  onRequestPlay,
+  onConsumed,
   onReply,
   replyThreshold = DEFAULT_THRESHOLD,
 }: VoiceMessageProps) {
@@ -97,6 +103,10 @@ export function VoiceMessage({
   /* ---------- playback ---------- */
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [resolvedSrc, setResolvedSrc] = useState<string | null>(null);
+  const [consumed, setConsumed] = useState(false);
+  const playAfterLoadRef = useRef(false);
+  const effectiveSrc = src || resolvedSrc || undefined;
   const positionRef = useRef(0);
   const [position, setPosition] = useState(0);
   const [audioDuration, setAudioDuration] = useState<number | null>(null);
@@ -115,11 +125,11 @@ export function VoiceMessage({
   useEffect(() => {
     setAudioDuration(null);
     setFailed(false);
-    if (!src) return;
+    if (!effectiveSrc) return;
 
     const audio = new Audio();
     audio.preload = "metadata";
-    audio.src = src;
+    audio.src = effectiveSrc;
     audioRef.current = audio;
 
     const onMeta = () => {
@@ -137,6 +147,7 @@ export function VoiceMessage({
       setPlaying(false);
       audio.currentTime = 0;
       setPos(0);
+      if (listenOnce) { setConsumed(true); void onConsumed?.(); }
     };
     const onError = () => {
       setPlaying(false);
@@ -150,6 +161,7 @@ export function VoiceMessage({
     audio.addEventListener("pause", onPause);
     audio.addEventListener("ended", onEnded);
     audio.addEventListener("error", onError);
+    if (playAfterLoadRef.current) { playAfterLoadRef.current = false; void audio.play().catch(() => { setFailed(true); setPlaying(false); }); }
 
     return () => {
       audio.pause();
@@ -162,7 +174,7 @@ export function VoiceMessage({
       audio.removeEventListener("error", onError);
       audioRef.current = null;
     };
-  }, [src, id, setPos]);
+  }, [effectiveSrc, id, setPos, listenOnce, onConsumed]);
 
   // Pause this bubble when another voice note starts
   useEffect(() => {
@@ -201,8 +213,14 @@ export function VoiceMessage({
     return () => cancelAnimationFrame(frame);
   }, [src, playing, duration, setPos]);
 
-  const togglePlay = useCallback(() => {
+  const togglePlay = useCallback(async () => {
+    if (consumed) return;
     const audio = audioRef.current;
+    if (!audio && listenOnce && onRequestPlay && !effectiveSrc) {
+      try { const url = await onRequestPlay(); if (!url) throw new Error("Unavailable"); playAfterLoadRef.current = true; setResolvedSrc(url); }
+      catch { setFailed(true); }
+      return;
+    }
     if (audio) {
       if (audio.paused) {
         if (duration > 0 && positionRef.current >= duration - 0.1) audio.currentTime = 0;
@@ -220,7 +238,7 @@ export function VoiceMessage({
       window.dispatchEvent(new CustomEvent(PLAY_EVENT, { detail: id }));
     }
     setPlaying((p) => !p);
-  }, [duration, id, playing, setPos]);
+  }, [duration, id, playing, setPos, consumed, listenOnce, onRequestPlay, effectiveSrc]);
 
   const seekTo = useCallback(
     (fraction: number) => {
@@ -331,8 +349,8 @@ export function VoiceMessage({
           type="button"
           className="vm__play"
           onClick={togglePlay}
-          disabled={failed}
-          aria-label={playing ? "Pause voice message" : "Play voice message"}
+          disabled={failed || consumed}
+          aria-label={consumed ? "Voice message already listened to" : playing ? "Pause voice message" : "Play voice message"}
         >
           {playing ? (
             <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
@@ -371,7 +389,7 @@ export function VoiceMessage({
           </div>
           <div className="vm__times">
             <span>{fmt(position)}</span>
-            {failed ? <span className="vm__error">Couldn’t load</span> : <span>{fmt(duration)}</span>}
+            {consumed ? <span className="vm__error">Listened once</span> : failed ? <span className="vm__error">Couldn’t load</span> : <span>{listenOnce ? "Listen once" : fmt(duration)}</span>}
           </div>
         </div>
 
