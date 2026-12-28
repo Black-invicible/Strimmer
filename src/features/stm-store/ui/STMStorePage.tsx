@@ -31,6 +31,8 @@ export function STMStorePage({ onBack }: { onBack: () => void }) {
   const [busyId, setBusyId] = useState("");
   const [balance, setBalance] = useState<number | null>(null);
   const [saved, setSaved] = useState<string[]>([]);
+  const [likedIds, setLikedIds] = useState<string[]>([]);
+  const [loveBusyId, setLoveBusyId] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -67,6 +69,29 @@ export function STMStorePage({ onBack }: { onBack: () => void }) {
     return categoryMatches && formatMatches && textMatches;
   }), [stories, search, category, format]);
   const featured = visible[0];
+  const love = async (story: StoreStory) => {
+    setLoveBusyId(story.id); setError("");
+    try {
+      const { data: auth } = await supabase.auth.getUser();
+      const user = auth.user;
+      if (!user) throw new Error("Sign in to love a story.");
+      const { data: prior, error: readError } = await (supabase as any).from("strimmer_creation_likes").select("id").eq("creation_id", story.id).eq("user_id", user.id).maybeSingle();
+      if (readError) throw readError;
+      if (prior) {
+        const { error: deleteError } = await (supabase as any).from("strimmer_creation_likes").delete().eq("id", prior.id);
+        if (deleteError) throw deleteError;
+        setLikedIds(ids => ids.filter(id => id !== story.id));
+        setStories(items => items.map(item => item.id === story.id ? { ...item, love_count: Math.max(0, Number((item as any).love_count || 0) - 1) } : item));
+      } else {
+        const { error: insertError } = await (supabase as any).from("strimmer_creation_likes").insert({ creation_id: story.id, user_id: user.id });
+        if (insertError) throw insertError;
+        setLikedIds(ids => [...ids, story.id]);
+        setStories(items => items.map(item => item.id === story.id ? { ...item, love_count: Number((item as any).love_count || 0) + 1 } : item));
+      }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save your love."); }
+    finally { setLoveBusyId(""); }
+  };
+
   const buy = async (story: StoreStory) => {
     setBusyId(story.id); setError("");
     try {
@@ -98,7 +123,7 @@ export function STMStorePage({ onBack }: { onBack: () => void }) {
     <section className="stm-store-section"><div className="stm-store-section-heading"><h2><span>♛</span> {category==="Trending"?"Trending Stories":category+" Stories"}</h2><span className="stm-store-count">{visible.length} stories</span></div>
       {loading ? <div className="stm-store-empty">Loading stories…</div> : visible.length ? <div className="stm-store-grid">{visible.map((story)=><article className="stm-store-card" key={story.id}>
         <button className="stm-store-cover" onClick={()=>void buy(story)} style={story.coverUrl?{backgroundImage:`linear-gradient(0deg,rgba(0,0,0,.4),transparent 70%),url("${story.coverUrl}")`}:{}} aria-label={`Open ${story.title}`}><span>{story.mime_type?.toLowerCase().startsWith("video/") || /video/i.test(story.category) ? "▶ VIDEO STORY" : story.category}</span></button>
-        <div className="stm-store-card-info"><h3>{story.title}</h3><p>by {(story as StoreStory & { author_name?: string }).author_name || story.creator.display_name || story.creator.username || "Strimmer creator"}</p><div className="stm-store-card-bottom"><strong><Coins size={15}/>{price(Number(story.price))}</strong><button onClick={()=>void buy(story)} disabled={busyId===story.id}>{busyId===story.id?"…":"Buy"}</button></div></div>
+        <div className="stm-store-card-info"><h3>{story.title}</h3><p>by {(story as StoreStory & { author_name?: string }).author_name || story.creator.display_name || story.creator.username || "Strimmer creator"}</p><div className="stm-store-card-bottom"><strong><Coins size={15}/>{price(Number(story.price))}</strong><button className="stm-store-love" type="button" onClick={()=>void love(story)} disabled={loveBusyId===story.id} aria-label={likedIds.includes(story.id)?"Remove love":"Love story"}><Heart size={16} fill={likedIds.includes(story.id)?"currentColor":"none"}/> {Number((story as any).love_count||0)}</button><button onClick={()=>void buy(story)} disabled={busyId===story.id}>{busyId===story.id?"…":"Buy"}</button></div></div>
       </article>)}</div> : <div className="stm-store-empty">{error ? "Stories could not be displayed." : "No published stories yet. New stories from creators will appear here."}</div>}
     </section>
     <footer className="stm-store-footer"><ShoppingBag size={16}/> STM STORE · Stories worth staying up for</footer>
