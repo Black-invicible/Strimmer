@@ -1,0 +1,368 @@
+/* Call screen: gold-on-black, matching the Strimmer design. Works on phones first. */
+.call-screen {
+  --call-gold: #e8bd5b;
+  --call-gold-soft: rgba(232, 189, 91, 0.22);
+  --call-ink: #0a0a0d;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  color: #f7f1e3;
+  background:
+    radial-gradient(ellipse at 50% 18%, rgba(232, 189, 91, 0.14), transparent 60%),
+    linear-gradient(180deg, #111015 0%, var(--call-ink) 100%);
+  font-family: inherit;
+}
+
+.call-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.call-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.call-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  color: #17120a;
+  background: linear-gradient(135deg, #f7dd8a, var(--call-gold));
+  font-weight: 800;
+}
+
+.call-brand strong {
+  font-size: 1rem;
+  letter-spacing: 0.01em;
+}
+
+.call-chip {
+  padding: 6px 11px;
+  border: 1px solid var(--call-gold-soft);
+  border-radius: 999px;
+  color: var(--call-gold);
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: rgba(232, 189, 91, 0.08);
+}
+
+/* ---------- Audio call ---------- */
+
+.call-audio {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding-top: 18px;
+}
+
+.call-timer {
+  margin: 0;
+  color: var(--call-gold);
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.call-hero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(72vw, 300px);
+  aspect-ratio: 1;
+  margin: 12px 0 4px;
+}
+
+.call-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--call-gold);
+  box-shadow: 0 0 28px rgba(232, 189, 91, 0.35);
+  transition: transform 120ms linear, opacity 120ms linear;
+  pointer-events: none;
+}
+
+.call-ring-outer {
+  inset: -14px;
+  border-width: 1px;
+}
+
+.call-avatar {
+  position: relative;
+  z-index: 1;
+  width: 68%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 3px solid var(--call-gold);
+  background: #17140e;
+  color: var(--call-gold);
+  font-size: 3rem;
+  font-weight: 800;
+}
+
+.call-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.call-name {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.call-wave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 56px;
+  width: 100%;
+  max-width: 360px;
+}
+
+.call-wave i {
+  flex: 0 0 4px;
+  min-height: 4px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #f7dd8a, var(--call-gold));
+  box-shadow: 0 0 8px rgba(232, 189, 91, 0.35);
+  transition: height 90ms linear;
+}
+
+.call-people {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+  margin-top: 4px;
+}
+
+.call-person {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 14px 10px;
+  border: 1px solid rgba(232, 189, 91, 0.18);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.call-person-avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid rgba(232, 189, 91, 0.5);
+  color: var(--call-gold);
+}
+
+.call-person-name {
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.call-person-level {
+  width: 60%;
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--call-gold), #7fe3a0);
+  transition: opacity 120ms linear;
+}
+
+/* ---------- Video call ---------- */
+
+.call-stage {
+  position: relative;
+  flex: 1;
+  min-height: 60dvh;
+  overflow: hidden;
+  border-radius: 28px;
+  border: 1px solid rgba(232, 189, 91, 0.3);
+  background: #050505;
+  margin: 12px 0;
+}
+
+.call-remote {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.call-waiting {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: rgba(247, 241, 227, 0.7);
+  font-size: 0.95rem;
+  padding: 20px;
+  text-align: center;
+}
+
+.call-caption {
+  position: absolute;
+  left: 16px;
+  top: 14px;
+  display: grid;
+  gap: 2px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+
+.call-caption strong {
+  font-size: 1.05rem;
+}
+
+.call-caption span {
+  color: var(--call-gold);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.call-self {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: min(34vw, 130px);
+  aspect-ratio: 3 / 4;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid var(--call-gold);
+  background: #111;
+}
+
+.call-self-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.call-self-video.is-off {
+  opacity: 0;
+}
+
+.call-self span {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.55);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+/* ---------- Shared controls ---------- */
+
+.call-error-panel {
+  padding: 24px;
+}
+
+.call-error {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #4b1d1d;
+  color: #ffdada;
+  font-size: 0.92rem;
+}
+
+.call-controls {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(10px, 4vw, 22px);
+  margin-top: 16px;
+  padding: 10px 8px;
+  border-radius: 999px;
+}
+
+.call-btn {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-width: 64px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #f7f1e3;
+  font: inherit;
+  cursor: pointer;
+}
+
+.call-btn > svg {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  padding: 16px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1px solid rgba(232, 189, 91, 0.3);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--call-gold);
+}
+
+.call-btn span {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: rgba(247, 241, 227, 0.78);
+}
+
+.call-btn.is-off > svg {
+  background: rgba(232, 189, 91, 0.18);
+  border-color: var(--call-gold);
+}
+
+.call-btn.call-end > svg {
+  width: 68px;
+  height: 68px;
+  border: 0;
+  background: #e03b3b;
+  color: #fff;
+  box-shadow: 0 8px 22px rgba(224, 59, 59, 0.4);
+}
+
+.call-btn.call-end span {
+  color: #ff8d8d;
+}
+
+.call-btn:focus-visible {
+  outline: 2px solid var(--call-gold);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+
+.call-footnote {
+  margin: 14px 0 0;
+  text-align: center;
+  color: rgba(247, 241, 227, 0.5);
+  font-size: 0.76rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .call-ring,
+  .call-wave i,
+  .call-person-level {
+    transition: none;
+  }
+}
