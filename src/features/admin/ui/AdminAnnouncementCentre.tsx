@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../../core/lib/supabase";
 
 type Announcement = { id:string; title:string; body:string; category:"announcement"|"feature"|"event"|"maintenance"|"important"|"advertisement"; status:"draft"|"published"|"archived"; published_at:string|null; expires_at:string|null; image_path:string|null; display_mode:"popup"|"banner"; created_at:string };
