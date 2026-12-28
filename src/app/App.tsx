@@ -22,7 +22,7 @@ import { getUnreadNotificationCount } from "../features/notifications/data/notif
 import { hasNativeDeviceControls, openNativeNetworkSettings, openNativeSystemSettings, setNativeDeviceBrightness, setNativeDeviceVolume } from "../shared/lib/device-controls";
 import { NativeNotificationBridge } from "../features/notifications/ui/NativeNotificationBridge";
 import { PlatformAnnouncementBanner } from "../features/notifications/ui/PlatformAnnouncementBanner";
-import { House, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Film, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn, Globe, Wifi, Bluetooth, Signal, Plane, Flashlight, BatteryCharging, Sun, Volume2, Cast, RotateCcw, Monitor, Smartphone, Gauge, HardDrive, Radio, X, Moon, BellOff, Wallet, Download, Camera, Mic, ScreenShare, ScanLine, Copy, Languages, Eye, EyeOff, Focus, VolumeX, Database, Type, Accessibility, BookOpenText, Video, Upload, FileText, PictureInPicture2, CirclePause, MapPin, Link2, Send, Fingerprint, Check, ArrowRight, ArrowUpRight, Zap, Gem, Minus, Plus, ChevronUp, SquarePlus, Clapperboard, CreditCard } from "lucide-react";
+import { House, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Film, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn, Globe, Wifi, Bluetooth, Signal, Plane, Flashlight, BatteryCharging, Sun, Volume2, Cast, RotateCcw, Monitor, Smartphone, Gauge, HardDrive, Radio, X, Moon, BellOff, Wallet, Download, Camera, Mic, ScreenShare, ScanLine, Copy, Languages, Eye, EyeOff, Focus, VolumeX, Database, Type, Accessibility, BookOpenText, Video, Upload, FileText, PictureInPicture2, CirclePause, MapPin, Link2, Send, Fingerprint, Check, ArrowRight, ArrowUpRight, Zap, Gem, Minus, Plus, ChevronUp, SquarePlus, Clapperboard, CreditCard, Keyboard } from "lucide-react";
 
 
 const AccountCategoriesPage = lazy(() => import("../features/identity/ui/AccountCategoriesPage").then((module) => ({ default: module.AccountCategoriesPage })));
@@ -1082,7 +1082,49 @@ function StrimmerWorkspaceApp() {
     </nav>
     </section>
     {controlCentreOpen && <StrimmerControlCentre onClose={() => setControlCentreOpen(false)} onNavigate={(path) => navigate(path)} onOpenKeyboard={() => { setControlCentreOpen(false); window.dispatchEvent(new Event("strimmer:open-keyboard")); }} onOpenEmojiPicker={() => { setControlCentreOpen(false); window.dispatchEvent(new Event("strimmer:open-emoji")); }} brightness={brightness} setBrightness={setBrightness} volume={volume} setVolume={setVolume} deviceControlError={deviceControlError} setDeviceControlError={setDeviceControlError} preferences={controlPreferences} onTogglePreference={toggleControlPreference} theme={controlTheme} onToggleTheme={toggleControlTheme} />}
+    {!strimmerInputMode && !showReleaseNotice && <button
+      type="button"
+      className="strimmer-keyboard-shortcut"
+      aria-label="Open Strimmer Keyboard"
+      title="Open Strimmer Keyboard"
+      onClick={() => window.dispatchEvent(new Event("strimmer:open-keyboard"))}
+    ><Keyboard size={21} strokeWidth={2.4} /><span>Keyboard</span></button>}
     {strimmerInputMode && <StrimmerKeyboard mode={strimmerInputMode} onClose={() => setStrimmerInputMode(null)} onEmojiPicker={() => setStrimmerInputMode("emoji")} />}
+    <style>{`
+      .strimmer-keyboard-shortcut {
+        position: fixed;
+        z-index: 2400;
+        right: max(16px, env(safe-area-inset-right));
+        bottom: calc(88px + env(safe-area-inset-bottom));
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 48px;
+        padding: 0 16px;
+        border: 1px solid rgba(190, 148, 55, .72);
+        border-radius: 999px;
+        color: #8c6416;
+        background: #fff;
+        box-shadow: 0 8px 28px rgba(0,0,0,.16), 0 0 0 3px rgba(190,148,55,.10);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 800;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .strimmer-keyboard-shortcut:active { transform: scale(.96); }
+      html[data-strimmerTheme="dark-gold"] .strimmer-keyboard-shortcut,
+      html[data-strimmerTheme="midnight"] .strimmer-keyboard-shortcut,
+      html[data-strimmerTheme="royal"] .strimmer-keyboard-shortcut {
+        color: #f1d28b;
+        background: #111;
+        border-color: rgba(218,180,98,.72);
+      }
+      @media (min-width: 900px) {
+        .strimmer-keyboard-shortcut { bottom: 24px; right: 24px; }
+      }
+    `}</style>
     <AuthDialog open={authOpen} initialMode={authMode} onClose={() => setAuthOpen(false)} />
     <IncomingCalls user={user} />
     {user && <FloatingChatBubbles userId={user.id} />}
