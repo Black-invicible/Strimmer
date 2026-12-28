@@ -1,3 +1,4 @@
+import { Plus, Star, Music, Eye, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../../../core/lib/supabase";
@@ -69,7 +70,7 @@ export function StatusStrip({ user }: { user: User | null }) {
 
   const myStatus = items.find((item) => item.user_id === user?.id);
   return <section className="strimmer-status-strip" aria-label="Member statuses">
-    <div className="status-strip-heading"><div><p className="eyebrow">MOMENTS</p><h2>Statuses</h2></div>{user && <label className="status-add-button">＋ Add status<input type="file" accept="image/*,video/*" disabled={busy} onChange={(event) => { void publishStatus(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>}</div>
+    <div className="status-strip-heading"><div><p className="eyebrow">MOMENTS</p><h2>Statuses</h2></div>{user && <label className="status-add-button"><Plus size={16} aria-hidden="true" /> Add status<input type="file" accept="image/*,video/*" disabled={busy} onChange={(event) => { void publishStatus(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>}</div>
     {!user ? <p className="status-hint">Sign in to see member statuses and share your own.</p> : <div className="status-people-row">
       <button type="button" className="status-person-card" onClick={() => myStatus && void openStatus(myStatus)} disabled={!myStatus}>
         <span className={myStatus ? "status-avatar-ring has-status" : "status-avatar-ring"}>{user.user_metadata?.avatar_url ? <img src={user.user_metadata.avatar_url} alt="" /> : (user.email?.[0] || "Y").toUpperCase()}</span><strong>Your status</strong><small>{myStatus ? "View update" : "Add a moment"}</small>
@@ -83,6 +84,6 @@ export function StatusStrip({ user }: { user: User | null }) {
       {!items.length && <p className="status-hint">No active statuses yet. Share the first moment.</p>}
     </div>}
     {error && <p className="status-error" role="alert">{error}</p>}
-    {viewer && <div className="status-viewer-backdrop" role="presentation" onClick={() => setViewer(null)}><section className="status-viewer-card" role="dialog" aria-modal="true" aria-label="View status" onClick={(event) => event.stopPropagation()}><button className="status-viewer-close" type="button" onClick={() => setViewer(null)}>×</button><div className="status-viewer-author"><strong>{viewer.item.person.display_name || "Strimmer member"}</strong><small>Expires {new Date(viewer.item.expires_at).toLocaleString()}</small></div>{viewer.item.media_type === "video" ? <video src={viewer.url} controls autoPlay playsInline /> : <img src={viewer.url} alt={viewer.item.caption || "Member status"} />}{viewer.item.caption && <p>{viewer.item.caption}</p>}</section></div>}
+    {viewer && <div className="status-viewer-backdrop" role="presentation" onClick={() => setViewer(null)}><section className="status-viewer-card" role="dialog" aria-modal="true" aria-label="View status" onClick={(event) => event.stopPropagation()}><button className="status-viewer-close" type="button" onClick={() => setViewer(null)} aria-label="Close status"><X size={18} aria-hidden="true" /></button><div className="status-viewer-author"><strong>{viewer.item.person.display_name || "Strimmer member"}</strong><small>Expires {new Date(viewer.item.expires_at).toLocaleString()}</small></div>{viewer.item.media_type === "video" ? <video src={viewer.url} controls autoPlay playsInline /> : <img src={viewer.url} alt={viewer.item.caption || "Member status"} />}{viewer.item.caption && <p>{viewer.item.caption}</p>}</section></div>}
   </section>;
 }
