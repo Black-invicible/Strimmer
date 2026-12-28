@@ -5,6 +5,7 @@ import { ArrowLeft, Eye, MessageCircle, Send, Volume2, VolumeX, X, Gift, Heart, 
 import { supabase } from "../../../core/lib/supabase";
 import "./live-studio.css";
 import { LiveAttendeeRing } from "./LiveAttendeeRing";
+import { LiveWaitingRoom } from "./LiveWaitingRoom";
 
 type Props={sessionId:string;user:User|null;onBack:()=>void;onSignIn:()=>void};
 type Comment={id:string;body:string;user_id:string;created_at:string};
@@ -70,6 +71,7 @@ export function LiveViewerPage({sessionId,user,onBack,onSignIn}:Props){
    {remaining===0&&<p className="live-event-starting">The scheduled start time has arrived. Waiting for the creator to start broadcasting…</p>}
    <div className="live-event-actions"><button type="button" className={reminderSaved?"is-saved":""} onClick={()=>void toggleEventReminder()} disabled={reminderBusy}>{reminderBusy?"Saving…":reminderSaved?"✓ Reminder saved":"♧ Remind me"}</button><button type="button" className="live-event-share" onClick={shareScheduledEvent}><Send/> Share invitation</button></div>
    <small className="live-event-footnote">This link stays the same. When the creator goes live, this page becomes the live room.</small></section>
+   <LiveWaitingRoom sessionId={session.id} user={user} isHost={isHost} onSignIn={onSignIn} />
    {error&&<div className="live-notice"><span>{error}</span><button onClick={()=>setError("")}><X/></button></div>}
   </main>;
  }
