@@ -104,6 +104,8 @@ export function VoiceMessage({
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [resolvedSrc, setResolvedSrc] = useState<string | null>(null);
+  const onConsumedRef = useRef(onConsumed);
+  onConsumedRef.current = onConsumed;
   const [consumed, setConsumed] = useState(false);
   const playAfterLoadRef = useRef(false);
   const effectiveSrc = src || resolvedSrc || undefined;
@@ -147,7 +149,7 @@ export function VoiceMessage({
       setPlaying(false);
       audio.currentTime = 0;
       setPos(0);
-      if (listenOnce) { setConsumed(true); void onConsumed?.(); }
+      if (listenOnce) { setConsumed(true); void onConsumedRef.current?.(); }
     };
     const onError = () => {
       setPlaying(false);
@@ -174,7 +176,7 @@ export function VoiceMessage({
       audio.removeEventListener("error", onError);
       audioRef.current = null;
     };
-  }, [effectiveSrc, id, setPos, listenOnce, onConsumed]);
+  }, [effectiveSrc, id, setPos, listenOnce]);
 
   // Pause this bubble when another voice note starts
   useEffect(() => {
