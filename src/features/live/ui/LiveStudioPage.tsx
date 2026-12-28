@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { Room, RoomEvent, Track } from "livekit-client";
 import { supabase } from "../../../core/lib/supabase";
-import { ArrowLeft, Check, Eye, Gamepad2, Gift, GraduationCap, ImagePlus, LockKeyhole, MessageCircle, Music2, Pencil, Globe, Video, VideoOff, X, Share2, Radio, Square, CalendarClock, CalendarCheck, SlidersHorizontal, Film, Send, Wallet, Info, Clock } from "lucide-react";
+import { Check, Eye, Gamepad2, Gift, GraduationCap, ImagePlus, LockKeyhole, MessageCircle, Music2, Pencil, Globe, Video, VideoOff, X, Share2, Radio, Square, CalendarClock, CalendarCheck, SlidersHorizontal, Film, Send, Wallet, Info, Clock, Mic, MicOff, MonitorUp, MessageSquare, ChevronDown } from "lucide-react";
 import "./live-studio.css";
 import "./live-go.css";
 import "../../../shared/ui/gold-black.css";
@@ -43,6 +43,13 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
   const [giftTotal, setGiftTotal] = useState(0);
   const [liveReaction, setLiveReaction] = useState("");
   const [liveReactionCount, setLiveReactionCount] = useState(0);
+  const [liveComments, setLiveComments] = useState<Array<{id:string;user_id:string;body:string;created_at:string}>>([]);
+  const [liveMessage, setLiveMessage] = useState("");
+  const [showLiveChat, setShowLiveChat] = useState(false);
+  const [sendingLiveMessage, setSendingLiveMessage] = useState(false);
+  const [micMuted, setMicMuted] = useState(false);
+  const [screenSharing, setScreenSharing] = useState(false);
+  const liveChatRef = useRef<HTMLDivElement>(null);
   const [showSetup, setShowSetup] = useState(false);
   const [showSchedule, setShowSchedule] = useState(false);
   const roomRef = useRef<Room | null>(null);
@@ -104,6 +111,45 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
   }, [liveSessionId, user]);
 
   useEffect(() => { if (!liveReaction) return; const timer = window.setTimeout(() => setLiveReaction(""), 1400); return () => window.clearTimeout(timer); }, [liveReaction]);
+
+  useEffect(() => {
+    if (!liveSessionId || !broadcasting) { setLiveComments([]); return; }
+    let active = true;
+    void supabase.from("strimmer_live_comments").select("id,user_id,body,created_at").eq("session_id", liveSessionId).order("created_at", { ascending: true }).limit(100)
+      .then(({ data, error }) => { if (active && !error) setLiveComments(data ?? []); });
+    const channel = supabase.channel("live-host-chat-" + liveSessionId)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "strimmer_live_comments", filter: "session_id=eq." + liveSessionId }, payload => {
+        const comment = payload.new as {id:string;user_id:string;body:string;created_at:string};
+        setLiveComments(previous => previous.some(item => item.id === comment.id) ? previous : [...previous, comment].slice(-100));
+      }).subscribe();
+    return () => { active = false; void supabase.removeChannel(channel); };
+  }, [liveSessionId, broadcasting]);
+  useEffect(() => { liveChatRef.current?.scrollTo({ top: liveChatRef.current.scrollHeight, behavior: "smooth" }); }, [liveComments]);
+
+  async function sendLiveMessage() {
+    const body = liveMessage.trim();
+    if (!user) { onSignIn(); return; }
+    if (!liveSessionId || !body || sendingLiveMessage) return;
+    setSendingLiveMessage(true);
+    const { error } = await supabase.from("strimmer_live_comments").insert({ session_id: liveSessionId, user_id: user.id, body });
+    if (error) setCameraError("Your live chat message could not be sent: " + error.message);
+    else setLiveMessage("");
+    setSendingLiveMessage(false);
+  }
+
+  async function toggleLiveMicrophone() {
+    const room = roomRef.current;
+    if (!room || room.state !== "connected") return;
+    try { await room.localParticipant.setMicrophoneEnabled(micMuted); setMicMuted(!micMuted); }
+    catch (error) { setCameraError(error instanceof Error ? error.message : "Could not change microphone state."); }
+  }
+
+  async function toggleScreenShare() {
+    const room = roomRef.current;
+    if (!room || room.state !== "connected") return;
+    try { await room.localParticipant.setScreenShareEnabled(!screenSharing); setScreenSharing(!screenSharing); }
+    catch (error) { setCameraError(error instanceof Error ? error.message : "Screen sharing is unavailable on this device or browser."); }
+  }
 
   async function toggleCamera() {
     if (cameraOn) {
@@ -402,15 +448,18 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     </section>
 
     <nav className="gl-bar" aria-label="Live controls">
-      <button className="gl-btn" type="button" onClick={() => void toggleCamera()} aria-label={cameraOn ? "Turn camera off" : "Turn camera on"} aria-pressed={cameraOn}>
+      <button className="gl-btn" type="button" onClick={() => { if (broadcasting) void roomRef.current?.localParticipant.setCameraEnabled(!cameraOn).then(() => setCameraOn(!cameraOn)).catch(error => setCameraError(error instanceof Error ? error.message : "Could not change camera.")); else void toggleCamera(); }} aria-label={cameraOn ? "Turn camera off" : "Turn camera on"} aria-pressed={cameraOn}>
         {cameraOn ? <Video size={22} aria-hidden="true" /> : <VideoOff size={22} aria-hidden="true" />}
       </button>
+      <button className={showLiveChat ? "gl-btn is-on" : "gl-btn"} type="button" onClick={() => setShowLiveChat(value => !value)} aria-label="Live chat" aria-expanded={showLiveChat} aria-controls="gl-live-chat"><MessageSquare size={22} aria-hidden="true" /><span className="gl-tool-count">{liveComments.length}</span></button>
       <button className={showSchedule ? "gl-btn is-on" : "gl-btn"} type="button" onClick={() => setShowSchedule(value => !value)} aria-label="Schedule" aria-expanded={showSchedule} aria-controls="gl-schedule">
         <CalendarClock size={22} aria-hidden="true" />
       </button>
       <button className={broadcasting ? "gl-go is-end" : "gl-go"} type="button" onClick={() => void startLive()} disabled={connecting} aria-label={broadcasting ? "End live" : "Go live"}>
         {broadcasting ? <Square size={24} fill="currentColor" aria-hidden="true" /> : <Radio size={30} aria-hidden="true" />}
       </button>
+      <button className="gl-btn" type="button" onClick={() => void toggleLiveMicrophone()} disabled={!broadcasting} aria-label={micMuted ? "Unmute microphone" : "Mute microphone"} aria-pressed={micMuted}>{micMuted ? <MicOff size={22} aria-hidden="true" /> : <Mic size={22} aria-hidden="true" />}</button>
+      <button className="gl-btn" type="button" onClick={() => void toggleScreenShare()} disabled={!broadcasting} aria-label={screenSharing ? "Stop screen sharing" : "Share screen"} aria-pressed={screenSharing}><MonitorUp size={22} aria-hidden="true" /></button>
       <button className="gl-btn" type="button" onClick={() => { if (broadcasting && liveSessionId) void shareEventLink(liveSessionId, title); }} disabled={!broadcasting || !liveSessionId} aria-label="Share live">
         <Share2 size={22} aria-hidden="true" />
       </button>
@@ -443,6 +492,8 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
         </label>
       </div>
     </section>}
+
+    {showLiveChat && <section id="gl-live-chat" className="gl-live-chat" aria-label="Live chat"><header><strong><MessageCircle size={18} aria-hidden="true" /> Live chat</strong><span>{liveComments.length} messages</span><button type="button" onClick={() => setShowLiveChat(false)} aria-label="Close chat"><ChevronDown size={18} /></button></header><div className="gl-live-chat-list" ref={liveChatRef} aria-live="polite">{liveComments.length === 0 ? <p className="gl-chat-empty">Your live chat will appear here when viewers join the conversation.</p> : liveComments.map(comment => <p key={comment.id}><strong>{comment.user_id === user?.id ? "You" : "Viewer"}</strong><span>{comment.body}</span></p>)}</div>{allowComments && <form className="gl-live-chat-compose" onSubmit={event => { event.preventDefault(); void sendLiveMessage(); }}><input value={liveMessage} onChange={event => setLiveMessage(event.target.value)} maxLength={500} placeholder="Reply to your viewers…" aria-label="Live chat message" /><button type="submit" disabled={!liveMessage.trim() || sendingLiveMessage} aria-label="Send message"><Send size={18} /></button></form>}{!allowComments && <p className="gl-chat-disabled">Comments are turned off for this broadcast.</p>}</section>}
 
     {showSchedule && <section id="gl-schedule" className="gl-sheet" aria-label="Schedule">
       <input className="gl-field" type="datetime-local" aria-label="Start time" value={scheduleAt} min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000 + 60000).toISOString().slice(0, 16)} onChange={event => setScheduleAt(event.target.value)} />
