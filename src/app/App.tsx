@@ -617,7 +617,7 @@ function StrimmerControlCentre({ onClose, onNavigate, onOpenKeyboard, onOpenEmoj
       {sectionTitle("Creator tools")}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 8 }}>
         {actionButton("Screenshot", Camera, () => void captureScreenshot())}{actionButton("Strimmer Keyboard", Type, onOpenKeyboard)}{actionButton("Emoji Picker", Sparkles, onOpenEmojiPicker)}
-        {actionButton(recordingKind === "audio" ? "Stop voice" : "Voice record", Mic, () => void toggleRecording("audio"), recordingKind === "audio")}
+        {actionButton("Voice message", Mic, () => { onClose(); onNavigate("/messages?voice=1"); })}
         {actionButton(recordingKind === "screen" ? "Stop screen" : "Screen record", ScreenShare, () => void toggleRecording("screen"), recordingKind === "screen")}
         {actionButton("QR scan", ScanLine, () => qrInputRef.current?.click())}
         {actionButton("Copy link", Copy, () => void copyCurrentLink())}
