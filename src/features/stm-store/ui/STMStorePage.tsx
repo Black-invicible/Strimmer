@@ -44,7 +44,7 @@ export function STMStorePage({ onBack }: { onBack: () => void }) {
         const storyRows = rows.filter((row) => /story|ebook|novel|video/i.test(row.category) || new RegExp(storyGenres, "i").test(row.category) || row.mime_type?.toLowerCase().startsWith("video/") || row.title.toLowerCase() === "law" || row.title.toLowerCase() === "cynthia");
         const withCovers = await Promise.all(storyRows.map(async (row) => {
           if (!row.cover_image_path) return { ...row, coverUrl: null };
-          if (/^https?:\\/\\//i.test(row.cover_image_path)) return { ...row, coverUrl: row.cover_image_path };
+          if (row.cover_image_path.startsWith("https://") || row.cover_image_path.startsWith("http://")) return { ...row, coverUrl: row.cover_image_path };
           const { data } = await supabase.storage.from("strimmer-creations").createSignedUrl(row.cover_image_path, 3600);
           return { ...row, coverUrl: data?.signedUrl ?? null };
         }));
