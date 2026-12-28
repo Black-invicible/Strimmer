@@ -5,6 +5,7 @@ import type { User } from "@supabase/supabase-js";
 import { supabase } from "../../../core/lib/supabase";
 import { updateCall, type CallSession } from "../data/calls-service";
 import "./calls.css";
+import { startRingtone } from "./ringtone";
 
 export function IncomingCalls({ user }: { user: User | null }) {
   const [incoming, setIncoming] = useState<CallSession | null>(null);
@@ -29,6 +30,10 @@ export function IncomingCalls({ user }: { user: User | null }) {
       }).subscribe();
     return () => { active = false; void supabase.removeChannel(channel); };
   }, [user?.id]);
+  useEffect(() => {
+    if (!incoming) return;
+    return startRingtone("incoming");
+  }, [incoming?.id]);
   if (!incoming) return null;
   async function answer() {
     try {

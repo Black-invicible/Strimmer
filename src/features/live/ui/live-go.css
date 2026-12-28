@@ -107,7 +107,7 @@
   overflow: hidden;
   border-radius: 28px;
   border: 1px solid var(--gb-line);
-  background: #040404;
+  background: var(--gb-stage);
   box-shadow: 0 0 40px rgba(247, 207, 87, 0.12);
 }
 
@@ -224,7 +224,7 @@
   padding: 10px 12px;
   border: 1px solid var(--gb-line);
   border-radius: 14px;
-  background: #0c0a06;
+  background: var(--gb-field);
   color: var(--gb-text);
   font: inherit;
 }
@@ -328,7 +328,7 @@
   padding: 12px 14px;
   border: 1px solid var(--gb-line);
   border-radius: 14px;
-  background: #0c0a06;
+  background: var(--gb-field);
   color: var(--gb-text);
   font: inherit;
   color-scheme: dark;
@@ -361,7 +361,7 @@
   padding: 12px 14px;
   border-radius: 16px;
   border: 1px solid var(--gb-line);
-  background: #0c0a06;
+  background: var(--gb-field);
 }
 
 .gl-scheduled small {

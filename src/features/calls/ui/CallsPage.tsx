@@ -6,6 +6,8 @@ import { supabase } from "../../../core/lib/supabase";
 import { getCall, getCallSignals, sendCallSignal, updateCall, type CallSession, type CallSignal } from "../data/calls-service";
 import "./calls.css";
 import "../../../shared/ui/gold-black.css";
+import { startRingtone } from "./ringtone";
+import { loadIceServers } from "../data/ice-servers";
 import "./call-screen.css";
 import { useAudioLevel } from "./useAudioLevel";
 
@@ -39,6 +41,13 @@ export function CallsPage({ user, onBack }: { user: User; onBack: () => void }) 
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [connectedAt]);
+
+  useEffect(() => {
+    if (!remoteReady) return;
+    for (const element of [remoteAudio.current, remoteVideo.current]) {
+      if (element?.srcObject) void element.play().catch(() => undefined);
+    }
+  }, [remoteReady]);
   const localVideo = useRef<HTMLVideoElement>(null);
   const remoteVideo = useRef<HTMLVideoElement>(null);
   const remoteAudio = useRef<HTMLAudioElement>(null);
@@ -47,6 +56,7 @@ export function CallsPage({ user, onBack }: { user: User; onBack: () => void }) 
   const processed = useRef(new Set<string>());
   const pendingIce = useRef<RTCIceCandidateInit[]>([]);
   const finished = useRef(false);
+  const ringbackRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -65,6 +75,7 @@ export function CallsPage({ user, onBack }: { user: User; onBack: () => void }) 
         if (session.status === "declined" || session.status === "ended" || session.status === "missed" || session.status === "cancelled") throw new Error("This call has already ended.");
         setCall(session);
         isCaller = session.caller_id === user.id;
+        if (isCaller) ringbackRef.current = startRingtone("outgoing");
         otherId = isCaller ? session.callee_id : session.caller_id;
         void supabase.from("profiles").select("display_name,username,avatar_url").eq("id", otherId).maybeSingle()
           .then(({ data }) => { if (alive) setPeer((data as any) ?? null); });
@@ -78,7 +89,11 @@ export function CallsPage({ user, onBack }: { user: User; onBack: () => void }) 
         localRef.current = local;
         setLocalStream(local);
         if (localVideo.current && session.call_type === "video") localVideo.current.srcObject = local;
-        const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+        if (!alive) { local.getTracks().forEach(track => track.stop()); return; }
+        const { data: sessionData } = await supabase.auth.getSession();
+        const iceServers = await loadIceServers(sessionData.session?.access_token);
+        if (!alive) { local.getTracks().forEach(track => track.stop()); return; }
+        const pc = new RTCPeerConnection({ iceServers });
         pcRef.current = pc;
         const remote = new MediaStream();
         setRemoteStream(remote);
@@ -99,7 +114,7 @@ export function CallsPage({ user, onBack }: { user: User; onBack: () => void }) 
         };
         pc.onconnectionstatechange = () => {
           if (!alive) return;
-          if (pc.connectionState === "connected") { setStatus("Connected"); setConnectedAt(current => current ?? Date.now()); }
+          if (pc.connectionState === "connected") { setStatus("Connected"); setConnectedAt(current => current ?? Date.now()); ringbackRef.current?.(); ringbackRef.current = null; }
           else if (pc.connectionState === "connecting") setStatus("Connecting…");
           else if (pc.connectionState === "failed") setStatus("Connection failed. Check your network or try again.");
           else if (pc.connectionState === "disconnected") setStatus("Connection interrupted…");
@@ -163,6 +178,7 @@ export function CallsPage({ user, onBack }: { user: User; onBack: () => void }) 
     void run();
     return () => {
       alive = false;
+      ringbackRef.current?.(); ringbackRef.current = null;
       if (signalChannel) void supabase.removeChannel(signalChannel);
       if (callChannel) void supabase.removeChannel(callChannel);
       pcRef.current?.close(); pcRef.current = null;
@@ -228,7 +244,7 @@ export function CallsPage({ user, onBack }: { user: User; onBack: () => void }) 
     </header>
 
     {isVideo ? <section className="call-stage">
-      <video ref={remoteVideo} className="call-remote" autoPlay playsInline />
+      <video ref={remoteVideo} className="call-remote" autoPlay playsInline muted />
       {!remoteReady && <div className="call-waiting">{status}</div>}
       <div className="call-caption"><strong>{name}</strong><span>{timer}</span></div>
       <div className="call-self">
@@ -258,7 +274,7 @@ export function CallsPage({ user, onBack }: { user: User; onBack: () => void }) 
       </div>
     </section>}
 
-    {!isVideo && <audio ref={remoteAudio} autoPlay />}
+    <audio ref={remoteAudio} autoPlay playsInline />
     {error && <p className="call-error" role="alert">{error}</p>}
 
     <div className="call-controls">

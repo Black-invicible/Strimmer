@@ -2757,3 +2757,16 @@ button,a{accent-color:#b78a2b}
     font-size: .64rem;
   }
 }
+
+/* Social feed: a standard social-app layout.
+   Phones get full-width posts separated by dividers; larger screens get cards. */
+.social-post-list { gap: 0; }
+.social-post-card { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 16px 14px 14px; background: var(--panel); }
+.social-post-author { gap: 11px; }
+.social-post-avatar { width: 42px; height: 42px; flex-basis: 42px; border-radius: 50%; }
+.social-post-body { margin: 10px 0 0; font-size: 0.98rem; line-height: 1.5; }
+.social-post-media { display: block; width: calc(100% + 28px); max-width: none; margin: 12px -14px 0; border-radius: 0; }
+@media (min-width: 641px) {
+  .social-post-card { border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+  .social-post-media { width: 100%; margin: 12px 0 0; border-radius: 12px; }
+}
