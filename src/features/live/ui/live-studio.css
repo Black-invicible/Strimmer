@@ -271,3 +271,5 @@
 .live-waiting-chat form button svg{width:17px;height:17px}
 .live-waiting-error{margin:9px 0 0;color:#a13d2e;font-size:.78rem;overflow-wrap:anywhere}
 @media(max-width:520px){.live-waiting-room{width:calc(100% - 28px);padding:14px}.live-waiting-head>div small{font-size:.7rem}.live-waiting-count{padding:6px 8px}}
+
+.live-waiting-avatar-stack span img{width:100%;height:100%;border-radius:50%;object-fit:cover}
