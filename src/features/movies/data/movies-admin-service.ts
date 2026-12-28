@@ -1,4 +1,6 @@
+import * as tus from "tus-js-client";
 import { supabase } from "../../../core/lib/supabase";
+import { getSupabaseConfig } from "../../../core/config/env";
 import { MOVIE_BUCKET, type Movie } from "./movies-service";
 
 const db = supabase as any;
@@ -43,8 +45,46 @@ export async function uploadMovieFile(movieId: string, kind: "poster" | "video",
   const limit = kind === "poster" ? MAX_POSTER_BYTES : MAX_VIDEO_BYTES;
   if (file.size > limit) throw new Error(`${label} must be ${limit / 1024 / 1024} MB or smaller.`);
   const path = `${movieId}/${kind}-${Date.now()}-${safeFileName(file.name)}`;
-  const { error } = await supabase.storage.from(MOVIE_BUCKET).upload(path, file, { contentType: file.type || undefined, upsert: false });
-  if (error) throw new Error(`${label} upload failed: ${error.message}`);
+  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+  const extensionMime: Record<string, string> = {
+    jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif",
+    mp4: "video/mp4", m4v: "video/x-m4v", webm: "video/webm", mov: "video/quicktime",
+  };
+  const contentType = file.type || extensionMime[extension] || (kind === "poster" ? "image/jpeg" : "video/mp4");
+
+  // Standard upload is ideal for posters and small files. Larger movie files
+  // use TUS so a mobile connection can resume interrupted transfers.
+  if (kind === "video" && file.size > 6 * 1024 * 1024) {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) throw new Error("Your session expired. Sign in again before uploading the movie.");
+    const { url, publishableKey } = getSupabaseConfig();
+    const projectRef = new URL(url).hostname.split(".")[0];
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const upload = new tus.Upload(file, {
+          endpoint: `https://${projectRef}.storage.supabase.co/storage/v1/upload/resumable`,
+          retryDelays: [0, 3000, 5000, 10000, 20000],
+          chunkSize: 6 * 1024 * 1024,
+          headers: { authorization: `Bearer ${session.access_token}`, apikey: publishableKey, "x-upsert": "false" },
+          uploadDataDuringCreation: true,
+          removeFingerprintOnSuccess: true,
+          metadata: { bucketName: MOVIE_BUCKET, objectName: path, contentType, cacheControl: "3600" },
+          onError: reject,
+          onSuccess: () => resolve(),
+        });
+        void upload.findPreviousUploads().then((previousUploads) => {
+          if (previousUploads.length) upload.resumeFromPreviousUpload(previousUploads[0]);
+          upload.start();
+        }).catch(reject);
+      });
+    } catch (cause) {
+      const detail = cause instanceof Error ? cause.message : String(cause);
+      throw new Error(`${label} upload failed: ${detail}`);
+    }
+  } else {
+    const { error } = await supabase.storage.from(MOVIE_BUCKET).upload(path, file, { contentType, upsert: false });
+    if (error) throw new Error(`${label} upload failed: ${error.message}`);
+  }
   return path;
 }
 
