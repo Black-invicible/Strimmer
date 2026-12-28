@@ -73,7 +73,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
   useEffect(() => {
     if (!user) return;
     let active = true;
-    void supabase.from("strimmer_live_sessions").select("id,title,replay_path,replay_status")
+    void (supabase as any).from("strimmer_live_sessions").select("id,title,replay_path,replay_status")
       .eq("host_id", user.id).eq("status", "ended").eq("replay_status", "ready")
       .not("replay_path", "is", null).order("ended_at", { ascending: false }).limit(1).maybeSingle()
       .then(async ({ data }) => {
@@ -91,7 +91,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
   useEffect(() => {
     if (!user) { setScheduledSession(null); return; }
     let active = true;
-    void supabase.from("strimmer_live_sessions").select("*").eq("host_id", user.id).eq("status", "scheduled")
+    void (supabase as any).from("strimmer_live_sessions").select("*").eq("host_id", user.id).eq("status", "scheduled")
       .gt("scheduled_at", new Date().toISOString()).order("scheduled_at", { ascending: true }).limit(1).maybeSingle()
       .then(({ data }) => { if (active) { setScheduledSession(data ?? null); if (data?.scheduled_at) { const local = new Date(new Date(data.scheduled_at).getTime() - new Date(data.scheduled_at).getTimezoneOffset() * 60000).toISOString().slice(0,16); setScheduleAt(local); setTitle(data.title || ""); setEventDescription(data.event_description || ""); } } });
     return () => { active = false; };
@@ -116,7 +116,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
   useEffect(() => {
     if (!liveSessionId || !broadcasting) { setLiveComments([]); return; }
     let active = true;
-    void supabase.from("strimmer_live_comments").select("id,user_id,body,created_at").eq("session_id", liveSessionId).order("created_at", { ascending: true }).limit(100)
+    void (supabase as any).from("strimmer_live_comments").select("id,user_id,body,created_at").eq("session_id", liveSessionId).order("created_at", { ascending: true }).limit(100)
       .then(({ data, error }) => { if (active && !error) setLiveComments(data ?? []); });
     const channel = supabase.channel("live-host-chat-" + liveSessionId)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "strimmer_live_comments", filter: "session_id=eq." + liveSessionId }, payload => {
@@ -132,7 +132,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     if (!user) { onSignIn(); return; }
     if (!liveSessionId || !body || sendingLiveMessage) return;
     setSendingLiveMessage(true);
-    const { error } = await supabase.from("strimmer_live_comments").insert({ session_id: liveSessionId, user_id: user.id, body });
+    const { error } = await (supabase as any).from("strimmer_live_comments").insert({ session_id: liveSessionId, user_id: user.id, body });
     if (error) setCameraError("Your live chat message could not be sent: " + error.message);
     else setLiveMessage("");
     setSendingLiveMessage(false);
@@ -211,7 +211,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     setReplayStatus("saving");
     const { error: uploadError } = await supabase.storage.from("strimmer-live-replays").upload(path, file, { contentType, upsert: true });
     if (uploadError) throw new Error("Live ended, but the private replay could not be uploaded: " + uploadError.message);
-    const { error: updateError } = await supabase.from("strimmer_live_sessions").update({ replay_path: path, replay_status: "ready", replay_mime_type: contentType, replay_size_bytes: file.size, replay_duration_seconds: duration }).eq("id", sessionId).eq("host_id", user!.id);
+    const { error: updateError } = await (supabase as any).from("strimmer_live_sessions").update({ replay_path: path, replay_status: "ready", replay_mime_type: contentType, replay_size_bytes: file.size, replay_duration_seconds: duration }).eq("id", sessionId).eq("host_id", user!.id);
     if (updateError) throw new Error("The replay uploaded, but Strimmer could not save its replay record: " + updateError.message);
     setReplayPath(path);
     setReplayPreviewUrl(URL.createObjectURL(blob));
@@ -263,7 +263,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
       const mimeType = blob.type || "video/webm";
       const file = new File([blob], `strimmer-live-replay-${replaySessionId}.${mimeType.includes("mp4") ? "mp4" : "webm"}`, { type: mimeType });
       const post = await publishPost(user.id, `Live replay: ${title.trim() || "My Strimmer Live broadcast"}`, file);
-      const { error: updateError } = await supabase.from("strimmer_live_sessions").update({ replay_status: "published", replay_post_id: post.id }).eq("id", replaySessionId).eq("host_id", user.id);
+      const { error: updateError } = await (supabase as any).from("strimmer_live_sessions").update({ replay_status: "published", replay_post_id: post.id }).eq("id", replaySessionId).eq("host_id", user.id);
       if (updateError) throw new Error("Your replay was posted, but its live replay status could not be updated: " + updateError.message);
       setReplayStatus("published");
       setProviderNotice("Your live replay has been published to your Strimmer feed.");
@@ -275,7 +275,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
   }
 
   async function shareEventLink(sessionId: string, eventTitle: string) {
-    if (liveSessionId === sessionId && user) void supabase.from("strimmer_live_analytics_events").insert({ session_id: sessionId, actor_id: user.id, event_type: "share" });
+    if (liveSessionId === sessionId && user) void (supabase as any).from("strimmer_live_analytics_events").insert({ session_id: sessionId, actor_id: user.id, event_type: "share" });
     const url = window.location.origin + "/live/" + sessionId;
     const shareData = { title: eventTitle || "Strimmer Live", text: "Join me on Strimmer Live: " + (eventTitle || "Live event"), url };
     try {
@@ -302,11 +302,11 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
       let data: any = null;
       let error: any = null;
       if (scheduledSession?.id) {
-        const result = await supabase.from("strimmer_live_sessions").update(eventFields).eq("id", scheduledSession.id).eq("host_id", user.id).eq("status", "scheduled").select("*").single();
+        const result = await (supabase as any).from("strimmer_live_sessions").update(eventFields).eq("id", scheduledSession.id).eq("host_id", user.id).eq("status", "scheduled").select("*").single();
         data = result.data; error = result.error;
       } else {
         const roomName = "strimmer-" + user.id.slice(0, 12) + "-" + crypto.randomUUID().slice(0, 8);
-        const result = await supabase.from("strimmer_live_sessions").insert({ ...eventFields, host_id: user.id, room_name: roomName, status: "scheduled" }).select("*").single();
+        const result = await (supabase as any).from("strimmer_live_sessions").insert({ ...eventFields, host_id: user.id, room_name: roomName, status: "scheduled" }).select("*").single();
         data = result.data; error = result.error;
       }
       if (error || !data) throw error || new Error("Strimmer could not create your scheduled live event.");
@@ -332,7 +332,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
       if (scheduledSession?.id) {
         sessionId = scheduledSession.id;
       } else {
-        const { data: session, error: sessionError } = await supabase.from("strimmer_live_sessions").insert({ host_id: user.id, room_name: roomName, title, category, audience, allow_gifts: allowGifts, allow_comments: allowComments, save_replay: true }).select("id").single();
+        const { data: session, error: sessionError } = await (supabase as any).from("strimmer_live_sessions").insert({ host_id: user.id, room_name: roomName, title, category, audience, allow_gifts: allowGifts, allow_comments: allowComments, save_replay: true }).select("id").single();
         if (sessionError || !session) throw new Error(sessionError?.message || "Could not create your live session.");
         sessionId = session.id;
       }
@@ -359,7 +359,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
 
       await room.localParticipant.enableCameraAndMicrophone();
       if (wasScheduledEvent && scheduledSession?.id) {
-        const { error: activateError } = await supabase.from("strimmer_live_sessions")
+        const { error: activateError } = await (supabase as any).from("strimmer_live_sessions")
           .update({ status: "live", started_at: new Date().toISOString(), title: title.trim(), category, audience, allow_gifts: allowGifts, allow_comments: allowComments })
           .eq("id", scheduledSession.id).eq("host_id", user.id).eq("status", "scheduled");
         if (activateError) throw new Error(activateError.message || "Could not activate your scheduled event.");
@@ -385,7 +385,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     } catch (error) {
       await roomRef.current?.disconnect();
       roomRef.current = null;
-      if (createdSessionId && (!wasScheduledEvent || scheduledEventActivated)) await supabase.from("strimmer_live_sessions").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", createdSessionId);
+      if (createdSessionId && (!wasScheduledEvent || scheduledEventActivated)) await (supabase as any).from("strimmer_live_sessions").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", createdSessionId);
       setLiveSessionId(null);
       setActiveRoom(null);
       streamRef.current?.getTracks().forEach(track => track.stop());
