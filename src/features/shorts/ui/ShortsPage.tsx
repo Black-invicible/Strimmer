@@ -167,8 +167,9 @@ export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
     event.currentTarget.value = "";
     setUploadError(""); setFile(selected); setDuration(0); setUploadProgress(0);
     if (!selected) return;
-    if (selected.type && !selected.type.startsWith("video/")) { setUploadError("Choose a video file."); setFile(null); return; }
-    if (!selected.type && !/\.(mp4|webm|mov|m4v)$/i.test(selected.name)) { setUploadError("Choose an MP4, WebM or MOV video."); setFile(null); return; }
+    const supportedExtension = /\.(mp4|webm|mov|m4v)$/i.test(selected.name);
+    const supportedMime = selected.type.toLowerCase().startsWith("video/");
+    if (!supportedMime && !supportedExtension) { setUploadError("Choose an MP4, WebM or MOV video."); setFile(null); return; }
     if (selected.size > 100 * 1024 * 1024) { setUploadError("Video must be 100 MB or smaller."); setFile(null); return; }
     try {
       const length = await durationOf(selected);
