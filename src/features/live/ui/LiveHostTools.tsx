@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import { BarChart3, Pin, ShieldCheck, Users, Vote, UserPlus, Plus, X, Check, Lock } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 
-type Props = { sessionId: string; hostId: string; userId: string; comments: Array<{id:string;user_id:string;body:string;created_at:string}> };
+type Props = { sessionId: string; hostId: string; userId: string; comments: Array<{id:string;user_id:string;body:string;created_at:string}>; viewerCount:number };
 type Poll = { id:string; question:string; options:string[]; is_open:boolean };
 type Invite = { id:string; guest_id:string; status:string };
 type Mod = { id:string; moderator_id:string };
 
-export function LiveHostTools({sessionId,hostId,userId,comments}:Props) {
+export function LiveHostTools({sessionId,hostId,userId,comments,viewerCount}:Props) {
  const [tab,setTab]=useState<"polls"|"moderators"|"guests"|"analytics">("polls");
  const [polls,setPolls]=useState<Poll[]>([]);
  const [votes,setVotes]=useState<Record<string,number[]>>({});
@@ -93,7 +93,7 @@ export function LiveHostTools({sessionId,hostId,userId,comments}:Props) {
   </div>}
   {tab==="moderators"&&<div className="gl-pro-panel"><strong>Moderation team</strong><p>Enter a member's Strimmer user ID to appoint them as a moderator.</p><div className="gl-pro-inline"><input value={moderatorId} onChange={e=>setModeratorId(e.target.value)} placeholder="Member user ID"/><button onClick={()=>void addMember("moderator")} disabled={busy}><Plus/></button></div>{mods.map(m=><article className="gl-pro-member" key={m.id}><span><ShieldCheck/>{profiles[m.moderator_id]||m.moderator_id}</span><button onClick={()=>void removeModerator(m.id)} aria-label="Remove moderator"><X/></button></article>)}</div>}
   {tab==="guests"&&<div className="gl-pro-panel"><strong>Invite a guest</strong><p>Send a guest invitation to another Strimmer member.</p><div className="gl-pro-inline"><input value={guestId} onChange={e=>setGuestId(e.target.value)} placeholder="Guest member user ID"/><button onClick={()=>void addMember("guest")} disabled={busy}><UserPlus/></button></div>{invites.map(inv=><article className="gl-pro-member" key={inv.id}><span><Users/>{profiles[inv.guest_id]||inv.guest_id}</span><small>{inv.status}</small>{inv.status==="pending"&&<button onClick={()=>void revokeInvite(inv.id)} aria-label="Revoke invitation"><X/></button>}</article>)}<p className="gl-pro-footnote"><Lock/> Guest invitations are saved in the live room. LiveKit multi-host publishing still requires the guest-publish token permission to be enabled in the room token service.</p></div>}
-  {tab==="analytics"&&<div className="gl-pro-panel"><strong>Live performance</strong><div className="gl-pro-metrics">{[["Joins",metrics.joins],["Chat",metrics.chat],["Reactions",metrics.reactions],["Gifts",metrics.gifts],["Shares",metrics.shares],["Current viewers",0]].map(([label,value])=><div key={label}><b>{value}</b><small>{label}</small></div>)}</div><p>Event counts are collected from live room activity. Current viewer count is shown above the broadcast preview.</p></div>}
+  {tab==="analytics"&&<div className="gl-pro-panel"><strong>Live performance</strong><div className="gl-pro-metrics">{[["Joins",metrics.joins],["Chat",metrics.chat],["Reactions",metrics.reactions],["Gifts",metrics.gifts],["Shares",metrics.shares],["Current viewers",viewerCount]].map(([label,value])=><div key={label}><b>{value}</b><small>{label}</small></div>)}</div><p>Event counts are collected from live room activity. Current viewer count is shown above the broadcast preview.</p></div>}
   <div className="gl-pro-pin"><strong><Pin/> Pin a viewer comment</strong>{comments.slice(-8).reverse().map(c=><button key={c.id} className={pinned===c.id?"pinned":""} onClick={()=>void pinComment(c.id)}><span>{c.body}</span>{pinned===c.id?<Check/>:<Pin/>}</button>)}</div>
  </section>;
 }
