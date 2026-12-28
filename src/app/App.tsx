@@ -434,52 +434,61 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
   </Routes></Suspense>;
 }
 function StrimmerControlCentre({ onClose, onOpenLocation, brightness, setBrightness, volume, setVolume, deviceControlError, setDeviceControlError }: { onClose: () => void; onOpenLocation: () => void; brightness: number; setBrightness: (value: number) => void; volume: number; setVolume: (value: number) => void; deviceControlError: string; setDeviceControlError: (value: string) => void }) {
-  const [toggles, setToggles] = useState<Record<string, boolean>>({ wifi: true, mobile: true, hotspot: false, airplane: false, silent: false, dark: true });
   const [deviceWidth, setDeviceWidth] = useState(() => typeof window === "undefined" ? 1280 : window.innerWidth);
   useEffect(() => {
     const update = () => setDeviceWidth(window.innerWidth);
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
   }, []);
-  const deviceLabel = deviceWidth < 600 ? "Phone layout" : deviceWidth < 900 ? "Small tablet layout" : deviceWidth < 1280 ? "Laptop layout" : deviceWidth < 1600 ? "Desktop layout" : "Wide desktop layout";
+  const deviceLabel = deviceWidth < 600 ? "Phone" : deviceWidth < 900 ? "Tablet" : "Desktop";
   const tiles = [
-    { id: "mobile", label: "Strimmer Data", detail: "Mobile data", icon: Signal, primary: true },
-    { id: "wifi", label: "Wi-Fi", detail: "Strimmer network", icon: Wifi, primary: true },
-    { id: "blacktooth", label: "Blacktooth", detail: "Coming soon", icon: Bluetooth, primary: true, coming: true },
-    { id: "location", label: "Location", detail: "Open Strimmer map", icon: MapPin, primary: true },
-    { id: "hotspot", label: "Hotspot", detail: "Share connection", icon: Radio },
-    { id: "airplane", label: "Airplane mode", detail: "Connection mode", icon: Plane },
-    { id: "cast", label: "Screen cast", detail: "Connect a display", icon: Cast, coming: true },
-    { id: "flashlight", label: "Flashlight", detail: "Quick light", icon: Flashlight, coming: true },
-    { id: "silent", label: "Silent mode", detail: "Quiet notifications", icon: BellOff },
-    { id: "dark", label: "Dark appearance", detail: "Display theme", icon: Moon },
+    { id: "wifi", label: "Wi-Fi", icon: Wifi, panel: "internet" },
+    { id: "mobile", label: "Mobile data", icon: Signal, panel: "internet" },
+    { id: "bluetooth", label: "Bluetooth", icon: Bluetooth, panel: "bluetooth" },
+    { id: "airplane", label: "Airplane", icon: Plane, panel: "airplane" },
+    { id: "hotspot", label: "Hotspot", icon: Radio, panel: "hotspot" },
+    { id: "battery", label: "Battery saver", icon: BatteryCharging, panel: "battery" },
+    { id: "display", label: "Display", icon: Sun, panel: "display" },
+    { id: "sound", label: "Sound", icon: Volume2, panel: "sound" },
+    { id: "location", label: "Location", icon: MapPin, panel: "location" },
   ];
-  return <div role="presentation" onPointerDown={event => { if (event.target === event.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 3000, background: "rgba(0,0,0,.58)", backdropFilter: "blur(10px)", display: "flex", justifyContent: "center", alignItems: "flex-start", padding: "max(12px, env(safe-area-inset-top)) 12px 12px", overflowY: "auto" }}>
-    <section role="dialog" aria-modal="true" aria-label="Strimmer Control Centre" style={{ width: "min(100%, 980px)", maxHeight: "calc(100dvh - 24px)", overflowY: "auto", borderRadius: 28, padding: "clamp(18px, 3vw, 30px)", color: "#f7f2e8", background: "linear-gradient(145deg, rgba(31,29,24,.98), rgba(9,11,15,.99) 70%)", border: "1px solid rgba(218,180,98,.32)", boxShadow: "0 28px 100px rgba(0,0,0,.5)" }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 20 }}>
-        <div><p style={{ margin: 0, color: "#d9b66d", fontSize: 11, letterSpacing: ".2em", fontWeight: 800 }}>STRIMMER SYSTEM</p><h2 style={{ margin: "6px 0 3px", fontSize: "clamp(1.4rem, 4vw, 2rem)" }}>Control Centre</h2><p style={{ margin: 0, color: "rgba(255,255,255,.56)", fontSize: 12 }}>{deviceLabel} · Adapts to your screen</p></div>
-        <button type="button" onClick={onClose} aria-label="Close Control Centre" style={{ width: 42, height: 42, borderRadius: 14, color: "#f7e6bd", background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.12)", cursor: "pointer" }}><X size={20}/></button>
+  const openTile = async (panel: string) => {
+    if (panel === "location") { onOpenLocation(); return; }
+    try {
+      const opened = await openNativeSystemSettings(panel);
+      if (!opened) setDeviceControlError("This control needs the installed Strimmer app on Android. Open your device settings to change it.");
+      else setDeviceControlError("");
+    } catch (cause) {
+      setDeviceControlError(cause instanceof Error ? cause.message : "Could not open device settings.");
+    }
+  };
+  return <div role="presentation" onPointerDown={event => { if (event.target === event.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 3000, background: "rgba(0,0,0,.66)", backdropFilter: "blur(14px)", display: "flex", justifyContent: "center", alignItems: "flex-start", padding: "max(10px, env(safe-area-inset-top)) 10px 12px", overflowY: "auto" }}>
+    <section role="dialog" aria-modal="true" aria-label="Strimmer Control Centre" style={{ width: "min(100%, 720px)", maxHeight: "calc(100dvh - 24px)", overflowY: "auto", borderRadius: 28, padding: "clamp(16px, 3vw, 26px)", color: "#f7f2e8", background: "linear-gradient(155deg, #242117, #090b0f 72%)", border: "1px solid rgba(218,180,98,.38)", boxShadow: "0 28px 100px rgba(0,0,0,.58)" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 18 }}>
+        <div><p style={{ margin: 0, color: "#d9b66d", fontSize: 10, letterSpacing: ".2em", fontWeight: 800 }}>STRIMMER</p><h2 style={{ margin: "5px 0 0", fontSize: "clamp(1.25rem, 4vw, 1.7rem)" }}>Control Centre</h2><small style={{ color: "rgba(255,255,255,.48)" }}>{deviceLabel} controls</small></div>
+        <button type="button" onClick={onClose} aria-label="Close Control Centre" style={{ width: 42, height: 42, borderRadius: 15, color: "#f7e6bd", background: "rgba(255,255,255,.07)", border: "1px solid rgba(218,180,98,.24)", cursor: "pointer" }}><X size={20}/></button>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 185px), 1fr))", gap: 10 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 }}>
         {tiles.map(tile => {
-          const active = tile.id === "wifi" || tile.id === "mobile" ? false : Boolean(toggles[tile.id]);
           const Icon = tile.icon;
-          return <button key={tile.id} type="button" aria-pressed={active} onClick={async () => { if (tile.id === "location") { onOpenLocation(); return; } if (tile.coming) return; if (tile.id === "wifi" || tile.id === "mobile") { try { const opened = await openNativeNetworkSettings(); if (!opened) setDeviceControlError("Open your device quick settings to switch Wi-Fi or mobile data. Browsers cannot change network hardware directly."); else setDeviceControlError(""); } catch (cause) { setDeviceControlError(cause instanceof Error ? cause.message : "Could not open network settings."); } return; } setToggles(value => ({ ...value, [tile.id]: !value[tile.id] })); }} style={{ minHeight: 94, textAlign: "left", padding: 15, borderRadius: 18, border: active ? "1px solid rgba(218,180,98,.55)" : "1px solid rgba(255,255,255,.1)", background: active ? "linear-gradient(135deg, rgba(184,143,63,.3), rgba(218,180,98,.1))" : "rgba(255,255,255,.055)", color: "#f7f2e8", opacity: tile.coming ? .72 : 1, cursor: tile.coming ? "default" : "pointer" }}>
-            <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}><Icon size={21} color={active ? "#f0ce83" : "#c6c2b9"}/><span style={{ fontSize: 10, color: tile.coming ? "#d9b66d" : active ? "#e9c77c" : "rgba(255,255,255,.45)" }}>{tile.coming ? "SOON" : tile.id === "wifi" || tile.id === "mobile" ? "OPEN" : active ? "ON" : "OFF"}</span></span>
-            <strong style={{ display: "block", marginTop: 12, fontSize: 14 }}>{tile.label}</strong><small style={{ display: "block", marginTop: 3, color: "rgba(255,255,255,.55)", fontSize: 11 }}>{tile.detail}</small>
+          return <button key={tile.id} type="button" onClick={() => void openTile(tile.panel)} aria-label={tile.label} style={{ minWidth: 0, minHeight: 94, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 9, padding: "13px 6px 11px", borderRadius: 19, border: "1px solid rgba(218,180,98,.2)", background: "linear-gradient(145deg, rgba(218,180,98,.13), rgba(255,255,255,.035))", color: "#f6e8c7", cursor: "pointer", transition: "transform .16s ease, border-color .16s ease" }}>
+            <Icon size={25} strokeWidth={2.15} color="#e4c477"/>
+            <span style={{ fontSize: 11, lineHeight: 1.2, fontWeight: 700, textAlign: "center", color: "#f4eee0" }}>{tile.label}</span>
           </button>;
         })}
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 250px), 1fr))", gap: 12, marginTop: 14 }}>
-        <div style={{ padding: 16, borderRadius: 18, background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.09)" }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span style={{ display: "flex", alignItems: "center", gap: 9 }}><Sun size={18}/> Strimmer brightness</span><strong>{brightness}%</strong></div><input aria-label="Strimmer screen brightness" type="range" min="10" max="100" value={brightness} onChange={event => setBrightness(Number(event.target.value))} style={{ width: "100%", accentColor: "#d9b66d", marginTop: 14 }}/><small style={{ color: "rgba(255,255,255,.48)" }}>Changes actual Android app-screen brightness or supported Windows laptop display brightness. Browser mode dims the Strimmer interface only.</small></div>
-        <div style={{ padding: 16, borderRadius: 18, background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.09)" }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span style={{ display: "flex", alignItems: "center", gap: 9 }}><Volume2 size={18}/> Strimmer media volume</span><strong>{volume}%</strong></div><input aria-label="Strimmer media volume" type="range" min="0" max="100" value={volume} onChange={event => setVolume(Number(event.target.value))} style={{ width: "100%", accentColor: "#d9b66d", marginTop: 14 }}/><small style={{ color: "rgba(255,255,255,.48)" }}>Changes Android media volume or Windows master output volume in the installed Strimmer app. Browser mode controls Strimmer media only.</small></div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 230px), 1fr))", gap: 11, marginTop: 14 }}>
+        <div style={{ padding: 14, borderRadius: 18, background: "rgba(255,255,255,.045)", border: "1px solid rgba(218,180,98,.18)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#f4e7c8" }}><span style={{ display: "flex", alignItems: "center", gap: 8 }}><Sun size={17} color="#e4c477"/> Brightness</span><strong>{brightness}%</strong></div>
+          <input aria-label="Screen brightness" type="range" min="10" max="100" value={brightness} onChange={event => setBrightness(Number(event.target.value))} style={{ width: "100%", accentColor: "#d9b66d", marginTop: 13 }}/>
+        </div>
+        <div style={{ padding: 14, borderRadius: 18, background: "rgba(255,255,255,.045)", border: "1px solid rgba(218,180,98,.18)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#f4e7c8" }}><span style={{ display: "flex", alignItems: "center", gap: 8 }}><Volume2 size={17} color="#e4c477"/> Media volume</span><strong>{volume}%</strong></div>
+          <input aria-label="Media volume" type="range" min="0" max="100" value={volume} onChange={event => setVolume(Number(event.target.value))} style={{ width: "100%", accentColor: "#d9b66d", marginTop: 13 }}/>
+        </div>
       </div>
-      {deviceControlError && <p role="alert" style={{ margin: "12px 0 0", color: "#ffb6a8", fontSize: 12 }}>{deviceControlError}</p>}
-      <div style={{ marginTop: 14, padding: 15, borderRadius: 16, background: "rgba(218,180,98,.08)", border: "1px solid rgba(218,180,98,.2)" }}>
-        <strong style={{ color: "#e8c77f", display: "flex", alignItems: "center", gap: 8 }}><Gauge size={17}/> Strimmer Data</strong>
-        <p style={{ margin: "7px 0 0", color: "rgba(255,255,255,.62)", fontSize: 12, lineHeight: 1.6 }}>Wi-Fi and mobile data open your device's real network settings. Android opens the Internet panel; Windows opens Network settings. Strimmer continues using whichever network your device has enabled.</p>
-      </div>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginTop: 16, color: "rgba(255,255,255,.4)", fontSize: 11 }}><span style={{ display: "flex", alignItems: "center", gap: 6 }}><Smartphone size={14}/> Phone</span><span style={{ display: "flex", alignItems: "center", gap: 6 }}><Monitor size={14}/> Tablet · Laptop · Desktop · Wide displays</span><span style={{ display: "flex", alignItems: "center", gap: 6 }}><HardDrive size={14}/> More tools coming</span></div>
+      {deviceControlError && <p role="alert" style={{ margin: "12px 0 0", color: "#ffb6a8", fontSize: 12, lineHeight: 1.5 }}>{deviceControlError}</p>}
+      <p style={{ margin: "14px 2px 0", color: "rgba(255,255,255,.42)", fontSize: 10, textAlign: "center" }}>Swipe down from the top edge to open · Tap outside to close</p>
     </section>
   </div>;
 }
