@@ -100,7 +100,17 @@ export async function publishShort(userId: string, file: File, caption: string, 
   const { url, publishableKey } = getSupabaseConfig();
   const projectRef = new URL(url).hostname.split(".")[0];
 
-  try {
+  // Supabase recommends standard uploads for small clips and TUS for larger
+  // files. Avoid a needless resumable-session handshake for short mobile clips.
+  if (file.size <= 6 * 1024 * 1024) {
+    const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, {
+      contentType: mimeType,
+      cacheControl: "3600",
+      upsert: false,
+    });
+    if (error) throw new Error("Video upload failed: " + error.message);
+    onProgress?.(100);
+  } else try {
     await new Promise<void>((resolve, reject) => {
       const upload = new tus.Upload(file, {
         endpoint: `https://${projectRef}.storage.supabase.co/storage/v1/upload/resumable`,
