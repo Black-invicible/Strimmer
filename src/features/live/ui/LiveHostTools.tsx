@@ -45,6 +45,7 @@ export function LiveHostTools({sessionId,hostId,userId,comments,viewerCount}:Pro
  useEffect(()=>{void refresh();const channel=supabase.channel("host-tools-"+sessionId)
   .on("postgres_changes",{event:"*",schema:"public",table:"strimmer_live_polls",filter:"session_id=eq."+sessionId},()=>void refresh())
   .on("postgres_changes",{event:"*",schema:"public",table:"strimmer_live_guest_invites",filter:"session_id=eq."+sessionId},()=>void refresh())
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"strimmer_live_analytics_events",filter:"session_id=eq."+sessionId},()=>void refresh())
   .subscribe();return()=>{void supabase.removeChannel(channel);};},[sessionId]);
 
  async function createPoll(){
