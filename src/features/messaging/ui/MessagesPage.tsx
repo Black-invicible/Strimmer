@@ -6,6 +6,7 @@ import { supabase } from "../../../core/lib/supabase";
 import { searchPublicProfiles } from "../../identity/data/public-profile-service";
 import { addCallMessage, createDirectCall, type CallKind } from "../../calls/data/calls-service";
 import "./messages-premium.css";
+import { VoiceMessage } from "./voice/VoiceMessage";
 
 type Conversation = import("../../../core/database.types").Database["public"]["Tables"]["direct_conversations"]["Row"];
 type Message = import("../../../core/database.types").Database["public"]["Tables"]["direct_messages"]["Row"];
@@ -576,6 +577,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
         const detail = (event as Event & { error?: DOMException }).error?.message;
         setError(detail ? "Recording failed: " + detail : "The microphone recording failed. Please try again.");
       };
+      const recordingStartedAt = Date.now();
       recorder.onstop = async () => {
         stream?.getTracks().forEach((track) => track.stop());
         const actualMime = (recorder.mimeType || supported || "audio/webm").split(";")[0].toLowerCase();
@@ -599,7 +601,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
           if (uploadError) throw new Error("Audio upload failed: " + uploadError.message);
           const { error: insertError } = await (supabase as any).from("direct_messages").insert({
             conversation_id: conversationId, sender_id: user.id, body: "", message_type: "voice",
-            attachment_path: path, attachment_type: actualMime, attachment_name: "Voice message",
+            attachment_path: path, attachment_type: actualMime, attachment_name: "Voice message", attachment_duration_seconds: Math.max(1, Math.round((Date.now() - recordingStartedAt) / 1000)),
             client_message_id: crypto.randomUUID(), reply_to_message_id: replyTo?.id ?? null,
           });
           if (insertError) {
@@ -758,12 +760,12 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
             const quoted = messages.find((item) => item.id === message.reply_to_message_id);
             const messageReactions = reactions.filter((item) => item.message_id === message.id);
             const groupedReactions = [...new Set(messageReactions.map((item) => item.reaction))];
-            return <article className={(message.sender_id === user.id ? "message-bubble is-mine" : "message-bubble") + " bubble-style-" + bubbleStyle + (activeMessageMenu === message.id ? " message-menu-open" : "")} key={message.id} id={"message-" + message.id} onPointerDown={(event) => startMessageLongPress(message.id, event.currentTarget)} onPointerUp={clearMessageLongPress} onPointerLeave={clearMessageLongPress} onPointerCancel={clearMessageLongPress} onTouchStart={(event) => { const touch = event.touches[0]; if (touch) messageTouchStartRef.current = { x: touch.clientX, y: touch.clientY }; }} onTouchEnd={(event) => { const start = messageTouchStartRef.current; const touch = event.changedTouches[0]; messageTouchStartRef.current = null; if (!start || !touch) return; const dx = touch.clientX - start.x; const dy = touch.clientY - start.y; if (dx > 64 && Math.abs(dx) > Math.abs(dy) * 1.25) { clearMessageLongPress(); beginReply(message); } }} onContextMenu={(event) => { event.preventDefault(); openMessageMenu(message.id, event.currentTarget); }}>
+            return <article className={(message.sender_id === user.id ? "message-bubble is-mine" : "message-bubble") + " bubble-style-" + bubbleStyle + (activeMessageMenu === message.id ? " message-menu-open" : "")} key={message.id} id={"message-" + message.id} onPointerDown={(event) => startMessageLongPress(message.id, event.currentTarget)} onPointerMove={clearMessageLongPress} onPointerUp={clearMessageLongPress} onPointerLeave={clearMessageLongPress} onPointerCancel={clearMessageLongPress} onTouchStart={(event) => { const touch = event.touches[0]; if (touch) messageTouchStartRef.current = { x: touch.clientX, y: touch.clientY }; }} onTouchEnd={(event) => { const start = messageTouchStartRef.current; const touch = event.changedTouches[0]; messageTouchStartRef.current = null; if (!start || !touch) return; const dx = touch.clientX - start.x; const dy = touch.clientY - start.y; if (message.message_type !== "voice" && dx > 64 && Math.abs(dx) > Math.abs(dy) * 1.25) { clearMessageLongPress(); beginReply(message); } }} onContextMenu={(event) => { event.preventDefault(); openMessageMenu(message.id, event.currentTarget); }}>
               {quoted && <button className="message-reply-preview" type="button" onClick={() => document.getElementById("message-" + quoted.id)?.scrollIntoView({ behavior: "smooth", block: "center" })}><strong>↩ Replying to {quoted.sender_id === user.id ? "you" : peer?.display_name || "member"}</strong><span>{quoted.deleted_at ? "Deleted message" : (quoted.body || quoted.attachment_name || (quoted.message_type === "voice" ? "Voice message" : quoted.message_type === "image" ? "Photo" : quoted.message_type === "video" ? "Video" : "Attachment")).slice(0, 120)}</span></button>}
               {!message.deleted_at && message.attachment_path && mediaUrls[message.id] && message.message_type === "image" && <a className="message-media-image" href={mediaUrls[message.id]} target="_blank" rel="noreferrer"><img src={mediaUrls[message.id]} alt={message.attachment_name || "Photo"} loading="lazy" /></a>}
               {!message.deleted_at && message.message_type === "sticker" && (message.body.startsWith("https://") || message.body.startsWith("http://")) && <img className="message-media-sticker" src={message.body} alt="Strimmer sticker" loading="lazy" /> }
               {!message.deleted_at && message.attachment_path && mediaUrls[message.id] && message.message_type === "video" && <video className="message-media-video" src={mediaUrls[message.id]} controls playsInline preload="metadata" />}
-              {!message.deleted_at && message.attachment_path && mediaUrls[message.id] && message.message_type === "voice" && <audio className="message-media-audio" src={mediaUrls[message.id]} controls preload="metadata" />}
+              {!message.deleted_at && message.attachment_path && mediaUrls[message.id] && message.message_type === "voice" && <VoiceMessage id={message.id} src={mediaUrls[message.id]} durationSec={message.attachment_duration_seconds} isOwn={message.sender_id === user.id} senderName={message.sender_id === user.id ? "You" : peer?.display_name || peer?.username || undefined} avatarUrl={message.sender_id === user.id ? null : peer?.avatar_url} onReply={() => beginReply(message)} />}
               {!message.deleted_at && message.attachment_path && mediaUrls[message.id] && message.message_type === "file" && <a className="message-media-file" href={mediaUrls[message.id]} target="_blank" rel="noreferrer" download={message.attachment_name || "attachment"}><FileText size={22}/><span>{message.attachment_name || "Download file"}</span></a>}
               {(message.deleted_at || (!message.attachment_path && !(message.message_type === "sticker" && (message.body.startsWith("https://") || message.body.startsWith("http://"))))) && <p>{message.deleted_at ? "This message was deleted." : callId ? "📞 Strimmer call invitation" : message.body}</p>}
               {callId && <button className="button button-gold" type="button" onClick={() => navigate("/calls/" + callId)}>Join call</button>}
