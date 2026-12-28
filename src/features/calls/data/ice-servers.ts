@@ -1,15 +1,15 @@
 import { appConfig } from "../../../core/config/env";
 
-const STUN_ONLY: RTCIceServer[] = [{ urls: "stun:stun.l.google.com:19302" }];
-
 /**
- * Gets the ICE servers for a call. Uses the TURN relay when the server has it
- * configured, so calls work across mobile networks. Falls back to STUN.
+ * Fetches short-lived Cloudflare TURN credentials for authenticated calls.
+ * Never silently reports a STUN-only fallback as a fully configured relay.
  */
 export async function loadIceServers(accessToken: string | undefined): Promise<RTCIceServer[]> {
-  if (!accessToken) return STUN_ONLY;
+  if (!accessToken) throw new Error("Your Strimmer session expired. Sign in again to start a call.");
+
+  let response: Response;
   try {
-    const response = await fetch(`${appConfig.supabaseUrl}/functions/v1/strimmer-turn-credentials`, {
+    response = await fetch(`${appConfig.supabaseUrl}/functions/v1/strimmer-turn-credentials`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -17,12 +17,29 @@ export async function loadIceServers(accessToken: string | undefined): Promise<R
         "Content-Type": "application/json",
       },
       body: "{}",
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(12000),
     });
-    if (!response.ok) return STUN_ONLY;
-    const data = await response.json();
-    return Array.isArray(data?.iceServers) && data.iceServers.length ? data.iceServers : STUN_ONLY;
   } catch {
-    return STUN_ONLY;
+    throw new Error("Could not reach Strimmer's call relay service. Check your internet connection and try again.");
   }
+
+  let data: { configured?: boolean; error?: string; iceServers?: RTCIceServer[] };
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("Strimmer received an invalid response from its call relay service.");
+  }
+
+  if (!response.ok || data.configured !== true) {
+    throw new Error(data.error || "Strimmer's Cloudflare TURN relay is not configured correctly yet.");
+  }
+
+  const iceServers = Array.isArray(data.iceServers) ? data.iceServers : [];
+  const hasTurn = iceServers.some(server => {
+    const urls = Array.isArray(server.urls) ? server.urls : [server.urls];
+    return urls.some(url => typeof url === "string" && url.startsWith("turn:"));
+  });
+  if (!hasTurn) throw new Error("Cloudflare returned no TURN relay servers. Please check the TURN key configuration.");
+
+  return iceServers;
 }
