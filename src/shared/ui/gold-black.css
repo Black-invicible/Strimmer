@@ -1,0 +1,23 @@
+/* Strimmer gold-and-black palette. Used by the call screens and Go Live.
+   It is fixed (not theme-dependent), so these screens stay gold-on-black in
+   light and dark modes. Add `gb-surface` to a page root to apply it. */
+:root {
+  --gb-gold-1: #fff1a8;
+  --gb-gold-2: #f7cf57;
+  --gb-gold-3: #d69a1c;
+  --gb-black: #050505;
+  --gb-text: #fff5d1;
+  --gb-muted: rgba(255, 245, 209, 0.62);
+  --gb-line: rgba(247, 207, 87, 0.34);
+  --gb-glass: rgba(18, 14, 6, 0.78);
+  --gb-red: #e5372e;
+}
+
+.gb-surface {
+  background:
+    radial-gradient(120% 55% at 50% 0%, rgba(247, 207, 87, 0.16), transparent 62%),
+    radial-gradient(90% 40% at 50% 100%, rgba(214, 154, 28, 0.1), transparent 70%),
+    var(--gb-black) !important;
+  color: var(--gb-text) !important;
+  color-scheme: dark;
+}
