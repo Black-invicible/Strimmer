@@ -1197,6 +1197,60 @@ export type Database = {
         }
         Relationships: []
       }
+      strimmer_card_orders: {
+        Row: {
+          admin_note: string | null
+          card_type: string
+          created_at: string
+          delivery_address: string
+          delivery_city: string
+          delivery_name: string
+          delivery_phone: string
+          delivery_state: string
+          estimated_delivery: string | null
+          id: string
+          issuer_reference: string | null
+          status: string
+          tracking_number: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          admin_note?: string | null
+          card_type: string
+          created_at?: string
+          delivery_address: string
+          delivery_city: string
+          delivery_name: string
+          delivery_phone: string
+          delivery_state: string
+          estimated_delivery?: string | null
+          id?: string
+          issuer_reference?: string | null
+          status?: string
+          tracking_number?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          admin_note?: string | null
+          card_type?: string
+          created_at?: string
+          delivery_address?: string
+          delivery_city?: string
+          delivery_name?: string
+          delivery_phone?: string
+          delivery_state?: string
+          estimated_delivery?: string | null
+          id?: string
+          issuer_reference?: string | null
+          status?: string
+          tracking_number?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       strimmer_art_agreements: {
         Row: {
           agreement_text: string
@@ -3670,6 +3724,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      request_strimmer_card_activation: {
+        Args: { p_order_id: string }
+        Returns: undefined
+      }
       strimmer_admin_dashboard: {
         Args: Record<PropertyKey, never>
         Returns: Json
