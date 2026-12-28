@@ -99,7 +99,12 @@ export function STMStorePage({ onBack }: { onBack: () => void }) {
   };
 
   const buy = async (story: StoreStory) => {
-    setBusyId(story.id); setError("");
+    setError("");
+    if (story.chapter_sale_enabled) {
+      navigate(`/marketplace?item=${encodeURIComponent(story.id)}`);
+      return;
+    }
+    setBusyId(story.id);
     try {
       const result = await initializeMarketplaceCheckout(story.id);
       if (result.alreadyPaid) { setError("You already own this story. Open Marketplace → My purchases to access it."); return; }
