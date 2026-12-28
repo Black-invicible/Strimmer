@@ -54,6 +54,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
   const [showLatestButton, setShowLatestButton] = useState(false);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [voiceAccessMode, setVoiceAccessMode] = useState<"listen_once" | "replayable">("replayable");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -156,7 +157,8 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
       }
     }
     const mediaRows = rows.filter((message: any) => message.attachment_path);
-    const signedRows = await Promise.all(mediaRows.map(async (message: any) => {
+    const mediaRowsToSign = mediaRows.filter((message: any) => !(message.message_type === "voice" && message.voice_access_mode === "listen_once" && message.sender_id !== user.id));
+    const signedRows = await Promise.all(mediaRowsToSign.map(async (message: any) => {
       const { data: signed } = await supabase.storage.from("strimmer-chat-media").createSignedUrl(message.attachment_path, 3600);
       return signed?.signedUrl ? [message.id, signed.signedUrl] as const : null;
     }));
@@ -601,7 +603,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
           if (uploadError) throw new Error("Audio upload failed: " + uploadError.message);
           const { error: insertError } = await (supabase as any).from("direct_messages").insert({
             conversation_id: conversationId, sender_id: user.id, body: "", message_type: "voice",
-            attachment_path: path, attachment_type: actualMime, attachment_name: "Voice message", attachment_duration_seconds: Math.max(1, Math.round((Date.now() - recordingStartedAt) / 1000)),
+            attachment_path: path, attachment_type: actualMime, attachment_name: "Voice message", voice_access_mode: voiceAccessMode, attachment_duration_seconds: Math.max(1, Math.round((Date.now() - recordingStartedAt) / 1000)),
             client_message_id: crypto.randomUUID(), reply_to_message_id: replyTo?.id ?? null,
           });
           if (insertError) {
@@ -790,7 +792,7 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
             <input ref={cameraInputRef} type="file" hidden accept="image/*" capture="environment" onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void sendAttachment(file); event.currentTarget.value = ""; }} />
             {communityEmojis.length > 0 && <div className="messages-community-emojis" aria-label="Strimmer custom emojis">{communityEmojis.map((emoji) => <button type="button" key={emoji.id} title={emoji.title} aria-label={"Insert " + emoji.title} onClick={() => setDraft((current) => current + emoji.title)}><img src={emoji.preview_url} alt="" /><span>{emoji.title}</span></button>)}</div>}
             {communityStickers.length > 0 && <div className="messages-community-stickers" aria-label="Strimmer stickers">{communityStickers.map((sticker) => <button type="button" key={sticker.id} title={"Send " + sticker.title} disabled={sending} onClick={() => void sendCommunitySticker(sticker)}><img src={sticker.preview_url} alt={sticker.title} /></button>)}</div>}
-            <textarea value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={5000} rows={2} placeholder="Write a message…" aria-label="Write a message" onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (draft.trim() && !sending) event.currentTarget.form?.requestSubmit(); } }} />
+            <div className="messages-voice-access" role="group" aria-label="Voice message replay setting"><span>Voice privacy</span><button type="button" className={voiceAccessMode === "listen_once" ? "is-active" : ""} onClick={() => setVoiceAccessMode("listen_once")} aria-pressed={voiceAccessMode === "listen_once"}>🔒 Listen once</button><button type="button" className={voiceAccessMode === "replayable" ? "is-active" : ""} onClick={() => setVoiceAccessMode("replayable")} aria-pressed={voiceAccessMode === "replayable"}>↻ Replayable</button></div><textarea value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={5000} rows={2} placeholder="Write a message…" aria-label="Write a message" onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (draft.trim() && !sending) event.currentTarget.form?.requestSubmit(); } }} />
             <div className="messages-composer-tools"><button type="button" className="icon-button" onClick={() => fileInputRef.current?.click()} disabled={uploadingMedia || sending} aria-label="Attach photo, video or document" title="Attach"><Paperclip size={21}/></button><button type="button" className="icon-button" onClick={() => cameraInputRef.current?.click()} disabled={uploadingMedia || sending} aria-label="Take a photo" title="Camera"><Camera size={21}/></button><button type="button" className={recording ? "icon-button is-recording" : "icon-button"} onClick={() => void toggleVoiceRecording()} disabled={uploadingMedia || sending} aria-label={recording ? "Stop and send voice message" : "Record voice message"} title={recording ? "Stop and send" : "Voice message"}>{recording ? <Square size={18}/> : <Mic size={21}/>}</button><button className="icon-button messages-send-button" type="submit" disabled={sending || uploadingMedia || !draft.trim()} aria-label={sending ? "Sending message" : "Send message"} title="Send message · Enter">{sending || uploadingMedia ? <RefreshCw size={19} className="spin-icon" /> : <Send size={19} />}</button></div>
           </form>
         </> : null}
