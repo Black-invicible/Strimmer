@@ -244,12 +244,12 @@ export function VoiceMessage({
 
   const seekTo = useCallback(
     (fraction: number) => {
-      if (duration <= 0) return;
+      if (duration <= 0 || listenOnce) return;
       const t = Math.min(1, Math.max(0, fraction)) * duration;
       if (audioRef.current) audioRef.current.currentTime = t;
       setPos(t);
     },
-    [duration, setPos],
+    [duration, setPos, listenOnce],
   );
 
   /* ---------- swipe to reply ---------- */
