@@ -2706,3 +2706,54 @@ button,a{accent-color:#b78a2b}
 .release-notice-v2 .release-actions{margin-top:8px}
 .release-notice-v2 .release-note-foot{margin-top:8px}
 @media(max-width:460px){.release-feature-grid-v2{grid-template-columns:1fr}.release-feature-grid-v2 article{grid-template-columns:36px 1fr;align-items:start;column-gap:10px}.release-feature-grid-v2 article>span{grid-row:span 2}.release-feature-grid-v2 small{grid-column:2}}
+
+
+/* Phone fixes: Messages list sits above the app dock and shows a visible back button */
+@media (max-width: 760px) {
+  .messages-page:not(.chat-open) {
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    height: auto;
+  }
+  .messages-page:not(.chat-open) .messages-page-heading-compact {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: auto;
+    min-height: 58px;
+    padding: 8px 12px;
+    background: #101719;
+    border-bottom: 1px solid #ffffff12;
+  }
+  .messages-page:not(.chat-open) .messages-brand-lockup {
+    display: none;
+  }
+  .messages-page:not(.chat-open) .messages-heading-actions {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .messages-page:not(.chat-open) .messages-heading-actions h1 {
+    margin: 0;
+    font-size: 1.25rem;
+  }
+  .messages-page:not(.chat-open) .messages-exit {
+    position: static;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    border: 0;
+    border-radius: 50%;
+    background: #ffffff14;
+    color: #f4f1e9;
+  }
+  .app-mobile-dock .app-dock-link {
+    min-height: 52px;
+  }
+  .app-mobile-dock .app-dock-link small {
+    font-size: .64rem;
+  }
+}
