@@ -437,8 +437,8 @@ type ControlCentrePreferences = {
   doNotDisturb: boolean; muteSounds: boolean; dataSaver: boolean; privacyMode: boolean;
   focusMode: boolean; autoPlay: boolean; readerMode: boolean; reducedMotion: boolean;
 };
-function StrimmerControlCentre({ onClose, onNavigate, brightness, setBrightness, volume, setVolume, deviceControlError, setDeviceControlError, preferences, onTogglePreference, theme, onToggleTheme }: {
-  onClose: () => void; onNavigate: (path: string) => void; brightness: number; setBrightness: (value: number) => void;
+function StrimmerControlCentre({ onClose, onNavigate, onOpenKeyboard, onOpenEmojiPicker, brightness, setBrightness, volume, setVolume, deviceControlError, setDeviceControlError, preferences, onTogglePreference, theme, onToggleTheme }: {
+  onClose: () => void; onNavigate: (path: string) => void; onOpenKeyboard: () => void; onOpenEmojiPicker: () => void; brightness: number; setBrightness: (value: number) => void;
   volume: number; setVolume: (value: number) => void; deviceControlError: string; setDeviceControlError: (value: string) => void;
   preferences: ControlCentrePreferences; onTogglePreference: (key: keyof ControlCentrePreferences) => void;
   theme: string; onToggleTheme: () => void;
@@ -616,7 +616,7 @@ function StrimmerControlCentre({ onClose, onNavigate, brightness, setBrightness,
       </div>
       {sectionTitle("Creator tools")}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 8 }}>
-        {actionButton("Screenshot", Camera, () => void captureScreenshot())}
+        {actionButton("Screenshot", Camera, () => void captureScreenshot())}{actionButton("Strimmer Keyboard", Type, onOpenKeyboard)}{actionButton("Emoji Picker", Sparkles, onOpenEmojiPicker)}
         {actionButton(recordingKind === "audio" ? "Stop voice" : "Voice record", Mic, () => void toggleRecording("audio"), recordingKind === "audio")}
         {actionButton(recordingKind === "screen" ? "Stop screen" : "Screen record", ScreenShare, () => void toggleRecording("screen"), recordingKind === "screen")}
         {actionButton("QR scan", ScanLine, () => qrInputRef.current?.click())}
@@ -663,6 +663,92 @@ function StrimmerPresenceHeartbeat({ userId }: { userId: string | null }) {
   return null;
 }
 
+
+let strimmerTypingTarget: HTMLElement | null = null;
+const STRIMMER_EMOJIS = ["😀","😃","😄","😁","😆","🥹","😂","🤣","😊","😍","🥰","😘","😎","🤩","🥳","😭","😢","😡","🤔","🙏","👏","👍","👎","❤️","🧡","💛","💚","💙","💜","🖤","🤍","💯","🔥","✨","⭐","🌟","🎉","🎊","🎵","🎶","💎","👑","🚀","🌍","☀️","🌙","🍀","🌹","🫶","🤝","💪","🙌","💃","🕺","🎯","📌","💡","✅","❌","⚡","☕","🍕","🐈","🐕","🦋","🌈"];
+function StrimmerKeyboard({ mode, onClose }: { mode: "keyboard" | "emoji"; onClose: () => void }) {
+  const [layout, setLayout] = useState<"letters" | "symbols">("letters");
+  const [shift, setShift] = useState(false);
+  const [emojiSearch, setEmojiSearch] = useState("");
+  const target = () => {
+    const el = strimmerTypingTarget;
+    if (!el || !el.isConnected) return;
+    const value = (el as HTMLInputElement | HTMLTextAreaElement).value;
+    if (typeof value === "string" && typeof (el as HTMLInputElement).setRangeText === "function") {
+      const input = el as HTMLInputElement | HTMLTextAreaElement;
+      const start = input.selectionStart ?? value.length, end = input.selectionEnd ?? value.length;
+      input.setRangeText("", start, end, "end");
+      return input;
+    }
+    return el;
+  };
+  const insert = (value: string) => {
+    const el = target();
+    if (!el) return;
+    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+      const input = el;
+      const start = input.selectionStart ?? input.value.length, end = input.selectionEnd ?? input.value.length;
+      input.setRangeText(value, start, end, "end");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.focus();
+    } else {
+      el.focus();
+      document.execCommand("insertText", false, value);
+    }
+  };
+  const key = (value: string) => {
+    if (value === "⌫") {
+      const el = target();
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+        const start = el.selectionStart ?? el.value.length, end = el.selectionEnd ?? el.value.length;
+        const from = start === end ? Math.max(0, start - 1) : start;
+        el.setRangeText("", from, end, "end");
+        el.dispatchEvent(new Event("input", { bubbles: true })); el.focus();
+      } else if (el) document.execCommand("delete");
+      return;
+    }
+    if (value === "⇧") { setShift(v => !v); return; }
+    if (value === "?123") { setLayout("symbols"); return; }
+    if (value === "ABC") { setLayout("letters"); return; }
+    if (value === "↵") { insert("\n"); return; }
+    insert(value === "space" ? " " : shift ? value.toUpperCase() : value);
+    if (shift && value.length === 1) setShift(false);
+  };
+  const rows = layout === "letters" ? ["qwertyuiop","asdfghjkl","⇧zxcvbnm⌫"] : ["1234567890","@#$%&-*+()","=/:;!?⌫"];
+  const keyStyle: React.CSSProperties = { minWidth: 0, height: 48, border: "1px solid rgba(218,180,98,.3)", borderRadius: 9, background: "linear-gradient(180deg,#fff,#eee9df)", color: "#17140e", fontSize: 18, fontWeight: 700, boxShadow: "0 2px 0 rgba(0,0,0,.2)", touchAction: "manipulation" };
+  return <section role="dialog" aria-label={mode === "emoji" ? "Strimmer emoji picker" : "Strimmer keyboard"} style={{ position: "fixed", zIndex: 4100, left: 0, right: 0, bottom: 0, padding: "10px max(10px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left))", background: "linear-gradient(160deg,#262116,#090a0d)", borderTop: "1px solid #c9a65a", boxShadow: "0 -14px 50px rgba(0,0,0,.38)", color: "#f8edcf" }}>
+    <div style={{ maxWidth: 760, margin: "0 auto" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 9 }}>
+        <strong style={{ color: "#e3c477", letterSpacing: ".12em", fontSize: 12 }}>STRIMMER {mode === "emoji" ? "EMOJI" : "KEYBOARD"}</strong>
+        <div style={{ display: "flex", gap: 7 }}>
+          {mode === "keyboard" && <button type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>onClose()} style={{ ...keyStyle, height: 34, padding: "0 12px", fontSize: 12 }}>Use phone keyboard</button>}
+          <button type="button" aria-label="Close Strimmer keyboard" onClick={onClose} style={{ ...keyStyle, width: 36, height: 34, fontSize: 16 }}>×</button>
+        </div>
+      </div>
+      {mode === "emoji" ? <>
+        <input value={emojiSearch} onChange={e=>setEmojiSearch(e.target.value)} placeholder="Search emojis…" aria-label="Search emojis" style={{ width: "100%", boxSizing: "border-box", marginBottom: 9, padding: 10, borderRadius: 10, border: "1px solid #b8944e", background: "#fff", color: "#15120d" }}/>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(8,minmax(0,1fr))", gap: 5, maxHeight: "34vh", overflowY: "auto" }}>
+          {STRIMMER_EMOJIS.filter(e=>!emojiSearch || e.includes(emojiSearch)).map((emoji,i)=><button type="button" key={emoji+i} onPointerDown={e=>e.preventDefault()} onClick={()=>insert(emoji)} style={{ ...keyStyle, height: 42, fontSize: 23, background: "rgba(255,255,255,.08)", color: "#fff", borderColor: "rgba(218,180,98,.2)", boxShadow: "none" }}>{emoji}</button>)}
+        </div>
+      </> : <>
+        <div style={{ display: "grid", gap: 6 }}>
+          {rows.map((row,i)=><div key={row} style={{ display: "grid", gridTemplateColumns: i===2 ? "1.35fr repeat(7,minmax(0,1fr)) 1.35fr" : "repeat("+row.length+",minmax(0,1fr))", gap: 5 }}>
+            {Array.from(row).map((char,j)=><button type="button" key={char+j} onPointerDown={e=>e.preventDefault()} onClick={()=>key(char)} style={{ ...keyStyle, background: char==="⇧" || char==="⌫" ? "#d7b96e" : "#fff" }}>{shift && /^[a-z]$/.test(char) ? char.toUpperCase() : char}</button>)}
+          </div>)}
+          <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr 4fr 1fr 1.2fr", gap: 5 }}>
+            <button type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>setLayout(layout==="letters"?"symbols":"letters")} style={{ ...keyStyle, height: 44, fontSize: 12 }}>{layout==="letters"?"?123":"ABC"}</button>
+            <button type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>onClose()} style={{ ...keyStyle, height: 44, fontSize: 17 }}>😊</button>
+            <button type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>key("space")} style={{ ...keyStyle, height: 44, fontSize: 12 }}>space</button>
+            <button type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>key(",")} style={{ ...keyStyle, height: 44 }}>,</button>
+            <button type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>key("↵")} style={{ ...keyStyle, height: 44, fontSize: 15 }}>↵</button>
+          </div>
+        </div>
+      </>}
+      <p style={{ margin: "8px 0 0", textAlign: "center", color: "rgba(255,255,255,.45)", fontSize: 10 }}>In-app typing · White and gold Strimmer edition</p>
+    </div>
+  </section>;
+}
+
 function StrimmerWorkspaceApp() {
   const { user, profile, loading, signOutCurrentUser } = useAuth();
   const navigate = useNavigate();
@@ -676,6 +762,14 @@ function StrimmerWorkspaceApp() {
   const [unreadMessageCount, setUnreadMessageCount] = useState(0);
   const [showReleaseNotice, setShowReleaseNotice] = useState(false);
   const [controlCentreOpen, setControlCentreOpen] = useState(false);
+  const [strimmerInputMode, setStrimmerInputMode] = useState<"keyboard" | "emoji" | null>(null);
+  useEffect(() => {
+    const openKeyboard = () => { strimmerTypingTarget = document.activeElement instanceof HTMLElement ? document.activeElement : null; setStrimmerInputMode("keyboard"); };
+    const openEmoji = () => { strimmerTypingTarget = document.activeElement instanceof HTMLElement ? document.activeElement : null; setStrimmerInputMode("emoji"); };
+    window.addEventListener("strimmer:open-keyboard", openKeyboard);
+    window.addEventListener("strimmer:open-emoji", openEmoji);
+    return () => { window.removeEventListener("strimmer:open-keyboard", openKeyboard); window.removeEventListener("strimmer:open-emoji", openEmoji); };
+  }, []);
   const [brightness, setBrightness] = useState(() => {
     try { return Math.min(100, Math.max(10, Number(window.localStorage.getItem("strimmer-screen-brightness")) || 78)); }
     catch { return 78; }
@@ -987,7 +1081,8 @@ function StrimmerWorkspaceApp() {
       <NavLink to={user ? "/profile" : "/settings"} className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><UserRound size={22} /><small>{user ? "Profile" : "Account"}</small></NavLink>
     </nav>
     </section>
-    {controlCentreOpen && <StrimmerControlCentre onClose={() => setControlCentreOpen(false)} onNavigate={(path) => navigate(path)} brightness={brightness} setBrightness={setBrightness} volume={volume} setVolume={setVolume} deviceControlError={deviceControlError} setDeviceControlError={setDeviceControlError} preferences={controlPreferences} onTogglePreference={toggleControlPreference} theme={controlTheme} onToggleTheme={toggleControlTheme} />}
+    {controlCentreOpen && <StrimmerControlCentre onClose={() => setControlCentreOpen(false)} onNavigate={(path) => navigate(path)} onOpenKeyboard={() => { setControlCentreOpen(false); window.dispatchEvent(new Event("strimmer:open-keyboard")); }} onOpenEmojiPicker={() => { setControlCentreOpen(false); window.dispatchEvent(new Event("strimmer:open-emoji")); }} brightness={brightness} setBrightness={setBrightness} volume={volume} setVolume={setVolume} deviceControlError={deviceControlError} setDeviceControlError={setDeviceControlError} preferences={controlPreferences} onTogglePreference={toggleControlPreference} theme={controlTheme} onToggleTheme={toggleControlTheme} />}
+    {strimmerInputMode && <StrimmerKeyboard mode={strimmerInputMode} onClose={() => setStrimmerInputMode(null)} />}
     <AuthDialog open={authOpen} initialMode={authMode} onClose={() => setAuthOpen(false)} />
     <IncomingCalls user={user} />
     {user && <FloatingChatBubbles userId={user.id} />}
