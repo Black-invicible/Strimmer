@@ -275,6 +275,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
   }
 
   async function shareEventLink(sessionId: string, eventTitle: string) {
+    if (liveSessionId === sessionId && user) void supabase.from("strimmer_live_analytics_events").insert({ session_id: sessionId, actor_id: user.id, event_type: "share" });
     const url = window.location.origin + "/live/" + sessionId;
     const shareData = { title: eventTitle || "Strimmer Live", text: "Join me on Strimmer Live: " + (eventTitle || "Live event"), url };
     try {
