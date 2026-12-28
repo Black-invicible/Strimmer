@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { Room, RoomEvent, Track } from "livekit-client";
 import { supabase } from "../../../core/lib/supabase";
-import { ArrowLeft, Camera, Check, Eye, Gamepad2, Gift, GraduationCap, ImagePlus, LockKeyhole, MessageCircle, Music2, Pencil, Play, Plus, Settings, Globe, Video, X, Share2 } from "lucide-react";
+import { ArrowLeft, Check, Eye, Gamepad2, Gift, GraduationCap, ImagePlus, LockKeyhole, MessageCircle, Music2, Pencil, Globe, Video, VideoOff, X, Share2, Radio, Square, CalendarClock, CalendarCheck, SlidersHorizontal, Film, Send, Wallet, Info, Clock } from "lucide-react";
 import "./live-studio.css";
 import "./live-go.css";
+import "../../../shared/ui/gold-black.css";
 import { publishPost } from "../../social/data/social-service";
 import { LiveAttendeeRing } from "./LiveAttendeeRing";
 
@@ -43,6 +44,7 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
   const [liveReaction, setLiveReaction] = useState("");
   const [liveReactionCount, setLiveReactionCount] = useState(0);
   const [showSetup, setShowSetup] = useState(false);
+  const [showSchedule, setShowSchedule] = useState(false);
   const roomRef = useRef<Room | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -356,101 +358,123 @@ export function LiveStudioPage({ user, onBack, onSignIn }: Props) {
     { name: "Gaming", icon: Gamepad2 }, { name: "Education", icon: GraduationCap },
   ];
 
-  return <main className="live-studio-page gl-page">
+  const categoryIcon = categories.find(item => item.name === category)?.icon ?? Music2;
+  const CategoryIcon = categoryIcon;
+  const earned = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(giftTotal);
+  const replayReady = Boolean(replaySessionId) && (replayStatus === "ready" || replayStatus === "published" || replayStatus === "failed");
+
+  return <main className="live-studio-page gl-page gb-surface">
     <header className="gl-top">
-      <button className="gl-icon" onClick={onBack} aria-label="Close live studio"><ArrowLeft size={20} /></button>
-      <div className="gl-brand"><span className="gl-brand-mark">S</span><span>Go Live</span></div>
-      <button className="gl-icon" onClick={() => setShowSetup(value => !value)} aria-expanded={showSetup} aria-controls="gl-setup" aria-label="Stream settings"><Settings size={20} /></button>
+      <div className="gl-brand"><span className="gl-brand-mark">S</span><span>Strimmer</span></div>
+      <div className="gl-top-actions">
+        <button className="gl-icon" type="button" onClick={() => setShowSetup(value => !value)} aria-expanded={showSetup} aria-controls="gl-setup" aria-label="Stream settings"><SlidersHorizontal size={20} aria-hidden="true" /></button>
+        <button className="gl-icon" type="button" onClick={onBack} aria-label="Close"><X size={20} aria-hidden="true" /></button>
+      </div>
     </header>
 
-    <section className="gl-stage">
+    <section className="gl-stage" aria-label="Camera preview">
       <video ref={videoRef} className={cameraOn ? "live-camera-preview is-on" : "live-camera-preview"} autoPlay muted playsInline />
       {!cameraOn && <div className="gl-placeholder">
-        <Video size={44} aria-hidden="true" />
-        <strong>Camera is off</strong>
-        <span>Turn on your camera to preview your stream</span>
-        <button className="gl-pill" type="button" onClick={() => void toggleCamera()}>Turn on camera</button>
+        <button className="gl-pill" type="button" onClick={() => void toggleCamera()} aria-label="Turn on camera"><Video size={30} aria-hidden="true" /></button>
       </div>}
       {broadcasting && <span className="gl-live-badge"><i aria-hidden="true" />LIVE</span>}
-      <span className="gl-viewers"><Eye size={15} aria-hidden="true" /> {viewerCount}</span>
+      <span className="gl-viewers" aria-label={viewerCount + " viewers"}><Eye size={16} aria-hidden="true" />{viewerCount}</span>
+      <span className="gl-cat-tag" aria-label={category}><CategoryIcon size={15} aria-hidden="true" /></span>
       {broadcasting && activeRoom && <LiveAttendeeRing room={activeRoom} hostUserId={user?.id ?? ""} />}
       {liveReaction && <div className="live-reaction-burst" key={liveReactionCount}>{liveReaction}</div>}
-      {cameraOn && <button className="gl-flip" type="button" onClick={() => void toggleCamera()} aria-label="Turn camera off"><Video size={18} aria-hidden="true" /></button>}
+      {cameraOn && <button className="gl-flip" type="button" onClick={() => void toggleCamera()} aria-label="Turn camera off"><VideoOff size={18} aria-hidden="true" /></button>}
     </section>
 
-    <section className="gl-title-row">
-      {editingTitle
-        ? <textarea className="gl-title-input" value={title} onChange={event => setTitle(event.target.value)} maxLength={120} autoFocus aria-label="Live title" />
-        : <p className="gl-title">{title || "Add a title for your live"}</p>}
-      <button className="gl-icon" type="button" aria-label={editingTitle ? "Save title" : "Edit live title"} onClick={() => setEditingTitle(value => !value)}>
-        {editingTitle ? <Check size={18} /> : <Pencil size={18} />}
+    <section className="gl-info">
+      <div className="gl-title-row">
+        {editingTitle
+          ? <textarea className="gl-title-input" value={title} onChange={event => setTitle(event.target.value)} maxLength={120} autoFocus aria-label="Live title" />
+          : <p className="gl-title">{title || "Add a title"}</p>}
+        <button className="gl-small" type="button" aria-label={editingTitle ? "Save title" : "Edit title"} onClick={() => setEditingTitle(value => !value)}>
+          {editingTitle ? <Check size={18} aria-hidden="true" /> : <Pencil size={18} aria-hidden="true" />}
+        </button>
+      </div>
+      <div className="gl-stats">
+        <span title="Viewers"><Eye size={17} aria-hidden="true" />{viewerCount}</span>
+        <span title="Gifts"><Gift size={17} aria-hidden="true" />{giftCount}</span>
+        <span title="Earnings"><Wallet size={17} aria-hidden="true" />{earned}</span>
+      </div>
+    </section>
+
+    <nav className="gl-bar" aria-label="Live controls">
+      <button className="gl-btn" type="button" onClick={() => void toggleCamera()} aria-label={cameraOn ? "Turn camera off" : "Turn camera on"} aria-pressed={cameraOn}>
+        {cameraOn ? <Video size={22} aria-hidden="true" /> : <VideoOff size={22} aria-hidden="true" />}
       </button>
-    </section>
+      <button className={showSchedule ? "gl-btn is-on" : "gl-btn"} type="button" onClick={() => setShowSchedule(value => !value)} aria-label="Schedule" aria-expanded={showSchedule} aria-controls="gl-schedule">
+        <CalendarClock size={22} aria-hidden="true" />
+      </button>
+      <button className={broadcasting ? "gl-go is-end" : "gl-go"} type="button" onClick={() => void startLive()} disabled={connecting} aria-label={broadcasting ? "End live" : "Go live"}>
+        {broadcasting ? <Square size={24} fill="currentColor" aria-hidden="true" /> : <Radio size={30} aria-hidden="true" />}
+      </button>
+      <button className="gl-btn" type="button" onClick={() => { if (broadcasting && liveSessionId) void shareEventLink(liveSessionId, title); }} disabled={!broadcasting || !liveSessionId} aria-label="Share live">
+        <Share2 size={22} aria-hidden="true" />
+      </button>
+      <button className={showSetup ? "gl-btn is-on" : "gl-btn"} type="button" onClick={() => setShowSetup(value => !value)} aria-label="Setup" aria-expanded={showSetup} aria-controls="gl-setup">
+        <SlidersHorizontal size={22} aria-hidden="true" />
+      </button>
+    </nav>
 
-    <section className="gl-meta" aria-label="Live settings summary">
-      <span className="gl-chip">{category}</span>
-      <span className="gl-chip">{audience === "public" ? "Public" : "Followers only"}</span>
-      {allowGifts && <span className="gl-chip">Gifts on</span>}
-      {allowComments && <span className="gl-chip">Comments on</span>}
-    </section>
-
-    <button className="gl-go" type="button" onClick={() => void startLive()} disabled={connecting}>
-      {connecting ? "Connecting…" : broadcasting ? "End live" : "Go live"}
-    </button>
-
-    {showSetup && <section id="gl-setup" className="gl-setup">
-      <div className="gl-group">
-        <h2>Category</h2>
-        <div className="gl-chip-row">
-          {categories.map(({ name, icon: Icon }) => <button key={name} type="button" className={category === name ? "gl-choice is-selected" : "gl-choice"} onClick={() => setCategory(name)}><Icon size={16} aria-hidden="true" /> {name}</button>)}
-        </div>
+    {showSetup && <section id="gl-setup" className="gl-sheet" aria-label="Stream setup">
+      <div className="gl-row" role="group" aria-label="Category">
+        {categories.map(({ name, icon: Icon }) => <button key={name} type="button" className={category === name ? "gl-chip-btn is-on" : "gl-chip-btn"} onClick={() => setCategory(name)} aria-label={name} aria-pressed={category === name} title={name}><Icon size={22} aria-hidden="true" /></button>)}
       </div>
-      <div className="gl-group">
-        <h2>Who can watch</h2>
-        <div className="gl-seg">
-          <button type="button" className={audience === "public" ? "gl-choice is-selected" : "gl-choice"} onClick={() => setAudience("public")}><Globe size={16} aria-hidden="true" /> Public</button>
-          <button type="button" className={audience === "followers" ? "gl-choice is-selected" : "gl-choice"} onClick={() => setAudience("followers")}><LockKeyhole size={16} aria-hidden="true" /> Followers</button>
-        </div>
+      <div className="gl-row" role="group" aria-label="Who can watch">
+        <button type="button" className={audience === "public" ? "gl-chip-btn is-on" : "gl-chip-btn"} onClick={() => setAudience("public")} aria-label="Public" aria-pressed={audience === "public"} title="Public"><Globe size={22} aria-hidden="true" /></button>
+        <button type="button" className={audience === "followers" ? "gl-chip-btn is-on" : "gl-chip-btn"} onClick={() => setAudience("followers")} aria-label="Followers only" aria-pressed={audience === "followers"} title="Followers only"><LockKeyhole size={22} aria-hidden="true" /></button>
       </div>
-    <section className="live-form-section live-schedule-section">
-      <div className="live-schedule-heading"><div><h2>Schedule your broadcast</h2><p>Publish an event page now, then share one link everywhere.</p></div><span className="live-schedule-icon">◷</span></div>
-      <label className="live-schedule-field">Date and start time
-        <input type="datetime-local" value={scheduleAt} min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000 + 60000).toISOString().slice(0,16)} onChange={event => setScheduleAt(event.target.value)} />
-      </label>
-      <label className="live-schedule-field">What should viewers expect?
-        <textarea value={eventDescription} maxLength={1000} rows={3} onChange={event => setEventDescription(event.target.value)} placeholder="Tell people what you will discuss, perform or teach…" />
-      </label>
-      <button type="button" className="live-schedule-button" disabled={scheduleBusy || !scheduleAt} onClick={() => void scheduleLive()}>{scheduleBusy ? "Creating event…" : "Schedule live & create share link"}</button>
-      {scheduledSession && <div className="live-scheduled-event-card"><div><span className="live-scheduled-kicker">UPCOMING LIVE</span><strong>{scheduledSession.title}</strong><small>{new Date(scheduledSession.scheduled_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</small></div><button type="button" onClick={() => void shareEventLink(scheduledSession.id, scheduledSession.title)}><Share2 size={16}/> Share invite</button></div>}
-    </section>
-    <section className="live-form-section">
-      <h2>Features</h2>
-      <div className="live-feature-list">
-        <label><Gift/><span>Allow Gifts</span><input type="checkbox" checked={allowGifts} onChange={e => setAllowGifts(e.target.checked)}/><i/></label>
-        <label><MessageCircle/><span>Allow Comments</span><input type="checkbox" checked={allowComments} onChange={e => setAllowComments(e.target.checked)}/><i/></label>
-        <label className="live-replay-always"><Video/><span>Record replay automatically</span><strong>ALWAYS ON</strong></label>
+      <div className="gl-row" role="group" aria-label="Features">
+        <button type="button" className={allowGifts ? "gl-chip-btn is-on" : "gl-chip-btn"} onClick={() => setAllowGifts(value => !value)} aria-label="Gifts" aria-pressed={allowGifts} title="Gifts"><Gift size={22} aria-hidden="true" /></button>
+        <button type="button" className={allowComments ? "gl-chip-btn is-on" : "gl-chip-btn"} onClick={() => setAllowComments(value => !value)} aria-label="Comments" aria-pressed={allowComments} title="Comments"><MessageCircle size={22} aria-hidden="true" /></button>
+        <span className="gl-chip-btn is-on is-locked" role="img" aria-label="Replay always on" title="Replay always on"><Film size={22} aria-hidden="true" /></span>
       </div>
-    </section>
-
-    <div className="live-asset-actions">
-      <button onClick={() => setEditingTitle(true)}>Add Title <Plus/></button>
-      <button onClick={() => coverInput.current?.click()}><ImagePlus/> {cover ? "Cover added" : "Add Cover"}</button>
-      <button onClick={() => musicInput.current?.click()}><Music2/> {music ? "Music added" : "Add Music"}</button>
-      <input ref={coverInput} type="file" accept="image/*" hidden onChange={e => setCover(e.target.files?.[0] ?? null)}/>
-      <input ref={musicInput} type="file" accept="audio/*" hidden onChange={e => setMusic(e.target.files?.[0] ?? null)}/>
-    </div>
-
+      <div className="gl-row" role="group" aria-label="Media">
+        <label className={cover ? "gl-chip-btn is-on" : "gl-chip-btn"} title="Cover image">
+          <input type="file" accept="image/*" hidden onChange={event => setCover(event.target.files?.[0] ?? null)} aria-label="Cover image" />
+          <ImagePlus size={22} aria-hidden="true" />{cover && <span className="gl-tick"><Check size={12} aria-hidden="true" /></span>}
+        </label>
+        <label className={music ? "gl-chip-btn is-on" : "gl-chip-btn"} title="Music">
+          <input type="file" accept="audio/*" hidden onChange={event => setMusic(event.target.files?.[0] ?? null)} aria-label="Music" />
+          <Music2 size={22} aria-hidden="true" />{music && <span className="gl-tick"><Check size={12} aria-hidden="true" /></span>}
+        </label>
+      </div>
     </section>}
 
-    {(cameraError || providerNotice) && <div className="live-notice" role="alert"><span>{cameraError || providerNotice}</span><button onClick={() => {setCameraError("");setProviderNotice("");}} aria-label="Dismiss"><X/></button></div>}
-    {replayStatus === "recording" && <div className="live-replay-status"><span className="live-replay-dot"/> Recording this live automatically. Your replay will be saved privately when you end the broadcast.</div>}
-    {replayStatus === "saving" && <div className="live-replay-status">Saving your live replay securely…</div>}
-    {replaySessionId && (replayStatus === "ready" || replayStatus === "published" || replayStatus === "failed") && <section className="live-replay-panel"><div><p className="eyebrow">YOUR LIVE REPLAY</p><h2>{replayStatus === "published" ? "Replay published" : replayStatus === "ready" ? "Replay saved privately" : "Replay needs attention"}</h2><p>{replayStatus === "published" ? "Your broadcast replay is now on your Strimmer feed." : replayStatus === "ready" ? "Only you can access this replay until you choose to publish it." : replayError || "The replay was not saved."}</p></div>{replayPreviewUrl && <video className="live-replay-preview" src={replayPreviewUrl} controls playsInline/>}{replayStatus === "ready" && <button className="live-share-link" onClick={() => void publishReplay()} disabled={publishingReplay}>{publishingReplay ? "Publishing replay…" : "Post replay to my feed"}</button>}{replayError && replayStatus !== "failed" && <p className="live-replay-error">{replayError}</p>}</section>}
+    {showSchedule && <section id="gl-schedule" className="gl-sheet" aria-label="Schedule">
+      <input className="gl-field" type="datetime-local" aria-label="Start time" value={scheduleAt} min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000 + 60000).toISOString().slice(0, 16)} onChange={event => setScheduleAt(event.target.value)} />
+      <textarea className="gl-field" rows={2} maxLength={1000} value={eventDescription} onChange={event => setEventDescription(event.target.value)} placeholder="About this live" aria-label="About this live" />
+      <button type="button" className="gl-action" disabled={scheduleBusy || !scheduleAt} onClick={() => void scheduleLive()} aria-label="Schedule and share">
+        <CalendarCheck size={20} aria-hidden="true" />{scheduleBusy ? "…" : "Schedule"}
+      </button>
+      {scheduledSession && <div className="gl-scheduled">
+        <CalendarClock size={20} aria-hidden="true" />
+        <div><strong>{scheduledSession.title}</strong><small>{new Date(scheduledSession.scheduled_at).toLocaleString()}</small></div>
+        <button className="gl-small" type="button" aria-label="Share event" onClick={() => void shareEventLink(scheduledSession.id, scheduledSession.title)}><Share2 size={18} aria-hidden="true" /></button>
+      </div>}
+    </section>}
 
-    {broadcasting && liveSessionId && <div className="live-share-actions"><p>Bring your audience in. Share your live room through WhatsApp, Facebook, Telegram, X, Instagram and any app on your device.</p><button className="live-share-link" onClick={() => void shareEventLink(liveSessionId, title)}><Share2 size={18}/> Share live stream</button></div>}
+    {(cameraError || providerNotice) && <div className="gl-notice" role="alert">
+      <Info size={20} aria-hidden="true" /><span>{cameraError || providerNotice}</span>
+      <button className="gl-small" type="button" aria-label="Dismiss" onClick={() => { setCameraError(""); setProviderNotice(""); }}><X size={16} aria-hidden="true" /></button>
+    </div>}
 
-    <section className="live-ready-row"><div className="live-gift-summary"><Gift/><HeartIcon/> <strong>+{giftCount} Gifts</strong><small>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(giftTotal)} earned</small></div><div className="live-chat-preview"><MessageCircle/><span>{user?.user_metadata?.display_name || user?.email?.split("@")[0] || "Your account"} is ready to go live…</span></div></section>
+    {replayStatus === "recording" && <div className="gl-note" role="status"><i className="gl-dot" aria-hidden="true" /><Film size={16} aria-hidden="true" />Recording</div>}
+    {replayStatus === "saving" && <div className="gl-note" role="status"><Clock size={16} aria-hidden="true" />Saving replay</div>}
 
+    {replayReady && <section className="gl-replay" aria-label="Replay">
+      <div className="gl-row" style={{ justifyContent: "space-between" }}>
+        <strong>{replayStatus === "published" ? "Posted" : replayStatus === "ready" ? "Replay saved" : "Replay failed"}</strong>
+        {replayStatus === "ready" && <button type="button" className="gl-action" onClick={() => void publishReplay()} disabled={publishingReplay} aria-label="Post replay to feed"><Send size={18} aria-hidden="true" />{publishingReplay ? "…" : "Post"}</button>}
+      </div>
+      {replayPreviewUrl && <video src={replayPreviewUrl} controls playsInline />}
+      {replayError && <p style={{ margin: 0, color: "var(--gb-muted)" }}>{replayError}</p>}
+    </section>}
+
+    {broadcasting && <div className="gl-gifts"><span><Gift size={18} aria-hidden="true" />{giftCount}</span><span><Wallet size={18} aria-hidden="true" />{earned}</span></div>}
   </main>;
 }
 

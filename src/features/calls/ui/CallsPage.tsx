@@ -5,6 +5,7 @@ import { ArrowLeft, Mic, MicOff, PhoneOff, Video, VideoOff, RefreshCw, UserRound
 import { supabase } from "../../../core/lib/supabase";
 import { getCall, getCallSignals, sendCallSignal, updateCall, type CallSession, type CallSignal } from "../data/calls-service";
 import "./calls.css";
+import "../../../shared/ui/gold-black.css";
 import "./call-screen.css";
 import { useAudioLevel } from "./useAudioLevel";
 
@@ -220,10 +221,10 @@ export function CallsPage({ user, onBack }: { user: User; onBack: () => void }) 
   const remoteAverage = remoteLevels.reduce((sum, value) => sum + value, 0) / remoteLevels.length;
   const localAverage = localLevels.reduce((sum, value) => sum + value, 0) / localLevels.length;
 
-  return <main className={isVideo ? "call-screen is-video" : "call-screen is-audio"}>
+  return <main className={isVideo ? "call-screen gb-surface is-video" : "call-screen gb-surface is-audio"}>
     <header className="call-top">
       <div className="call-brand"><span className="call-brand-mark">S</span><strong>Strimmer</strong></div>
-      <span className="call-chip">{isVideo ? "Video call" : "Audio call"} · HD</span>
+      <span className="call-chip" aria-label={isVideo ? "Video call, HD" : "Audio call, HD"}>{isVideo ? <Video size={15} aria-hidden="true" /> : <Mic size={15} aria-hidden="true" />}<span>HD</span></span>
     </header>
 
     {isVideo ? <section className="call-stage">
@@ -246,7 +247,7 @@ export function CallsPage({ user, onBack }: { user: User; onBack: () => void }) 
       <div className="call-people">
         <div className="call-person">
           <span className="call-person-avatar"><UserRound size={20} aria-hidden="true" /></span>
-          <span className="call-person-name">You{muted ? " · muted" : ""}</span>
+          <span className="call-person-name">You{muted ? <MicOff size={13} aria-label="Muted" /> : null}</span>
           <span className="call-person-level" style={{ opacity: 0.25 + localAverage * 0.75 }} />
         </div>
         <div className="call-person">
@@ -262,18 +263,17 @@ export function CallsPage({ user, onBack }: { user: User; onBack: () => void }) 
 
     <div className="call-controls">
       <button type="button" className={muted ? "call-btn is-off" : "call-btn"} onClick={toggleMute} aria-label={muted ? "Unmute microphone" : "Mute microphone"}>
-        {muted ? <MicOff size={24} /> : <Mic size={24} />}<span>{muted ? "Unmute" : "Mute"}</span>
+        {muted ? <MicOff size={24} /> : <Mic size={24} />}
       </button>
       {isVideo && <button type="button" className={cameraOff ? "call-btn is-off" : "call-btn"} onClick={toggleCamera} aria-label={cameraOff ? "Turn camera on" : "Turn camera off"}>
-        {cameraOff ? <VideoOff size={24} /> : <Video size={24} />}<span>{cameraOff ? "Video on" : "Video off"}</span>
+        {cameraOff ? <VideoOff size={24} /> : <Video size={24} />}
       </button>}
       <button type="button" className="call-btn call-end" onClick={() => void hangup()} aria-label="End call">
-        <PhoneOff size={26} /><span>End</span>
+        <PhoneOff size={28} />
       </button>
       {isVideo && <button type="button" className="call-btn" onClick={() => void flipCamera()} aria-label="Switch camera">
-        <RefreshCw size={24} /><span>Flip</span>
+        <RefreshCw size={24} />
       </button>}
     </div>
-    <p className="call-footnote">Keep this page open while you are connected.</p>
   </main>;
 }
