@@ -666,6 +666,7 @@ function StrimmerPresenceHeartbeat({ userId }: { userId: string | null }) {
 
 let strimmerTypingTarget: HTMLElement | null = null;
 const STRIMMER_EMOJIS = ["😀","😃","😄","😁","😆","🥹","😂","🤣","😊","😍","🥰","😘","😎","🤩","🥳","😭","😢","😡","🤔","🙏","👏","👍","👎","❤️","🧡","💛","💚","💙","💜","🖤","🤍","💯","🔥","✨","⭐","🌟","🎉","🎊","🎵","🎶","💎","👑","🚀","🌍","☀️","🌙","🍀","🌹","🫶","🤝","💪","🙌","💃","🕺","🎯","📌","💡","✅","❌","⚡","☕","🍕","🐈","🐕","🦋","🌈"];
+const STRIMMER_EMOJI_SEARCH: Record<string,string> = {"😀":"smile happy","😃":"smile happy","😄":"laugh smile","😁":"grin","😆":"laugh","🥹":"tears touched","😂":"laugh cry","🤣":"rolling laugh","😊":"blush smile","😍":"love eyes","🥰":"love hearts","😘":"kiss","😎":"cool","🤩":"star struck","🥳":"party birthday","😭":"cry sad","😢":"sad tear","😡":"angry","🤔":"think","🙏":"pray thanks","👏":"clap","👍":"like good","👎":"dislike bad","❤️":"heart love","💯":"hundred perfect","🔥":"fire hot","✨":"sparkle magic","⭐":"star","🎉":"celebrate party","🎊":"confetti","🎵":"music note","🎶":"music","💎":"diamond gem","👑":"crown king queen","🚀":"rocket launch","🌍":"world earth","☀️":"sun","🌙":"moon night","🌹":"rose flower","🫶":"hands heart love","🤝":"handshake","💪":"strong muscle","🙌":"hands praise","💃":"dance","🕺":"dance","🎯":"target","📌":"pin","💡":"idea light","✅":"check yes","❌":"no cross","⚡":"lightning energy","☕":"coffee","🍕":"pizza","🐈":"cat","🐕":"dog","🦋":"butterfly","🌈":"rainbow"};
 function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" | "emoji"; onClose: () => void; onEmojiPicker: () => void }) {
   const [layout, setLayout] = useState<"letters" | "symbols">("letters");
   const [shift, setShift] = useState(false);
@@ -722,7 +723,7 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
       {mode === "emoji" ? <>
         <input value={emojiSearch} onChange={e=>setEmojiSearch(e.target.value)} placeholder="Search emojis…" aria-label="Search emojis" style={{ width: "100%", boxSizing: "border-box", marginBottom: 9, padding: 10, borderRadius: 10, border: "1px solid #b8944e", background: "#fff", color: "#15120d" }}/>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(8,minmax(0,1fr))", gap: 5, maxHeight: "34vh", overflowY: "auto" }}>
-          {STRIMMER_EMOJIS.filter(e=>!emojiSearch || e.includes(emojiSearch)).map((emoji,i)=><button type="button" key={emoji+i} onPointerDown={e=>e.preventDefault()} onClick={()=>insert(emoji)} style={{ ...keyStyle, height: 42, fontSize: 23, background: "rgba(255,255,255,.08)", color: "#fff", borderColor: "rgba(218,180,98,.2)", boxShadow: "none" }}>{emoji}</button>)}
+          {STRIMMER_EMOJIS.filter(e=>!emojiSearch || e.includes(emojiSearch) || (STRIMMER_EMOJI_SEARCH[e] || "").includes(emojiSearch.toLowerCase())).map((emoji,i)=><button type="button" key={emoji+i} onPointerDown={e=>e.preventDefault()} onClick={()=>insert(emoji)} style={{ ...keyStyle, height: 42, fontSize: 23, background: "rgba(255,255,255,.08)", color: "#fff", borderColor: "rgba(218,180,98,.2)", boxShadow: "none" }}>{emoji}</button>)}
         </div>
       </> : <>
         <div style={{ display: "grid", gap: 6 }}>
