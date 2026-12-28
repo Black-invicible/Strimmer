@@ -176,3 +176,6 @@
 #messages .message-receipt.is-read{color:#bd9132}
 #messages .message-receipt small{margin-left:2px;font-size:.58rem;font-weight:750;letter-spacing:0;opacity:.88}
 :root[data-strimmer-theme="dark"] #messages .message-receipt{color:#d9b66d}
+
+
+.messages-voice-access{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:7px 9px;border:1px solid rgba(190,151,67,.22);border-radius:12px;background:rgba(190,151,67,.055)}.messages-voice-access>span{font-size:11px;font-weight:700;color:var(--text-muted,#8a806c);margin-right:auto}.messages-voice-access button{border:1px solid rgba(190,151,67,.28);border-radius:999px;padding:6px 10px;background:transparent;color:var(--text-primary,#4b3b19);font-size:11px;font-weight:700;cursor:pointer}.messages-voice-access button.is-active{background:#d7b96e;color:#17140e;border-color:#d7b96e}.message-voice-consumed{font-size:12px;opacity:.7;font-style:italic}
