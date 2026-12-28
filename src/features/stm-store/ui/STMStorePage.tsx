@@ -49,6 +49,11 @@ export function STMStorePage({ onBack }: { onBack: () => void }) {
           return { ...row, coverUrl: data?.signedUrl ?? null };
         }));
         if (active) setStories(withCovers);
+        const { data: auth } = await supabase.auth.getUser();
+        if (active && auth.user && storyRows.length) {
+          const { data: likes } = await (supabase as any).from("strimmer_creation_likes").select("creation_id").eq("user_id", auth.user.id).in("creation_id", storyRows.map(row => row.id));
+          if (active) setLikedIds((likes || []).map((item: { creation_id: string }) => item.creation_id));
+        }
       } catch (cause) {
         if (active) setError(cause instanceof Error ? cause.message : "STM Store could not load stories.");
       } finally { if (active) setLoading(false); }
