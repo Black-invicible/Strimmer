@@ -1,0 +1,89 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowLeft, Bell, Bookmark, ChevronRight, Eye, Flame, Heart, Laugh, Search, SlidersHorizontal, Drama, Coins, Play, ShoppingBag, Sparkles } from "lucide-react";
+import { supabase } from "../../../core/lib/supabase";
+import { getPublishedMarketplaceCreations, initializeMarketplaceCheckout } from "../../marketplace/data/marketplace-service";
+import type { MarketplaceCreation } from "../../marketplace/domain/marketplace";
+import "./stm-store.css";
+
+const categories = [
+  { name: "Trending", icon: Flame }, { name: "Romance", icon: Heart },
+  { name: "Drama", icon: Drama }, { name: "Comedy", icon: Laugh },
+  { name: "Thriller", icon: Eye },
+];
+type StoreStory = MarketplaceCreation & { coverUrl: string | null };
+
+export function STMStorePage({ onBack }: { onBack: () => void }) {
+  const [stories, setStories] = useState<StoreStory[]>([]);
+  const [category, setCategory] = useState("Trending");
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [busyId, setBusyId] = useState("");
+  const [balance, setBalance] = useState<number | null>(null);
+  const [saved, setSaved] = useState<string[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      setLoading(true); setError("");
+      try {
+        const rows = await getPublishedMarketplaceCreations();
+        const storyRows = rows.filter((row) => /story|ebook|novel/i.test(row.category));
+        const withCovers = await Promise.all(storyRows.map(async (row) => {
+          if (!row.cover_image_path) return { ...row, coverUrl: null };
+          const { data } = await supabase.storage.from("strimmer-creations").createSignedUrl(row.cover_image_path, 3600);
+          return { ...row, coverUrl: data?.signedUrl ?? null };
+        }));
+        if (active) setStories(withCovers);
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? cause.message : "STM Store could not load stories.");
+      } finally { if (active) setLoading(false); }
+    })();
+    void supabase.functions.invoke("strimmer-wallet", { body: { action: "mine" } })
+      .then(({ data }) => { if (active && data?.summary) setBalance(Number(data.summary.available_strm) || 0); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+
+  const visible = useMemo(() => stories.filter((story) => {
+    const q = search.trim().toLowerCase();
+    return !q || [story.title, story.description, story.creator.display_name, story.creator.username ?? ""].some((v) => v.toLowerCase().includes(q));
+  }), [stories, search]);
+  const featured = visible[0];
+  const buy = async (story: StoreStory) => {
+    setBusyId(story.id); setError("");
+    try {
+      const result = await initializeMarketplaceCheckout(story.id);
+      if (result.alreadyPaid) { setError("You already own this story. Open Marketplace → My purchases to access it."); return; }
+      if (result.checkoutUrl) window.location.assign(result.checkoutUrl);
+      else throw new Error("Secure checkout could not be prepared.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Purchase could not be started."); }
+    finally { setBusyId(""); }
+  };
+  const price = (value: number) => value <= 0 ? "FREE" : new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(value);
+
+  return <main className="stm-store-page">
+    <header className="stm-store-header">
+      <button className="stm-store-back" onClick={onBack} aria-label="Back"><ArrowLeft size={19}/></button>
+      <div className="stm-store-brand"><div className="stm-store-monogram">ST</div><div><strong>STM <span>STORE</span></strong><small>Strimmer Stories Hub</small></div></div>
+      <div className="stm-store-header-actions"><Link to="/wallet" className="stm-store-balance"><Coins size={17}/> {balance === null ? "STRM" : balance.toLocaleString("en-NG",{maximumFractionDigits:2})}</Link><Link to="/notifications" className="stm-store-notice" aria-label="Notifications"><Bell size={19}/></Link></div>
+    </header>
+    <div className="stm-store-search-row"><label className="stm-store-search"><Search size={19}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Find a story…"/></label><button className="stm-store-filter" type="button" onClick={()=>setCategory("Trending")} aria-label="Reset filters"><SlidersHorizontal size={20}/></button></div>
+    {error && <p className="stm-store-error" role="alert">{error}</p>}
+    {featured && <section className="stm-store-featured" style={featured.coverUrl ? { backgroundImage: `linear-gradient(90deg,rgba(0,0,0,.94) 0%,rgba(0,0,0,.74) 48%,rgba(0,0,0,.12) 100%),url("${featured.coverUrl}")` : undefined}>
+      <div className="stm-store-featured-copy"><span className="stm-store-kicker"><Sparkles size={13}/> FEATURED STORY</span><h1>{featured.title}</h1><p>{featured.description || "A new story waiting to be discovered."}</p><small>by {featured.creator.display_name || featured.creator.username || "Strimmer creator"}</small><div className="stm-store-featured-actions"><button onClick={()=>void buy(featured)} disabled={busyId===featured.id}><Play size={17} fill="currentColor"/> {busyId===featured.id?"Please wait…":"Read / Buy"}</button><button className="stm-store-save" onClick={()=>setSaved(v=>v.includes(featured.id)?v.filter(x=>x!==featured.id):[...v,featured.id])} aria-label="Save story"><Bookmark size={19} fill={saved.includes(featured.id)?"currentColor":"none"}/></button></div></div>
+      <span className="stm-store-feature-index">01 / {String(visible.length).padStart(2,"0")}</span>
+    </section>}
+    <section className="stm-store-section"><div className="stm-store-section-heading"><h2>Categories</h2><button onClick={()=>setCategory("Trending")}>See All <ChevronRight size={16}/></button></div>
+      <div className="stm-store-categories">{categories.map(({name,icon:Icon})=><button key={name} className={category===name?"active":""} onClick={()=>setCategory(name)}><Icon size={17}/>{name}</button>)}</div>
+    </section>
+    <section className="stm-store-section"><div className="stm-store-section-heading"><h2><span>♛</span> {category==="Trending"?"Trending Stories":category+" Stories"}</h2><span className="stm-store-count">{visible.length} stories</span></div>
+      {loading ? <div className="stm-store-empty">Loading stories…</div> : visible.length ? <div className="stm-store-grid">{visible.map((story)=><article className="stm-store-card" key={story.id}>
+        <button className="stm-store-cover" onClick={()=>void buy(story)} style={story.coverUrl?{backgroundImage:`linear-gradient(0deg,rgba(0,0,0,.4),transparent 70%),url("${story.coverUrl}")`}:{}} aria-label={`Open ${story.title}`}><span>{story.category}</span></button>
+        <div className="stm-store-card-info"><h3>{story.title}</h3><p>by {story.creator.display_name || story.creator.username || "Strimmer creator"}</p><div className="stm-store-card-bottom"><strong><Coins size={15}/>{price(Number(story.price))}</strong><button onClick={()=>void buy(story)} disabled={busyId===story.id}>{busyId===story.id?"…":"Buy"}</button></div></div>
+      </article>)}</div> : <div className="stm-store-empty">{error ? "Stories could not be displayed." : "No published stories yet. New stories from creators will appear here."}</div>}
+    </section>
+    <footer className="stm-store-footer"><ShoppingBag size={16}/> STM STORE · Stories worth staying up for</footer>
+  </main>;
+}
