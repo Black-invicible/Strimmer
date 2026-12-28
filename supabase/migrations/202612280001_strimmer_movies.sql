@@ -51,9 +51,18 @@ create policy "Admins can delete movies"
   using (exists (select 1 from public.strimmer_admin_users a where a.user_id = auth.uid()));
 
 -- Private bucket for movie files and posters
-insert into storage.buckets (id, name, public)
-values ('strimmer-movies', 'strimmer-movies', false)
-on conflict (id) do nothing;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'strimmer-movies',
+  'strimmer-movies',
+  false,
+  52428800,
+  array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/quicktime','video/x-m4v']
+)
+on conflict (id) do update
+set public = false,
+    file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
 
 -- Members can create signed links only for files of published titles
 create policy "Members can read published movie files"
