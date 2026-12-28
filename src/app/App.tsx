@@ -19,7 +19,7 @@ import { TourGuide } from "../features/tour/ui/TourGuide";
 
 import { supabase } from "../core/lib/supabase";
 import { getUnreadNotificationCount } from "../features/notifications/data/notification-service";
-import { hasNativeDeviceControls, openNativeNetworkSettings, setNativeDeviceBrightness, setNativeDeviceVolume } from "../shared/lib/device-controls";
+import { hasNativeDeviceControls, openNativeNetworkSettings, openNativeSystemSettings, setNativeDeviceBrightness, setNativeDeviceVolume } from "../shared/lib/device-controls";
 import { NativeNotificationBridge } from "../features/notifications/ui/NativeNotificationBridge";
 import { PlatformAnnouncementBanner } from "../features/notifications/ui/PlatformAnnouncementBanner";
 import { House, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Film, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn, Globe, Wifi, Bluetooth, Signal, Plane, Flashlight, BatteryCharging, Sun, Volume2, Cast, RotateCcw, Monitor, Smartphone, Gauge, HardDrive, Radio, X, Moon, BellOff, Wallet, Download, Camera, Mic, ScreenShare, ScanLine, Copy, Languages, Eye, EyeOff, Focus, VolumeX, Database, Type, Accessibility, BookOpenText, Video, Upload, FileText, PictureInPicture2, CirclePause, MapPin, Link2, Send, Fingerprint, Check, ArrowRight, ArrowUpRight, Zap, Gem, Minus, Plus, ChevronUp, SquarePlus, Clapperboard, CreditCard } from "lucide-react";
