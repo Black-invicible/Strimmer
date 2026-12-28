@@ -263,12 +263,10 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
     }
   }, [searchParams, conversations, setSearchParams]);
   useEffect(() => {
-    if (searchParams.get("voice") !== "1" || !selected || recording || uploadingMedia) return;
+    if (searchParams.get("voice") !== "1" || !selected) return;
+    setNotice("Choose Listen Once or Replayable, then tap the microphone to record and send to this contact.");
     setSearchParams({}, { replace: true });
-    setNotice("Starting a voice message for " + (members[selected.user_a === user.id ? selected.user_b : selected.user_a]?.display_name || "your selected contact") + "…");
-    const timer = window.setTimeout(() => { void toggleVoiceRecording(); }, 250);
-    return () => window.clearTimeout(timer);
-  }, [searchParams, selected?.id, recording, uploadingMedia, setSearchParams, members, user.id]);
+  }, [searchParams, selected?.id, setSearchParams]);
   useEffect(() => { void loadMessages(); }, [loadMessages]);
 
   async function toggleConversationPin() {
