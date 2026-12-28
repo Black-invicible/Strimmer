@@ -9,6 +9,7 @@ type Props = { sessionId: string; user: User | null; isHost: boolean; onSignIn: 
 export function LiveWaitingRoom({ sessionId, user, isHost, onSignIn }: Props) {
   const [joined, setJoined] = useState(false);
   const [attendees, setAttendees] = useState<string[]>([]);
+  const [attendeeProfiles, setAttendeeProfiles] = useState<Array<{id:string;display_name:string|null;avatar_url:string|null}>>([]);
   const [messages, setMessages] = useState<WaitingMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -65,6 +66,15 @@ export function LiveWaitingRoom({ sessionId, user, isHost, onSignIn }: Props) {
     return () => { active = false; void supabase.removeChannel(chat); };
   }, [sessionId, user?.id]);
 
+  useEffect(() => {
+    let active = true;
+    if (!attendees.length) { setAttendeeProfiles([]); return () => { active = false; }; }
+    void supabase.from("profiles").select("id,display_name,avatar_url").in("id", attendees).then(({ data }) => {
+      if (active) setAttendeeProfiles((data || []) as Array<{id:string;display_name:string|null;avatar_url:string|null}>);
+    });
+    return () => { active = false; };
+  }, [attendees.join(",")]);
+
   const onlineCount = useMemo(() => attendees.length, [attendees]);
 
   async function sendMessage() {
@@ -88,7 +98,7 @@ export function LiveWaitingRoom({ sessionId, user, isHost, onSignIn }: Props) {
     </header>
     <div className="live-waiting-audience">
       <div className="live-waiting-avatar-stack">
-        {attendees.slice(0, 5).map((id, index) => <span key={id} title={id === user?.id ? "You" : "Attendee"}>{id === user?.id ? "Y" : String(index + 1)}</span>)}
+        {attendees.slice(0, 5).map((id, index) => { const profile = attendeeProfiles.find(item => item.id === id); return <span key={id} title={id === user?.id ? "You" : profile?.display_name || "Attendee"}>{profile?.avatar_url ? <img src={profile.avatar_url} alt=""/> : (profile?.display_name || (id === user?.id ? "You" : "M")).slice(0,1).toUpperCase()}</span>; })}
         {onlineCount > 5 && <span>+{onlineCount - 5}</span>}
       </div>
       <p>{onlineCount === 0 ? "Be the first to enter the lobby." : onlineCount === 1 && attendees.includes(user?.id || "") ? "You're in the lobby. Others will appear here as they arrive." : onlineCount + " member" + (onlineCount === 1 ? "" : "s") + " in the lobby."}</p>
