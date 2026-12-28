@@ -126,7 +126,7 @@ export function CallsPage({ user, onBack }: { user: User; onBack: () => void }) 
               }
             }
             if (!alive) return;
-            const failure = lastFailure && typeof lastFailure === "object" ? lastFailure : {};
+            const failure = lastFailure && typeof lastFailure === "object" ? lastFailure as Record<string, unknown> : {};
             const detail = String(failure.message || failure.details || failure.hint || lastFailure || "Network request failed");
             const code = failure.code ? " (" + String(failure.code) + ")" : "";
             setError("Network setup signal could not be sent: " + detail + code);
