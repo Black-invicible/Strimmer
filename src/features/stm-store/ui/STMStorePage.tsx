@@ -38,7 +38,8 @@ export function STMStorePage({ onBack }: { onBack: () => void }) {
       setLoading(true); setError("");
       try {
         const rows = await getPublishedMarketplaceCreations();
-        const storyRows = rows.filter((row) => /story|ebook|novel|video/i.test(row.category) || row.mime_type?.toLowerCase().startsWith("video/"));
+        const storyGenres = categories.map((item) => item.name).filter((name) => name !== "Trending" && name !== "Video Stories").join("|");
+        const storyRows = rows.filter((row) => /story|ebook|novel|video/i.test(row.category) || new RegExp(storyGenres, "i").test(row.category) || row.mime_type?.toLowerCase().startsWith("video/"));
         const withCovers = await Promise.all(storyRows.map(async (row) => {
           if (!row.cover_image_path) return { ...row, coverUrl: null };
           const { data } = await supabase.storage.from("strimmer-creations").createSignedUrl(row.cover_image_path, 3600);
