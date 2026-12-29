@@ -109,7 +109,7 @@ export async function uploadProfileAvatar(userId: string, file: File): Promise<S
 const COVER_MAX_BYTES = 5 * 1024 * 1024;
 
 /** Uploads a profile cover photo and saves its link on the member's profile. */
-export async function uploadProfileCover(userId: string, file: File): Promise<void> {
+export async function uploadProfileCover(userId: string, file: File): Promise<string> {
   if (!AVATAR_TYPES.includes(file.type as (typeof AVATAR_TYPES)[number])) {
     throw new Error("Choose a JPG, PNG, WEBP or GIF image for your cover.");
   }
@@ -131,4 +131,5 @@ export async function uploadProfileCover(userId: string, file: File): Promise<vo
     await supabase.storage.from(AVATAR_BUCKET).remove([path]);
     throw new Error("Your cover photo could not be saved. Please try again.");
   }
+  return publicUrl.publicUrl;
 }
