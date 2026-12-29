@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import "../../../shared/ui/gold-black.css";
 import "./admin-tools.css";
 import { useCallback, useEffect, useState } from "react";
-import { Radio, CalendarClock, Users, ShieldCheck, BarChart3, Megaphone, Bot, CircleDollarSign, Wrench, Activity } from "lucide-react";
+import { Radio, CalendarClock, Users, ShieldCheck, BarChart3, Megaphone, Bot, CircleDollarSign, Wrench, Activity, KeyRound, ClipboardCheck } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import { AdminCommunityLibrary } from "./AdminCommunityLibrary";
 import { AdminAnnouncementCentre } from "./AdminAnnouncementCentre";
@@ -40,6 +40,8 @@ const adminTools: AdminTool[] = [
   { id: "platform", label: "Platform", icon: Wrench, section: "platform", description: "Configure feature switches and maintenance settings." },
   { id: "finance", label: "Finance", icon: CircleDollarSign, section: "finance", description: "Review platform revenue ledger, payment queues and payout activity." },
   { id: "ai", label: "Strimmer AI", icon: Bot, section: "ai", description: "Monitor AI usage and personal AI adoption without exposing private conversations." },\n  { id: "system", label: "System health", icon: Activity, section: "system", description: "Check core database, analytics, report queue and administrator audit connectivity." },
+  { id: "permissions", label: "Admin permissions", icon: KeyRound, section: "permissions", description: "Assign role-based administrator access with server-enforced permissions." },
+  { id: "approvals", label: "Approval centre", icon: ClipboardCheck, section: "approvals", description: "Use two-person approval for sensitive administrative actions." },
   { id: "community", label: "Community", icon: MessagesSquare, section: "community", description: "See live engagement and moderation activity across the feed and statuses." },
   { id: "live", label: "Live", icon: Radio, section: "live", description: "Monitor active broadcasts and their viewer activity." },
   { id: "reports", label: "Reports", icon: Flag, section: "reports", description: "Review member reports and close each case once it has been dealt with." },
@@ -368,7 +370,7 @@ export function AdminControlCentrePage({ tool }: { tool?: string } = {}) {
       </div>
     </section>
   </>);
-  const panelFor: Record<string, ReactElement> = { analytics: <AdminGrowthPage initialTab="analytics" />, campaigns: <AdminGrowthPage initialTab="campaigns" />, members: <AdminCommandSuite module="members" />, platform: <AdminCommandSuite module="platform" />, finance: <AdminCommandSuite module="finance" />, ai: <AdminCommandSuite module="ai" />, system: <AdminCommandSuite module="system" />, payouts: panel_payouts, withdrawals: panel_withdrawals, receipts: panel_receipts, security: panel_security, reports: panel_reports, live: panel_live, community: panel_community };
+  const panelFor: Record<string, ReactElement> = { analytics: <AdminGrowthPage initialTab="analytics" />, campaigns: <AdminGrowthPage initialTab="campaigns" />, members: <AdminCommandSuite module="members" />, platform: <AdminCommandSuite module="platform" />, finance: <AdminCommandSuite module="finance" />, ai: <AdminCommandSuite module="ai" />, system: <AdminCommandSuite module="system" />, permissions: <AdminCommandSuite module="security" />, approvals: <AdminCommandSuite module="approvals" />, payouts: panel_payouts, withdrawals: panel_withdrawals, receipts: panel_receipts, security: panel_security, reports: panel_reports, live: panel_live, community: panel_community };
 
   if (tool) {
     const selected = adminTools.find((item) => item.id === tool);
