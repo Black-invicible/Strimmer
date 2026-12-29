@@ -292,3 +292,130 @@
   max-width: none;
   font-size: 0.8rem;
 }
+
+
+/* Strimmer home status row: portrait create tile followed by named circular avatars.
+   Keep the existing Strimmer gold palette; do not inherit blue story-ring styling. */
+.strimmer-status-rail:not(.status-create-page) .status-rail-items {
+  align-items: flex-start;
+  gap: 16px;
+  padding: 8px 14px 12px;
+  overflow-x: auto;
+}
+.strimmer-status-rail:not(.status-create-page) .status-add-card.status-own-card {
+  flex: 0 0 112px;
+  width: 112px;
+  height: 156px;
+  display: block;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 5px 14px rgba(0,0,0,.13);
+  text-decoration: none;
+}
+.strimmer-status-rail:not(.status-create-page) .status-own-avatar-wrap {
+  display: block;
+  width: 100%;
+  height: 112px;
+}
+.strimmer-status-rail:not(.status-create-page) .status-own-card .status-add-avatar {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--gold) 12%, var(--panel));
+  color: var(--gold);
+  font-size: 1.8rem;
+}
+.strimmer-status-rail:not(.status-create-page) .status-own-card .status-add-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.strimmer-status-rail:not(.status-create-page) .status-own-card .status-own-add {
+  left: 50%;
+  right: auto;
+  bottom: 27px;
+  width: 34px;
+  height: 34px;
+  transform: translateX(-50%);
+  border: 3px solid var(--panel);
+  background: var(--gold);
+  color: #17130b;
+}
+.strimmer-status-rail:not(.status-create-page) .status-own-card > strong {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  min-height: 43px;
+  place-items: center;
+  padding: 5px;
+  color: var(--text, #f4f1e9);
+  background: var(--panel);
+  font-size: .78rem;
+  font-weight: 800;
+  text-align: center;
+}
+.strimmer-status-rail:not(.status-create-page) .status-own-card > small,
+.strimmer-status-rail:not(.status-create-page) .status-own-card > .status-own-actions {
+  display: none;
+}
+.strimmer-status-rail:not(.status-create-page) .status-person-card {
+  flex: 0 0 84px;
+  width: 84px;
+  min-height: 112px;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text, inherit);
+  text-align: center;
+}
+.strimmer-status-rail:not(.status-create-page) .status-person-ring {
+  width: 78px;
+  height: 78px;
+  padding: 3px;
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  background: var(--panel);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 24%, transparent);
+  color: var(--gold);
+}
+.strimmer-status-rail:not(.status-create-page) .status-person-ring img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 2px solid var(--panel);
+  border-radius: 50%;
+  object-fit: cover;
+}
+.strimmer-status-rail:not(.status-create-page) .status-person-card strong {
+  display: block;
+  width: 100%;
+  max-width: 84px;
+  overflow: hidden;
+  color: var(--text, inherit);
+  font-size: .76rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.strimmer-status-rail:not(.status-create-page) .status-person-card small {
+  display: none;
+}
+@media (max-width: 520px) {
+  .strimmer-status-rail:not(.status-create-page) .status-rail-items { gap: 13px; padding-inline: 12px; }
+  .strimmer-status-rail:not(.status-create-page) .status-add-card.status-own-card { flex-basis: 104px; width: 104px; height: 148px; }
+  .strimmer-status-rail:not(.status-create-page) .status-own-avatar-wrap { height: 105px; }
+  .strimmer-status-rail:not(.status-create-page) .status-person-card { flex-basis: 78px; width: 78px; }
+  .strimmer-status-rail:not(.status-create-page) .status-person-ring { width: 72px; height: 72px; }
+  .strimmer-status-rail:not(.status-create-page) .status-person-card strong { max-width: 78px; font-size: .72rem; }
+}
