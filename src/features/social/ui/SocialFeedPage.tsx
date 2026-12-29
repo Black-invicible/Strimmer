@@ -1,3 +1,4 @@
+import "./social-feed-v2.css";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode, type PointerEvent as ReactPointerEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { Heart, ThumbsUp, MessageCircle, Send, ImagePlus, X, RefreshCw, UserRound, ArrowUpRight, Reply, Share2, Bookmark, Flag, Ban, Pencil, Trash2, MoreHorizontal, Search, TrendingUp } from "lucide-react";
@@ -563,6 +564,18 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                       </span>
                     </Link>
                     {user && author?.id && author.id !== user.id && <Link className="social-post-message-link" to={`/messages?to=${author.id}`} aria-label="Send a message" title="Message this creator"><Send size={16} /></Link>}
+                    <details className="social-post-more">
+                      <summary aria-label="More post options" title="More options"><MoreHorizontal size={19} /></summary>
+                      <div className="social-post-more-menu">
+                        {user?.id === post.author_id ? <>
+                          <button type="button" onClick={() => void handleEditPost(post.id, post.body)}><Pencil size={14} /> Edit post</button>
+                          <button type="button" className="is-danger" onClick={() => void handleDeletePost(post.id)}><Trash2 size={14} /> Delete post</button>
+                        </> : user ? <>
+                          <button type="button" onClick={() => void handleReportUser(post.author_id, author?.display_name || "this member", post.id)}><Flag size={14} /> Report account</button>
+                          <button type="button" className="is-danger" onClick={() => void handleBlockUser(post.author_id, author?.display_name || "this member")}><Ban size={14} /> Block account</button>
+                        </> : <button type="button" onClick={onSignIn}><UserRound size={14} /> Sign in for more options</button>}
+                      </div>
+                    </details>
                   </div>
                   {post.body && <p className="social-post-body"><SocialRichText text={post.body} /></p>}
                   {post.media_url && post.media_type === "image" && <img className="social-post-media" src={post.media_url} alt="Image shared in post" loading="lazy" />}
@@ -580,21 +593,6 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                     if (mime.startsWith("image/")) return <img className="social-post-media" src={post.creation.file_url} alt={post.creation.title} loading="lazy" />;
                     return <a className="social-creation-file-link" href={post.creation.file_url} target="_blank" rel="noreferrer">Open {post.creation.category.toLowerCase()} · {post.creation.title} ↗</a>;
                   })()}
-                  <div className="social-post-menu-row">
-                    <button type="button" className={savedIds.includes(post.id) ? "social-save-action is-saved" : "social-save-action"} onClick={() => void handleSavePost(post.id)} disabled={moderationBusy === post.id} aria-pressed={savedIds.includes(post.id)}><Bookmark size={16} /> {savedIds.includes(post.id) ? "Saved" : "Save post"}</button>
-                    <details className="social-post-more">
-                      <summary aria-label="More post options" title="More options"><MoreHorizontal size={19} /></summary>
-                      <div className="social-post-more-menu">
-                        {user?.id === post.author_id ? <>
-                          <button type="button" onClick={() => void handleEditPost(post.id, post.body)}><Pencil size={14} /> Edit post</button>
-                          <button type="button" className="is-danger" onClick={() => void handleDeletePost(post.id)}><Trash2 size={14} /> Delete post</button>
-                        </> : user ? <>
-                          <button type="button" onClick={() => void handleReportUser(post.author_id, author?.display_name || "this member", post.id)}><Flag size={14} /> Report account</button>
-                          <button type="button" className="is-danger" onClick={() => void handleBlockUser(post.author_id, author?.display_name || "this member")}><Ban size={14} /> Block account</button>
-                        </> : <button type="button" onClick={onSignIn}><UserRound size={14} /> Sign in for more options</button>}
-                      </div>
-                    </details>
-                  </div>
                   <div className="social-post-reaction-summary" aria-label="Post reactions">
                     {(() => {
                       const counts = engagement[post.id]?.reactions ?? {};
@@ -606,7 +604,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                   <div className="social-post-actions social-post-reaction-actions">
                     <div className="social-reaction-control">
                       <button type="button" className={engagement[post.id]?.myReaction ? "social-action is-active" : "social-action"} onPointerDown={(event) => startReactionGesture(post.id, event)} onPointerMove={moveReactionGesture} onPointerUp={() => finishReactionGesture(post.id)} onPointerCancel={cancelReactionGesture} onClick={() => { if (suppressReactionClickRef.current) { suppressReactionClickRef.current = false; return; } void handleReaction(post.id, engagement[post.id]?.myReaction ?? "like"); }} aria-label="Like post. Press and hold, then slide to choose a reaction." aria-pressed={Boolean(engagement[post.id]?.myReaction)}>
-                        <span aria-hidden="true">{({like:"👍",love:"❤️",laugh:"😂",wow:"😮",sad:"😢",angry:"😡"} as const)[engagement[post.id]?.myReaction ?? "like"]}</span>
+                        <span aria-hidden="true">{engagement[post.id]?.myReaction && engagement[post.id]?.myReaction !== "like" ? ({love:"❤️",laugh:"😂",wow:"😮",sad:"😢",angry:"😡"} as const)[engagement[post.id]!.myReaction as "love" | "laugh" | "wow" | "sad" | "angry"] : <ThumbsUp size={18} />}</span>
                         <span>{engagement[post.id]?.myReaction ? ({like:"Like",love:"Love",laugh:"Haha",wow:"Wow",sad:"Sad",angry:"Angry"} as const)[engagement[post.id]!.myReaction!] : "Like"}</span>
                       </button>
                       {openReactionPost === post.id && <div className="social-reaction-picker" role="group" aria-label="Slide to choose your reaction">
@@ -615,6 +613,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                     </div>
                     <button type="button" className="social-action" onClick={() => void toggleComments(post.id)} aria-label="View comments" title="Comment"><MessageCircle size={17} /><span>{engagement[post.id]?.comments ?? 0}</span></button>
                     <button type="button" className="social-action" onClick={() => void handleShare(post.id, post.body || "A post on Strimmer")} aria-label="Share post" title="Share post"><Share2 size={17} /><span>Share</span></button>
+                    <button type="button" className={savedIds.includes(post.id) ? "social-save-action is-saved" : "social-save-action"} onClick={() => void handleSavePost(post.id)} disabled={moderationBusy === post.id} aria-pressed={savedIds.includes(post.id)}><Bookmark size={16} /> {savedIds.includes(post.id) ? "Saved" : "Save post"}</button>
                   </div>
                   {openComments === post.id && (
                     <div className="social-comments">

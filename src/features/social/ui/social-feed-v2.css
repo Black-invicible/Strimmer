@@ -1,0 +1,244 @@
+/* Home feed in the standard social layout: full-width posts with dividers on phones,
+   a clear author row with the menu at the top right, and four equal actions below. */
+.social-feed-page .social-feed-column {
+  max-width: 680px;
+  margin: 0 auto;
+  gap: 0;
+}
+
+.social-feed-page .social-self-profile,
+.social-feed-page .social-discovery-panel {
+  border-radius: 0;
+}
+
+/* Composer: a pill that opens into a box, like the standard social apps */
+.social-feed-page .social-composer {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 10px;
+  padding: 12px;
+  border: 0;
+  border-bottom: 8px solid var(--line);
+  border-radius: 0;
+  background: var(--panel);
+}
+
+.social-feed-page .social-composer-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.social-feed-page .social-composer-main textarea {
+  min-height: 72px;
+  border-radius: 18px;
+  padding: 12px 14px;
+  font-size: 0.98rem;
+}
+
+.social-feed-page .social-composer-media-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.social-feed-page .social-composer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.social-feed-page .social-composer-footer > span {
+  color: var(--muted, #7a6a4a);
+  font-size: 0.78rem;
+}
+
+/* Posts */
+.social-feed-page .social-post-list {
+  display: grid;
+  gap: 0;
+}
+
+.social-feed-page .social-post-card {
+  position: relative;
+  padding: 12px 0 0;
+  border: 0;
+  border-bottom: 8px solid var(--line);
+  border-radius: 0;
+  background: var(--panel);
+}
+
+.social-feed-page .social-post-author {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+}
+
+.social-feed-page .social-post-avatar {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.social-feed-page .social-post-author-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+  color: inherit;
+  text-decoration: none;
+}
+
+.social-feed-page .social-post-author-copy {
+  display: grid;
+  min-width: 0;
+}
+
+.social-feed-page .social-post-author-copy strong {
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.social-feed-page .social-post-author-copy > span {
+  color: var(--muted, #7a6a4a);
+  font-size: 0.78rem;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.social-feed-page .social-post-more {
+  position: absolute;
+  top: 8px;
+  right: 6px;
+}
+
+.social-feed-page .social-post-more summary {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  cursor: pointer;
+  list-style: none;
+  color: var(--muted, #7a6a4a);
+}
+
+.social-feed-page .social-post-more summary:hover {
+  background: rgba(127, 127, 127, 0.12);
+}
+
+.social-feed-page .social-post-body {
+  margin: 10px 12px 0;
+  font-size: 0.98rem;
+  line-height: 1.5;
+}
+
+.social-feed-page .social-post-media {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin: 10px 0 0;
+  border-radius: 0;
+}
+
+.social-feed-page .social-post-reaction-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 0;
+  padding: 8px 12px 4px;
+  color: var(--muted, #7a6a4a);
+  font-size: 0.84rem;
+}
+
+/* Four equal actions: Like, Comment, Share, Save */
+.social-feed-page .social-post-actions.social-post-reaction-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: 4px 0 0;
+  padding: 2px 6px;
+  border-top: 1px solid var(--line);
+}
+
+.social-feed-page .social-reaction-control {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.social-feed-page .social-post-actions .social-action,
+.social-feed-page .social-post-actions .social-save-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted, #7a6a4a);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.social-feed-page .social-post-actions .social-action:hover,
+.social-feed-page .social-post-actions .social-save-action:hover {
+  background: rgba(127, 127, 127, 0.1);
+}
+
+.social-feed-page .social-post-actions .social-action.is-active,
+.social-feed-page .social-post-actions .social-save-action.is-saved {
+  color: var(--gb-gold-2, #b98a2b);
+}
+
+.social-feed-page .social-reaction-picker {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  z-index: 30;
+}
+
+.social-feed-page .social-comments {
+  padding: 4px 12px 12px;
+  border-top: 1px solid var(--line);
+}
+
+@media (min-width: 641px) {
+  .social-feed-page .social-post-card {
+    margin-bottom: 14px;
+    border: 1px solid var(--line);
+    border-bottom-width: 1px;
+    border-radius: 16px;
+    padding-top: 14px;
+    overflow: hidden;
+  }
+  .social-feed-page .social-post-media {
+    margin: 12px 0 0;
+    border-radius: 12px;
+    width: calc(100% - 24px);
+    margin-left: 12px;
+    margin-right: 12px;
+  }
+  .social-feed-page .social-composer {
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    border-bottom-width: 1px;
+    margin-bottom: 14px;
+  }
+}
