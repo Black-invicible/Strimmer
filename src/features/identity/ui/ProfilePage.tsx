@@ -128,7 +128,7 @@ export function ProfilePage({ onBack }: ProfilePageProps) {
 
   return (
     <main className="profile-page">
-      <CoverPhotoControl userId={user.id} currentUrl={(profile as any).cover_url ?? null} />
+      <CoverPhotoControl />
       <button className="text-button" type="button" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" /> Back to Strimmer</button>
       <section className="profile-heading">
         <div className="profile-avatar-control">
