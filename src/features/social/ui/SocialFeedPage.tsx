@@ -1,3 +1,4 @@
+import { Video as LiveVideoIcon } from "lucide-react";
 import "./social-feed-v2.css";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode, type PointerEvent as ReactPointerEvent } from "react";
 import type { User } from "@supabase/supabase-js";
@@ -483,11 +484,12 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
               onChange={(event) => setBody(event.target.value)}
               maxLength={5000}
               rows={4}
-              placeholder="What's happening in your creative world?"
+              placeholder="What's on your mind?"
               disabled={!user || publishing}
             />
             <div className="social-composer-media-tools">
-              <label className="social-media-picker icon-action" htmlFor="social-post-media" title="Add photo or video" aria-label="Add photo or video"><ImagePlus size={18} /><span>Add media</span></label>
+              <Link to="/live/create" className="social-composer-tool" aria-label="Go live"><LiveVideoIcon size={20} aria-hidden="true" /><span>Live video</span></Link>
+              <label className="social-media-picker social-composer-tool" htmlFor="social-post-media" title="Add photo or video" aria-label="Add photo or video"><ImagePlus size={20} aria-hidden="true" /><span>Photo/video</span></label>
               <input id="social-post-media" type="file" accept="image/*,video/*" disabled={!user || publishing} onChange={(event) => setMediaFile(event.target.files?.[0] ?? null)} />
               {mediaFile && <figure className="social-media-preview">{mediaPreview && (mediaFile.type.startsWith("video/") ? <video src={mediaPreview} muted playsInline controls /> : <img src={mediaPreview} alt="Selected photo, ready to post" />)}<figcaption><span>{mediaFile.name}</span><small>{(mediaFile.size / (1024 * 1024)).toFixed(1)} MB</small></figcaption><button type="button" className="icon-action" aria-label="Remove selected media" title="Remove selected media" onClick={() => { setMediaFile(null); const picker = document.getElementById("social-post-media") as HTMLInputElement | null; if (picker) picker.value = ""; }}><X size={15} /></button></figure>}
             </div>
@@ -600,6 +602,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
                       const icons = [{value:"like",emoji:"👍"},{value:"love",emoji:"❤️"},{value:"laugh",emoji:"😂"},{value:"wow",emoji:"😮"},{value:"sad",emoji:"😢"},{value:"angry",emoji:"😡"}] as const;
                       return total > 0 ? <><span className="social-reaction-stack">{icons.filter((item) => (counts[item.value] ?? 0) > 0).sort((a,b) => (counts[b.value] ?? 0) - (counts[a.value] ?? 0)).slice(0,3).map((item) => <span key={item.value}>{item.emoji}</span>)}</span><span>{total.toLocaleString()}</span></> : null;
                     })()}
+                    {(engagement[post.id]?.comments ?? 0) > 0 && <span className="social-post-counts">{(engagement[post.id]?.comments ?? 0).toLocaleString()} comments</span>}
                   </div>
                   <div className="social-post-actions social-post-reaction-actions">
                     <div className="social-reaction-control">

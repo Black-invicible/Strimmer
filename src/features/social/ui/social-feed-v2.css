@@ -242,3 +242,100 @@
     margin-bottom: 14px;
   }
 }
+
+/* Facebook-style layout in Strimmer gold: composer pill, tool row, counts, action row */
+.social-feed-page .social-composer-main textarea {
+  background: var(--gb-field, var(--panel));
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  min-height: 48px;
+}
+
+.social-feed-page .social-composer-media-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  margin-top: 10px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.social-feed-page .social-composer-tool {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text, inherit);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.social-feed-page .social-composer-tool:hover {
+  background: rgba(127, 127, 127, 0.1);
+}
+
+.social-feed-page .social-composer-tool svg {
+  color: var(--gb-gold-2, #b98a2b);
+}
+
+.social-feed-page .social-composer-tool input {
+  display: none;
+}
+
+/* Reaction bubbles and counts, Facebook-style */
+.social-feed-page .social-post-reaction-summary {
+  justify-content: space-between;
+  padding: 10px 12px 6px;
+}
+
+.social-feed-page .social-reaction-stack {
+  display: inline-flex;
+  align-items: center;
+}
+
+.social-feed-page .social-reaction-stack > span {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: -5px;
+  border-radius: 50%;
+  border: 2px solid var(--panel);
+  background: var(--gb-glass, var(--panel));
+  font-size: 12px;
+  line-height: 1;
+}
+
+.social-feed-page .social-reaction-stack > span:first-child {
+  margin-left: 0;
+}
+
+.social-feed-page .social-post-counts {
+  margin-left: auto;
+  color: var(--muted, #7a6a4a);
+  font-size: 0.84rem;
+  white-space: nowrap;
+}
+
+/* Post actions stay at the bottom of each post, four equal buttons */
+.social-feed-page .social-post-actions.social-post-reaction-actions {
+  border-top: 1px solid var(--line);
+  padding: 4px 6px 6px;
+}
+
+.social-feed-page .social-post-actions .social-action span,
+.social-feed-page .social-post-actions .social-save-action {
+  font-weight: 700;
+}
+
+.social-feed-page .social-post-actions .social-action.is-active,
+.social-feed-page .social-post-actions .social-save-action.is-saved {
+  color: var(--gb-gold-2, #b98a2b);
+}
