@@ -11,7 +11,7 @@ import {
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "../../../core/lib/supabase";
 import { getIdentity, signIn, signOut, signUp, type SignInInput, type SignUpInput } from "../data/auth-service";
-import { updateProfile, uploadProfileAvatar } from "../data/profile-service";
+import { updateProfile, uploadProfileAvatar, uploadProfileCover } from "../data/profile-service";
 import type { ProfileFormValues, StrimmerProfile } from "../domain/profile";
 
 interface AuthContextValue {
@@ -23,6 +23,7 @@ interface AuthContextValue {
   signOutCurrentUser(): Promise<void>;
   updateCurrentProfile(values: ProfileFormValues): Promise<void>;
   uploadCurrentAvatar(file: File): Promise<void>;
+  updateCurrentCover(file: File): Promise<string>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -104,6 +105,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(updated);
   }, [user]);
 
+  const updateCurrentCover = useCallback(async (file: File) => {
+    if (!user) throw new Error("You must be signed in to upload a cover photo.");
+    const coverUrl = await uploadProfileCover(user.id, file);
+    setProfile((current) => current ? ({ ...current, cover_url: coverUrl } as StrimmerProfile) : current);
+    return coverUrl;
+  }, [user]);
+
   const signOutCurrentUser = useCallback(async () => {
     await signOut();
     setUser(null);
@@ -119,7 +127,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signOutCurrentUser,
     updateCurrentProfile,
     uploadCurrentAvatar,
-  }), [user, profile, loading, signInWithEmail, createAccount, signOutCurrentUser, updateCurrentProfile, uploadCurrentAvatar]);
+    updateCurrentCover,
+  }), [user, profile, loading, signInWithEmail, createAccount, signOutCurrentUser, updateCurrentProfile, uploadCurrentAvatar, updateCurrentCover]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
