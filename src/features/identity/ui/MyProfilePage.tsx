@@ -114,9 +114,11 @@ export function MyProfilePage() {
     {tab === "posts" && (items.posts.length === 0
       ? <p className="my-profile-empty">Your posts will appear here.</p>
       : <section className="my-profile-grid">
-          {items.posts.map((post) => <article key={post.id} className="my-profile-tile is-text">
-            <p>{post.body}</p>
-          </article>)}
+          {items.posts.map((post) => post.media_url && post.media_type === "image"
+            ? <article key={post.id} className="my-profile-tile is-media"><img src={post.media_url} alt={post.body || "Photo post"} loading="lazy" /></article>
+            : post.media_url && post.media_type === "video"
+              ? <article key={post.id} className="my-profile-tile is-media"><video src={post.media_url} muted playsInline preload="metadata" /></article>
+              : <article key={post.id} className="my-profile-tile is-text"><p>{post.body}</p></article>)}
         </section>)}
 
     {(tab === "videos" || tab === "music" || tab === "ebooks") && (current.length === 0

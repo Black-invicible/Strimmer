@@ -25,6 +25,8 @@ export interface PublicProfilePost {
   id: string;
   body: string;
   created_at: string;
+  media_url: string | null;
+  media_type: "image" | "video" | null;
 }
 
 export interface PublicProfileData {

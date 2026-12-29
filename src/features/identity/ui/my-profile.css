@@ -314,3 +314,19 @@
   color: var(--gb-muted);
   text-align: center;
 }
+
+/* Posts with a photo or video fill their tile */
+.my-profile-tile.is-media {
+  padding: 0;
+  border: 0;
+  background: #000;
+}
+
+.my-profile-tile.is-media img,
+.my-profile-tile.is-media video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
