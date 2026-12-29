@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
-import { Bot, Sparkles, Send, Plus, Settings2, MessageSquare, ShieldCheck, LoaderCircle, Save, Power, ChevronLeft, WandSparkles, AlarmClock } from "lucide-react";
+import { Bot, Sparkles, Send, Plus, Settings2, MessageSquare, ShieldCheck, LoaderCircle, Save, WandSparkles, AlarmClock, Menu, PanelLeftClose, Search, Mic, MicOff, Paperclip, X, ChevronDown, BookOpen, Target, CalendarClock } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import "./StrimmerAIPage.css";
 import { AnalyzerAlarmPanel } from "./AnalyzerAlarmPanel";
@@ -22,7 +22,7 @@ const DEFAULT_PROFILE: AIProfile = {
 export function StrimmerAIPage({ user }: { user: User }) {
   const [mode, setMode] = useState<AssistantMode>("official");
   const [view, setView] = useState<"chat" | "studio">("chat");
-  const [showAlarms, setShowAlarms] = useState(false);
+  const [showAlarms, setShowAlarms] = useState(false);\n  const [sidebarOpen, setSidebarOpen] = useState(true);\n  const [historyQuery, setHistoryQuery] = useState("");\n  const [showTools, setShowTools] = useState(false);\n  const [listening, setListening] = useState(false);\n  const [voiceError, setVoiceError] = useState("");\n  const recognitionRef = useRef<any>(null);
   const [profile, setProfile] = useState<AIProfile>(DEFAULT_PROFILE);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -54,6 +54,52 @@ export function StrimmerAIPage({ user }: { user: User }) {
   }, [user.id]);
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, loading]);
+
+  useEffect(() => {
+    const onShortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "o") {
+        event.preventDefault();
+        startNew();
+      }
+      if (event.key === "Escape") {
+        setShowTools(false);
+        setSidebarOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onShortcut);
+    return () => window.removeEventListener("keydown", onShortcut);
+  }, []);
+
+  function toggleVoiceTyping() {
+    setVoiceError("");
+    if (listening) {
+      recognitionRef.current?.stop();
+      setListening(false);
+      return;
+    }
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setVoiceError("Voice typing is not supported by this browser. Try a supported browser or your device voice keyboard.");
+      return;
+    }
+    const recognition = new SpeechRecognition();
+    recognition.lang = navigator.language || "en-NG";
+    recognition.interimResults = true;
+    recognition.continuous = true;
+    recognition.onresult = (event: any) => {
+      let transcript = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) transcript += event.results[i][0].transcript;
+      if (transcript) setDraft((current) => current ? current.replace(/\\s+$/, "") + " " + transcript : transcript);
+    };
+    recognition.onerror = (event: any) => {
+      setListening(false);
+      setVoiceError(event.error === "not-allowed" ? "Microphone permission was denied. Allow microphone access and try again." : "Voice typing stopped. Please try again.");
+    };
+    recognition.onend = () => setListening(false);
+    recognitionRef.current = recognition;
+    try { recognition.start(); setListening(true); }
+    catch { setListening(false); setVoiceError("Could not start voice typing. Please try again."); }
+  }
 
   function chooseMode(next: AssistantMode) {
     setShowAlarms(false);
@@ -163,7 +209,14 @@ export function StrimmerAIPage({ user }: { user: User }) {
         {mode === "personal" && <button className="strimmer-ai-config-link" type="button" onClick={() => setView("studio")}><Settings2 size={15}/> Configure My AI</button>}
       </aside>
       <section className="strimmer-ai-chat">
-        <div className="strimmer-ai-chat-top"><div className="strimmer-ai-avatar small">{mode === "official" ? <Sparkles size={20}/> : <Bot size={20}/>}</div><div><strong>{mode === "official" ? "Strimmer Assistant" : profile.ai_name}</strong><small>{mode === "official" ? "Official Strimmer help and guidance" : "Your personal AI assistant"} · <span>AI</span></small></div><span className="strimmer-ai-online-dot"/></div>
+        <div className="strimmer-ai-chat-top"><div className="strimmer-ai-avatar small">{mode === "official" ? <Sparkles size={20}/> : <Bot size={20}/>}</div><div><strong>{mode === "official" ? "Analyzer" : profile.ai_name}</strong><small>{mode === "official" ? "Your Strimmer assistant" : "Your personal AI assistant"} · <span>AI</span></small></div><button className="analyzer-chat-menu" type="button" onClick={() => setShowTools((open) => !open)} aria-expanded={showTools}><Settings2 size={17}/><span>Tools</span><ChevronDown size={14}/></button></div>
+        {showTools && <div className="analyzer-tools-menu">
+          <button type="button" onClick={() => { setShowAlarms(true); setShowTools(false); }}><AlarmClock size={18}/><span><strong>Alarms & reminders</strong><small>Posts, prayer and daily goals</small></span></button>
+          <button type="button" onClick={() => { setDraft("Give me a Bible verse for today and help me reflect on it."); setShowTools(false); }}><BookOpen size={18}/><span><strong>Bible verse</strong><small>Scripture and reflection</small></span></button>
+          <button type="button" onClick={() => { setDraft("Help me break my goal into practical steps."); setShowTools(false); }}><Target size={18}/><span><strong>Plan a goal</strong><small>Turn an idea into action</small></span></button>
+          <button type="button" onClick={() => { setDraft("Help me create a consistent Strimmer posting schedule."); setShowTools(false); }}><CalendarClock size={18}/><span><strong>Post planner</strong><small>Build a posting routine</small></span></button>
+          <button type="button" onClick={() => { setView("studio"); setMode("personal"); setShowTools(false); }}><Settings2 size={18}/><span><strong>Personal AI settings</strong><small>Configure your own assistant</small></span></button>
+        </div>}
         <div className="strimmer-ai-messages">
           {messages.length === 0 ? <div className="strimmer-ai-welcome"><div className="strimmer-ai-welcome-icon"><Sparkles size={28}/></div><h2>{mode === "official" ? "Welcome to Strimmer AI." : "Meet your personal AI."}</h2><p>{mode === "official" ? "Ask me how to use Strimmer, understand a feature, solve a problem or discover what you can create here." : "Chat with the assistant you configured. Add your information and preferences in My AI Studio."}</p><div className="strimmer-ai-prompts">{(mode === "official" ? ["Help me plan my goals for this week.","Give me a Bible verse and help me reflect on it.","Remind me to post and stay consistent on Strimmer."] : ["Introduce yourself.","What can you help me with?","How should you respond to my contacts?"]).map((prompt) => <button type="button" key={prompt} onClick={() => setDraft(prompt)}>{prompt}<Send size={13}/></button>)}</div></div> : messages.map((item, index) => <div key={index} className={"strimmer-ai-message " + item.role}><div className="strimmer-ai-message-avatar">{item.role === "assistant" ? <Sparkles size={14}/> : (user.email?.slice(0,1).toUpperCase() || "U")}</div><div className="strimmer-ai-message-content"><span>{item.role === "assistant" ? (mode === "official" ? "ANALYZER" : profile.ai_name.toUpperCase() + " · AI") : "YOU"}</span><p>{item.content}</p></div></div>)}
           {loading && <div className="strimmer-ai-message assistant"><div className="strimmer-ai-message-avatar"><Sparkles size={14}/></div><div className="strimmer-ai-thinking"><i/><i/><i/></div></div>}
@@ -171,7 +224,16 @@ export function StrimmerAIPage({ user }: { user: User }) {
         </div>
         {error && <p className="strimmer-ai-error" role="alert">{error}</p>}
         {notice && <p className="strimmer-ai-notice" role="status">{notice}</p>}
-        <form className="strimmer-ai-composer" onSubmit={sendMessage}><textarea value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void sendMessage(e as unknown as FormEvent); } }} placeholder={mode === "official" ? "Ask Strimmer AI anything…" : "Message your AI…"} rows={1} maxLength={4000}/><button type="submit" disabled={loading || !draft.trim()} aria-label="Send message"><Send size={18}/></button></form>
+        <form className="strimmer-ai-composer analyzer-composer" onSubmit={sendMessage}>
+          <div className="analyzer-composer-tools">
+            <button type="button" className="analyzer-tool-trigger" onClick={() => setShowTools((open) => !open)} aria-label="Open tools"><Plus size={19}/></button>
+            <button type="button" className={listening ? "analyzer-tool-trigger listening" : "analyzer-tool-trigger"} onClick={toggleVoiceTyping} aria-label={listening ? "Stop voice typing" : "Start voice typing"}>{listening ? <MicOff size={18}/> : <Mic size={18}/>}</button>
+            <span className="analyzer-voice-label">{listening ? "Listening…" : "Voice"}</span>
+          </div>
+          <textarea value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void sendMessage(e as unknown as FormEvent); } }} placeholder={mode === "official" ? "Message Analyzer…" : "Message your AI…"} rows={1} maxLength={4000}/>
+          <button type="submit" disabled={loading || !draft.trim()} aria-label="Send message"><Send size={18}/></button>
+        </form>
+        {voiceError && <p className="analyzer-voice-error" role="status">{voiceError}</p>}
         <p className="strimmer-ai-disclaimer">AI can make mistakes. Check important information before acting. {mode === "personal" ? "This is an AI assistant, not the account owner." : "Strimmer Assistant only answers about Strimmer and its services."}</p>
       </section>
     </div>}
