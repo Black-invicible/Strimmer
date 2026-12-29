@@ -703,7 +703,7 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
   const [keyboardTheme, setKeyboardTheme] = useState<"gold" | "pearl" | "obsidian">("gold");
   const [keyboardLanguage, setKeyboardLanguage] = useState(0);
   const [keyboardClipboard, setKeyboardClipboard] = useState<string[]>([]);
-  const [communityKeyboardAssets, setCommunityKeyboardAssets] = useState<Array<{id:string;title:string;asset_type:string;mime_type:string;preview_url:string}>>([]);
+  const [communityKeyboardAssets, setCommunityKeyboardAssets] = useState<Array<{id:string;title:string;asset_type:string;mime_type:string;storage_path:string;preview_url:string}>>([]);
   const [keyboardNotice, setKeyboardNotice] = useState("");
   const [keyboardSettingsOpen, setKeyboardSettingsOpen] = useState(false);
   const [panelPosition, setPanelPosition] = useState<{ x: number; y: number }>(() => {
@@ -743,9 +743,9 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
       if (!active || error) return;
       const rows = await Promise.all((data ?? []).map(async (asset: any) => {
         const {data:signed} = await db.storage.from("strimmer-community-assets").createSignedUrl(asset.storage_path, 3600);
-        return signed?.signedUrl ? {id:asset.id,title:asset.title,asset_type:asset.asset_type,mime_type:asset.mime_type || "",preview_url:signed.signedUrl} : null;
+        return signed?.signedUrl ? {id:asset.id,title:asset.title,asset_type:asset.asset_type,mime_type:asset.mime_type || "",storage_path:asset.storage_path,preview_url:signed.signedUrl} : null;
       }));
-      if (active) setCommunityKeyboardAssets(rows.filter(Boolean) as Array<{id:string;title:string;asset_type:string;mime_type:string;preview_url:string}>);
+      if (active) setCommunityKeyboardAssets(rows.filter(Boolean) as Array<{id:string;title:string;asset_type:string;mime_type:string;storage_path:string;preview_url:string}>);
     }).catch(() => undefined);
     return () => { active = false; };
   }, []);
@@ -876,7 +876,7 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
       </> : keyboardTab === "stickers" || keyboardTab === "gif" ? <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:8,maxHeight:"42vh",overflowY:"auto"}}>
         {activeAssets.map(asset=><button key={asset.id} type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>{
           if (asset.asset_type === "sticker" && asset.mime_type !== "image/gif") {
-            window.dispatchEvent(new CustomEvent("strimmer:send-community-asset", { detail: { id: asset.id, title: asset.title, assetType: asset.asset_type, mimeType: asset.mime_type, url: asset.preview_url } }));
+            window.dispatchEvent(new CustomEvent("strimmer:send-community-asset", { detail: { id: asset.id, title: asset.title, assetType: asset.asset_type, mimeType: asset.mime_type, storagePath: asset.storage_path } }));
             setKeyboardNotice(asset.title + " sent to the open chat.");
           } else if (asset.mime_type === "image/gif") {
             window.dispatchEvent(new CustomEvent("strimmer:send-community-asset", { detail: { id: asset.id, title: asset.title, assetType: asset.asset_type, mimeType: asset.mime_type, url: asset.preview_url } }));
