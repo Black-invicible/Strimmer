@@ -4,12 +4,13 @@ import { Link, useNavigate } from "react-router-dom";
 import "../../../shared/ui/gold-black.css";
 import "./admin-tools.css";
 import { useCallback, useEffect, useState } from "react";
-import { Radio, CalendarClock, Users, ShieldCheck, BarChart3, Megaphone } from "lucide-react";
+import { Radio, CalendarClock, Users, ShieldCheck, BarChart3, Megaphone, Bot, CircleDollarSign, Wrench } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import { AdminCommunityLibrary } from "./AdminCommunityLibrary";
 import { AdminAnnouncementCentre } from "./AdminAnnouncementCentre";
 import { AdminGrowthPage } from "./AdminGrowthPage";
 import { AdminOperationsDirectory } from "./AdminOperationsDirectory";
+import { AdminCommandSuite } from "./AdminCommandSuite";
 
 type AdminStats = {
   members: number; posts: number; active_statuses: number; pending_creations: number;
@@ -35,6 +36,10 @@ type AdminTool = { id: string; label: string; icon: ComponentType<{ size?: numbe
 const adminTools: AdminTool[] = [
   { id: "analytics", label: "Visitor analytics", icon: BarChart3, section: "analytics", description: "Most viewed pages, visitor sources, traffic trends and campaign attribution." },
   { id: "campaigns", label: "Campaign links", icon: Megaphone, section: "campaigns", description: "Create, copy, pause and measure Strimmer launch and marketing links." },
+  { id: "members", label: "Members", icon: Users, section: "members", description: "Search accounts, inspect verification and suspend or restore access." },
+  { id: "platform", label: "Platform", icon: Wrench, section: "platform", description: "Configure feature switches and maintenance settings." },
+  { id: "finance", label: "Finance", icon: CircleDollarSign, section: "finance", description: "Review platform revenue ledger, payment queues and payout activity." },
+  { id: "ai", label: "Strimmer AI", icon: Bot, section: "ai", description: "Monitor AI usage and personal AI adoption without exposing private conversations." },
   { id: "community", label: "Community", icon: MessagesSquare, section: "community", description: "See live engagement and moderation activity across the feed and statuses." },
   { id: "live", label: "Live", icon: Radio, section: "live", description: "Monitor active broadcasts and their viewer activity." },
   { id: "reports", label: "Reports", icon: Flag, section: "reports", description: "Review member reports and close each case once it has been dealt with." },
@@ -363,7 +368,7 @@ export function AdminControlCentrePage({ tool }: { tool?: string } = {}) {
       </div>
     </section>
   </>);
-  const panelFor: Record<string, ReactElement> = { analytics: <AdminGrowthPage initialTab="analytics" />, campaigns: <AdminGrowthPage initialTab="campaigns" />, payouts: panel_payouts, withdrawals: panel_withdrawals, receipts: panel_receipts, security: panel_security, reports: panel_reports, live: panel_live, community: panel_community };
+  const panelFor: Record<string, ReactElement> = { analytics: <AdminGrowthPage initialTab="analytics" />, campaigns: <AdminGrowthPage initialTab="campaigns" />, members: <AdminCommandSuite module="members" />, platform: <AdminCommandSuite module="platform" />, finance: <AdminCommandSuite module="finance" />, ai: <AdminCommandSuite module="ai" />, payouts: panel_payouts, withdrawals: panel_withdrawals, receipts: panel_receipts, security: panel_security, reports: panel_reports, live: panel_live, community: panel_community };
 
   if (tool) {
     const selected = adminTools.find((item) => item.id === tool);
