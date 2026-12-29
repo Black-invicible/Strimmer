@@ -22,7 +22,7 @@ import { getUnreadNotificationCount } from "../features/notifications/data/notif
 import { hasNativeDeviceControls, openNativeNetworkSettings, openNativeSystemSettings, setNativeDeviceBrightness, setNativeDeviceVolume } from "../shared/lib/device-controls";
 import { NativeNotificationBridge } from "../features/notifications/ui/NativeNotificationBridge";
 import { PlatformAnnouncementBanner } from "../features/notifications/ui/PlatformAnnouncementBanner";
-import { House, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Film, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn, Globe, Wifi, Bluetooth, Signal, Plane, Flashlight, BatteryCharging, Sun, Volume2, Cast, RotateCcw, Monitor, Smartphone, Gauge, HardDrive, Radio, X, Moon, BellOff, Wallet, Download, Camera, Mic, ScreenShare, ScanLine, Copy, Languages, Eye, EyeOff, Focus, VolumeX, Database, Type, Accessibility, BookOpenText, Video, Upload, FileText, PictureInPicture2, CirclePause, MapPin, Link2, Send, Fingerprint, Check, ArrowRight, ArrowUpRight, Zap, Gem, Minus, Plus, ChevronUp, SquarePlus, Clapperboard, CreditCard, Keyboard } from "lucide-react";
+import { House, LayoutGrid, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Film, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn, Globe, Wifi, Bluetooth, Signal, Plane, Flashlight, BatteryCharging, Sun, Volume2, Cast, RotateCcw, Monitor, Smartphone, Gauge, HardDrive, Radio, X, Moon, BellOff, Wallet, Download, Camera, Mic, ScreenShare, ScanLine, Copy, Languages, Eye, EyeOff, Focus, VolumeX, Database, Type, Accessibility, BookOpenText, Video, Upload, FileText, PictureInPicture2, CirclePause, MapPin, Link2, Send, Fingerprint, Check, ArrowRight, ArrowUpRight, Zap, Gem, Minus, Plus, ChevronUp, SquarePlus, Clapperboard, CreditCard, Keyboard } from "lucide-react";
 
 
 const AccountCategoriesPage = lazy(() => import("../features/identity/ui/AccountCategoriesPage").then((module) => ({ default: module.AccountCategoriesPage })));
@@ -43,6 +43,7 @@ const LiveStudioPage = lazy(() => import("../features/live/ui/LiveStudioPage").t
 const LiveDiscoveryPage = lazy(() => import("../features/live/ui/LiveDiscoveryPage").then((module) => ({ default: module.LiveDiscoveryPage })));
 const LiveViewerPage = lazy(() => import("../features/live/ui/LiveViewerPage").then((module) => ({ default: module.LiveViewerPage })));
 const MoviesPage = lazy(() => import("../features/movies/ui/MoviesPage").then((module) => ({ default: module.MoviesPage })));
+const FeaturesHubPage = lazy(() => import("../features/hub/ui/FeaturesHubPage").then((module) => ({ default: module.FeaturesHubPage })));
 const AdminMoviesPage = lazy(() => import("../features/movies/ui/AdminMoviesPage").then((module) => ({ default: module.AdminMoviesPage })));
 const MovieDetailPage = lazy(() => import("../features/movies/ui/MovieDetailPage").then((module) => ({ default: module.MovieDetailPage })));
 const CallsPage = lazy(() => import("../features/calls/ui/CallsPage").then((module) => ({ default: module.CallsPage })));
@@ -59,8 +60,10 @@ function RouteLoadingFallback() {
   return <main className="route-loading container" role="status" aria-live="polite"><span className="route-loading-spinner" /><p>Loading your Strimmer space…</p></main>;
 }
 
+const DARK_THEME_IDS = ["dark-gold", "midnight"];
+
 const navGroups = [
-  { title: "Workspace", items: [{ path: "/", label: "Home", icon: House }, { path: "/discover", label: "Discover", icon: Search }, { path: "/browser", label: "Browser", icon: Globe }, { path: "/downloads", label: "App downloads", icon: Download }, { path: "/location", label: "Location", icon: MapPin }] },
+  { title: "Workspace", items: [{ path: "/", label: "Home", icon: House }, { path: "/features", label: "All features", icon: LayoutGrid }, { path: "/discover", label: "Discover", icon: Search }, { path: "/browser", label: "Browser", icon: Globe }, { path: "/downloads", label: "App downloads", icon: Download }, { path: "/location", label: "Location", icon: MapPin }] },
   { title: "Create & explore", items: [{ path: "/shorts", label: "Strimmer Shorts", icon: Film }, { path: "/movies", label: "Strimmer Movies", icon: Clapperboard }, { path: "/watch", label: "Listen & Watch", icon: Play }, { path: "/study", label: "Study", icon: BookOpen }, { path: "/stm-store", label: "STM Store", icon: ShoppingBag }, { path: "/marketplace", label: "Marketplace", icon: ShoppingBag }, { path: "/auctions", label: "Auctions", icon: Gavel }, { path: "/creator-studio", label: "Creator Studio", icon: Sparkles }, { path: "/wallet", label: "Wallet", icon: Wallet }, { path: "/personal-cards", label: "Personal Card", icon: CreditCard }, { path: "/live", label: "Go Live", icon: Radio }] },
   { title: "Connect", items: [{ path: "/messages", label: "Messages", icon: MessageCircle }, { path: "/ai", label: "Strimmer AI", icon: Sparkles }, { path: "/notifications", label: "Notifications", icon: Bell }] },
 ];
@@ -142,6 +145,7 @@ function SettingsPage({ user }: { user: User | null }) {
   });
   useEffect(() => {
     document.documentElement.dataset.strimmerTheme = theme;
+    window.dispatchEvent(new CustomEvent("strimmer-theme-change", { detail: theme }));
     try { window.localStorage.setItem("strimmer-theme", theme); } catch { /* storage may be unavailable */ }
   }, [theme]);
   useEffect(() => {
@@ -424,6 +428,7 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="/admin" element={user ? <AdminControlCentrePage /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/shorts" element={<ShortsPage user={user} onSignIn={() => openAuth("login")} />} />
     <Route path="/live" element={<LiveDiscoveryPage />} />
+    <Route path="/features" element={<FeaturesHubPage />} />
     <Route path="/movies" element={<MoviesPage />} />
     <Route path="/movies/:movieId" element={<MovieDetailPage />} />
     <Route path="/admin/movies" element={<AdminMoviesPage />} />
@@ -474,6 +479,7 @@ function StrimmerControlCentre({ onClose, onNavigate, onOpenKeyboard, onOpenEmoj
     { id: "location", label: "Location", icon: MapPin, panel: "location" },
   ];
   const quickActions = [
+    { label: "All features", icon: LayoutGrid, path: "/features" },
     { label: "Go Live", icon: Radio, path: "/live/create" },
     { label: "Shorts", icon: Film, path: "/shorts" },
     { label: "Status", icon: Camera, path: "/?create=status" },
@@ -609,7 +615,7 @@ function StrimmerControlCentre({ onClose, onNavigate, onOpenKeyboard, onOpenEmoj
       </div>
       {sectionTitle("Strimmer")}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 8 }}>
-        {actionButton(theme === "white-gold" ? "Dark theme" : "Light theme", theme === "white-gold" ? Moon : Sun, onToggleTheme)}
+        {actionButton(DARK_THEME_IDS.includes(theme) ? "Light theme" : "Dark theme", DARK_THEME_IDS.includes(theme) ? Sun : Moon, onToggleTheme)}
         {preferenceTiles.map(item => { const Icon = item.icon; return actionButton(item.label, Icon, () => onTogglePreference(item.key), preferences[item.key]); })}
       </div>
       {sectionTitle("Social & creator")}
@@ -898,6 +904,18 @@ function StrimmerWorkspaceApp() {
     document.documentElement.dataset.strimmerTheme = next;
     return next;
   });
+  const toggleDarkLight = () => {
+    const next = DARK_THEME_IDS.includes(controlTheme) ? "white-gold" : "dark-gold";
+    try { window.localStorage.setItem("strimmer-theme", next); } catch { /* storage may be unavailable */ }
+    document.documentElement.dataset.strimmerTheme = next;
+    window.dispatchEvent(new CustomEvent("strimmer-theme-change", { detail: next }));
+    setControlTheme(next);
+  };
+  useEffect(() => {
+    const sync = (event: Event) => setControlTheme((event as CustomEvent<string>).detail);
+    window.addEventListener("strimmer-theme-change", sync);
+    return () => window.removeEventListener("strimmer-theme-change", sync);
+  }, []);
   useEffect(() => {
     try { window.localStorage.setItem("strimmer-control-preferences", JSON.stringify(controlPreferences)); } catch { /* storage may be unavailable */ }
     const root = document.documentElement;
@@ -1185,7 +1203,7 @@ function StrimmerWorkspaceApp() {
       <NavLink to={user ? "/profile" : "/settings"} className={({isActive}) => isActive ? "app-dock-link is-active" : "app-dock-link"}><UserRound size={22} /><small>{user ? "Profile" : "Account"}</small></NavLink>
     </nav>
     </section>
-    {controlCentreOpen && <StrimmerControlCentre onClose={() => setControlCentreOpen(false)} onNavigate={(path) => navigate(path)} onOpenKeyboard={() => { setControlCentreOpen(false); window.dispatchEvent(new Event("strimmer:open-keyboard")); }} onOpenEmojiPicker={() => { setControlCentreOpen(false); window.dispatchEvent(new Event("strimmer:open-emoji")); }} brightness={brightness} setBrightness={setBrightness} volume={volume} setVolume={setVolume} deviceControlError={deviceControlError} setDeviceControlError={setDeviceControlError} preferences={controlPreferences} onTogglePreference={toggleControlPreference} theme={controlTheme} onToggleTheme={toggleControlTheme} />}
+    {controlCentreOpen && <StrimmerControlCentre onClose={() => setControlCentreOpen(false)} onNavigate={(path) => navigate(path)} onOpenKeyboard={() => { setControlCentreOpen(false); window.dispatchEvent(new Event("strimmer:open-keyboard")); }} onOpenEmojiPicker={() => { setControlCentreOpen(false); window.dispatchEvent(new Event("strimmer:open-emoji")); }} brightness={brightness} setBrightness={setBrightness} volume={volume} setVolume={setVolume} deviceControlError={deviceControlError} setDeviceControlError={setDeviceControlError} preferences={controlPreferences} onTogglePreference={toggleControlPreference} theme={controlTheme} onToggleTheme={toggleDarkLight} />}
     {!strimmerInputMode && !showReleaseNotice && <button
       type="button"
       className="strimmer-keyboard-shortcut"
