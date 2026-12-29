@@ -120,7 +120,7 @@ export function MyProfilePage() {
     {tab === "posts" && (items.posts.length === 0
       ? <p className="my-profile-empty">Your posts will appear here.</p>
       : <section className="my-profile-grid">
-          {items.posts.map((post) => <button key={post.id} type="button" className={"my-profile-tile" + (post.media_url ? " is-media" : " is-text")} onClick={() => navigate("/#post-" + post.id)} aria-label="Open post">
+          {items.posts.map((post) => <button key={post.id} type="button" className={"my-profile-tile" + (post.media_url ? " is-media" : " is-text")} onClick={() => navigate("/?post=" + post.id)} aria-label="Open post">
             {post.media_url && post.media_type === "image" && <img src={post.media_url} alt="" loading="lazy" />}
             {post.media_url && post.media_type === "video" && <video src={post.media_url} muted playsInline preload="metadata" />}
             {!post.media_url && <p>{post.body}</p>}
