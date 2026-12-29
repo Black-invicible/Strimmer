@@ -874,8 +874,16 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
           {communityKeyboardAssets.filter(asset=>asset.asset_type==="emoji").map(asset=><button type="button" key={asset.id} title={asset.title} onPointerDown={e=>e.preventDefault()} onClick={()=>insert(asset.title)} style={{...keyStyle,height:42,padding:4,background:"rgba(255,255,255,.08)",color:panelText}}><img src={asset.preview_url} alt={asset.title} style={{width:"100%",height:"100%",objectFit:"contain"}}/></button>)}
         </div>
       </> : keyboardTab === "stickers" || keyboardTab === "gif" ? <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:8,maxHeight:"42vh",overflowY:"auto"}}>
-        {activeAssets.map(asset=><button key={asset.id} type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>{insert(asset.preview_url);addClipboard(asset.preview_url);setKeyboardNotice(asset.title+" link inserted.");}} style={{display:"grid",gap:5,padding:6,border:"1px solid rgba(218,180,98,.35)",borderRadius:10,background:"rgba(255,255,255,.08)",color:panelText}}>
-          <img src={asset.preview_url} alt={asset.title} style={{width:"100%",height:76,objectFit:"contain",borderRadius:7}}/><small style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{asset.title}</small>
+        {activeAssets.map(asset=><button key={asset.id} type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>{
+          if (asset.asset_type === "sticker" && asset.mime_type !== "image/gif") {
+            window.dispatchEvent(new CustomEvent("strimmer:send-community-asset", { detail: { id: asset.id, title: asset.title, assetType: asset.asset_type, mimeType: asset.mime_type, url: asset.preview_url } }));
+            setKeyboardNotice(asset.title + " sent to the open chat.");
+          } else if (asset.mime_type === "image/gif") {
+            window.dispatchEvent(new CustomEvent("strimmer:send-community-asset", { detail: { id: asset.id, title: asset.title, assetType: asset.asset_type, mimeType: asset.mime_type, url: asset.preview_url } }));
+            setKeyboardNotice(asset.title + " GIF sent to the open chat.");
+          } else { insert(asset.title); setKeyboardNotice(asset.title + " inserted."); }
+        }} style={{display:"grid",gap:5,padding:6,border:"1px solid rgba(218,180,98,.35)",borderRadius:10,background:"rgba(255,255,255,.08)",color:panelText}}>
+          <img src={asset.preview_url} alt={asset.title} style={{width:"100%",height:76,objectFit:"contain",borderRadius:7}}/><small style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{asset.title}{keyboardTab === "stickers" ? " · Send" : ""}</small>
         </button>)}
         {!activeAssets.length && <p style={{gridColumn:"1/-1",textAlign:"center",padding:18,color:panelText}}>{keyboardTab==="gif"?"No published GIFs yet. Admin-published GIFs will appear here.":"No published stickers yet. Admin-published stickers will appear here."}</p>}
       </div> : keyboardTab === "tools" ? <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:7}}>
