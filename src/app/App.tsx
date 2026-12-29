@@ -867,7 +867,7 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
       <nav aria-label="Keyboard sections" style={{display:"flex",gap:6,overflowX:"auto",marginBottom:9}}>
         {(["keys","emoji","stickers","gif","tools"] as const).map(tab=><button key={tab} type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>setKeyboardTab(tab)} style={{...keyStyle,height:34,padding:"0 11px",fontSize:11,whiteSpace:"nowrap",background:keyboardTab===tab?"#d7b96e":"rgba(255,255,255,.1)",color:keyboardTab===tab?"#17140e":panelText,borderColor:"#b8944e"}}>{({keys:"Keyboard",emoji:"Emoji",stickers:"Sticker",gif:"GIF",tools:"Tools"} as const)[tab]}</button>)}
       </nav>
-      {keyboardTab === "emoji" || (mode === "emoji" && keyboardTab === "keys") ? <>
+      {keyboardTab === "emoji" ? <>
         <input value={emojiSearch} onChange={e=>setEmojiSearch(e.target.value)} placeholder="Search emojis…" aria-label="Search emojis" style={{ width: "100%", boxSizing: "border-box", marginBottom: 9, padding: 10, borderRadius: 10, border: "1px solid #b8944e", background: "#fff", color: "#15120d" }}/>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(8,minmax(0,1fr))", gap: 5, maxHeight: "34vh", overflowY: "auto" }}>
           {STRIMMER_EMOJIS.filter(e=>!emojiSearch || e.includes(emojiSearch) || (STRIMMER_EMOJI_SEARCH[e] || "").includes(emojiSearch.toLowerCase())).map((emoji,i)=><button type="button" key={emoji+i} onPointerDown={e=>e.preventDefault()} onClick={()=>insert(emoji)} style={{ ...keyStyle, height: 42, fontSize: 23, background: "rgba(255,255,255,.08)", color: panelText, borderColor: "rgba(218,180,98,.2)", boxShadow: "none" }}>{emoji}</button>)}
@@ -896,7 +896,11 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
           <button type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>key("↵")} style={{ ...keyStyle, height: 44, fontSize: 15 }}>↵</button>
         </div>
       </div>}
-      {keyboardSettingsOpen && <div style={{display:"flex",gap:8,alignItems:"center",marginTop:8,flexWrap:"wrap"}}><label style={{fontSize:11}}>Theme <select value={keyboardTheme} onChange={e=>setKeyboardTheme(e.target.value as "gold"|"pearl"|"obsidian")}><option value="gold">Gold</option><option value="pearl">Pearl</option><option value="obsidian">Obsidian</option></select></label><span style={{fontSize:11}}>Language: {["English (QWERTY)","French (AZERTY)","Yoruba (QWERTY)"][keyboardLanguage]}</span><button type="button" onClick={()=>setKeyboardClipboard([])} style={{...keyStyle,height:30,fontSize:10}}>Clear clipboard</button></div>}
+      {keyboardSettingsOpen && <div style={{display:"grid",gap:8,marginTop:8,padding:9,border:"1px solid rgba(218,180,98,.25)",borderRadius:10}}>
+        <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}><label style={{fontSize:11}}>Theme <select value={keyboardTheme} onChange={e=>setKeyboardTheme(e.target.value as "gold"|"pearl"|"obsidian")}><option value="gold">Gold</option><option value="pearl">Pearl</option><option value="obsidian">Obsidian</option></select></label><span style={{fontSize:11}}>Language: {["English (QWERTY)","French (AZERTY)","Yoruba (QWERTY)"][keyboardLanguage]}</span><button type="button" onClick={()=>setKeyboardClipboard([])} style={{...keyStyle,height:30,fontSize:10}}>Clear clipboard</button></div>
+        <strong style={{fontSize:11}}>Clipboard history</strong>
+        {keyboardClipboard.length ? keyboardClipboard.map((item,index)=><button key={index} type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>insert(item)} style={{...keyStyle,height:"auto",minHeight:32,padding:7,textAlign:"left",fontSize:11,whiteSpace:"normal",overflowWrap:"anywhere"}}>{item}</button>) : <small style={{opacity:.7}}>Copied text and sticker/GIF links will appear here.</small>}
+      </div>}
       {keyboardNotice && <p role="status" style={{margin:"8px 0 0",fontSize:11,color:panelText}}>{keyboardNotice}</p>}
       <p style={{ margin: "8px 0 0", textAlign: "center", color: "rgba(255,255,255,.45)", fontSize: 10 }}>Strimmer Keyboard · White and gold edition · Clipboard {keyboardClipboard.length}/12</p>
     </div>
