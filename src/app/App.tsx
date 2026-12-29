@@ -39,6 +39,7 @@ const MarketplacePage = lazy(() => import("../features/marketplace/ui/Marketplac
 const STMStorePage = lazy(() => import("../features/stm-store/ui/STMStorePage").then((module) => ({ default: module.STMStorePage })));
 const MessagesPage = lazy(() => import("../features/messaging/ui/MessagesPage").then((module) => ({ default: module.MessagesPage })));
 const GroupsPage = lazy(() => import("../features/groups/ui/GroupsPage").then((module) => ({ default: module.GroupsPage })));
+import { AnalyzerAlarmRuntime } from "../features/ai/ui/AnalyzerAlarmRuntime";
 const StrimmerBiblePage = lazy(() => import("../features/bible/ui/StrimmerBiblePage").then((module) => ({ default: module.StrimmerBiblePage })));
 const GamesPage = lazy(() => import("../features/games/ui/GamesPage").then((module) => ({ default: module.GamesPage })));
 const StrimmerAIPage = lazy(() => import("../features/ai/ui/StrimmerAIPage").then((module) => ({ default: module.StrimmerAIPage })));
@@ -409,7 +410,7 @@ function FloatingChatBubbles({ userId }: { userId: string }) {
 
 function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: ReturnType<typeof useAuth>["profile"]; openAuth: (mode: "login" | "join") => void }) {
   const navigate = useNavigate();
-  return <Suspense fallback={<RouteLoadingFallback />}><Routes>
+  return <><AnalyzerAlarmRuntime userId={user?.id ?? null}/><Suspense fallback={<RouteLoadingFallback />}><Routes>
     <Route path="/" element={<SocialFeedPage user={user} profile={profile} onSignIn={() => openAuth("login")} />} />
     <Route path="/feed" element={<Navigate to="/" replace />} />
     <Route path="/status/create" element={user ? <StatusCreatePage user={user} profile={profile} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
@@ -451,7 +452,7 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="/study" element={<StudyPage user={user} onSignIn={() => openAuth("login")} />} />
     <Route path="/auctions" element={<AuctionsWorkspacePage />} />
     <Route path="*" element={<Navigate to="/" replace />} />
-  </Routes></Suspense>;
+  </Routes></Suspense></>;
 }
 type ControlCentrePreferences = {
   doNotDisturb: boolean; muteSounds: boolean; dataSaver: boolean; privacyMode: boolean;
