@@ -208,3 +208,56 @@
   color: var(--gb-text);
   font-size: 1.05rem;
 }
+
+
+/* Admin growth analytics and campaign manager */
+.admin-growth-page{display:grid;gap:16px}
+.admin-growth-tabs{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--gb-line);padding-bottom:10px}
+.admin-growth-tabs button{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid var(--gb-line);border-radius:999px;background:transparent;color:var(--gb-text);font:inherit;font-weight:800}
+.admin-growth-tabs button.active{background:linear-gradient(135deg,#e8cb86,#b98b3b);border-color:#b98b3b;color:#201707}
+.admin-growth-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.admin-growth-toolbar strong{font-size:1.1rem}
+.admin-growth-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.admin-growth-actions select{min-height:40px;border:1px solid var(--gb-line);border-radius:10px;padding:0 10px;background:#fff;color:#8b681f}
+.admin-growth-actions button{display:inline-flex;align-items:center;gap:7px}
+.admin-growth-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.admin-growth-kpis article,.admin-growth-card{padding:16px;border:1px solid var(--gb-line);border-radius:16px;background:#fff;box-shadow:0 8px 28px rgba(157,116,29,.06)}
+.admin-growth-kpis article{display:grid;gap:7px}
+.admin-growth-kpis article>span{display:flex;align-items:center;gap:7px;color:#8b681f;font-size:.78rem;font-weight:800}
+.admin-growth-kpis article>strong{font-size:1.7rem;color:#916b1d}
+.admin-growth-kpis article>small,.admin-growth-card-head p{color:#8c826e;font-size:.75rem}
+.admin-growth-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;color:#a77b20}
+.admin-growth-card-head h2{margin:0;color:#916b1d;font-size:1.02rem}
+.admin-growth-card-head p{margin:4px 0 0}
+.admin-growth-bars{display:flex;align-items:flex-end;gap:5px;min-height:145px;overflow-x:auto;padding:12px 0 0}
+.admin-growth-bar{display:flex;flex:1 0 17px;min-width:17px;height:120px;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px}
+.admin-growth-bar strong{font-size:.62rem;color:#916b1d}
+.admin-growth-bar i{display:block;width:100%;min-height:3px;max-width:22px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#e8cb86,#a77b20)}
+.admin-growth-bar small{font-size:.58rem;color:#8c826e;white-space:nowrap}
+.admin-growth-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.admin-growth-rank{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #f0e7d5;font-size:.82rem}
+.admin-growth-rank b{display:grid;place-items:center;width:24px;height:24px;border-radius:8px;background:#f8f0df;color:#916b1d;font-size:.72rem}
+.admin-growth-rank span{min-width:0;overflow-wrap:anywhere;color:#756344}
+.admin-growth-rank strong{color:#916b1d;font-variant-numeric:tabular-nums}
+.admin-growth-privacy{margin:0;padding:12px 14px;border:1px solid #eee1c6;border-radius:12px;background:#fffaf0;color:#796747;font-size:.76rem;line-height:1.55}
+.admin-campaign-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.admin-campaign-form label{display:grid;gap:6px;color:#916b1d;font-size:.8rem;font-weight:800}
+.admin-campaign-form label.wide{grid-column:1/-1}
+.admin-campaign-form input,.admin-campaign-form textarea{width:100%;box-sizing:border-box;border:1px solid var(--gb-line);border-radius:10px;padding:11px;background:#fff;color:#76581d;font:inherit;font-weight:500}
+.admin-campaign-create>.button{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.admin-campaign-row{padding:14px 0;border-top:1px solid #f0e7d5}
+.admin-campaign-row-top,.admin-campaign-row-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.admin-campaign-row-top>div{display:grid;gap:4px}
+.admin-campaign-row-top strong{color:#916b1d}
+.admin-campaign-row-top small,.admin-campaign-row-actions small{font-size:.72rem;color:#8c826e}
+.admin-campaign-row-top>span{padding:5px 9px;border-radius:999px;font-size:.7rem;font-weight:800}
+.admin-campaign-row-top .is-live{background:#edf7ee;color:#28643a}
+.admin-campaign-row-top .is-paused{background:#f3eee5;color:#806d4d}
+.admin-campaign-url{display:flex;align-items:center;gap:8px;margin:10px 0;padding:9px;border:1px solid var(--gb-line);border-radius:10px;background:#fffdf8}
+.admin-campaign-url code{min-width:0;flex:1;overflow-wrap:anywhere;font-size:.7rem;color:#76581d}
+.admin-campaign-url button,.admin-campaign-url a{display:grid;place-items:center;flex:none;width:34px;height:34px;border:1px solid var(--gb-line);border-radius:9px;background:#fff;color:#a77b20}
+.admin-campaign-row>p{margin:0 0 10px;color:#8c826e;font-size:.78rem}
+.admin-campaign-row-actions{justify-content:flex-start}
+.admin-campaign-row-actions .button{min-height:36px;padding:0 12px;font-size:.75rem}
+@media(max-width:720px){.admin-growth-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-growth-columns{grid-template-columns:1fr}}
+@media(max-width:480px){.admin-campaign-form{grid-template-columns:1fr}.admin-campaign-form label.wide{grid-column:auto}.admin-growth-kpis article>strong{font-size:1.4rem}}
