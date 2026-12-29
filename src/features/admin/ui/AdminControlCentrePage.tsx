@@ -9,6 +9,7 @@ import { supabase } from "../../../core/lib/supabase";
 import { AdminCommunityLibrary } from "./AdminCommunityLibrary";
 import { AdminAnnouncementCentre } from "./AdminAnnouncementCentre";
 import { AdminGrowthPage } from "./AdminGrowthPage";
+import { AdminOperationsDirectory } from "./AdminOperationsDirectory";
 
 type AdminStats = {
   members: number; posts: number; active_statuses: number; pending_creations: number;
@@ -390,7 +391,7 @@ export function AdminControlCentrePage({ tool }: { tool?: string } = {}) {
         <span className="adm-tool-icon"><Icon size={24} aria-hidden={true} /></span><span className="adm-tool-label">{tool.label}</span>
       </button>; })}
     </section>
-
+    <AdminOperationsDirectory />
 
     <div className="admin-centre-section-heading"><div><p className="eyebrow">LIVE OVERVIEW</p><h2>Platform at a glance</h2></div><span>{busy ? "Updating…" : "Connected to Strimmer database"}</span></div>
     <section className="admin-metrics-grid">{metrics.map(item => <article className="admin-metric-card" key={item.key}><span>{item.label}</span><strong>{busy ? "—" : (stats?.[item.key] ?? 0).toLocaleString()}</strong><small>{item.detail}</small></article>)}</section>
