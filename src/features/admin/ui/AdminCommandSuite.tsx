@@ -3,7 +3,7 @@ import { Activity, Bot, CalendarDays, Check, ChevronLeft, ChevronRight, CircleDo
 import { supabase } from "../../../core/lib/supabase";
 import "./admin-tools.css";
 
-type ModuleKey="members"|"platform"|"finance"|"ai"|"system";
+type ModuleKey="members"|"platform"|"finance"|"ai"|"system"|"security"|"approvals";
 const featureNames=[
  {key:"shorts",label:"Strimmer Shorts",icon:Film},
  {key:"stories",label:"Status & Stories",icon:Eye},
@@ -30,9 +30,11 @@ export function AdminCommandSuite({module}:{module:ModuleKey}){
  const [maintenance,setMaintenance]=useState({enabled:false,message:"Strimmer is undergoing scheduled maintenance. Please check back soon."});
  const [flags,setFlags]=useState<Record<FeatureKey,boolean>>({shorts:true,stories:true,messaging:true,go_live:true,marketplace:true,auctions:true,movies:true,study:true,strimmer_ai:true,wallet:true});
  const [finance,setFinance]=useState<any>(null),[ai,setAi]=useState<any>(null),[system,setSystem]=useState<any>(null),[days,setDays]=useState(30);
- const headings:Record<ModuleKey,string>={members:"Member management",platform:"Platform controls",finance:"Finance reports",ai:"Strimmer AI administration",system:"System health"};
+ const [access,setAccess]=useState<any>(null),[admins,setAdmins]=useState<any[]>([]),[approvals,setApprovals]=useState<any[]>([]);
+ const [approvalAction,setApprovalAction]=useState("maintenance_enable"),[approvalSummary,setApprovalSummary]=useState(""),[approvalNote,setApprovalNote]=useState("");
+ const headings:Record<ModuleKey,string>={members:"Member management",platform:"Platform controls",finance:"Finance reports",ai:"Strimmer AI administration",system:"System health",security:"Admin permissions",approvals:"Approval centre"};
  const heading=headings[module];
- const descriptionsByModule:Record<ModuleKey,string>={members:"Find members, inspect account status and apply account-level safety actions.",platform:"Manage feature availability settings and prepare planned maintenance.",finance:"Review platform ledger activity, payouts and payment queues without mixing currencies.",ai:"Monitor Strimmer AI adoption using aggregate counts only; private conversations stay private.",system:"Check core database, analytics, reports and administrator audit connectivity."};
+ const descriptionsByModule:Record<ModuleKey,string>={members:"Find members, inspect account status and apply account-level safety actions.",platform:"Manage feature availability settings and prepare planned maintenance.",finance:"Review platform ledger activity, payouts and payment queues without mixing currencies.",ai:"Monitor Strimmer AI adoption using aggregate counts only; private conversations stay private.",system:"Check core database, analytics, reports and administrator audit connectivity.",security:"Assign scoped administrator roles and review who can access sensitive operations.",approvals:"Use two-person approval for sensitive platform and financial actions."};
  const descriptions=descriptionsByModule[module];
  const loadUsers=useCallback(async()=>{
   setBusy(true);setError("");try{const d=await call("users",{page});setUsers(d.users||[]);setHasMore(Boolean(d.hasMore));}
@@ -52,11 +54,19 @@ export function AdminCommandSuite({module}:{module:ModuleKey}){
   setBusy(true);setError("");try{setSystem(await call("system-overview"));}
   catch(e){setError(errText(e));}finally{setBusy(false);}
  },[]);
+ const loadSecurity=useCallback(async()=>{
+  setBusy(true);setError("");try{const [me,list]=await Promise.all([call("admin-access"),call("roles-list")]);setAccess(me);setAdmins(list.admins||[]);}
+  catch(e){setError(errText(e));}finally{setBusy(false);}
+ },[]);
+ const loadApprovals=useCallback(async()=>{
+  setBusy(true);setError("");try{const d=await call("approval-list");setApprovals(d.requests||[]);}
+  catch(e){setError(errText(e));}finally{setBusy(false);}
+ },[]);
  const loadAi=useCallback(async()=>{
   setBusy(true);setError("");try{setAi(await call("ai-overview"));}
   catch(e){setError(errText(e));}finally{setBusy(false);}
  },[]);
- useEffect(()=>{if(module==="members")void loadUsers();else if(module==="platform")void loadSettings();else if(module==="finance")void loadFinance();else if(module==="ai")void loadAi();else void loadSystem();},[module,loadUsers,loadSettings,loadFinance,loadAi,loadSystem]);
+ useEffect(()=>{if(module==="members")void loadUsers();else if(module==="platform")void loadSettings();else if(module==="finance")void loadFinance();else if(module==="ai")void loadAi();else if(module==="security")void loadSecurity();else if(module==="approvals")void loadApprovals();else void loadSystem();},[module,loadUsers,loadSettings,loadFinance,loadAi,loadSystem,loadSecurity,loadApprovals]);
  const filtered=useMemo(()=>users.filter(u=>[u.email,u.profile?.display_name,u.profile?.username,u.id].some(v=>String(v||"").toLowerCase().includes(query.toLowerCase()))),[users,query]);
  const changeAccount=async(u:AdminUser)=>{
   const suspended=Boolean(u.banned_until&&new Date(u.banned_until).getTime()>Date.now());
@@ -69,7 +79,22 @@ export function AdminCommandSuite({module}:{module:ModuleKey}){
   setBusy(true);setError("");setNotice("");try{await call("settings-update",{setting_key:key,setting_value:value});setNotice("Setting saved securely.");}
   catch(e){setError(errText(e));}finally{setBusy(false);}
  };
- const refresh=()=>module==="members"?void loadUsers():module==="platform"?void loadSettings():module==="finance"?void loadFinance():module==="ai"?void loadAi():void loadSystem();
+ const refresh=()=>module==="members"?void loadUsers():module==="platform"?void loadSettings():module==="finance"?void loadFinance():module==="ai"?void loadAi():module==="security"?void loadSecurity():module==="approvals"?void loadApprovals():void loadSystem();
+ const updateRole=async(userId:string,nextRole:string)=>{
+  if(!window.confirm("Change this administrator's role to "+nextRole.replaceAll("_"," ")+"?"))return;
+  setBusy(true);setError("");setNotice("");try{await call("role-update",{user_id:userId,role:nextRole});setNotice("Administrator role updated.");await loadSecurity();}
+  catch(e){setError(errText(e));}finally{setBusy(false);}
+ };
+ const createApproval=async()=>{
+  if(approvalSummary.trim().length<4){setError("Add a clear reason for this approval request.");return;}
+  setBusy(true);setError("");setNotice("");try{await call("approval-request",{action_key:approvalAction,summary:approvalSummary.trim()});setApprovalSummary("");setNotice("Approval request submitted for a second administrator.");await loadApprovals();}
+  catch(e){setError(errText(e));}finally{setBusy(false);}
+ };
+ const decideApproval=async(id:string,decision:"approved"|"rejected")=>{
+  if(!window.confirm("Are you sure you want to "+decision+" this request?"))return;
+  setBusy(true);setError("");setNotice("");try{await call("approval-decide",{request_id:id,decision,note:approvalNote});setApprovalNote("");setNotice("Approval decision recorded.");await loadApprovals();}
+  catch(e){setError(errText(e));}finally{setBusy(false);}
+ };
  const money=(value:unknown)=>"₦"+Number(value||0).toLocaleString("en-NG",{maximumFractionDigits:2});
  return <section className="admin-command-suite">
   <header className="adm-page-head"><a className="adm-back" href="/admin">← Admin Control Centre</a><div><p className="eyebrow">PLATFORM OPERATIONS</p><h1>{heading}</h1><p>{descriptions}</p></div></header>
@@ -105,6 +130,25 @@ export function AdminCommandSuite({module}:{module:ModuleKey}){
    <article className="admin-suite-card"><div className="admin-suite-card-heading"><span className="admin-suite-icon"><Bot/></span><div><strong>Strimmer AI service overview</strong><small>Aggregate usage and adoption indicators.</small></div><span className="admin-suite-state-ok">Connected data</span></div><p>{ai?.privacy||"AI reporting is loading."}</p><p className="admin-suite-footnote">This dashboard does not read or learn from private user messages. AI learning must use explicit permissions, privacy controls and approved public or opted-in data sources.</p></article>
   </>}
 
+  {module==="security"&&<>
+   <div className="admin-suite-stats"><article><ShieldCheck/><strong>{access?.role?.replaceAll("_"," ")||"Loading"}</strong><small>Your administrator role</small></article><article><Users/><strong>{admins.length}</strong><small>Authorized administrators</small></article></div>
+   <article className="admin-suite-card"><div className="admin-suite-card-heading"><span className="admin-suite-icon"><ShieldCheck/></span><div><strong>Administrator access matrix</strong><small>Only the super administrator can change roles. Each role is enforced by the protected Edge Function.</small></div></div>
+    <div className="admin-suite-health-list">{admins.map((item:any)=><div className="admin-suite-health-row" key={item.user_id}><span className="admin-suite-health-dot" data-healthy="true"/><div><strong>{item.profile?.display_name||item.profile?.username||item.user_id}</strong><small>{item.profile?.username?"@"+item.profile.username+" · ":""}{item.user_id}</small></div>{access?.role==="super_admin"?<select aria-label="Administrator role" disabled={busy||item.user_id===access?.user_id} value={item.role} onChange={e=>void updateRole(item.user_id,e.target.value)}><option value="super_admin">Super admin</option><option value="operations_admin">Operations</option><option value="moderator">Moderator</option><option value="finance_admin">Finance</option><option value="analyst">Analyst</option></select>:<b>{String(item.role).replaceAll("_"," ")}</b>}</div>)}</div>
+   </article>
+   <p className="admin-suite-footnote">Super admin: all controls and role management. Operations: platform settings and campaigns. Moderator: member and content moderation. Finance: finance reporting. Analyst: read-only analytics, AI and system health. Sensitive role changes are recorded in the audit log.</p>
+  </>}
+  {module==="approvals"&&<>
+   <article className="admin-suite-card"><div className="admin-suite-card-heading"><span className="admin-suite-icon"><ShieldCheck/></span><div><strong>Request a second-admin approval</strong><small>Requests expire after seven days and cannot be approved by the person who created them.</small></div></div>
+    <label className="admin-suite-field">Sensitive action<select value={approvalAction} onChange={e=>setApprovalAction(e.target.value)}><option value="maintenance_enable">Enable maintenance mode</option><option value="feature_disable">Disable a platform feature</option><option value="member_suspend">Suspend a member</option><option value="campaign_deactivate">Deactivate a campaign</option><option value="payout_mark_paid">Mark a payout as paid</option></select></label>
+    <label className="admin-suite-field">Reason for approval<textarea rows={3} maxLength={500} value={approvalSummary} onChange={e=>setApprovalSummary(e.target.value)} placeholder="Explain the action and why it is needed."/></label>
+    <button type="button" className="button button-gold" disabled={busy||approvalSummary.trim().length<4} onClick={()=>void createApproval()}>Submit approval request</button>
+   </article>
+   <article className="admin-suite-card"><div className="admin-suite-card-heading"><span className="admin-suite-icon"><ScrollText/></span><div><strong>Approval queue</strong><small>{approvals.filter((x:any)=>x.status==="pending").length} pending · latest 200 requests</small></div></div>
+    {approvals.length===0?<p className="admin-suite-footnote">No approval requests yet.</p>:approvals.map((item:any)=><div className="admin-suite-approval-row" key={item.id}><div><strong>{String(item.action_key).replaceAll("_"," ")}</strong><small>{item.summary}</small><small>Requested {new Date(item.created_at).toLocaleString("en-NG")} · {item.status}</small></div>{item.status==="pending"&&item.requested_by!==access?.user_id&&<div className="admin-suite-approval-actions"><button type="button" disabled={busy} onClick={()=>void decideApproval(item.id,"approved")}>Approve</button><button type="button" disabled={busy} onClick={()=>void decideApproval(item.id,"rejected")}>Reject</button></div>}</div>)}
+    <label className="admin-suite-field">Decision note (optional)<textarea rows={2} maxLength={500} value={approvalNote} onChange={e=>setApprovalNote(e.target.value)} placeholder="Add context for your decision."/></label>
+   </article>
+   <p className="admin-suite-footnote">Important: an approval records authorization only. It does not automatically execute the underlying suspension, maintenance change, feature switch or payout transfer. The operation must still be completed separately by an authorized administrator.</p>
+  </>}
   {module==="system"&&<>
    <div className="admin-suite-stats"><article><ShieldCheck/><strong>{system?.database_connected?"Healthy":"Check"}</strong><small>Core database queries</small></article><article><Activity/><strong>{Number(system?.events_24h||0).toLocaleString()}</strong><small>Analytics events · 24 hours</small></article><article><Users/><strong>{Number(system?.open_reports||0).toLocaleString()}</strong><small>Open community reports</small></article><article><ScrollText/><strong>{Number(system?.admin_actions_7d||0).toLocaleString()}</strong><small>Admin actions · 7 days</small></article></div>
    <article className="admin-suite-card"><div className="admin-suite-card-heading"><span className="admin-suite-icon"><Activity/></span><div><strong>Core service checks</strong><small>Live database query checks from the protected admin service.</small></div><span className={system?.database_connected?"admin-suite-state-ok":"admin-suite-state-warning"}>{system?.database_connected?"Connected":"Needs attention"}</span></div>
