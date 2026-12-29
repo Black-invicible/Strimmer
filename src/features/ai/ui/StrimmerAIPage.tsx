@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
-import { Bot, Sparkles, Send, Plus, Settings2, MessageSquare, ShieldCheck, LoaderCircle, Save, Power, ChevronLeft, WandSparkles } from "lucide-react";
+import { Bot, Sparkles, Send, Plus, Settings2, MessageSquare, ShieldCheck, LoaderCircle, Save, Power, ChevronLeft, WandSparkles, AlarmClock } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import "./StrimmerAIPage.css";
+import { AnalyzerAlarmPanel } from "./AnalyzerAlarmPanel";
 
 type AssistantMode = "official" | "personal";
 type ChatMessage = { role: "user" | "assistant"; content: string; created_at?: string };
@@ -21,6 +22,7 @@ const DEFAULT_PROFILE: AIProfile = {
 export function StrimmerAIPage({ user }: { user: User }) {
   const [mode, setMode] = useState<AssistantMode>("official");
   const [view, setView] = useState<"chat" | "studio">("chat");
+  const [showAlarms, setShowAlarms] = useState(false);
   const [profile, setProfile] = useState<AIProfile>(DEFAULT_PROFILE);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -54,6 +56,7 @@ export function StrimmerAIPage({ user }: { user: User }) {
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, loading]);
 
   function chooseMode(next: AssistantMode) {
+    setShowAlarms(false);
     setMode(next);
     setView("chat");
     setActiveId(null);
@@ -105,7 +108,7 @@ export function StrimmerAIPage({ user }: { user: User }) {
         body: { mode, message, conversation_id: activeId }
       });
       if (invokeError) throw invokeError;
-      if (!data?.reply || !data?.conversation_id) throw new Error(data?.error || "Strimmer AI did not return a response.");
+      if (!data?.reply || !data?.conversation_id) throw new Error(data?.error || "Analyzer did not return a response.");
       const assistantMessage: ChatMessage = { role: "assistant", content: data.reply, created_at: new Date().toISOString() };
       setActiveId(data.conversation_id);
       setMessages([...optimistic, assistantMessage]);
@@ -127,16 +130,17 @@ export function StrimmerAIPage({ user }: { user: User }) {
   return <main className="strimmer-ai-page">
     <header className="strimmer-ai-heading">
       <div className="strimmer-ai-brandmark"><Sparkles size={22}/></div>
-      <div><p className="strimmer-ai-eyebrow">BLACK ORGANIZATION PRESENTS</p><h1>Strimmer AI</h1><p className="strimmer-ai-subtitle">Your Strimmer intelligence. Your personal assistant.</p></div>
+      <div><p className="strimmer-ai-eyebrow">BLACK ORGANIZATION PRESENTS</p><h1>Analyzer</h1><p className="strimmer-ai-subtitle">Your Strimmer intelligence for focus, faith, creativity and goals.</p></div>
     </header>
 
     <div className="strimmer-ai-modebar">
-      <button className={mode === "official" && view === "chat" ? "active" : ""} onClick={() => chooseMode("official")} type="button"><Bot size={17}/> Strimmer Assistant</button>
+      <button className={mode === "official" && view === "chat" ? "active" : ""} onClick={() => chooseMode("official")} type="button"><Bot size={17}/> Analyzer Assistant</button>
       <button className={mode === "personal" && view === "chat" ? "active" : ""} onClick={() => chooseMode("personal")} type="button"><WandSparkles size={17}/> My AI</button>
-      <button className={view === "studio" ? "active" : ""} onClick={() => { setMode("personal"); setView("studio"); setError(""); setNotice(""); }} type="button"><Settings2 size={17}/> My AI Studio</button>
+      <button className={view === "studio" ? "active" : ""} onClick={() => { setShowAlarms(false); setMode("personal"); setView("studio"); setError(""); setNotice(""); }} type="button"><Settings2 size={17}/> My AI Studio</button>
+      <button className={showAlarms ? "active" : ""} onClick={() => { setShowAlarms(true); setError(""); setNotice(""); }} type="button"><AlarmClock size={17}/> Alarms</button>
     </div>
 
-    {view === "studio" ? <section className="strimmer-ai-studio">
+    {showAlarms ? <AnalyzerAlarmPanel userId={user.id}/> : view === "studio" ? <section className="strimmer-ai-studio">
       <div className="strimmer-ai-panel-heading"><div><span className="strimmer-ai-kicker">PERSONAL CONFIGURATION</span><h2>Build your AI identity</h2><p>Give your assistant the context and boundaries it needs to represent you accurately.</p></div><div className="strimmer-ai-avatar"><Bot size={28}/></div></div>
       <label className="strimmer-ai-field"><span>AI name</span><input maxLength={40} value={profile.ai_name} onChange={(e) => setProfile({ ...profile, ai_name: e.target.value })} placeholder="My AI"/></label>
       <label className="strimmer-ai-field"><span>About you / your work</span><textarea rows={4} maxLength={3000} value={profile.about_user} onChange={(e) => setProfile({ ...profile, about_user: e.target.value })} placeholder="Tell your AI what you do, what you offer, your interests, public information and things it may share."/></label>
@@ -161,7 +165,7 @@ export function StrimmerAIPage({ user }: { user: User }) {
       <section className="strimmer-ai-chat">
         <div className="strimmer-ai-chat-top"><div className="strimmer-ai-avatar small">{mode === "official" ? <Sparkles size={20}/> : <Bot size={20}/>}</div><div><strong>{mode === "official" ? "Strimmer Assistant" : profile.ai_name}</strong><small>{mode === "official" ? "Official Strimmer help and guidance" : "Your personal AI assistant"} · <span>AI</span></small></div><span className="strimmer-ai-online-dot"/></div>
         <div className="strimmer-ai-messages">
-          {messages.length === 0 ? <div className="strimmer-ai-welcome"><div className="strimmer-ai-welcome-icon"><Sparkles size={28}/></div><h2>{mode === "official" ? "Welcome to Strimmer AI." : "Meet your personal AI."}</h2><p>{mode === "official" ? "Ask me how to use Strimmer, understand a feature, solve a problem or discover what you can create here." : "Chat with the assistant you configured. Add your information and preferences in My AI Studio."}</p><div className="strimmer-ai-prompts">{(mode === "official" ? ["How do I get started on Strimmer?","How do Strimmer Stories and STM Store work?","How can I use Go Live and Shorts?"] : ["Introduce yourself.","What can you help me with?","How should you respond to my contacts?"]).map((prompt) => <button type="button" key={prompt} onClick={() => setDraft(prompt)}>{prompt}<Send size={13}/></button>)}</div></div> : messages.map((item, index) => <div key={index} className={"strimmer-ai-message " + item.role}><div className="strimmer-ai-message-avatar">{item.role === "assistant" ? <Sparkles size={14}/> : (user.email?.slice(0,1).toUpperCase() || "U")}</div><div className="strimmer-ai-message-content"><span>{item.role === "assistant" ? (mode === "official" ? "STRIMMER AI" : profile.ai_name.toUpperCase() + " · AI") : "YOU"}</span><p>{item.content}</p></div></div>)}
+          {messages.length === 0 ? <div className="strimmer-ai-welcome"><div className="strimmer-ai-welcome-icon"><Sparkles size={28}/></div><h2>{mode === "official" ? "Welcome to Strimmer AI." : "Meet your personal AI."}</h2><p>{mode === "official" ? "Ask me how to use Strimmer, understand a feature, solve a problem or discover what you can create here." : "Chat with the assistant you configured. Add your information and preferences in My AI Studio."}</p><div className="strimmer-ai-prompts">{(mode === "official" ? ["Help me plan my goals for this week.","Give me a Bible verse and help me reflect on it.","Remind me to post and stay consistent on Strimmer."] : ["Introduce yourself.","What can you help me with?","How should you respond to my contacts?"]).map((prompt) => <button type="button" key={prompt} onClick={() => setDraft(prompt)}>{prompt}<Send size={13}/></button>)}</div></div> : messages.map((item, index) => <div key={index} className={"strimmer-ai-message " + item.role}><div className="strimmer-ai-message-avatar">{item.role === "assistant" ? <Sparkles size={14}/> : (user.email?.slice(0,1).toUpperCase() || "U")}</div><div className="strimmer-ai-message-content"><span>{item.role === "assistant" ? (mode === "official" ? "ANALYZER" : profile.ai_name.toUpperCase() + " · AI") : "YOU"}</span><p>{item.content}</p></div></div>)}
           {loading && <div className="strimmer-ai-message assistant"><div className="strimmer-ai-message-avatar"><Sparkles size={14}/></div><div className="strimmer-ai-thinking"><i/><i/><i/></div></div>}
           <div ref={bottomRef}/>
         </div>
