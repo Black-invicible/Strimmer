@@ -114,7 +114,7 @@ export async function getPublicProfile(userId: string, viewerId: string | null) 
     const media = post.media_path && (post.media_type === "image" || post.media_type === "video")
       ? supabase.storage.from("strimmer-post-media").getPublicUrl(post.media_path).data.publicUrl
       : null;
-    return { id: post.id, body: post.body ?? "", created_at: post.created_at, media_url: media, media_type: media ? post.media_type : null };
+    return { id: post.id, body: post.body ?? "", created_at: post.created_at, media_url: media, media_type: media ? (post.media_type as "image" | "video") : null };
   });
 
   return {
