@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { Link } from "react-router-dom";
 import {
-  BookOpen, Briefcase, Camera, Clapperboard, Crown, FileText, Film, Gavel, GraduationCap, HandHeart,
+  BookOpen, Briefcase, Camera, Clapperboard, Crown, FileText, Film, Gavel, GraduationCap, HandHeart, Users, Sparkles, Gamepad2,
   Headset, IdCard, Info, ListChecks, Moon, Search, Settings, ShoppingBag, Sun,
 } from "lucide-react";
 import "../../../shared/ui/gold-black.css";
@@ -12,6 +12,10 @@ type Tile = { id: string; label: string; icon: Icon; path?: string };
 
 /** Tiles without a path are not built yet and show as "Soon". */
 const TILES: Tile[] = [
+  { id: "groups", label: "Groups", icon: Users, path: "/groups" },
+  { id: "analyzer", label: "Analyzer", icon: Sparkles, path: "/analyzer" },
+  { id: "bible", label: "Strimmer Bible", icon: BookOpen, path: "/bible" },
+  { id: "games", label: "Games", icon: Gamepad2, path: "/games" },
   { id: "bid", label: "Bid Live", icon: Gavel, path: "/auctions" },
   { id: "study", label: "Study", icon: BookOpen, path: "/study" },
   { id: "business", label: "Business", icon: Briefcase, path: "/creator-studio" },
