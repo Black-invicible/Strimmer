@@ -1,0 +1,316 @@
+/* My profile: Strimmer gold and black, following the active theme. */
+.my-profile {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 14px calc(28px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.my-profile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.my-profile-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 1.1rem;
+  font-weight: 900;
+  color: var(--gb-gold-2);
+}
+
+.my-profile-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  color: #120d05;
+  background: linear-gradient(180deg, var(--gb-gold-1), var(--gb-gold-2) 55%, var(--gb-gold-3));
+}
+
+.my-profile-round {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--gb-line);
+  background: var(--gb-glass);
+  color: var(--gb-gold-2);
+  cursor: pointer;
+}
+
+/* Cover: gold rays with the wordmark */
+.my-profile-cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 6px;
+  height: 150px;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid var(--gb-line);
+  background: #050505;
+  text-align: center;
+}
+
+.my-profile-cover-rays {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-conic-gradient(from 0deg at 50% 120%, rgba(247, 207, 87, 0.22) 0deg 4deg, transparent 4deg 14deg),
+    radial-gradient(70% 90% at 50% 120%, rgba(247, 207, 87, 0.45), transparent 70%);
+}
+
+.my-profile-cover-word {
+  position: relative;
+  font-size: 2.4rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  background: linear-gradient(180deg, #ffffff 0%, var(--gb-gold-1) 40%, var(--gb-gold-2) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.my-profile-cover-tag {
+  position: relative;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  color: var(--gb-gold-2);
+}
+
+/* Identity block */
+.my-profile-identity {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  margin-top: -54px;
+  padding: 0 4px;
+}
+
+.my-profile-avatar {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  border: 3px solid var(--gb-gold-2);
+  background: var(--gb-field);
+  overflow: visible;
+  box-sizing: border-box;
+}
+
+.my-profile-avatar img,
+.my-profile-avatar > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  font-size: 2rem;
+  font-weight: 900;
+  color: var(--gb-gold-2);
+}
+
+.my-profile-avatar-badge {
+  position: absolute;
+  right: -2px;
+  bottom: 4px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--gb-gold-1), var(--gb-gold-2));
+  color: #120d05;
+  border: 2px solid var(--gb-black);
+}
+
+.my-profile-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.my-profile-name h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+
+.my-profile-verified {
+  color: var(--gb-gold-2);
+}
+
+.my-profile-handle {
+  margin: 0;
+  color: var(--gb-gold-2);
+  font-size: 0.95rem;
+}
+
+.my-profile-bio {
+  margin: 4px 0 0;
+  color: var(--gb-text);
+  line-height: 1.45;
+}
+
+/* Stats */
+.my-profile-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  text-align: center;
+}
+
+.my-profile-stats strong {
+  display: block;
+  font-size: 1.3rem;
+  font-weight: 900;
+  color: var(--gb-gold-2);
+}
+
+.my-profile-stats span {
+  color: var(--gb-muted);
+  font-size: 0.8rem;
+}
+
+/* Actions */
+.my-profile-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.my-profile-primary,
+.my-profile-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  border-radius: 14px;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.my-profile-primary {
+  border: 0;
+  color: #120d05;
+  background: linear-gradient(180deg, var(--gb-gold-1), var(--gb-gold-2) 55%, var(--gb-gold-3));
+}
+
+.my-profile-secondary {
+  border: 1.5px solid var(--gb-gold-2);
+  background: transparent;
+  color: var(--gb-gold-2);
+}
+
+/* Tabs */
+.my-profile-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--gb-line);
+}
+
+.my-profile-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.my-profile-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--gb-muted);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.my-profile-tabs button.is-on {
+  color: var(--gb-gold-2);
+  border-bottom-color: var(--gb-gold-2);
+}
+
+/* Grid */
+.my-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.my-profile-tile {
+  position: relative;
+  display: grid;
+  align-content: end;
+  gap: 6px;
+  min-height: 120px;
+  aspect-ratio: 1 / 1;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--gb-line);
+  background: linear-gradient(160deg, #1a1408, #050505);
+  color: #fff5d1;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.my-profile-tile.is-text p {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+}
+
+.my-profile-tile-icon {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--gb-gold-1);
+}
+
+.my-profile-tile-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.my-profile-empty,
+.my-profile-notice {
+  margin: 0;
+  padding: 20px;
+  border: 1px dashed var(--gb-line);
+  border-radius: 16px;
+  color: var(--gb-muted);
+  text-align: center;
+}

@@ -27,6 +27,7 @@ import { House, LayoutGrid, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles
 
 const AccountCategoriesPage = lazy(() => import("../features/identity/ui/AccountCategoriesPage").then((module) => ({ default: module.AccountCategoriesPage })));
 const ProfilePage = lazy(() => import("../features/identity/ui/ProfilePage").then((module) => ({ default: module.ProfilePage })));
+const MyProfilePage = lazy(() => import("../features/identity/ui/MyProfilePage").then((module) => ({ default: module.MyProfilePage })));
 const PeopleDirectoryPage = lazy(() => import("../features/identity/ui/PeopleDirectoryPage").then((module) => ({ default: module.PeopleDirectoryPage })));
 const InvitePage = lazy(() => import("../features/identity/ui/InvitePage").then((module) => ({ default: module.InvitePage })));
 const SocialFeedPage = lazy(() => import("../features/social/ui/SocialFeedPage").then((module) => ({ default: module.SocialFeedPage })));
@@ -421,7 +422,8 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="/messages" element={user ? <MessagesPage user={user} onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/ai" element={user ? <StrimmerAIPage user={user} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/calls/:callId" element={user ? <CallsPage user={user} onBack={() => navigate("/messages")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
-    <Route path="/profile" element={user ? <ProfilePage onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
+    <Route path="/profile" element={user ? <MyProfilePage /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
+    <Route path="/profile/edit" element={user ? <ProfilePage onBack={() => navigate("/profile")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/account" element={user ? <AccountCategoriesPage onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/settings" element={<SettingsPage user={user} />} />
     <Route path="/feedback" element={user ? <FeedbackPage user={user} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
