@@ -1,4 +1,4 @@
-import { MessagesSquare, Flag, Receipt, HandCoins, ScrollText, Clapperboard, ShoppingBag, Settings, Crown, Wallet, ArrowLeft } from "lucide-react";
+import { MessagesSquare, Flag, Receipt, HandCoins, ScrollText, Clapperboard, ShoppingBag, Settings, Crown, Wallet, ArrowLeft, Search, Download } from "lucide-react";
 import type { ComponentType, ReactElement } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "../../../shared/ui/gold-black.css";
@@ -78,6 +78,8 @@ export function AdminControlCentrePage({ tool }: { tool?: string } = {}) {
   const [auditRows, setAuditRows] = useState<any[]>([]);
   const [auditBusy, setAuditBusy] = useState(false);
   const [auditError, setAuditError] = useState("");
+  const [auditQuery, setAuditQuery] = useState("");
+  const [auditFilter, setAuditFilter] = useState("all");
   const [socialOps, setSocialOps] = useState<any>(null);
   const [socialOpsBusy, setSocialOpsBusy] = useState(false);
   const [liveEvents, setLiveEvents] = useState<any[]>([]);
@@ -219,11 +221,25 @@ export function AdminControlCentrePage({ tool }: { tool?: string } = {}) {
 
   const loadAudit = useCallback(async () => {
     setAuditBusy(true); setAuditError("");
-    const { data, error: queryError } = await (supabase as any).rpc("strimmer_admin_recent_audit", { p_limit: 30 });
+    const { data, error: queryError } = await (supabase as any).rpc("strimmer_admin_recent_audit", { p_limit: 100 });
     if (queryError) setAuditError(queryError.message || "Admin activity log could not load.");
     else setAuditRows(data || []);
     setAuditBusy(false);
   }, []);
+
+  const filteredAuditRows = auditRows.filter((entry) => {
+    const action = String(entry.action || "").toLowerCase();
+    const haystack = [entry.action, entry.admin_name, entry.target_type, entry.target_id, entry.details?.note].map((value) => String(value || "")).join(" ").toLowerCase();
+    return (auditFilter === "all" || action.includes(auditFilter)) && haystack.includes(auditQuery.trim().toLowerCase());
+  });
+
+  function exportAuditLog() {
+    const columns = ["timestamp", "administrator", "action", "target_type", "target_id", "note"];
+    const rows = filteredAuditRows.map((entry) => [entry.created_at, entry.admin_name || "Administrator", entry.action, entry.target_type, entry.target_id || "", entry.details?.note || ""]);
+    const csv = [columns, ...rows].map((row) => row.map((value) => `"${String(value ?? "").replaceAll("\"", "\"\"")}"`).join(",")).join("\\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a"); anchor.href = url; anchor.download = `strimmer-admin-activity-${new Date().toISOString().slice(0, 10)}.csv`; anchor.click(); URL.revokeObjectURL(url);
+  }
 
   async function moderateReportedPost(postId: string, status: "visible" | "hidden" | "removed") {
     const note = window.prompt("Add an internal moderation note (optional):", "") ?? "";
@@ -324,9 +340,11 @@ export function AdminControlCentrePage({ tool }: { tool?: string } = {}) {
   </>);
   const panel_security = (<>
     <section className="admin-centre-section">
-      <div className="admin-centre-section-heading"><div><p className="eyebrow">ADMIN SECURITY</p><h2>Administrator activity log</h2><p>Recent moderation actions are recorded with the administrator, target and timestamp.</p></div><button type="button" className="button button-outline" onClick={() => void loadAudit()} disabled={auditBusy}>{auditBusy ? "Refreshing…" : "Refresh log"}</button></div>
+      <div className="admin-centre-section-heading"><div><p className="eyebrow">ADMIN SECURITY</p><h2>Administrator activity log</h2><p>Search and filter the latest 100 recorded administrator actions, then export the visible results for your records.</p></div><div className="admin-art-actions"><button type="button" className="button button-outline" onClick={() => void loadAudit()} disabled={auditBusy}>{auditBusy ? "Refreshing…" : "Refresh log"}</button><button type="button" className="button button-gold" onClick={exportAuditLog} disabled={filteredAuditRows.length===0}><Download size={16}/> Export CSV</button></div></div>
+      <div className="admin-audit-toolbar"><label><Search size={16}/><input value={auditQuery} onChange={(event) => setAuditQuery(event.target.value)} placeholder="Search admin, action or target"/></label><select aria-label="Filter administrator actions" value={auditFilter} onChange={(event) => setAuditFilter(event.target.value)}><option value="all">All actions</option><option value="suspend">Suspensions</option><option value="restore">Restorations</option><option value="moderate">Moderation</option><option value="setting">Settings</option><option value="campaign">Campaigns</option><option value="role">Role changes</option></select><span>{filteredAuditRows.length} shown · {auditRows.length} loaded</span></div>
       {auditError && <p className="global-error" role="alert">{auditError}</p>}
-      {auditBusy && auditRows.length === 0 ? <p className="identity-muted">Loading administrator activity…</p> : auditRows.length === 0 ? <p className="identity-muted">No administrator actions recorded yet.</p> : auditRows.map((entry) => <article className="admin-art-card" key={entry.id}><div className="admin-art-card-head"><div><strong>{String(entry.action).replaceAll("_"," ")}</strong><small>{entry.admin_name || "Administrator"} · {new Date(entry.created_at).toLocaleString()}</small><small>{entry.target_type} · {entry.target_id || "—"}</small></div></div>{entry.details?.note && <p className="admin-art-note">{entry.details.note}</p>}</article>)}
+      {auditBusy && auditRows.length === 0 ? <p className="identity-muted">Loading administrator activity…</p> : filteredAuditRows.length === 0 ? <p className="identity-muted">No administrator actions match this filter.</p> : filteredAuditRows.map((entry) => <article className="admin-art-card" key={entry.id}><div className="admin-art-card-head"><div><strong>{String(entry.action).replaceAll("_"," ")}</strong><small>{entry.admin_name || "Administrator"} · {new Date(entry.created_at).toLocaleString()}</small><small>{entry.target_type} · {entry.target_id || "—"}</small></div></div>{entry.details?.note && <p className="admin-art-note">{entry.details.note}</p>}</article>)}
+      <p className="admin-centre-footnote">CSV export includes only the latest 100 records loaded here. It does not expose private messages, authentication secrets or payment credentials.</p>
     </section>
   </>);
   const panel_reports = (<>
