@@ -236,7 +236,7 @@ export function AdminControlCentrePage({ tool }: { tool?: string } = {}) {
   function exportAuditLog() {
     const columns = ["timestamp", "administrator", "action", "target_type", "target_id", "note"];
     const rows = filteredAuditRows.map((entry) => [entry.created_at, entry.admin_name || "Administrator", entry.action, entry.target_type, entry.target_id || "", entry.details?.note || ""]);
-    const csv = [columns, ...rows].map((row) => row.map((value) => `"${String(value ?? "").replaceAll("\"", "\"\"")}"`).join(",")).join("\\n");
+    const csv = [columns, ...rows].map((row) => row.map((value) => `"${String(value ?? "").replaceAll("\"", "\"\"")}"`).join(",")).join("\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = `strimmer-admin-activity-${new Date().toISOString().slice(0, 10)}.csv`; anchor.click(); URL.revokeObjectURL(url);
   }
