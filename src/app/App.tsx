@@ -22,7 +22,7 @@ import { getUnreadNotificationCount } from "../features/notifications/data/notif
 import { hasNativeDeviceControls, openNativeNetworkSettings, openNativeSystemSettings, setNativeDeviceBrightness, setNativeDeviceVolume } from "../shared/lib/device-controls";
 import { NativeNotificationBridge } from "../features/notifications/ui/NativeNotificationBridge";
 import { PlatformAnnouncementBanner } from "../features/notifications/ui/PlatformAnnouncementBanner";
-import { House, LayoutGrid, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Film, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn, Globe, Wifi, Bluetooth, Signal, Plane, Flashlight, BatteryCharging, Sun, Volume2, Cast, RotateCcw, Monitor, Smartphone, Gauge, HardDrive, Radio, X, Moon, BellOff, Wallet, Download, Camera, Mic, ScreenShare, ScanLine, Copy, Languages, Eye, EyeOff, Focus, VolumeX, Database, Type, Accessibility, BookOpenText, Video, Upload, FileText, PictureInPicture2, CirclePause, MapPin, Link2, Send, Fingerprint, Check, ArrowRight, ArrowUpRight, Zap, Gem, Minus, Plus, ChevronUp, SquarePlus, Clapperboard, CreditCard, Keyboard } from "lucide-react";
+import { House, LayoutGrid, Search, Play, BookOpen, ShoppingBag, Gavel, Sparkles, MessageCircle, Bell, Film, Shield, Settings as SettingsIcon, UserRound, Menu, LogOut, LogIn, Globe, Wifi, Bluetooth, Signal, Plane, Flashlight, BatteryCharging, Sun, Volume2, Cast, RotateCcw, Monitor, Smartphone, Gauge, HardDrive, Radio, X, Moon, BellOff, Wallet, Download, Camera, Mic, ScreenShare, ScanLine, Copy, Languages, Eye, EyeOff, Focus, VolumeX, Database, Type, Accessibility, BookOpenText, Video, Upload, FileText, PictureInPicture2, CirclePause, MapPin, Link2, Send, Fingerprint, Check, ArrowRight, ArrowUpRight, Zap, Gem, Minus, Plus, ChevronUp, SquarePlus, Clapperboard, CreditCard, Keyboard, Users } from "lucide-react";
 
 
 const AccountCategoriesPage = lazy(() => import("../features/identity/ui/AccountCategoriesPage").then((module) => ({ default: module.AccountCategoriesPage })));
@@ -38,6 +38,7 @@ const WalletPage = lazy(() => import("../features/wallet/ui/WalletPage").then((m
 const MarketplacePage = lazy(() => import("../features/marketplace/ui/MarketplacePage").then((module) => ({ default: module.MarketplacePage })));
 const STMStorePage = lazy(() => import("../features/stm-store/ui/STMStorePage").then((module) => ({ default: module.STMStorePage })));
 const MessagesPage = lazy(() => import("../features/messaging/ui/MessagesPage").then((module) => ({ default: module.MessagesPage })));
+const GroupsPage = lazy(() => import("../features/groups/ui/GroupsPage").then((module) => ({ default: module.GroupsPage })));
 const StrimmerAIPage = lazy(() => import("../features/ai/ui/StrimmerAIPage").then((module) => ({ default: module.StrimmerAIPage })));
 const WatchPage = lazy(() => import("../features/watch/ui/WatchPage").then((module) => ({ default: module.WatchPage })));
 const ShortsPage = lazy(() => import("../features/shorts/ui/ShortsPage").then((module) => ({ default: module.ShortsPage })));
@@ -68,7 +69,7 @@ const DARK_THEME_IDS = ["dark-gold", "midnight"];
 const navGroups = [
   { title: "Workspace", items: [{ path: "/", label: "Home", icon: House }, { path: "/features", label: "All features", icon: LayoutGrid }, { path: "/discover", label: "Discover", icon: Search }, { path: "/browser", label: "Browser", icon: Globe }, { path: "/downloads", label: "App downloads", icon: Download }, { path: "/location", label: "Location", icon: MapPin }] },
   { title: "Create & explore", items: [{ path: "/shorts", label: "Strimmer Shorts", icon: Film }, { path: "/movies", label: "Strimmer Movies", icon: Clapperboard }, { path: "/watch", label: "Listen & Watch", icon: Play }, { path: "/study", label: "Study", icon: BookOpen }, { path: "/stm-store", label: "STM Store", icon: ShoppingBag }, { path: "/marketplace", label: "Marketplace", icon: ShoppingBag }, { path: "/auctions", label: "Auctions", icon: Gavel }, { path: "/creator-studio", label: "Creator Studio", icon: Sparkles }, { path: "/wallet", label: "Wallet", icon: Wallet }, { path: "/personal-cards", label: "Personal Card", icon: CreditCard }, { path: "/live", label: "Go Live", icon: Radio }] },
-  { title: "Connect", items: [{ path: "/messages", label: "Messages", icon: MessageCircle }, { path: "/ai", label: "Strimmer AI", icon: Sparkles }, { path: "/notifications", label: "Notifications", icon: Bell }] },
+  { title: "Connect", items: [{ path: "/messages", label: "Messages", icon: MessageCircle }, { path: "/groups", label: "Groups", icon: Users }, { path: "/analyzer", label: "Analyzer", icon: Sparkles }, { path: "/notifications", label: "Notifications", icon: Bell }] },
 ];
 
 function PlannedFeaturePage({ title, description }: { title: string; description: string }) {
@@ -422,7 +423,9 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="/personal-cards" element={user ? <PersonalCardsPage user={user} onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/notifications" element={user ? <NotificationCenterPage user={user} onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/messages" element={user ? <MessagesPage user={user} onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
-    <Route path="/ai" element={user ? <StrimmerAIPage user={user} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
+    <Route path="/groups" element={user ? <GroupsPage user={user} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
+    <Route path="/analyzer" element={user ? <StrimmerAIPage user={user} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
+    <Route path="/ai" element={<Navigate to="/analyzer" replace />} />
     <Route path="/calls/:callId" element={user ? <CallsPage user={user} onBack={() => navigate("/messages")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/profile" element={user ? <MyProfilePage /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/profile/edit" element={user ? <ProfilePage onBack={() => navigate("/profile")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
