@@ -30,8 +30,10 @@ export function AdminCommandSuite({module}:{module:ModuleKey}){
  const [maintenance,setMaintenance]=useState({enabled:false,message:"Strimmer is undergoing scheduled maintenance. Please check back soon."});
  const [flags,setFlags]=useState<Record<FeatureKey,boolean>>({shorts:true,stories:true,messaging:true,go_live:true,marketplace:true,auctions:true,movies:true,study:true,strimmer_ai:true,wallet:true});
  const [finance,setFinance]=useState<any>(null),[ai,setAi]=useState<any>(null),[days,setDays]=useState(30);
- const heading:string={members:"Member management",platform:"Platform controls",finance:"Finance reports",ai:"Strimmer AI administration"}[module];
- const descriptions:string={members:"Find members, inspect account status and apply account-level safety actions.",platform:"Manage feature availability settings and prepare planned maintenance.",finance:"Review platform ledger activity, payouts and payment queues without mixing currencies.",ai:"Monitor Strimmer AI adoption using aggregate counts only; private conversations stay private."}[module];
+ const headings:Record<ModuleKey,string>={members:"Member management",platform:"Platform controls",finance:"Finance reports",ai:"Strimmer AI administration"};
+ const heading=headings[module];
+ const descriptionsByModule:Record<ModuleKey,string>={members:"Find members, inspect account status and apply account-level safety actions.",platform:"Manage feature availability settings and prepare planned maintenance.",finance:"Review platform ledger activity, payouts and payment queues without mixing currencies.",ai:"Monitor Strimmer AI adoption using aggregate counts only; private conversations stay private."};
+ const descriptions=descriptionsByModule[module];
  const loadUsers=useCallback(async()=>{
   setBusy(true);setError("");try{const d=await call("users",{page});setUsers(d.users||[]);setHasMore(Boolean(d.hasMore));}
   catch(e){setError(errText(e));}finally{setBusy(false);}
