@@ -696,6 +696,16 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
   const [layout, setLayout] = useState<"letters" | "symbols">("letters");
   const [shift, setShift] = useState(false);
   const [emojiSearch, setEmojiSearch] = useState("");
+  const [keyboardTab, setKeyboardTab] = useState<"keys" | "emoji" | "stickers" | "gif" | "tools">("keys");
+  const [keyboardScale, setKeyboardScale] = useState(1);
+  const [oneHanded, setOneHanded] = useState(false);
+  const [keyboardFloating, setKeyboardFloating] = useState(true);
+  const [keyboardTheme, setKeyboardTheme] = useState<"gold" | "pearl" | "obsidian">("gold");
+  const [keyboardLanguage, setKeyboardLanguage] = useState(0);
+  const [keyboardClipboard, setKeyboardClipboard] = useState<string[]>([]);
+  const [communityKeyboardAssets, setCommunityKeyboardAssets] = useState<Array<{id:string;title:string;asset_type:string;preview_url:string}>>([]);
+  const [keyboardNotice, setKeyboardNotice] = useState("");
+  const [keyboardSettingsOpen, setKeyboardSettingsOpen] = useState(false);
   const [panelPosition, setPanelPosition] = useState<{ x: number; y: number }>(() => {
     try {
       const saved = JSON.parse(window.localStorage.getItem("strimmer-keyboard-panel-position") || "null");
@@ -725,6 +735,19 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
       restoreStrimmerNativeKeyboard(activeTarget);
       if (strimmerTypingTarget !== activeTarget) restoreStrimmerNativeKeyboard(strimmerTypingTarget);
     };
+  }, []);
+  useEffect(() => {
+    let active = true;
+    const db = supabase as any;
+    void db.from("strimmer_community_assets").select("id,asset_type,title,storage_path").in("asset_type", ["sticker", "emoji", "gif"]).eq("is_published", true).order("created_at", { ascending: false }).limit(120).then(async ({data,error}: any) => {
+      if (!active || error) return;
+      const rows = await Promise.all((data ?? []).map(async (asset: any) => {
+        const {data:signed} = await db.storage.from("strimmer-community-assets").createSignedUrl(asset.storage_path, 3600);
+        return signed?.signedUrl ? {id:asset.id,title:asset.title,asset_type:asset.asset_type,preview_url:signed.signedUrl} : null;
+      }));
+      if (active) setCommunityKeyboardAssets(rows.filter(Boolean) as Array<{id:string;title:string;asset_type:string;preview_url:string}>);
+    }).catch(() => undefined);
+    return () => { active = false; };
   }, []);
   useEffect(() => {
     const clampPanel = () => setPanelPosition(current => {
@@ -760,6 +783,22 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
       document.execCommand("insertText", false, value);
     }
   };
+  const addClipboard = (value: string) => setKeyboardClipboard(current => [value, ...current.filter(item => item !== value)].slice(0, 12));
+  const editTarget = (action: "undo" | "select" | "copy" | "cut" | "paste") => {
+    const el = target();
+    if (!el) { setKeyboardNotice("Tap a text field first."); return; }
+    el.focus({ preventScroll: true });
+    if (action === "undo") { document.execCommand("undo"); setKeyboardNotice("Undo applied."); return; }
+    if (action === "select") { if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) el.select(); else document.execCommand("selectAll"); return; }
+    if (action === "copy" || action === "cut") {
+      const selected = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? el.value.length) : window.getSelection()?.toString() ?? "";
+      if (selected) { addClipboard(selected); void navigator.clipboard?.writeText(selected).catch(() => undefined); if (action === "cut") document.execCommand("delete"); setKeyboardNotice(action === "cut" ? "Selection cut." : "Copied to Strimmer clipboard."); }
+      else setKeyboardNotice("Select some text first.");
+      return;
+    }
+    const value = keyboardClipboard[0];
+    if (value) insert(value); else setKeyboardNotice("Your Strimmer clipboard is empty.");
+  };
   const key = (value: string) => {
     if (value === "⌫") {
       const el = target();
@@ -784,7 +823,10 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
   };
   const rows = layout === "letters" ? ["qwertyuiop","asdfghjkl","⇧zxcvbnm⌫"] : ["1234567890","@#$%&-*+()","=/:;!?⌫"];
   const keyStyle: React.CSSProperties = { minWidth: 0, height: 48, border: "1px solid rgba(218,180,98,.3)", borderRadius: 9, background: "linear-gradient(180deg,#fff,#eee9df)", color: "#17140e", fontSize: 18, fontWeight: 700, boxShadow: "0 2px 0 rgba(0,0,0,.2)", touchAction: "manipulation" };
-  return <section className="strimmer-keyboard-panel" role="dialog" aria-label={mode === "emoji" ? "Strimmer emoji picker" : "Strimmer keyboard"} style={{ position: "fixed", zIndex: 4100, left: panelPosition.x, top: panelPosition.y, width: "min(760px, calc(100vw - 20px))", maxHeight: "calc(100dvh - 16px)", overflowY: "auto", boxSizing: "border-box", padding: "10px max(10px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left))", background: "linear-gradient(160deg,#262116,#090a0d)", border: "1px solid #c9a65a", borderRadius: 18, boxShadow: "0 14px 50px rgba(0,0,0,.42)", color: "#f8edcf" }}>
+  const activeAssets = communityKeyboardAssets.filter(asset => keyboardTab === "stickers" ? asset.asset_type === "sticker" || asset.asset_type === "emoji" : asset.asset_type === "gif");
+  const panelBackground = keyboardTheme === "pearl" ? "linear-gradient(160deg,#fffdf7,#e9e0ce)" : keyboardTheme === "obsidian" ? "linear-gradient(160deg,#08090d,#17130b)" : "linear-gradient(160deg,#262116,#090a0d)";
+  const panelText = keyboardTheme === "pearl" ? "#332818" : "#f8edcf";
+  return <section className={"strimmer-keyboard-panel" + (oneHanded ? " is-one-handed" : "")} role="dialog" aria-label="Strimmer Keyboard" style={{ position: "fixed", zIndex: 4100, left: keyboardFloating ? panelPosition.x : 0, top: keyboardFloating ? panelPosition.y : "auto", bottom: keyboardFloating ? "auto" : 0, width: oneHanded ? "min(78vw, 560px)" : "min(760px, calc(100vw - 20px))", transform: oneHanded ? "translateX(0)" : undefined, maxHeight: "calc(100dvh - 16px)", overflowY: "auto", boxSizing: "border-box", padding: "10px max(10px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left))", background: panelBackground, border: "1px solid #c9a65a", borderRadius: keyboardFloating ? 18 : "18px 18px 0 0", boxShadow: "0 14px 50px rgba(0,0,0,.42)", color: panelText, zoom: keyboardScale }}>
     <div style={{ maxWidth: 760, margin: "0 auto" }}>
       <div
         onPointerDown={event => {
@@ -822,7 +864,28 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
           <button type="button" aria-label="Close Strimmer keyboard" onClick={onClose} style={{ ...keyStyle, width: 36, height: 34, fontSize: 16 }}>×</button>
         </div>
       </div>
-      {mode === "emoji" ? <>
+      <nav aria-label="Keyboard sections" style={{display:"flex",gap:6,overflowX:"auto",marginBottom:9}}>
+        {(["keys","emoji","stickers","gif","tools"] as const).map(tab=><button key={tab} type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>setKeyboardTab(tab)} style={{...keyStyle,height:34,padding:"0 11px",fontSize:11,whiteSpace:"nowrap",background:keyboardTab===tab?"#d7b96e":"rgba(255,255,255,.1)",color:keyboardTab===tab?"#17140e":panelText,borderColor:"#b8944e"}}>{({keys:"Keyboard",emoji:"Emoji",stickers:"Sticker",gif:"GIF",tools:"Tools"} as const)[tab]}</button>)}
+      </nav>
+      {keyboardTab === "emoji" || (mode === "emoji" && keyboardTab === "keys") ? <>
+        <input value={emojiSearch} onChange={e=>setEmojiSearch(e.target.value)} placeholder="Search emojis…" aria-label="Search emojis" style={{ width: "100%", boxSizing: "border-box", marginBottom: 9, padding: 10, borderRadius: 10, border: "1px solid #b8944e", background: "#fff", color: "#15120d" }}/>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(8,minmax(0,1fr))", gap: 5, maxHeight: "34vh", overflowY: "auto" }}>
+          {STRIMMER_EMOJIS.filter(e=>!emojiSearch || e.includes(emojiSearch) || (STRIMMER_EMOJI_SEARCH[e] || "").includes(emojiSearch.toLowerCase())).map((emoji,i)=><button type="button" key={emoji+i} onPointerDown={e=>e.preventDefault()} onClick={()=>insert(emoji)} style={{ ...keyStyle, height: 42, fontSize: 23, background: "rgba(255,255,255,.08)", color: panelText, borderColor: "rgba(218,180,98,.2)", boxShadow: "none" }}>{emoji}</button>)}
+        </div>
+      </> : keyboardTab === "stickers" || keyboardTab === "gif" ? <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:8,maxHeight:"42vh",overflowY:"auto"}}>
+        {activeAssets.map(asset=><button key={asset.id} type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>{insert(asset.preview_url);addClipboard(asset.preview_url);setKeyboardNotice(asset.title+" link inserted.");}} style={{display:"grid",gap:5,padding:6,border:"1px solid rgba(218,180,98,.35)",borderRadius:10,background:"rgba(255,255,255,.08)",color:panelText}}>
+          <img src={asset.preview_url} alt={asset.title} style={{width:"100%",height:76,objectFit:"contain",borderRadius:7}}/><small style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{asset.title}</small>
+        </button>)}
+        {!activeAssets.length && <p style={{gridColumn:"1/-1",textAlign:"center",padding:18,color:panelText}}>{keyboardTab==="gif"?"No published GIFs yet. Admin-published GIFs will appear here.":"No published stickers yet. Admin-published stickers will appear here."}</p>}
+      </div> : keyboardTab === "tools" ? <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:7}}>
+        {[
+          ["Undo",()=>editTarget("undo")],["Select all",()=>editTarget("select")],["Copy",()=>editTarget("copy")],["Cut",()=>editTarget("cut")],["Paste",()=>editTarget("paste")],
+          ["One handed",()=>setOneHanded(v=>!v)],["Resize −",()=>setKeyboardScale(v=>Math.max(.75,Number((v-.1).toFixed(2))))],["Resize +",()=>setKeyboardScale(v=>Math.min(1.25,Number((v+.1).toFixed(2))))],
+          ["Floating",()=>setKeyboardFloating(true)],["Dock bottom",()=>setKeyboardFloating(false)],["Next language",()=>setKeyboardLanguage(v=>(v+1)%3)],["Settings",()=>setKeyboardSettingsOpen(v=>!v)],
+          ["Share Gboard",()=>{const textValue=target() instanceof HTMLInputElement || target() instanceof HTMLTextAreaElement ? (target() as HTMLInputElement|HTMLTextAreaElement).value : ""; if(navigator.share) void navigator.share({text:textValue||"Using Strimmer Keyboard"}).catch(()=>undefined); else setKeyboardNotice("Sharing is not supported on this device.");}]
+        ].map(([label,action])=><button key={label as string} type="button" onPointerDown={e=>e.preventDefault()} onClick={action as ()=>void} style={{...keyStyle,height:42,fontSize:11,background:"rgba(255,255,255,.1)",color:panelText}}>{label as string}</button>)}
+      </div> : <>
+
         <input value={emojiSearch} onChange={e=>setEmojiSearch(e.target.value)} placeholder="Search emojis…" aria-label="Search emojis" style={{ width: "100%", boxSizing: "border-box", marginBottom: 9, padding: 10, borderRadius: 10, border: "1px solid #b8944e", background: "#fff", color: "#15120d" }}/>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(8,minmax(0,1fr))", gap: 5, maxHeight: "34vh", overflowY: "auto" }}>
           {STRIMMER_EMOJIS.filter(e=>!emojiSearch || e.includes(emojiSearch) || (STRIMMER_EMOJI_SEARCH[e] || "").includes(emojiSearch.toLowerCase())).map((emoji,i)=><button type="button" key={emoji+i} onPointerDown={e=>e.preventDefault()} onClick={()=>insert(emoji)} style={{ ...keyStyle, height: 42, fontSize: 23, background: "rgba(255,255,255,.08)", color: "#fff", borderColor: "rgba(218,180,98,.2)", boxShadow: "none" }}>{emoji}</button>)}
@@ -841,7 +904,9 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
           </div>
         </div>
       </>}
-      <p style={{ margin: "8px 0 0", textAlign: "center", color: "rgba(255,255,255,.45)", fontSize: 10 }}>In-app typing · White and gold Strimmer edition</p>
+      {keyboardSettingsOpen && <div style={{display:"flex",gap:8,alignItems:"center",marginTop:8,flexWrap:"wrap"}}><label style={{fontSize:11}}>Theme <select value={keyboardTheme} onChange={e=>setKeyboardTheme(e.target.value as "gold"|"pearl"|"obsidian")}><option value="gold">Gold</option><option value="pearl">Pearl</option><option value="obsidian">Obsidian</option></select></label><span style={{fontSize:11}}>Language: {["English","French","Yoruba"][keyboardLanguage]}</span><button type="button" onClick={()=>setKeyboardClipboard([])} style={{...keyStyle,height:30,fontSize:10}}>Clear clipboard</button></div>}
+      {keyboardNotice && <p role="status" style={{margin:"8px 0 0",fontSize:11,color:panelText}}>{keyboardNotice}</p>}
+      <p style={{ margin: "8px 0 0", textAlign: "center", color: "rgba(255,255,255,.45)", fontSize: 10 }}>Strimmer Keyboard · White and gold edition · Clipboard {keyboardClipboard.length}/12</p>
     </div>
   </section>;
 }
