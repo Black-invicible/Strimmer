@@ -1,5 +1,6 @@
 import { Video as LiveVideoIcon } from "lucide-react";
 import "./social-feed-v2.css";
+import "../../../shared/ui/gold-black.css";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode, type PointerEvent as ReactPointerEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { Heart, ThumbsUp, MessageCircle, Send, ImagePlus, X, RefreshCw, UserRound, ArrowUpRight, Reply, Share2, Bookmark, Flag, Ban, Pencil, Trash2, MoreHorizontal, Search, TrendingUp } from "lucide-react";
@@ -449,11 +450,15 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
   }
 
   return (
-    <main className="social-feed-page">
-      <section className="social-feed-heading">
-        <p className="eyebrow">YOUR COMMUNITY</p>
-        <h1>Home</h1>
-        <p>See what your people are sharing. Share your own moment.</p>
+    <main className="social-feed-page gb-surface">
+      <section className="feed-top" aria-label="Feed">
+        <p className="feed-tagline"><span>Connect. Create.</span> <em>Grow Together!</em></p>
+        <nav className="feed-tabs" aria-label="Feed sections">
+          <Link to="/" className="feed-tab is-on" aria-current="page">Home</Link>
+          <Link to="/discover" className="feed-tab">People</Link>
+          <span className="feed-tab is-soon" aria-disabled="true" title="Groups coming soon">Groups</span>
+          <Link to="/discover" className="feed-tab">Explore</Link>
+        </nav>
       </section>
 
       <section className="social-feed-column" aria-label="Social feed">
