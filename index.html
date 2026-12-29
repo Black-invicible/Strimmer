@@ -1041,13 +1041,15 @@
 </dialog>
 
 <dialog class="modal" id="group-create-modal">
-  <form class="modal-card" id="group-create-form">
-    <button type="button" class="modal-close" data-close-dialog="group-create-modal">×</button>
-    <span class="eyebrow">Start a community</span>
+  <form class="modal-card group-create-card" id="group-create-form">
+    <button type="button" class="modal-close" data-close-dialog="group-create-modal" aria-label="Close">×</button>
+    <span class="eyebrow">✦ YOUR COMMUNITY</span>
     <h2>Create a group</h2>
-    <label class="field-label">Group name <input id="group-name" maxlength="60" minlength="3" required placeholder="e.g. African Storytellers"></label>
-    <label class="field-label">Description <textarea id="group-description" maxlength="500" rows="4" placeholder="What is this group about?"></textarea></label>
-    <button class="btn btn-gold full-width" type="submit">Create group</button>
+    <p class="group-create-intro">Bring people together around an idea, interest or creative movement.</p>
+    <label class="field-label group-create-field"><span class="group-field-label"><span class="group-field-icon" aria-hidden="true">✦</span> Group name</span><input id="group-name" maxlength="60" minlength="3" required placeholder="e.g. African Storytellers"></label>
+    <label class="field-label group-create-field"><span class="group-field-label"><span class="group-field-icon" aria-hidden="true">☰</span> About this group</span><textarea id="group-description" maxlength="500" rows="3" placeholder="What will members share here?"></textarea></label>
+    <div class="group-create-limit"><span aria-hidden="true">♧</span><span><strong>Up to 50 groups</strong><small>Every Strimmer member can create up to 50 groups.</small></span></div>
+    <button class="btn btn-gold full-width" type="submit"><span aria-hidden="true">＋</span> Create group</button>
   </form>
 </dialog>
 
