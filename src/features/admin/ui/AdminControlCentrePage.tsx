@@ -49,7 +49,7 @@ const adminTools: AdminTool[] = [
   { id: "activity", label: "Activity", icon: ScrollText, section: "security", description: "A record of recent moderation and admin actions." },
   { id: "movies", label: "Movies", icon: Clapperboard, path: "/admin/movies", description: "Add, publish and remove Strimmer Movies titles and their files." },
   { id: "marketplace", label: "Market", icon: ShoppingBag, path: "/marketplace", description: "Open the marketplace as members see it." },
-  { id: "members", label: "Members", icon: Users, path: "/account", description: "Account categories and creator verification." },
+  { id: "account", label: "Account", icon: Users, path: "/account", description: "Open the member-facing account and creator verification page." },
   { id: "settings", label: "Settings", icon: Settings, description: "Platform rules and visibility controls. Coming soon, with audited changes.", soon: true },
 ];
 
