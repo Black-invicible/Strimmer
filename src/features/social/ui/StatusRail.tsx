@@ -6,6 +6,7 @@ import { supabase } from "../../../core/lib/supabase";
 import { getFreeCreationDownloadUrl, getPublishedMarketplaceCreations } from "../../marketplace/data/marketplace-service";
 import type { MarketplaceCreation } from "../../marketplace/domain/marketplace";
 import { LinkifiedText } from "../../../core/ui/LinkifiedText";
+import "./status-rail-v2.css";
 
 type StatusRow = { id:string; user_id:string; media_path:string|null; media_asset_id:string|null; media_type:"image"|"video"|"text"; caption:string; audio_path:string|null; audio_creation_id:string|null; audio_asset_id:string|null; audio_start_seconds:number|null; audio_end_seconds:number|null; created_at:string; expires_at:string };
 type Person = { id:string; display_name:string; username:string|null; avatar_url:string|null };
