@@ -1,4 +1,8 @@
-import { Crown } from "lucide-react";
+import { MessagesSquare, Flag, Receipt, HandCoins, ScrollText, Clapperboard, ShoppingBag, Settings, Crown, Wallet, ArrowLeft } from "lucide-react";
+import type { ComponentType, ReactElement } from "react";
+import { useNavigate } from "react-router-dom";
+import "../../../shared/ui/gold-black.css";
+import "./admin-tools.css";
 import { useCallback, useEffect, useState } from "react";
 import { Radio, CalendarClock, Users, ShieldCheck } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
@@ -24,7 +28,31 @@ const metrics: { key: keyof AdminStats; label: string; detail: string }[] = [
   { key: "account_reviews", label: "Account reviews", detail: "Creator identity applications" },
 ];
 
+
+type AdminTool = { id: string; label: string; icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }>; description: string; section?: string; path?: string; soon?: boolean };
+const adminTools: AdminTool[] = [
+  { id: "community", label: "Community", icon: MessagesSquare, section: "community", description: "See live engagement and moderation activity across the feed and statuses." },
+  { id: "live", label: "Live", icon: Radio, section: "live", description: "Monitor active broadcasts and their viewer activity." },
+  { id: "reports", label: "Reports", icon: Flag, section: "reports", description: "Review member reports and close each case once it has been dealt with." },
+  { id: "receipts", label: "Receipts", icon: Receipt, section: "receipts", description: "Verify OPay transfers before any payment is released." },
+  { id: "withdrawals", label: "Withdrawals", icon: Wallet, section: "withdrawals", description: "Review creator wallet withdrawal requests and their payment details." },
+  { id: "payouts", label: "Payouts", icon: HandCoins, section: "payouts", description: "Approve marketplace creator payout requests and track each transfer." },
+  { id: "activity", label: "Activity", icon: ScrollText, section: "security", description: "A record of recent moderation and admin actions." },
+  { id: "movies", label: "Movies", icon: Clapperboard, path: "/admin/movies", description: "Add, publish and remove Strimmer Movies titles and their files." },
+  { id: "marketplace", label: "Market", icon: ShoppingBag, path: "/marketplace", description: "Open the marketplace as members see it." },
+  { id: "members", label: "Members", icon: Users, path: "/account", description: "Account categories and creator verification." },
+  { id: "settings", label: "Settings", icon: Settings, description: "Platform rules and visibility controls. Coming soon, with audited changes.", soon: true },
+];
+
 export function AdminControlCentrePage() {
+  const navigate = useNavigate();
+  const [activeTool, setActiveTool] = useState<string | null>(null);
+  const [infoTool, setInfoTool] = useState<AdminTool | null>(null);
+  const openTool = (tool: AdminTool) => {
+    if (tool.path) { navigate(tool.path); return; }
+    if (tool.section) { setActiveTool(tool.id); setInfoTool(null); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  };
+
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
@@ -214,71 +242,33 @@ export function AdminControlCentrePage() {
   useEffect(() => { void loadSocialOps(); }, [loadSocialOps]);
   useEffect(() => { void loadLiveEvents(); }, [loadLiveEvents]);
 
-  return <main className="admin-centre">
-    <header className="admin-centre-heading"><div><p className="eyebrow">BLACK ORGANIZATION · PLATFORM OPERATIONS</p><h1>Admin Control Centre</h1><p>Monitor Strimmer and oversee the community from one secure workspace.</p></div><button type="button" className="button button-outline" onClick={() => void load()} disabled={busy}>{busy ? "Refreshing…" : "Refresh data"}</button></header>
-    {error && <p className="global-error" role="alert">{error}</p>}
-    <section className="admin-centre-banner"><span className="admin-centre-shield"><Crown size={22} aria-hidden="true" /></span><div><strong>Administrator access verified</strong><p>Administrative data is loaded through a server-side permission check. Only approved administrator accounts can retrieve it.</p></div></section>
-    <section className="admin-centre-section admin-social-ops">
-      <div className="admin-centre-section-heading"><div><p className="eyebrow">COMMUNITY INTELLIGENCE</p><h2>Social operations</h2><p>Live engagement and moderation indicators for the last 30 days.</p></div><button type="button" className="button button-outline" onClick={() => void loadSocialOps()} disabled={socialOpsBusy}>{socialOpsBusy ? "Updating…" : "Refresh insights"}</button></div>
-      <div className="admin-metrics-grid">
-        {[["Open reports","open_reports"],["Hidden posts","hidden_posts"],["Removed posts","removed_posts"],["Posts · 30 days","posts_30d"],["Comments · 30 days","comments_30d"],["Reactions · 30 days","reactions_30d"],["Active creators · 30 days","active_members_30d"]].map(([label,key]) => <article className="admin-metric-card" key={key}><span>{label}</span><strong>{socialOpsBusy ? "—" : Number(socialOps?.[key] ?? 0).toLocaleString()}</strong><small>Live database count</small></article>)}
-      </div>
-    </section>
-    <section className="admin-centre-section admin-live-operations">
-      <div className="admin-centre-section-heading"><div><p className="eyebrow">BROADCAST OPERATIONS</p><h2><Radio size={20}/> Live event control</h2><p>Monitor active broadcasts, upcoming sessions and creator reminders.</p></div><button type="button" className="button button-outline" onClick={() => void loadLiveEvents()} disabled={liveEventsBusy}>{liveEventsBusy ? "Refreshing…" : "Refresh live events"}</button></div>
-      {liveEventsError && <p className="global-error" role="alert">{liveEventsError}</p>}
-      <div className="admin-live-summary"><article><Radio/><strong>{liveEvents.filter(item => item.status === "live").length}</strong><span>Live now</span></article><article><CalendarClock/><strong>{liveEvents.filter(item => item.status === "scheduled").length}</strong><span>Scheduled</span></article><article><Users/><strong>{liveEvents.reduce((sum, item) => sum + Number(item.reminder_count || 0), 0)}</strong><span>Reminders saved</span></article></div>
-      {liveEventsBusy && liveEvents.length === 0 ? <p className="identity-muted">Loading live events…</p> : liveEvents.length === 0 ? <p className="identity-muted">There are no active or upcoming live events.</p> : liveEvents.map(item => <article className="admin-art-card admin-live-event-row" key={item.id}><div className="admin-art-card-head"><div><strong>{item.title || "Live event"}</strong><small>{item.host_name} {item.host_username ? "· @" + item.host_username : ""}</small><small>{item.status === "scheduled" ? "Starts " + new Date(item.scheduled_at).toLocaleString() : "Started " + new Date(item.started_at).toLocaleString()}</small><small>{item.category} · {item.audience} · {Number(item.reminder_count || 0)} reminders</small></div><span className="auction-status-pill">{item.status}</span></div><div className="admin-art-actions"><a className="button button-outline" href={"/live/" + item.id} target="_blank" rel="noreferrer">Open event page</a>{item.status === "scheduled" && <button type="button" className="button button-outline" onClick={() => void cancelScheduledLive(item.id)}>Cancel event</button>}</div></article>)}
-    </section>
-    <div className="admin-centre-section-heading"><div><p className="eyebrow">LIVE OVERVIEW</p><h2>Platform at a glance</h2></div><span>{busy ? "Updating…" : "Connected to Strimmer database"}</span></div>
-    <section className="admin-metrics-grid">{metrics.map(item => <article className="admin-metric-card" key={item.key}><span>{item.label}</span><strong>{busy ? "—" : (stats?.[item.key] ?? 0).toLocaleString()}</strong><small>{item.detail}</small></article>)}</section>
-    <AdminCommunityLibrary />
-    <AdminAnnouncementCentre />
+  const panel_payouts = (<>
     <section className="admin-centre-section">
-      <div className="admin-centre-section-heading"><div><p className="eyebrow">TRUST & SAFETY</p><h2>Community reports</h2><p>Review member reports, inspect the reported account and record your moderation decision.</p></div><button type="button" className="button button-outline" onClick={() => void loadReports()} disabled={reportsBusy}>{reportsBusy ? "Refreshing…" : "Refresh reports"}</button></div>
-      {reportsError && <p className="global-error" role="alert">{reportsError}</p>}
-      {reportsBusy && reports.length === 0 ? <p className="identity-muted">Loading community reports…</p> : reports.length === 0 ? <p className="identity-muted">No community reports have been submitted.</p> : reports.map((item) => (
-        <article className="admin-art-card" key={item.id}>
-          <div className="admin-art-card-head"><div><strong>{String(item.reason).replaceAll("_", " ")}</strong><small>Reported {new Date(item.created_at).toLocaleString()}</small><small>Reporter: {item.reporter?.display_name || item.reporter?.username || item.reporter_id}</small><small>Reported account: {item.target?.display_name || item.target?.username || item.target_user_id}</small></div><span className="auction-status-pill">{item.status}</span></div>
-          <p className="admin-art-note">{item.details || "No additional details supplied."}</p>
-          {item.post && <div className="admin-art-note"><strong>Reported post:</strong><p>{item.post.body || "[Media-only post]"}</p><small>Post status: {item.post.moderation_status}</small><div className="admin-art-actions">
-            {item.post.moderation_status !== "hidden" && <button type="button" className="button button-outline" onClick={() => void moderateReportedPost(item.post.id, "hidden")}>Hide post</button>}
-            {item.post.moderation_status !== "visible" && <button type="button" className="button button-gold" onClick={() => void moderateReportedPost(item.post.id, "visible")}>Restore post</button>}
-            {item.post.moderation_status !== "removed" && <button type="button" className="button button-outline" onClick={() => void moderateReportedPost(item.post.id, "removed")}>Remove from feed</button>}
-          </div></div>}
-
-          {item.admin_note && <p className="admin-art-note">Previous moderation note: {item.admin_note}</p>}
-          {item.status === "open" && <>
-            <label>Moderation note<textarea rows={2} maxLength={1000} defaultValue={item.admin_note || ""} placeholder="Record what you checked or why the report was dismissed." /></label>
+      <div className="admin-centre-section-heading"><div><p className="eyebrow">CREATOR FINANCE</p><h2>Marketplace creator payouts</h2><p>Approve requests, send transfers manually outside Strimmer, then record the transfer reference to complete the payout.</p></div><button type="button" className="button button-outline" onClick={() => void loadPayouts()} disabled={payoutsBusy}>{payoutsBusy ? "Refreshing…" : "Refresh payouts"}</button></div>
+      {payoutsError && <p className="global-error" role="alert">{payoutsError}</p>}
+      {payoutsBusy && payoutRows.length === 0 ? <p className="identity-muted">Loading payout requests…</p> : payoutRows.length === 0 ? <p className="identity-muted">No creator payout requests yet.</p> : payoutRows.map((item) => (
+        <article className="admin-art-card" key={item.request_id}>
+          <div className="admin-art-card-head"><div><strong>₦{Number(item.amount).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong><small>{item.creator_display_name || item.creator_username || item.seller_id} · {new Date(item.requested_at).toLocaleString()}</small><small>{item.bank_name || "OPay / bank details to be confirmed privately"} · {item.account_name || "Creator payout account"} · {item.account_number || (item.account_last4 ? "****" + item.account_last4 : "Details pending")}</small></div><span className="auction-status-pill">{String(item.status).replaceAll("_", " ")}</span></div>
+          {item.admin_note && <p className="admin-art-note">Admin note: {item.admin_note}</p>}
+          {item.transfer_reference && <p className="admin-art-note">Transfer reference: {item.transfer_reference}</p>}
+          {item.status === "pending_review" && <>
+            <label>Admin note<textarea rows={2} maxLength={1000} placeholder="Optional review note" /></label>
             <div className="admin-art-actions">
-              <button type="button" className="button button-gold" onClick={(event) => { const note = event.currentTarget.closest("article")?.querySelector("textarea")?.value || ""; void reviewReport(item.id, "reviewed", note); }}>Mark reviewed</button>
-              <button type="button" className="button button-outline" onClick={(event) => { const note = event.currentTarget.closest("article")?.querySelector("textarea")?.value || ""; void reviewReport(item.id, "dismissed", note); }}>Dismiss report</button>
+              <button type="button" className="button button-gold" onClick={(event) => { const note = event.currentTarget.closest("article")?.querySelector("textarea")?.value || ""; void updatePayout(item.request_id, "approved", note); }}>Approve request</button>
+              <button type="button" className="button button-outline" onClick={(event) => { const note = event.currentTarget.closest("article")?.querySelector("textarea")?.value || ""; void updatePayout(item.request_id, "rejected", note); }}>Reject request</button>
             </div>
+          </>}
+          {item.status === "approved" && <>
+            <p className="creator-form-note">Send the payout manually using the creator's confirmed OPay or bank details. Do not mark paid until the transfer is complete.</p>
+            <label>Transfer reference<input type="text" maxLength={120} placeholder="Enter OPay / bank transfer reference" /></label>
+            <label>Admin note<textarea rows={2} maxLength={1000} placeholder="Optional completion note" /></label>
+            <button type="button" className="button button-gold" onClick={(event) => { const card = event.currentTarget.closest("article"); const reference = card?.querySelector("input")?.value.trim() || ""; const note = card?.querySelector("textarea")?.value || ""; if (!reference) { setPayoutsError("Enter the transfer reference before completing this payout."); return; } void updatePayout(item.request_id, "paid", note, reference); }}>Mark as paid</button>
           </>}
         </article>
       ))}
     </section>
-    <section className="admin-centre-section">
-      <div className="admin-centre-section-heading"><div><p className="eyebrow">ADMIN SECURITY</p><h2>Administrator activity log</h2><p>Recent moderation actions are recorded with the administrator, target and timestamp.</p></div><button type="button" className="button button-outline" onClick={() => void loadAudit()} disabled={auditBusy}>{auditBusy ? "Refreshing…" : "Refresh log"}</button></div>
-      {auditError && <p className="global-error" role="alert">{auditError}</p>}
-      {auditBusy && auditRows.length === 0 ? <p className="identity-muted">Loading administrator activity…</p> : auditRows.length === 0 ? <p className="identity-muted">No administrator actions recorded yet.</p> : auditRows.map((entry) => <article className="admin-art-card" key={entry.id}><div className="admin-art-card-head"><div><strong>{String(entry.action).replaceAll("_"," ")}</strong><small>{entry.admin_name || "Administrator"} · {new Date(entry.created_at).toLocaleString()}</small><small>{entry.target_type} · {entry.target_id || "—"}</small></div></div>{entry.details?.note && <p className="admin-art-note">{entry.details.note}</p>}</article>)}
-    </section>
-    <section className="admin-centre-section">
-      <div className="admin-centre-section-heading"><div><p className="eyebrow">PAYMENT OPERATIONS</p><h2>OPay receipt verification</h2><p>Verify each transfer in the receiving OPay account before approving. Uploaded receipts alone are not proof of payment.</p></div><button type="button" className="button button-outline" onClick={() => void loadManualPayments()} disabled={paymentsBusy}>{paymentsBusy ? "Refreshing…" : "Refresh receipts"}</button></div>
-      {paymentsError && <p className="global-error" role="alert">{paymentsError}</p>}
-      {paymentsBusy && manualPayments.length === 0 ? <p className="identity-muted">Loading receipt submissions…</p> : manualPayments.filter((item) => item.status === "pending_review").length === 0 ? <p className="identity-muted">No OPay receipts are awaiting review.</p> : manualPayments.filter((item) => item.status === "pending_review").map((item) => (
-        <article className="admin-art-card" key={item.id}>
-          <div className="admin-art-card-head"><div><strong>₦{Number(item.amount).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong><small>{item.content_title || item.target_type} · {new Date(item.created_at).toLocaleString()}</small><small>Sender: {item.sender_name} · Buyer: {item.buyer?.display_name || item.buyer?.username || item.buyer_id}</small></div><span className="auction-status-pill">Pending review</span></div>
-          <p className="admin-art-note">OPay transaction reference: <strong>{item.transfer_reference}</strong></p>
-          {item.receipt_url ? <p><a href={item.receipt_url} target="_blank" rel="noreferrer">Open uploaded receipt ↗</a></p> : <p className="identity-muted">Receipt preview unavailable.</p>}
-          <label>Admin note<textarea rows={2} maxLength={1000} placeholder="Optional verification note" /></label>
-          <div className="admin-art-actions">
-            <button type="button" className="button button-gold" onClick={(event) => { const note = event.currentTarget.closest("article")?.querySelector("textarea")?.value || ""; void reviewManualPayment(item.id, "approved", note); }}>Approve & unlock</button>
-            <button type="button" className="button button-outline" onClick={(event) => { const note = event.currentTarget.closest("article")?.querySelector("textarea")?.value || ""; void reviewManualPayment(item.id, "rejected", note); }}>Reject receipt</button>
-          </div>
-        </article>
-      ))}
-    </section>
+  </>);
+  const panel_withdrawals = (<>
     <section className="admin-centre-section">
       <div className="admin-centre-section-heading"><div><p className="eyebrow">STRIMMER WALLET · MANUAL PAYMENTS</p><h2>Creator wallet withdrawals</h2><p>Review wallet withdrawal requests, approve them, send the bank transfer manually, and record its reference. Do not mark a request paid before confirming the transfer.</p></div><button type="button" className="button button-outline" onClick={() => void loadWalletPayouts()} disabled={walletPayoutBusy}>{walletPayoutBusy ? "Refreshing…" : "Refresh wallet requests"}</button></div>
       {walletPayoutError && <p className="global-error" role="alert">{walletPayoutError}</p>}
@@ -306,36 +296,111 @@ export function AdminControlCentrePage() {
         </article>
       ))}
     </section>
+  </>);
+  const panel_receipts = (<>
     <section className="admin-centre-section">
-      <div className="admin-centre-section-heading"><div><p className="eyebrow">CREATOR FINANCE</p><h2>Marketplace creator payouts</h2><p>Approve requests, send transfers manually outside Strimmer, then record the transfer reference to complete the payout.</p></div><button type="button" className="button button-outline" onClick={() => void loadPayouts()} disabled={payoutsBusy}>{payoutsBusy ? "Refreshing…" : "Refresh payouts"}</button></div>
-      {payoutsError && <p className="global-error" role="alert">{payoutsError}</p>}
-      {payoutsBusy && payoutRows.length === 0 ? <p className="identity-muted">Loading payout requests…</p> : payoutRows.length === 0 ? <p className="identity-muted">No creator payout requests yet.</p> : payoutRows.map((item) => (
-        <article className="admin-art-card" key={item.request_id}>
-          <div className="admin-art-card-head"><div><strong>₦{Number(item.amount).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong><small>{item.creator_display_name || item.creator_username || item.seller_id} · {new Date(item.requested_at).toLocaleString()}</small><small>{item.bank_name || "OPay / bank details to be confirmed privately"} · {item.account_name || "Creator payout account"} · {item.account_number || (item.account_last4 ? "****" + item.account_last4 : "Details pending")}</small></div><span className="auction-status-pill">{String(item.status).replaceAll("_", " ")}</span></div>
-          {item.admin_note && <p className="admin-art-note">Admin note: {item.admin_note}</p>}
-          {item.transfer_reference && <p className="admin-art-note">Transfer reference: {item.transfer_reference}</p>}
-          {item.status === "pending_review" && <>
-            <label>Admin note<textarea rows={2} maxLength={1000} placeholder="Optional review note" /></label>
+      <div className="admin-centre-section-heading"><div><p className="eyebrow">PAYMENT OPERATIONS</p><h2>OPay receipt verification</h2><p>Verify each transfer in the receiving OPay account before approving. Uploaded receipts alone are not proof of payment.</p></div><button type="button" className="button button-outline" onClick={() => void loadManualPayments()} disabled={paymentsBusy}>{paymentsBusy ? "Refreshing…" : "Refresh receipts"}</button></div>
+      {paymentsError && <p className="global-error" role="alert">{paymentsError}</p>}
+      {paymentsBusy && manualPayments.length === 0 ? <p className="identity-muted">Loading receipt submissions…</p> : manualPayments.filter((item) => item.status === "pending_review").length === 0 ? <p className="identity-muted">No OPay receipts are awaiting review.</p> : manualPayments.filter((item) => item.status === "pending_review").map((item) => (
+        <article className="admin-art-card" key={item.id}>
+          <div className="admin-art-card-head"><div><strong>₦{Number(item.amount).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong><small>{item.content_title || item.target_type} · {new Date(item.created_at).toLocaleString()}</small><small>Sender: {item.sender_name} · Buyer: {item.buyer?.display_name || item.buyer?.username || item.buyer_id}</small></div><span className="auction-status-pill">Pending review</span></div>
+          <p className="admin-art-note">OPay transaction reference: <strong>{item.transfer_reference}</strong></p>
+          {item.receipt_url ? <p><a href={item.receipt_url} target="_blank" rel="noreferrer">Open uploaded receipt ↗</a></p> : <p className="identity-muted">Receipt preview unavailable.</p>}
+          <label>Admin note<textarea rows={2} maxLength={1000} placeholder="Optional verification note" /></label>
+          <div className="admin-art-actions">
+            <button type="button" className="button button-gold" onClick={(event) => { const note = event.currentTarget.closest("article")?.querySelector("textarea")?.value || ""; void reviewManualPayment(item.id, "approved", note); }}>Approve & unlock</button>
+            <button type="button" className="button button-outline" onClick={(event) => { const note = event.currentTarget.closest("article")?.querySelector("textarea")?.value || ""; void reviewManualPayment(item.id, "rejected", note); }}>Reject receipt</button>
+          </div>
+        </article>
+      ))}
+    </section>
+  </>);
+  const panel_security = (<>
+    <section className="admin-centre-section">
+      <div className="admin-centre-section-heading"><div><p className="eyebrow">ADMIN SECURITY</p><h2>Administrator activity log</h2><p>Recent moderation actions are recorded with the administrator, target and timestamp.</p></div><button type="button" className="button button-outline" onClick={() => void loadAudit()} disabled={auditBusy}>{auditBusy ? "Refreshing…" : "Refresh log"}</button></div>
+      {auditError && <p className="global-error" role="alert">{auditError}</p>}
+      {auditBusy && auditRows.length === 0 ? <p className="identity-muted">Loading administrator activity…</p> : auditRows.length === 0 ? <p className="identity-muted">No administrator actions recorded yet.</p> : auditRows.map((entry) => <article className="admin-art-card" key={entry.id}><div className="admin-art-card-head"><div><strong>{String(entry.action).replaceAll("_"," ")}</strong><small>{entry.admin_name || "Administrator"} · {new Date(entry.created_at).toLocaleString()}</small><small>{entry.target_type} · {entry.target_id || "—"}</small></div></div>{entry.details?.note && <p className="admin-art-note">{entry.details.note}</p>}</article>)}
+    </section>
+  </>);
+  const panel_reports = (<>
+    <section className="admin-centre-section">
+      <div className="admin-centre-section-heading"><div><p className="eyebrow">TRUST & SAFETY</p><h2>Community reports</h2><p>Review member reports, inspect the reported account and record your moderation decision.</p></div><button type="button" className="button button-outline" onClick={() => void loadReports()} disabled={reportsBusy}>{reportsBusy ? "Refreshing…" : "Refresh reports"}</button></div>
+      {reportsError && <p className="global-error" role="alert">{reportsError}</p>}
+      {reportsBusy && reports.length === 0 ? <p className="identity-muted">Loading community reports…</p> : reports.length === 0 ? <p className="identity-muted">No community reports have been submitted.</p> : reports.map((item) => (
+        <article className="admin-art-card" key={item.id}>
+          <div className="admin-art-card-head"><div><strong>{String(item.reason).replaceAll("_", " ")}</strong><small>Reported {new Date(item.created_at).toLocaleString()}</small><small>Reporter: {item.reporter?.display_name || item.reporter?.username || item.reporter_id}</small><small>Reported account: {item.target?.display_name || item.target?.username || item.target_user_id}</small></div><span className="auction-status-pill">{item.status}</span></div>
+          <p className="admin-art-note">{item.details || "No additional details supplied."}</p>
+          {item.post && <div className="admin-art-note"><strong>Reported post:</strong><p>{item.post.body || "[Media-only post]"}</p><small>Post status: {item.post.moderation_status}</small><div className="admin-art-actions">
+            {item.post.moderation_status !== "hidden" && <button type="button" className="button button-outline" onClick={() => void moderateReportedPost(item.post.id, "hidden")}>Hide post</button>}
+            {item.post.moderation_status !== "visible" && <button type="button" className="button button-gold" onClick={() => void moderateReportedPost(item.post.id, "visible")}>Restore post</button>}
+            {item.post.moderation_status !== "removed" && <button type="button" className="button button-outline" onClick={() => void moderateReportedPost(item.post.id, "removed")}>Remove from feed</button>}
+          </div></div>}
+
+          {item.admin_note && <p className="admin-art-note">Previous moderation note: {item.admin_note}</p>}
+          {item.status === "open" && <>
+            <label>Moderation note<textarea rows={2} maxLength={1000} defaultValue={item.admin_note || ""} placeholder="Record what you checked or why the report was dismissed." /></label>
             <div className="admin-art-actions">
-              <button type="button" className="button button-gold" onClick={(event) => { const note = event.currentTarget.closest("article")?.querySelector("textarea")?.value || ""; void updatePayout(item.request_id, "approved", note); }}>Approve request</button>
-              <button type="button" className="button button-outline" onClick={(event) => { const note = event.currentTarget.closest("article")?.querySelector("textarea")?.value || ""; void updatePayout(item.request_id, "rejected", note); }}>Reject request</button>
+              <button type="button" className="button button-gold" onClick={(event) => { const note = event.currentTarget.closest("article")?.querySelector("textarea")?.value || ""; void reviewReport(item.id, "reviewed", note); }}>Mark reviewed</button>
+              <button type="button" className="button button-outline" onClick={(event) => { const note = event.currentTarget.closest("article")?.querySelector("textarea")?.value || ""; void reviewReport(item.id, "dismissed", note); }}>Dismiss report</button>
             </div>
-          </>}
-          {item.status === "approved" && <>
-            <p className="creator-form-note">Send the payout manually using the creator's confirmed OPay or bank details. Do not mark paid until the transfer is complete.</p>
-            <label>Transfer reference<input type="text" maxLength={120} placeholder="Enter OPay / bank transfer reference" /></label>
-            <label>Admin note<textarea rows={2} maxLength={1000} placeholder="Optional completion note" /></label>
-            <button type="button" className="button button-gold" onClick={(event) => { const card = event.currentTarget.closest("article"); const reference = card?.querySelector("input")?.value.trim() || ""; const note = card?.querySelector("textarea")?.value || ""; if (!reference) { setPayoutsError("Enter the transfer reference before completing this payout."); return; } void updatePayout(item.request_id, "paid", note, reference); }}>Mark as paid</button>
           </>}
         </article>
       ))}
     </section>
-    <section className="admin-centre-section"><p className="eyebrow">CONTROL AREAS</p><h2>Administration modules</h2><div className="admin-module-grid">
-      <article><strong>Members & accounts</strong><p>Oversee membership, account categories and creator verification.</p><span>Account review count is shown above.</span></article>
-      <article><strong>Community moderation</strong><p>Monitor feed activity, statuses, reports and member feedback.</p><span>Member reports can now be reviewed and closed above.</span></article>
-      <article><strong>Creator & marketplace</strong><p>Track published creations, orders, gifts and creator payouts.</p><span>Payment records are read from the live database.</span></article>
-      <article><strong>Platform settings</strong><p>Central place for platform rules, visibility and operating preferences.</p><span>Settings controls will be added with audited changes.</span></article>
-    </div></section>
+  </>);
+  const panel_live = (<>
+    <section className="admin-centre-section admin-live-operations">
+      <div className="admin-centre-section-heading"><div><p className="eyebrow">BROADCAST OPERATIONS</p><h2><Radio size={20}/> Live event control</h2><p>Monitor active broadcasts, upcoming sessions and creator reminders.</p></div><button type="button" className="button button-outline" onClick={() => void loadLiveEvents()} disabled={liveEventsBusy}>{liveEventsBusy ? "Refreshing…" : "Refresh live events"}</button></div>
+      {liveEventsError && <p className="global-error" role="alert">{liveEventsError}</p>}
+      <div className="admin-live-summary"><article><Radio/><strong>{liveEvents.filter(item => item.status === "live").length}</strong><span>Live now</span></article><article><CalendarClock/><strong>{liveEvents.filter(item => item.status === "scheduled").length}</strong><span>Scheduled</span></article><article><Users/><strong>{liveEvents.reduce((sum, item) => sum + Number(item.reminder_count || 0), 0)}</strong><span>Reminders saved</span></article></div>
+      {liveEventsBusy && liveEvents.length === 0 ? <p className="identity-muted">Loading live events…</p> : liveEvents.length === 0 ? <p className="identity-muted">There are no active or upcoming live events.</p> : liveEvents.map(item => <article className="admin-art-card admin-live-event-row" key={item.id}><div className="admin-art-card-head"><div><strong>{item.title || "Live event"}</strong><small>{item.host_name} {item.host_username ? "· @" + item.host_username : ""}</small><small>{item.status === "scheduled" ? "Starts " + new Date(item.scheduled_at).toLocaleString() : "Started " + new Date(item.started_at).toLocaleString()}</small><small>{item.category} · {item.audience} · {Number(item.reminder_count || 0)} reminders</small></div><span className="auction-status-pill">{item.status}</span></div><div className="admin-art-actions"><a className="button button-outline" href={"/live/" + item.id} target="_blank" rel="noreferrer">Open event page</a>{item.status === "scheduled" && <button type="button" className="button button-outline" onClick={() => void cancelScheduledLive(item.id)}>Cancel event</button>}</div></article>)}
+    </section>
+  </>);
+  const panel_community = (<>
+    <section className="admin-centre-section admin-social-ops">
+      <div className="admin-centre-section-heading"><div><p className="eyebrow">COMMUNITY INTELLIGENCE</p><h2>Social operations</h2><p>Live engagement and moderation indicators for the last 30 days.</p></div><button type="button" className="button button-outline" onClick={() => void loadSocialOps()} disabled={socialOpsBusy}>{socialOpsBusy ? "Updating…" : "Refresh insights"}</button></div>
+      <div className="admin-metrics-grid">
+        {[["Open reports","open_reports"],["Hidden posts","hidden_posts"],["Removed posts","removed_posts"],["Posts · 30 days","posts_30d"],["Comments · 30 days","comments_30d"],["Reactions · 30 days","reactions_30d"],["Active creators · 30 days","active_members_30d"]].map(([label,key]) => <article className="admin-metric-card" key={key}><span>{label}</span><strong>{socialOpsBusy ? "—" : Number(socialOps?.[key] ?? 0).toLocaleString()}</strong><small>Live database count</small></article>)}
+      </div>
+    </section>
+  </>);
+  const panelFor: Record<string, ReactElement> = { payouts: panel_payouts, withdrawals: panel_withdrawals, receipts: panel_receipts, security: panel_security, reports: panel_reports, live: panel_live, community: panel_community };
+
+  return <main className="admin-centre gb-surface admin-tools-page">
+    <header className="admin-centre-heading"><div><p className="eyebrow">BLACK ORGANIZATION · PLATFORM OPERATIONS</p><h1>Admin Control Centre</h1><p>Monitor Strimmer and oversee the community from one secure workspace.</p></div><button type="button" className="button button-outline" onClick={() => void load()} disabled={busy}>{busy ? "Refreshing…" : "Refresh data"}</button></header>
+    {error && <p className="global-error" role="alert">{error}</p>}
+    <section className="admin-centre-banner"><span className="admin-centre-shield"><Crown size={22} aria-hidden="true" /></span><div><strong>Administrator access verified</strong><p>Administrative data is loaded through a server-side permission check. Only approved administrator accounts can retrieve it.</p></div></section>
+    <section className="adm-tools" aria-label="Admin tools">
+      {adminTools.map((tool) => { const Icon = tool.icon; return <button key={tool.id} type="button" className={"adm-tool" + (activeTool === tool.id ? " is-active" : "") + (tool.soon ? " is-soon" : "")} onClick={() => setInfoTool(tool)} aria-label={tool.label}>
+        <span className="adm-tool-icon"><Icon size={24} aria-hidden={true} /></span><span className="adm-tool-label">{tool.label}</span>
+      </button>; })}
+    </section>
+    {infoTool && <div className="adm-sheet-backdrop" onClick={() => setInfoTool(null)}>
+      <div className="adm-sheet" role="dialog" aria-modal="true" aria-label={infoTool.label} onClick={(event) => event.stopPropagation()}>
+        <span className="adm-sheet-icon"><infoTool.icon size={26} aria-hidden={true} /></span>
+        <h3>{infoTool.label}</h3>
+        <p>{infoTool.description}</p>
+        <div className="adm-sheet-actions">
+          {infoTool.soon ? <span className="adm-soon-pill">Coming soon</span> : <button type="button" className="adm-primary" onClick={() => openTool(infoTool)}>{infoTool.path ? "Open" : "Open panel"}</button>}
+          <button type="button" className="adm-secondary" onClick={() => setInfoTool(null)}>Close</button>
+        </div>
+      </div>
+    </div>}
+    {activeTool && panelFor[activeTool] && <section className="adm-panel-wrap">
+      <button type="button" className="adm-back" onClick={() => setActiveTool(null)}><ArrowLeft size={18} aria-hidden={true} /> All tools</button>
+      {panelFor[activeTool]}
+    </section>}
+
+
+    <div className="admin-centre-section-heading"><div><p className="eyebrow">LIVE OVERVIEW</p><h2>Platform at a glance</h2></div><span>{busy ? "Updating…" : "Connected to Strimmer database"}</span></div>
+    <section className="admin-metrics-grid">{metrics.map(item => <article className="admin-metric-card" key={item.key}><span>{item.label}</span><strong>{busy ? "—" : (stats?.[item.key] ?? 0).toLocaleString()}</strong><small>{item.detail}</small></article>)}</section>
+    <AdminCommunityLibrary />
+    <AdminAnnouncementCentre />
+
+
+
+
+
     <p className="admin-centre-footnote">Sensitive account, moderation and financial actions will require administrator permission and an audit record. This overview does not expose payment credentials or private login data.</p>
   </main>;
 }
