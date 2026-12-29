@@ -59,7 +59,7 @@ export function AdminCommandSuite({module}:{module:ModuleKey}){
   catch(e){setError(errText(e));}finally{setBusy(false);}
  },[]);
  const loadApprovals=useCallback(async()=>{
-  setBusy(true);setError("");try{const d=await call("approval-list");setApprovals(d.requests||[]);}
+  setBusy(true);setError("");try{const [me,d]=await Promise.all([call("admin-access"),call("approval-list")]);setAccess(me);setApprovals(d.requests||[]);}
   catch(e){setError(errText(e));}finally{setBusy(false);}
  },[]);
  const loadAi=useCallback(async()=>{
