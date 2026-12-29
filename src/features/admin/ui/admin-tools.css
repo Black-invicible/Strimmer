@@ -351,3 +351,14 @@
 .admin-suite-finance-row b{color:#916b1d}
 @media(max-width:720px){.admin-suite-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-suite-feature-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:460px){.admin-suite-finance-grid{grid-template-columns:1fr}.admin-suite-member{align-items:flex-start}.admin-suite-member>button{margin-left:auto}.admin-suite-card{padding:13px}}
+
+/* System health checks */
+.admin-suite-health-list{display:grid;gap:0;margin-top:14px}
+.admin-suite-health-row{display:grid;grid-template-columns:12px minmax(0,1fr) auto;align-items:center;gap:11px;padding:13px 2px;border-top:1px solid var(--gb-line)}
+.admin-suite-health-row>div{display:grid;gap:3px;min-width:0}
+.admin-suite-health-row strong{text-transform:capitalize;color:var(--gb-text);font-size:.88rem}
+.admin-suite-health-row small{color:var(--gb-muted);font-size:.75rem}
+.admin-suite-health-row>b{color:var(--gb-gold-2);font-size:.78rem}
+.admin-suite-health-dot{width:9px;height:9px;border-radius:50%;background:#b88b32;box-shadow:0 0 0 3px rgba(184,139,50,.13)}
+.admin-suite-health-dot[data-healthy="false"]{background:#9b4a3c;box-shadow:0 0 0 3px rgba(155,74,60,.13)}
+@media(max-width:560px){.admin-suite-health-row{grid-template-columns:12px minmax(0,1fr) auto;gap:8px}.admin-suite-health-row>b{font-size:.7rem}}
