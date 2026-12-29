@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { Bookmark, Camera, Check, Heart, MessageCircle, Play, Plus, RefreshCw, Send, Share2, Volume2, VolumeX, X, Film, Music2, Search, Clapperboard, Home, Users, UserRound } from "lucide-react";
@@ -26,6 +27,12 @@ function compactCount(value: number) {
 
 export function ShortsPage({ user, onSignIn }: ShortsPageProps) {
   const [items, setItems] = useState<ShortItem[]>([]);
+  const [searchParams] = useSearchParams();
+  const requestedShort = searchParams.get("short");
+  useEffect(() => {
+    if (!requestedShort || items.length === 0) return;
+    requestAnimationFrame(() => feedRef.current?.querySelector('[data-short-id="' + requestedShort + '"]')?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }, [requestedShort, items.length]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
