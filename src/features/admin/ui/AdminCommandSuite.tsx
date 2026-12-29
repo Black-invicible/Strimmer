@@ -48,6 +48,10 @@ export function AdminCommandSuite({module}:{module:ModuleKey}){
   setBusy(true);setError("");try{setFinance(await call("finance-overview",{days}));}
   catch(e){setError(errText(e));}finally{setBusy(false);}
  },[days]);
+ const loadSystem=useCallback(async()=>{
+  setBusy(true);setError("");try{setSystem(await call("system-overview"));}
+  catch(e){setError(errText(e));}finally{setBusy(false);}
+ },[]);
  const loadAi=useCallback(async()=>{
   setBusy(true);setError("");try{setAi(await call("ai-overview"));}
   catch(e){setError(errText(e));}finally{setBusy(false);}
