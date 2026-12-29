@@ -2828,3 +2828,17 @@ button,a{accent-color:#b78a2b}
   color: #fff;
   cursor: pointer;
 }
+
+/* Profile tab in the bottom bar shows the member's own photo */
+.app-dock-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--gb-gold-2, #b98a2b);
+  box-sizing: border-box;
+}
+
+.app-dock-link.is-active .app-dock-avatar {
+  box-shadow: 0 0 0 2px var(--gb-gold-1, #f6e39a);
+}
