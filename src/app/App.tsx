@@ -696,7 +696,7 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
   const [layout, setLayout] = useState<"letters" | "symbols">("letters");
   const [shift, setShift] = useState(false);
   const [emojiSearch, setEmojiSearch] = useState("");
-  const [keyboardTab, setKeyboardTab] = useState<"keys" | "emoji" | "stickers" | "gif" | "tools">("keys");
+  const [keyboardTab, setKeyboardTab] = useState<"keys" | "emoji" | "stickers" | "gif" | "tools">(() => mode === "emoji" ? "emoji" : "keys");
   const [keyboardScale, setKeyboardScale] = useState(1);
   const [oneHanded, setOneHanded] = useState(false);
   const [keyboardFloating, setKeyboardFloating] = useState(true);
@@ -882,28 +882,20 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
           ["Undo",()=>editTarget("undo")],["Select all",()=>editTarget("select")],["Copy",()=>editTarget("copy")],["Cut",()=>editTarget("cut")],["Paste",()=>editTarget("paste")],
           ["One handed",()=>setOneHanded(v=>!v)],["Resize −",()=>setKeyboardScale(v=>Math.max(.75,Number((v-.1).toFixed(2))))],["Resize +",()=>setKeyboardScale(v=>Math.min(1.25,Number((v+.1).toFixed(2))))],
           ["Floating",()=>setKeyboardFloating(true)],["Dock bottom",()=>setKeyboardFloating(false)],["Next language",()=>setKeyboardLanguage(v=>(v+1)%3)],["Settings",()=>setKeyboardSettingsOpen(v=>!v)],
-          ["Share Gboard",()=>{const textValue=target() instanceof HTMLInputElement || target() instanceof HTMLTextAreaElement ? (target() as HTMLInputElement|HTMLTextAreaElement).value : ""; if(navigator.share) void navigator.share({text:textValue||"Using Strimmer Keyboard"}).catch(()=>undefined); else setKeyboardNotice("Sharing is not supported on this device.");}]
+          ["Share Gboard",()=>{const el=target();const textValue=el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.value : ""; if(navigator.share) void navigator.share({text:textValue||"Using Strimmer Keyboard"}).catch(()=>undefined); else setKeyboardNotice("Sharing is not supported on this device.");}]
         ].map(([label,action])=><button key={label as string} type="button" onPointerDown={e=>e.preventDefault()} onClick={action as ()=>void} style={{...keyStyle,height:42,fontSize:11,background:"rgba(255,255,255,.1)",color:panelText}}>{label as string}</button>)}
-      </div> : <>
-
-        <input value={emojiSearch} onChange={e=>setEmojiSearch(e.target.value)} placeholder="Search emojis…" aria-label="Search emojis" style={{ width: "100%", boxSizing: "border-box", marginBottom: 9, padding: 10, borderRadius: 10, border: "1px solid #b8944e", background: "#fff", color: "#15120d" }}/>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(8,minmax(0,1fr))", gap: 5, maxHeight: "34vh", overflowY: "auto" }}>
-          {STRIMMER_EMOJIS.filter(e=>!emojiSearch || e.includes(emojiSearch) || (STRIMMER_EMOJI_SEARCH[e] || "").includes(emojiSearch.toLowerCase())).map((emoji,i)=><button type="button" key={emoji+i} onPointerDown={e=>e.preventDefault()} onClick={()=>insert(emoji)} style={{ ...keyStyle, height: 42, fontSize: 23, background: "rgba(255,255,255,.08)", color: "#fff", borderColor: "rgba(218,180,98,.2)", boxShadow: "none" }}>{emoji}</button>)}
+      </div> : <div style={{ display: "grid", gap: 6 }}>
+        {rows.map((row,i)=><div key={row} style={{ display: "grid", gridTemplateColumns: i===2 ? "1.35fr repeat(7,minmax(0,1fr)) 1.35fr" : "repeat("+row.length+",minmax(0,1fr))", gap: 5 }}>
+          {Array.from(row).map((char,j)=><button type="button" key={char+j} onPointerDown={e=>e.preventDefault()} onClick={()=>key(char)} style={{ ...keyStyle, background: char==="⇧" || char==="⌫" ? "#d7b96e" : "#fff" }}>{shift && /^[a-z]$/.test(char) ? char.toUpperCase() : char}</button>)}
+        </div>)}
+        <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr 4fr 1fr 1.2fr", gap: 5 }}>
+          <button type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>setLayout(layout==="letters"?"symbols":"letters")} style={{ ...keyStyle, height: 44, fontSize: 12 }}>{layout==="letters"?"?123":"ABC"}</button>
+          <button type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>setKeyboardTab("emoji")} style={{ ...keyStyle, height: 44, fontSize: 17 }}>😊</button>
+          <button type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>key("space")} style={{ ...keyStyle, height: 44, fontSize: 12 }}>space</button>
+          <button type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>key(",")} style={{ ...keyStyle, height: 44 }}>,</button>
+          <button type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>key("↵")} style={{ ...keyStyle, height: 44, fontSize: 15 }}>↵</button>
         </div>
-      </> : <>
-        <div style={{ display: "grid", gap: 6 }}>
-          {rows.map((row,i)=><div key={row} style={{ display: "grid", gridTemplateColumns: i===2 ? "1.35fr repeat(7,minmax(0,1fr)) 1.35fr" : "repeat("+row.length+",minmax(0,1fr))", gap: 5 }}>
-            {Array.from(row).map((char,j)=><button type="button" key={char+j} onPointerDown={e=>e.preventDefault()} onClick={()=>key(char)} style={{ ...keyStyle, background: char==="⇧" || char==="⌫" ? "#d7b96e" : "#fff" }}>{shift && /^[a-z]$/.test(char) ? char.toUpperCase() : char}</button>)}
-          </div>)}
-          <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr 4fr 1fr 1.2fr", gap: 5 }}>
-            <button type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>setLayout(layout==="letters"?"symbols":"letters")} style={{ ...keyStyle, height: 44, fontSize: 12 }}>{layout==="letters"?"?123":"ABC"}</button>
-            <button type="button" onPointerDown={e=>e.preventDefault()} onClick={onEmojiPicker} style={{ ...keyStyle, height: 44, fontSize: 17 }}>😊</button>
-            <button type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>key("space")} style={{ ...keyStyle, height: 44, fontSize: 12 }}>space</button>
-            <button type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>key(",")} style={{ ...keyStyle, height: 44 }}>,</button>
-            <button type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>key("↵")} style={{ ...keyStyle, height: 44, fontSize: 15 }}>↵</button>
-          </div>
-        </div>
-      </>}
+      </div>}
       {keyboardSettingsOpen && <div style={{display:"flex",gap:8,alignItems:"center",marginTop:8,flexWrap:"wrap"}}><label style={{fontSize:11}}>Theme <select value={keyboardTheme} onChange={e=>setKeyboardTheme(e.target.value as "gold"|"pearl"|"obsidian")}><option value="gold">Gold</option><option value="pearl">Pearl</option><option value="obsidian">Obsidian</option></select></label><span style={{fontSize:11}}>Language: {["English","French","Yoruba"][keyboardLanguage]}</span><button type="button" onClick={()=>setKeyboardClipboard([])} style={{...keyStyle,height:30,fontSize:10}}>Clear clipboard</button></div>}
       {keyboardNotice && <p role="status" style={{margin:"8px 0 0",fontSize:11,color:panelText}}>{keyboardNotice}</p>}
       <p style={{ margin: "8px 0 0", textAlign: "center", color: "rgba(255,255,255,.45)", fontSize: 10 }}>Strimmer Keyboard · White and gold edition · Clipboard {keyboardClipboard.length}/12</p>
