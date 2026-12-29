@@ -3,7 +3,7 @@ import { Activity, Bot, CalendarDays, Check, ChevronLeft, ChevronRight, CircleDo
 import { supabase } from "../../../core/lib/supabase";
 import "./admin-tools.css";
 
-type ModuleKey="members"|"platform"|"finance"|"ai";
+type ModuleKey="members"|"platform"|"finance"|"ai"|"system";
 const featureNames=[
  {key:"shorts",label:"Strimmer Shorts",icon:Film},
  {key:"stories",label:"Status & Stories",icon:Eye},
@@ -29,10 +29,10 @@ export function AdminCommandSuite({module}:{module:ModuleKey}){
  const [users,setUsers]=useState<AdminUser[]>([]),[page,setPage]=useState(1),[hasMore,setHasMore]=useState(false),[query,setQuery]=useState("");
  const [maintenance,setMaintenance]=useState({enabled:false,message:"Strimmer is undergoing scheduled maintenance. Please check back soon."});
  const [flags,setFlags]=useState<Record<FeatureKey,boolean>>({shorts:true,stories:true,messaging:true,go_live:true,marketplace:true,auctions:true,movies:true,study:true,strimmer_ai:true,wallet:true});
- const [finance,setFinance]=useState<any>(null),[ai,setAi]=useState<any>(null),[days,setDays]=useState(30);
- const headings:Record<ModuleKey,string>={members:"Member management",platform:"Platform controls",finance:"Finance reports",ai:"Strimmer AI administration"};
+ const [finance,setFinance]=useState<any>(null),[ai,setAi]=useState<any>(null),[system,setSystem]=useState<any>(null),[days,setDays]=useState(30);
+ const headings:Record<ModuleKey,string>={members:"Member management",platform:"Platform controls",finance:"Finance reports",ai:"Strimmer AI administration",system:"System health"};
  const heading=headings[module];
- const descriptionsByModule:Record<ModuleKey,string>={members:"Find members, inspect account status and apply account-level safety actions.",platform:"Manage feature availability settings and prepare planned maintenance.",finance:"Review platform ledger activity, payouts and payment queues without mixing currencies.",ai:"Monitor Strimmer AI adoption using aggregate counts only; private conversations stay private."};
+ const descriptionsByModule:Record<ModuleKey,string>={members:"Find members, inspect account status and apply account-level safety actions.",platform:"Manage feature availability settings and prepare planned maintenance.",finance:"Review platform ledger activity, payouts and payment queues without mixing currencies.",ai:"Monitor Strimmer AI adoption using aggregate counts only; private conversations stay private.",system:"Check core database, analytics, reports and administrator audit connectivity."};
  const descriptions=descriptionsByModule[module];
  const loadUsers=useCallback(async()=>{
   setBusy(true);setError("");try{const d=await call("users",{page});setUsers(d.users||[]);setHasMore(Boolean(d.hasMore));}
@@ -52,7 +52,7 @@ export function AdminCommandSuite({module}:{module:ModuleKey}){
   setBusy(true);setError("");try{setAi(await call("ai-overview"));}
   catch(e){setError(errText(e));}finally{setBusy(false);}
  },[]);
- useEffect(()=>{if(module==="members")void loadUsers();else if(module==="platform")void loadSettings();else if(module==="finance")void loadFinance();else void loadAi();},[module,loadUsers,loadSettings,loadFinance,loadAi]);
+ useEffect(()=>{if(module==="members")void loadUsers();else if(module==="platform")void loadSettings();else if(module==="finance")void loadFinance();else if(module==="ai")void loadAi();else void loadSystem();},[module,loadUsers,loadSettings,loadFinance,loadAi,loadSystem]);
  const filtered=useMemo(()=>users.filter(u=>[u.email,u.profile?.display_name,u.profile?.username,u.id].some(v=>String(v||"").toLowerCase().includes(query.toLowerCase()))),[users,query]);
  const changeAccount=async(u:AdminUser)=>{
   const suspended=Boolean(u.banned_until&&new Date(u.banned_until).getTime()>Date.now());
@@ -65,7 +65,7 @@ export function AdminCommandSuite({module}:{module:ModuleKey}){
   setBusy(true);setError("");setNotice("");try{await call("settings-update",{setting_key:key,setting_value:value});setNotice("Setting saved securely.");}
   catch(e){setError(errText(e));}finally{setBusy(false);}
  };
- const refresh=()=>module==="members"?void loadUsers():module==="platform"?void loadSettings():module==="finance"?void loadFinance():void loadAi();
+ const refresh=()=>module==="members"?void loadUsers():module==="platform"?void loadSettings():module==="finance"?void loadFinance():module==="ai"?void loadAi():void loadSystem();
  const money=(value:unknown)=>"₦"+Number(value||0).toLocaleString("en-NG",{maximumFractionDigits:2});
  return <section className="admin-command-suite">
   <header className="adm-page-head"><a className="adm-back" href="/admin">← Admin Control Centre</a><div><p className="eyebrow">PLATFORM OPERATIONS</p><h1>{heading}</h1><p>{descriptions}</p></div></header>
