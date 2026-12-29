@@ -1,25 +1,26 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, Bell, Bookmark, ChevronRight, Eye, Flame, Heart, Laugh, Search, SlidersHorizontal, Drama, Coins, Play, ShoppingBag, Sparkles } from "lucide-react";
+import type { LucideProps } from "lucide-react";
+import { ArrowLeft, Baby, Bell, Bookmark, BookOpen, Cross, Compass, Feather, Flame, Coins, Ghost, Gavel, Heart, Landmark, Laugh, Lightbulb, Library, Play, Rocket, Scale, Search, SlidersHorizontal, Drama, Sparkles, ShoppingBag, Sun, Swords, UserRound, Users, Wand2, Zap, Check } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import { getPublishedMarketplaceCreations, initializeMarketplaceCheckout } from "../../marketplace/data/marketplace-service";
 import type { MarketplaceCreation } from "../../marketplace/domain/marketplace";
+import "../../../shared/ui/gold-black.css";
 import "./stm-store.css";
+import "./stm-hub.css";
 
-const categories = [
-  { name: "Trending", icon: Flame }, { name: "Romance", icon: Heart },
-  { name: "Drama", icon: Drama }, { name: "Comedy", icon: Laugh },
-  { name: "Thriller", icon: Eye }, { name: "Action", icon: Flame },
-  { name: "Adventure", icon: Sparkles }, { name: "Fantasy", icon: Sparkles },
-  { name: "Horror", icon: Eye }, { name: "Mystery", icon: Eye },
-  { name: "Crime", icon: Eye }, { name: "Science Fiction", icon: Sparkles },
-  { name: "Historical", icon: Drama }, { name: "Inspirational", icon: Heart },
-  { name: "Christian", icon: Heart }, { name: "Poetry", icon: Sparkles },
-  { name: "Biography", icon: Drama }, { name: "Children", icon: Heart },
-  { name: "Young Adult", icon: Heart }, { name: "Non-fiction", icon: Sparkles },
-  { name: "Video Stories", icon: Play }, { name: "Law & Fiction", icon: Drama },
+const categories: { name: string; icon: ComponentType<LucideProps> }[] = [
+  { name: "Trending", icon: Flame }, { name: "Romance", icon: Heart }, { name: "Drama", icon: Drama },
+  { name: "Comedy", icon: Laugh }, { name: "Thriller", icon: Zap }, { name: "Action", icon: Swords },
+  { name: "Adventure", icon: Compass }, { name: "Fantasy", icon: Wand2 }, { name: "Horror", icon: Ghost },
+  { name: "Mystery", icon: Search }, { name: "Crime", icon: Gavel }, { name: "Science Fiction", icon: Rocket },
+  { name: "Historical", icon: Landmark }, { name: "Inspirational", icon: Sun }, { name: "Christian", icon: Cross },
+  { name: "Poetry", icon: Feather }, { name: "Biography", icon: UserRound }, { name: "Children", icon: Baby },
+  { name: "Young Adult", icon: Users }, { name: "Non-fiction", icon: Lightbulb }, { name: "Video Stories", icon: Play },
+  { name: "Law & Fiction", icon: Scale },
 ];
 type StoreStory = MarketplaceCreation & { coverUrl: string | null };
+const storyIsVideo = (story: StoreStory) => story.mime_type?.toLowerCase().startsWith("video/") || /video/i.test(story.category);
 
 export function STMStorePage({ onBack }: { onBack: () => void }) {
   const navigate = useNavigate();
@@ -34,6 +35,18 @@ export function STMStorePage({ onBack }: { onBack: () => void }) {
   const [saved, setSaved] = useState<string[]>([]);
   const [likedIds, setLikedIds] = useState<string[]>([]);
   const [loveBusyId, setLoveBusyId] = useState("");
+  const [sort, setSort] = useState<"trending" | "new" | "price">("trending");
+  const [priceFilter, setPriceFilter] = useState<"all" | "free" | "paid">("all");
+  const [view, setView] = useState<"discover" | "saved">("discover");
+  const [showAllCats, setShowAllCats] = useState(false);
+  const [showTools, setShowTools] = useState(false);
+  const [bookmarks, setBookmarks] = useState<string[]>(() => {
+    try { return JSON.parse(window.localStorage.getItem("stm-store-saved") || "[]"); } catch { return []; }
+  });
+  useEffect(() => {
+    try { window.localStorage.setItem("stm-store-saved", JSON.stringify(bookmarks)); } catch { /* storage may be unavailable */ }
+  }, [bookmarks]);
+  const toggleBookmark = (id: string) => setBookmarks(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
 
   useEffect(() => {
     let active = true;
@@ -65,15 +78,25 @@ export function STMStorePage({ onBack }: { onBack: () => void }) {
     return () => { active = false; };
   }, []);
 
-  const visible = useMemo(() => stories.filter((story) => {
+  const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const isVideo = story.mime_type?.toLowerCase().startsWith("video/") || /video/i.test(story.category);
-    const genre = (story as StoreStory & { genre?: string }).genre || (story.title.toLowerCase() === "law" ? "Law & Fiction" : "");
-    const categoryMatches = category === "Trending" || (category === "Video Stories" ? isVideo : (story.category + " " + genre).toLowerCase().includes(category.toLowerCase()));
-    const formatMatches = format === "all" || (format === "video" ? isVideo : !isVideo);
-    const textMatches = !q || [story.title, story.description, story.category, story.creator.display_name, story.creator.username ?? ""].some((v) => v.toLowerCase().includes(q));
-    return categoryMatches && formatMatches && textMatches;
-  }), [stories, search, category, format]);
+    const filtered = stories.filter((story) => {
+      const isVideoStory = storyIsVideo(story);
+      const genre = (story as StoreStory & { genre?: string }).genre || (story.title.toLowerCase() === "law" ? "Law & Fiction" : "");
+      const categoryMatches = category === "Trending" || (category === "Video Stories" ? isVideoStory : (story.category + " " + genre).toLowerCase().includes(category.toLowerCase()));
+      const formatMatches = format === "all" || (format === "video" ? isVideoStory : !isVideoStory);
+      const priceMatches = priceFilter === "all" || (priceFilter === "free" ? Number(story.price) <= 0 : Number(story.price) > 0);
+      const textMatches = !q || [story.title, story.description, story.category, story.creator.display_name, story.creator.username ?? ""].some((v) => v.toLowerCase().includes(q));
+      return categoryMatches && formatMatches && priceMatches && textMatches;
+    });
+    const loves = (story: StoreStory) => Number((story as any).love_count || 0);
+    const newest = (story: StoreStory) => String((story as any).created_at || "");
+    return [...filtered].sort((a, b) => {
+      if (sort === "price") return Number(a.price) - Number(b.price);
+      if (sort === "new") return newest(b).localeCompare(newest(a));
+      return loves(b) - loves(a);
+    });
+  }, [stories, search, category, format, priceFilter, sort]);
   const featured = visible[0];
   const love = async (story: StoreStory) => {
     setLoveBusyId(story.id); setError("");
@@ -115,28 +138,94 @@ export function STMStorePage({ onBack }: { onBack: () => void }) {
   };
   const price = (value: number) => value <= 0 ? "FREE" : new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(value);
 
-  return <main className="stm-store-page">
-    <header className="stm-store-header">
-      <button className="stm-store-back" onClick={onBack} aria-label="Back"><ArrowLeft size={19}/></button>
-      <div className="stm-store-brand"><div className="stm-store-monogram">ST</div><div><strong>STM <span>STORE</span></strong><small>Strimmer Stories Hub</small></div></div>
-      <div className="stm-store-header-actions"><Link to="/wallet" className="stm-store-balance"><Coins size={17}/> {balance === null ? "STRM" : balance.toLocaleString("en-NG",{maximumFractionDigits:2})}</Link><Link to="/notifications" className="stm-store-notice" aria-label="Notifications"><Bell size={19}/></Link></div>
+  const author = (story: StoreStory) => (story as StoreStory & { author_name?: string }).author_name || story.creator.display_name || story.creator.username || "Strimmer creator";
+  const balanceText = balance === null ? "—" : balance.toLocaleString("en-NG", { maximumFractionDigits: 2 });
+  const shownCategories = showAllCats ? categories : categories.slice(0, 7);
+  const savedStories = stories.filter((story) => bookmarks.includes(story.id));
+  const list = view === "saved" ? savedStories : visible;
+  const sorts: { id: typeof sort; label: string }[] = [{ id: "trending", label: "Trending" }, { id: "new", label: "New" }, { id: "price", label: "Price" }];
+  const prices: { id: typeof priceFilter; label: string }[] = [{ id: "all", label: "All" }, { id: "free", label: "Free" }, { id: "paid", label: "Paid" }];
+
+  return <main className="stm-hub gb-surface">
+    <header className="stm-hub-top">
+      <button type="button" className="stm-hub-round" onClick={onBack} aria-label="Back"><ArrowLeft size={18} aria-hidden="true" /></button>
+      <div className="stm-hub-title"><strong>STM Store</strong><small>Story hub</small></div>
+      <div className="stm-hub-actions">
+        <Link to="/wallet" className="stm-hub-chip" aria-label={"Balance " + balanceText + " STRM"}><Coins size={14} aria-hidden="true" />{balanceText}</Link>
+        <Link to="/notifications" className="stm-hub-round" aria-label="Notifications"><Bell size={18} aria-hidden="true" /></Link>
+      </div>
     </header>
-    <div className="stm-store-search-row"><label className="stm-store-search"><Search size={19}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Find a story…"/></label><button className="stm-store-filter" type="button" onClick={()=>setCategory("Trending")} aria-label="Reset filters"><SlidersHorizontal size={20}/></button></div>
-    <div className="stm-store-format-tabs" role="group" aria-label="Story format"><button className={format==="all"?"active":""} onClick={()=>setFormat("all")}>All stories</button><button className={format==="written"?"active":""} onClick={()=>setFormat("written")}>Written stories</button><button className={format==="video"?"active":""} onClick={()=>setFormat("video")}>Video stories</button></div>
-    {error && <p className="stm-store-error" role="alert">{error}</p>}
-    {featured && <section className="stm-store-featured" style={featured.coverUrl ? { backgroundImage: `linear-gradient(90deg,rgba(0,0,0,.94) 0%,rgba(0,0,0,.74) 48%,rgba(0,0,0,.12) 100%),url("${featured.coverUrl}")` } : undefined}>
-      <div className="stm-store-featured-copy"><span className="stm-store-kicker"><Sparkles size={13}/> {featured.mime_type?.toLowerCase().startsWith("video/") || /video/i.test(featured.category) ? "FEATURED VIDEO STORY" : "FEATURED STORY"}</span><h1>{featured.title}</h1><p>{featured.description || "A new story waiting to be discovered."}</p><small>by {(featured as StoreStory & { author_name?: string }).author_name || featured.creator.display_name || featured.creator.username || "Strimmer creator"}</small><div className="stm-store-featured-actions"><button onClick={()=>void buy(featured)} disabled={busyId===featured.id}><Play size={17} fill="currentColor"/> {busyId===featured.id?"Please wait…":featured.chapter_sale_enabled?"Read chapters":"Buy with Paystack"}</button><button className="stm-store-save" onClick={()=>setSaved(v=>v.includes(featured.id)?v.filter(x=>x!==featured.id):[...v,featured.id])} aria-label="Save story"><Bookmark size={19} fill={saved.includes(featured.id)?"currentColor":"none"}/></button></div></div>
-      <span className="stm-store-feature-index">01 / {String(visible.length).padStart(2,"0")}</span>
+
+    <div className="stm-hub-search">
+      <label className="stm-hub-field"><Search size={17} aria-hidden="true" /><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a story" aria-label="Find a story" /></label>
+      <button type="button" className={"stm-hub-round" + (showTools ? " is-on" : "")} onClick={() => setShowTools((value) => !value)} aria-expanded={showTools} aria-label="Sort and filter"><SlidersHorizontal size={18} aria-hidden="true" /></button>
+    </div>
+
+    {showTools && <section className="stm-hub-tools" aria-label="Sort and filter">
+      <div className="stm-hub-toolrow" role="group" aria-label="Sort by">
+        {sorts.map((item) => <button key={item.id} type="button" className={sort === item.id ? "stm-hub-pill is-on" : "stm-hub-pill"} aria-pressed={sort === item.id} onClick={() => setSort(item.id)}>{item.label}</button>)}
+      </div>
+      <div className="stm-hub-toolrow" role="group" aria-label="Price">
+        {prices.map((item) => <button key={item.id} type="button" className={priceFilter === item.id ? "stm-hub-pill is-on" : "stm-hub-pill"} aria-pressed={priceFilter === item.id} onClick={() => setPriceFilter(item.id)}>{item.label}{priceFilter === item.id && <Check size={12} aria-hidden="true" />}</button>)}
+      </div>
     </section>}
-    <section className="stm-store-section"><div className="stm-store-section-heading"><h2>Categories</h2><button onClick={()=>setCategory("Trending")}>See All <ChevronRight size={16}/></button></div>
-      <div className="stm-store-categories">{categories.map(({name,icon:Icon})=><button key={name} className={category===name?"active":""} onClick={()=>setCategory(name)}><Icon size={17}/>{name}</button>)}</div>
+
+    <nav className="stm-hub-tabs" aria-label="Hub sections">
+      <button type="button" aria-pressed={view === "discover" && format === "all"} className={view === "discover" && format === "all" ? "is-on" : ""} onClick={() => { setView("discover"); setFormat("all"); }}><Compass size={18} aria-hidden="true" /><span>Discover</span></button>
+      <button type="button" aria-pressed={view === "discover" && format === "written"} className={view === "discover" && format === "written" ? "is-on" : ""} onClick={() => { setView("discover"); setFormat("written"); }}><BookOpen size={18} aria-hidden="true" /><span>Read</span></button>
+      <button type="button" aria-pressed={view === "discover" && format === "video"} className={view === "discover" && format === "video" ? "is-on" : ""} onClick={() => { setView("discover"); setFormat("video"); }}><Play size={18} aria-hidden="true" /><span>Watch</span></button>
+      <button type="button" aria-pressed={view === "saved"} className={view === "saved" ? "is-on" : ""} onClick={() => setView("saved")}><Bookmark size={18} aria-hidden="true" /><span>Saved</span>{bookmarks.length > 0 && <i>{bookmarks.length}</i>}</button>
+      <Link to="/marketplace" className="stm-hub-tab-link"><Library size={18} aria-hidden="true" /><span>Library</span></Link>
+    </nav>
+
+    {error && <p className="stm-hub-notice" role="alert">{error}</p>}
+
+    {view === "discover" && featured && <section className="stm-hub-hero" style={featured.coverUrl ? { backgroundImage: `linear-gradient(180deg, rgba(0,0,0,.15) 0%, rgba(0,0,0,.85) 100%), url("${featured.coverUrl}")` } : undefined}>
+      <span className="stm-hub-kicker"><Sparkles size={13} aria-hidden="true" />{storyIsVideo(featured) ? "Featured video" : "Featured story"}</span>
+      <h2>{featured.title}</h2>
+      <p>by {author(featured)}</p>
+      <div className="stm-hub-hero-actions">
+        <button type="button" className="stm-hub-primary" onClick={() => void buy(featured)} disabled={busyId === featured.id}>{Number(featured.price) <= 0 ? "Read free" : "Buy " + price(Number(featured.price))}</button>
+        <button type="button" className="stm-hub-secondary" onClick={() => toggleBookmark(featured.id)} aria-pressed={bookmarks.includes(featured.id)}><Bookmark size={15} aria-hidden="true" />{bookmarks.includes(featured.id) ? "Saved" : "Save"}</button>
+      </div>
+    </section>}
+
+    {view === "discover" && <section className="stm-hub-section" aria-label="Categories">
+      <div className="stm-hub-sechead"><h2>Categories</h2><button type="button" className="stm-hub-link" onClick={() => setShowAllCats((value) => !value)}>{showAllCats ? "Less" : "All"}</button></div>
+      <div className="stm-hub-cats">
+        {shownCategories.map(({ name, icon: Icon }) => <button key={name} type="button" className={"stm-hub-cat" + (category === name ? " is-on" : "")} onClick={() => setCategory(name)} aria-pressed={category === name} title={name}>
+          <span className="stm-hub-cat-icon"><Icon size={18} aria-hidden="true" /></span><span className="stm-hub-cat-label">{name}</span>
+        </button>)}
+      </div>
+    </section>}
+
+    <section className="stm-hub-section" aria-label={view === "saved" ? "Saved stories" : "Stories"}>
+      <div className="stm-hub-sechead"><h2>{view === "saved" ? "Saved" : category === "Trending" ? "Trending" : category}</h2><span className="stm-hub-count">{list.length}</span></div>
+      {loading ? <div className="stm-hub-grid" aria-hidden="true">{[0, 1, 2, 3].map((item) => <div key={item} className="stm-hub-skel" />)}</div>
+        : list.length === 0 ? <div className="stm-hub-empty">{view === "saved" ? "Tap the bookmark on a story to keep it here." : error ? "Stories could not be displayed." : "No stories match. Try another category or filter."}</div>
+        : <div className="stm-hub-grid">
+          {list.map((story) => {
+            const liked = likedIds.includes(story.id);
+            const saved = bookmarks.includes(story.id);
+            const video = storyIsVideo(story);
+            return <article className="stm-hub-card" key={story.id}>
+              <button type="button" className="stm-hub-cover" onClick={() => void buy(story)} style={story.coverUrl ? { backgroundImage: `url("${story.coverUrl}")` } : undefined} aria-label={"Open " + story.title}>
+                <span className="stm-hub-badge">{video ? <Play size={11} aria-hidden="true" /> : <BookOpen size={11} aria-hidden="true" />}{video ? "Video" : "Read"}</span>
+                <span className="stm-hub-price">{price(Number(story.price))}</span>
+              </button>
+              <div className="stm-hub-card-body">
+                <h3>{story.title}</h3>
+                <p>{author(story)}</p>
+                <div className="stm-hub-card-actions">
+                  <button type="button" className={"stm-hub-mini" + (liked ? " is-on" : "")} onClick={() => void love(story)} disabled={loveBusyId === story.id} aria-pressed={liked} aria-label={liked ? "Unlike" : "Like"}><Heart size={14} fill={liked ? "currentColor" : "none"} aria-hidden="true" />{Number((story as any).love_count || 0)}</button>
+                  <button type="button" className={"stm-hub-mini" + (saved ? " is-on" : "")} onClick={() => toggleBookmark(story.id)} aria-pressed={saved} aria-label={saved ? "Remove from saved" : "Save story"}><Bookmark size={14} fill={saved ? "currentColor" : "none"} aria-hidden="true" /></button>
+                </div>
+              </div>
+            </article>;
+          })}
+        </div>}
     </section>
-    <section className="stm-store-section"><div className="stm-store-section-heading"><h2><span>♛</span> {category==="Trending"?"Trending Stories":category+" Stories"}</h2><span className="stm-store-count">{visible.length} stories</span></div>
-      {loading ? <div className="stm-store-empty">Loading stories…</div> : visible.length ? <div className="stm-store-grid">{visible.map((story)=><article className="stm-store-card" key={story.id}>
-        <button className="stm-store-cover" onClick={()=>void buy(story)} style={story.coverUrl?{backgroundImage:`linear-gradient(0deg,rgba(0,0,0,.4),transparent 70%),url("${story.coverUrl}")`}:{}} aria-label={`Open ${story.title}`}><span>{story.mime_type?.toLowerCase().startsWith("video/") || /video/i.test(story.category) ? "▶ VIDEO STORY" : story.category}</span></button>
-        <div className="stm-store-card-info"><h3>{story.title}</h3><p>by {(story as StoreStory & { author_name?: string }).author_name || story.creator.display_name || story.creator.username || "Strimmer creator"}</p><div className="stm-store-card-bottom"><strong><Coins size={15}/>{price(Number(story.price))}</strong><button className="stm-store-love" type="button" onClick={()=>void love(story)} disabled={loveBusyId===story.id} aria-label={likedIds.includes(story.id)?"Remove love":"Love story"}><Heart size={16} fill={likedIds.includes(story.id)?"currentColor":"none"}/> {Number((story as any).love_count||0)}</button><button onClick={()=>void buy(story)} disabled={busyId===story.id}>{busyId===story.id?"…":story.chapter_sale_enabled?"Chapters":"Buy"}</button></div></div>
-      </article>)}</div> : <div className="stm-store-empty">{error ? "Stories could not be displayed." : "No published stories yet. New stories from creators will appear here."}</div>}
-    </section>
-    <footer className="stm-store-footer"><ShoppingBag size={16}/> STM STORE · Stories worth staying up for</footer>
+
+    <footer className="stm-hub-footer"><ShoppingBag size={14} aria-hidden="true" /> STM Store · Stories worth staying up for</footer>
   </main>;
 }
