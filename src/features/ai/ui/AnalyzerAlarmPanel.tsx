@@ -31,34 +31,6 @@ export function AnalyzerAlarmPanel({ userId }: { userId: string }) {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
-  useEffect(() => {
-    let active = true;
-    const check = async () => {
-      if (!active) return;
-      const now = new Date().toISOString();
-      const { data, error: dueError } = await (supabase as any).from("strimmer_analyzer_alarms").select("*").eq("user_id", userId).eq("enabled", true).lte("scheduled_for", now).order("scheduled_for", { ascending: true }).limit(10);
-      if (dueError || !data?.length) return;
-      for (const alarm of data as Alarm[]) {
-        if (!active) return;
-        if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-          const type = TYPES.find((item) => item.id === alarm.reminder_type);
-          const message = type?.hint || "Your Strimmer Analyzer reminder is due.";
-          if ("serviceWorker" in navigator) {
-            const registration = await navigator.serviceWorker.getRegistration();
-            if (registration?.showNotification) await registration.showNotification(alarm.title, { body: message, icon: "/assets/images/strimmer-logo.png", tag: "analyzer-" + alarm.id }).catch(() => new Notification(alarm.title, { body: message }));
-            else new Notification(alarm.title, { body: message });
-          } else new Notification(alarm.title, { body: message });
-        }
-        const next = alarm.repeat_daily ? new Date(new Date(alarm.scheduled_for).getTime() + 86400000).toISOString() : alarm.scheduled_for;
-        await (supabase as any).from("strimmer_analyzer_alarms").update({ scheduled_for: next, enabled: alarm.repeat_daily, last_triggered_at: now, updated_at: now }).eq("id", alarm.id).eq("user_id", userId);
-      }
-      await refresh();
-    };
-    void check();
-    const timer = window.setInterval(() => { void check(); }, 20000);
-    return () => { active = false; window.clearInterval(timer); };
-  }, [userId, refresh]);
-
   async function createAlarm(event: FormEvent) {
     event.preventDefault(); setError(""); setNotice("");
     if (!title.trim() || !when) { setError("Add a reminder title and time."); return; }
