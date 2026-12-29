@@ -22,7 +22,7 @@ const DEFAULT_PROFILE: AIProfile = {
 export function StrimmerAIPage({ user }: { user: User }) {
   const [mode, setMode] = useState<AssistantMode>("official");
   const [view, setView] = useState<"chat" | "studio">("chat");
-  const [showAlarms, setShowAlarms] = useState(false);\n  const [sidebarOpen, setSidebarOpen] = useState(true);\n  const [historyQuery, setHistoryQuery] = useState("");\n  const [showTools, setShowTools] = useState(false);\n  const [listening, setListening] = useState(false);\n  const [voiceError, setVoiceError] = useState("");\n  const recognitionRef = useRef<any>(null);
+  const [showAlarms, setShowAlarms] = useState(false);\n  const [sidebarOpen, setSidebarOpen] = useState(true);\n  const [historyQuery, setHistoryQuery] = useState("");\n  const [showTools, setShowTools] = useState(false);\n  const [listening, setListening] = useState(false);\n  const [voiceError, setVoiceError] = useState("");\n  const recognitionRef = useRef<any>(null);\n  const voiceBaseRef = useRef("");
   const [profile, setProfile] = useState<AIProfile>(DEFAULT_PROFILE);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -83,13 +83,13 @@ export function StrimmerAIPage({ user }: { user: User }) {
       return;
     }
     const recognition = new SpeechRecognition();
-    recognition.lang = navigator.language || "en-NG";
+    recognition.lang = navigator.language || "en-NG";\n    voiceBaseRef.current = draft.trim() ? draft.trim() + " " : "";
     recognition.interimResults = true;
     recognition.continuous = true;
     recognition.onresult = (event: any) => {
       let transcript = "";
       for (let i = event.resultIndex; i < event.results.length; i++) transcript += event.results[i][0].transcript;
-      if (transcript) setDraft((current) => current ? current.replace(/\\s+$/, "") + " " + transcript : transcript);
+      if (transcript) setDraft(voiceBaseRef.current + transcript);
     };
     recognition.onerror = (event: any) => {
       setListening(false);
@@ -200,7 +200,7 @@ export function StrimmerAIPage({ user }: { user: User }) {
       <label className="strimmer-ai-field"><span>Away greeting</span><textarea rows={2} maxLength={500} value={profile.away_message} onChange={(e) => setProfile({ ...profile, away_message: e.target.value })}/></label>
       <div className="strimmer-ai-privacy-note"><ShieldCheck size={18}/><span>Your AI only receives the profile details and instructions you save here. Never add passwords, payment details or private information you do not want shared.</span></div>
       <button className="strimmer-ai-save" type="button" disabled={saving} onClick={() => void saveProfile()}>{saving ? <LoaderCircle className="spin" size={17}/> : <Save size={17}/>} {saving ? "Saving…" : "Save my AI settings"}</button>
-    </section> : <div className="strimmer-ai-workspace">
+    </section> : <div className={sidebarOpen ? "strimmer-ai-workspace" : "strimmer-ai-workspace analyzer-workspace-wide"}>
       <aside className="strimmer-ai-history">
         <button className="strimmer-ai-new" type="button" onClick={startNew}><Plus size={17}/> New chat</button>
         <p className="strimmer-ai-history-label">RECENT CONVERSATIONS</p>
