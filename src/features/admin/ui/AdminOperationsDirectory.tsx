@@ -149,32 +149,8 @@ const groups={
     "Operational diagnostics"
   ]
 } as const;
-const liveTools=new Set(["Platform overview","Visitor analytics","Most viewed pages","Referrer sources","Device breakdown","Daily traffic trends","Campaign attribution","Campaign manager","Campaign link generator","Campaign source tags","Campaign pause and resume","Community reports","Post hiding","Post restoration","Content removal","Manual payment receipts","Creator wallet withdrawals","Marketplace payouts","Live event monitor","Scheduled live events","Live event cancellation","Notification announcements","Admin activity log","Movies catalogue","Community sticker library"]);
-const routes:Record<string,string>={
-  "Visitor analytics": "/admin/analytics",
-  "Campaign manager": "/admin/campaigns",
-  "Strimmer launch campaign": "/admin/campaigns",
-  "Campaign link generator": "/admin/campaigns",
-  "Member directory": "/admin/members",
-  "Account suspension": "/admin/members",
-  "Account restoration": "/admin/members",
-  "Community reports": "/admin/reports",
-  "Post hiding": "/admin/reports",
-  "Post restoration": "/admin/reports",
-  "Content removal": "/admin/reports",
-  "Manual payment receipts": "/admin/receipts",
-  "Creator wallet withdrawals": "/admin/withdrawals",
-  "Marketplace payouts": "/admin/payouts",
-  "Live event monitor": "/admin/live",
-  "Scheduled live events": "/admin/live",
-  "Live event cancellation": "/admin/live",
-  "Admin activity log": "/admin/activity",
-  "Story catalogue": "/admin/community",
-  "Movies catalogue": "/admin/movies",
-  "Community sticker library": "/admin/community",
-  "Creator submissions": "/admin/community",
-  "Platform overview": "/admin"
-};
+const liveTools=new Set(["Platform overview","Visitor analytics","Most viewed pages","Referrer sources","Device breakdown","Daily traffic trends","Campaign attribution","Campaign manager","Strimmer launch campaign","Campaign link generator","Campaign source tags","Campaign pause and resume","Community reports","Post hiding","Post restoration","Content removal","Manual payment receipts","Creator wallet withdrawals","Marketplace payouts","Live event monitor","Scheduled live events","Live event cancellation","Admin activity log","Movies catalogue"]);
+const routes:Record<string,string>={"Visitor analytics":"/admin/analytics","Most viewed pages":"/admin/analytics","Referrer sources":"/admin/analytics","Device breakdown":"/admin/analytics","Daily traffic trends":"/admin/analytics","Campaign attribution":"/admin/analytics","Campaign manager":"/admin/campaigns","Strimmer launch campaign":"/admin/campaigns","Campaign link generator":"/admin/campaigns","Campaign source tags":"/admin/campaigns","Campaign pause and resume":"/admin/campaigns","Community reports":"/admin/reports","Post hiding":"/admin/reports","Post restoration":"/admin/reports","Content removal":"/admin/reports","Manual payment receipts":"/admin/receipts","Creator wallet withdrawals":"/admin/withdrawals","Marketplace payouts":"/admin/payouts","Live event monitor":"/admin/live","Scheduled live events":"/admin/live","Live event cancellation":"/admin/live","Admin activity log":"/admin/activity","Movies catalogue":"/admin/movies","Platform overview":"/admin"};
 const total=Object.values(groups).reduce((sum,items)=>sum+items.length,0);
 
 export function AdminOperationsDirectory(){
