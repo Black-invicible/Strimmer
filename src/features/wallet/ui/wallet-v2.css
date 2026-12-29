@@ -1,0 +1,54 @@
+/* Wallet: Strimmer gold and black, following the active theme. */
+.wl-page { min-height: 100dvh; display: flex; flex-direction: column; gap: 14px; padding: calc(12px + env(safe-area-inset-top, 0px)) 14px calc(28px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; max-width: 760px; margin: 0 auto; }
+.wl-top, .wl-top-actions, .wl-hero-top, .wl-hero-foot, .wl-actions, .wl-stats, .wl-card-head, .wl-row, .wl-form > div { display: flex; align-items: center; }
+.wl-top { justify-content: space-between; gap: 10px; }
+.wl-brand { display: flex; align-items: center; gap: 9px; font-weight: 900; font-size: 1.05rem; color: var(--gb-gold-2); }
+.wl-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; color: #120d05; background: linear-gradient(180deg, var(--gb-gold-1), var(--gb-gold-2) 55%, var(--gb-gold-3)); }
+.wl-top-actions { gap: 8px; }
+.wl-round { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--gb-line); background: var(--gb-glass); color: var(--gb-gold-2); cursor: pointer; text-decoration: none; }
+.wl-hero { display: grid; gap: 8px; padding: 20px; border-radius: 24px; border: 1px solid var(--gb-gold-2); background: linear-gradient(135deg, var(--gb-gold-1) 0%, var(--gb-gold-2) 45%, var(--gb-gold-3) 100%); color: #120d05; box-shadow: 0 14px 34px rgba(247, 207, 87, 0.25); }
+.wl-hero-top { gap: 10px; font-weight: 700; }
+.wl-hero-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: rgba(0, 0, 0, 0.18); }
+.wl-balance { font-size: 2.1rem; font-weight: 900; line-height: 1; }
+.wl-balance i { font-style: normal; font-size: 1rem; }
+.wl-naira { margin: 0; font-weight: 700; }
+.wl-hero-foot { justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.wl-pill { padding: 5px 11px; border-radius: 999px; background: rgba(0, 0, 0, 0.82); color: var(--gb-gold-1); font-size: 0.8rem; font-weight: 800; }
+.wl-rate { font-size: 0.8rem; font-weight: 700; }
+.wl-actions { gap: 10px; }
+.wl-action { flex: 1; display: grid; justify-items: center; gap: 6px; min-height: 84px; padding: 12px 8px; border-radius: 18px; border: 1.5px solid var(--gb-gold-2); background: var(--gb-glass); color: var(--gb-text); font: inherit; font-size: 0.85rem; font-weight: 800; cursor: pointer; }
+.wl-action svg { color: var(--gb-gold-2); }
+.wl-action.is-primary { background: linear-gradient(180deg, var(--gb-gold-1), var(--gb-gold-2) 55%, var(--gb-gold-3)); color: #120d05; border-color: transparent; }
+.wl-action.is-primary svg { color: #120d05; }
+.wl-action:disabled { opacity: 0.5; cursor: not-allowed; }
+.wl-stats { gap: 10px; }
+.wl-stats > div { flex: 1; display: grid; gap: 2px; padding: 12px; border-radius: 16px; border: 1px solid var(--gb-line); background: var(--gb-glass); }
+.wl-stats small, .wl-muted, .wl-row small { color: var(--gb-muted); font-size: 0.8rem; }
+.wl-stats b { font-size: 1rem; color: var(--gb-gold-2); }
+.wl-card { display: grid; gap: 12px; padding: 16px; border-radius: 20px; border: 1px solid var(--gb-line); background: var(--gb-glass); }
+.wl-card-head { justify-content: space-between; color: var(--gb-gold-2); }
+.wl-card-head p { margin: 0; font-weight: 800; }
+.wl-bank { display: grid; gap: 2px; }
+.wl-form { display: grid; gap: 10px; }
+.wl-form label { display: grid; gap: 6px; font-size: 0.85rem; font-weight: 700; color: var(--gb-muted); }
+.wl-form input, .wl-form select { padding: 11px 12px; border-radius: 14px; border: 1px solid var(--gb-line); background: var(--gb-field); color: var(--gb-text); font: inherit; color-scheme: inherit; }
+.wl-quote { display: flex; justify-content: space-between; align-items: center; }
+.wl-primary, .wl-secondary { min-height: 44px; padding: 0 18px; border-radius: 999px; font: inherit; font-weight: 800; cursor: pointer; }
+.wl-primary { border: 0; color: #120d05; background: linear-gradient(180deg, var(--gb-gold-1), var(--gb-gold-2) 55%, var(--gb-gold-3)); }
+.wl-primary:disabled, .wl-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+.wl-secondary { border: 1.5px solid var(--gb-gold-2); background: transparent; color: var(--gb-gold-2); }
+.wl-tabs { display: flex; gap: 6px; }
+.wl-tabs button { flex: 1; min-height: 42px; border-radius: 14px; border: 1px solid var(--gb-line); background: transparent; color: var(--gb-muted); font: inherit; font-weight: 800; cursor: pointer; }
+.wl-tabs button.is-on { background: var(--gb-glass); color: var(--gb-gold-2); border-color: var(--gb-gold-2); }
+.wl-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.wl-row { gap: 12px; padding: 12px; border-radius: 16px; border: 1px solid var(--gb-line); background: var(--gb-glass); }
+.wl-row-icon { display: grid; place-items: center; flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(180deg, var(--gb-gold-1), var(--gb-gold-2)); color: #120d05; }
+.wl-row-icon.is-out { background: #c0392b; color: #fff; }
+.wl-row-body { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.wl-row-body b { font-size: 0.95rem; }
+.wl-amount { color: #6fd38a; font-weight: 900; white-space: nowrap; }
+.wl-amount.is-pending { color: var(--gb-muted); }
+.wl-notice { margin: 0; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--gb-line); background: var(--gb-glass); }
+.wl-notice.is-error { border-color: #c0392b; color: #ffb4a8; }
+.wl-foot { text-align: center; }
+.wl-hidden-refresh { display: none; }

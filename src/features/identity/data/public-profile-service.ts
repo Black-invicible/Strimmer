@@ -93,7 +93,7 @@ export async function getPublicProfile(userId: string, viewerId: string | null) 
   ] = await Promise.all([
     supabase.from("profiles").select(PROFILE_FIELDS).eq("id", userId).maybeSingle(),
     supabase.from("creations").select("id,title,category,description,price,created_at").eq("creator_id", userId).eq("status", "published").eq("review_status", "approved").order("created_at", { ascending: false }).limit(12),
-    supabase.from("social_posts").select("id,body,created_at").eq("author_id", userId).eq("visibility", "public").order("created_at", { ascending: false }).limit(8),
+    supabase.from("social_posts").select("id,body,created_at,media_path,media_type").eq("author_id", userId).eq("visibility", "public").order("created_at", { ascending: false }).limit(12),
     supabase.from("creator_follows").select("follower_id", { count: "exact", head: true }).eq("creator_id", userId),
     supabase.from("creator_follows").select("creator_id", { count: "exact", head: true }).eq("follower_id", userId),
     supabase.from("strimmer_account_categories").select("id,category,display_label,status").eq("user_id", userId).eq("status", "active"),
@@ -110,10 +110,17 @@ export async function getPublicProfile(userId: string, viewerId: string | null) 
   if (badgesResult.error) throw badgesResult.error;
   if (followingStateResult.error) throw followingStateResult.error;
 
+  const posts = (postsResult.data ?? []).map((post) => {
+    const media = post.media_path && (post.media_type === "image" || post.media_type === "video")
+      ? supabase.storage.from("strimmer-post-media").getPublicUrl(post.media_path).data.publicUrl
+      : null;
+    return { id: post.id, body: post.body ?? "", created_at: post.created_at, media_url: media, media_type: media ? post.media_type : null };
+  });
+
   return {
     profile: profileResult.data as PublicProfileSummary | null,
     creations: creationsResult.data ?? [],
-    posts: postsResult.data ?? [],
+    posts,
     followers: followersResult.count ?? 0,
     following: followingResult.count ?? 0,
     badges: (badgesResult.data ?? []).map((item) => item.display_label),
