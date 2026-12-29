@@ -222,7 +222,8 @@ export function StatusRail({ user, profile, pageMode = false }: { user:User|null
     if(!improved){setError("There is no improved draft to apply yet.");return;}
     setTextMode(true);setFile(null);setSelectedStickerAsset(null);setTextContent(improved);setActiveTool("text");setError("");
   }
-\n  return <section className={"strimmer-status-rail whatsapp-inspired-status"+(pageMode?" status-create-page":"")} aria-label={pageMode?"Create a status":"Member statuses"}>
+
+  return <section className={"strimmer-status-rail whatsapp-inspired-status"+(pageMode?" status-create-page":"")} aria-label={pageMode?"Create a status":"Member statuses"}>
     {pageMode&&<div className="status-rail-heading"><div><Link className="status-create-back" to="/">← Back to Home</Link><p className="eyebrow">STRIMMER MOMENTS</p><h2>Create a status</h2></div><span>Updates disappear after 24 hours</span></div>}
     {!pageMode&&<div className="status-rail-items">
       <Link to="/status/create" className="status-add-card status-own-card"><span className="status-own-avatar-wrap"><span className="status-add-avatar">{profile?.avatar_url?<img src={profile.avatar_url} alt=""/>:(profile?.display_name||user?.email||"S").slice(0,1).toUpperCase()}</span><span className="status-own-add"><Plus size={20} aria-hidden="true" /></span></span><strong>Create story</strong></Link>
