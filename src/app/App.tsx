@@ -31,6 +31,7 @@ const MyProfilePage = lazy(() => import("../features/identity/ui/MyProfilePage")
 const PeopleDirectoryPage = lazy(() => import("../features/identity/ui/PeopleDirectoryPage").then((module) => ({ default: module.PeopleDirectoryPage })));
 const InvitePage = lazy(() => import("../features/identity/ui/InvitePage").then((module) => ({ default: module.InvitePage })));
 const SocialFeedPage = lazy(() => import("../features/social/ui/SocialFeedPage").then((module) => ({ default: module.SocialFeedPage })));
+const StatusCreatePage = lazy(() => import("../features/social/ui/StatusCreatePage").then((module) => ({ default: module.StatusCreatePage })));
 const NotificationCenterPage = lazy(() => import("../features/notifications/ui/NotificationCenterPage").then((module) => ({ default: module.NotificationCenterPage })));
 const CreatorStudioPage = lazy(() => import("../features/creator-studio/ui/CreatorStudioPage").then((module) => ({ default: module.CreatorStudioPage })));
 const WalletPage = lazy(() => import("../features/wallet/ui/WalletPage").then((module) => ({ default: module.WalletPage })));
@@ -408,6 +409,7 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
   return <Suspense fallback={<RouteLoadingFallback />}><Routes>
     <Route path="/" element={<SocialFeedPage user={user} profile={profile} onSignIn={() => openAuth("login")} />} />
     <Route path="/feed" element={<Navigate to="/" replace />} />
+    <Route path="/status/create" element={user ? <StatusCreatePage user={user} profile={profile} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/discover" element={<PeopleDirectoryPage onBack={() => navigate("/")} />} />
     <Route path="/browser" element={<BrowserPage />} />
     <Route path="/location" element={user ? <LocationPage user={user} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
@@ -486,7 +488,7 @@ function StrimmerControlCentre({ onClose, onNavigate, onOpenKeyboard, onOpenEmoj
     { label: "All features", icon: LayoutGrid, path: "/features" },
     { label: "Go Live", icon: Radio, path: "/live/create" },
     { label: "Shorts", icon: Film, path: "/shorts" },
-    { label: "Status", icon: Camera, path: "/?create=status" },
+    { label: "Status", icon: Camera, path: "/status/create" },
     { label: "Messages", icon: MessageCircle, path: "/messages" },
     { label: "Wallet", icon: Wallet, path: "/wallet" },
     { label: "Marketplace", icon: ShoppingBag, path: "/marketplace" },
