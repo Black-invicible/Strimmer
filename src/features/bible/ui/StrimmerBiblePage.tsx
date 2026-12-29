@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { BookOpen, ChevronLeft, ChevronRight, Search, Gamepad2, Bookmark, Headphones, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import "./StrimmerBiblePage.css";
@@ -31,7 +31,7 @@ export function StrimmerBiblePage() {
     return () => { active = false; };
   }, [book, chapter]);
 
-  async function searchVerse(event: React.FormEvent) {
+  async function searchVerse(event: FormEvent) {
     event.preventDefault(); if (!search.trim()) return;
     setSearching(true); setSearchResult(""); setError("");
     try {
