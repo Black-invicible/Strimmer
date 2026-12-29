@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { useAuth } from "../application/AuthProvider";
+import "./my-profile.css";
 
 export function CoverPhotoControl() {
   const { user, profile, updateCurrentCover } = useAuth();
