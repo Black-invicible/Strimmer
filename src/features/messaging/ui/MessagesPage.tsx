@@ -648,6 +648,36 @@ export function MessagesPage({ user, onBack }: MessagesPageProps) {
     finally { setSending(false); }
   }
 
+  useEffect(() => {
+    const onKeyboardAsset = (event: Event) => {
+      const detail = (event as CustomEvent<{id:string;title:string;assetType:string;mimeType:string;storagePath:string}>).detail;
+      if (!detail?.id || !detail.storagePath || !selected) {
+        setNotice("Open a conversation before sending a sticker or GIF.");
+        return;
+      }
+      if (detail.mimeType === "image/gif") {
+        void (async () => {
+          try {
+            setError("");
+            const { data: blob, error: downloadError } = await supabase.storage.from("strimmer-community-assets").download(detail.storagePath);
+            if (downloadError || !blob) throw new Error(downloadError?.message || "The published GIF could not be downloaded.");
+            const safeName = (detail.title || "Strimmer-GIF").replace(/[^a-z0-9-_]+/gi, "-").slice(0, 70) || "Strimmer-GIF";
+            const file = new File([blob], safeName + ".gif", { type: "image/gif" });
+            await sendAttachment(file);
+          } catch (cause) {
+            setError(cause instanceof Error ? cause.message : "The GIF could not be sent.");
+          }
+        })();
+        return;
+      }
+      if (detail.assetType === "sticker") {
+        void sendCommunitySticker({ id: detail.id, title: detail.title, preview_url: "" });
+      }
+    };
+    window.addEventListener("strimmer:send-community-asset", onKeyboardAsset);
+    return () => window.removeEventListener("strimmer:send-community-asset", onKeyboardAsset);
+  }, [selected?.id, uploadingMedia, sending]);
+
   async function toggleMessageReaction(messageId: string, emoji: string) {
     const existing = reactions.find((item) => item.message_id === messageId && item.user_id === user.id);
     try {
