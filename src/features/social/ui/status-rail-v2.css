@@ -435,3 +435,33 @@
   .strimmer-status-rail:not(.status-create-page) .status-person-ring { width: 72px; height: 72px; }
   .strimmer-status-rail:not(.status-create-page) .status-person-card strong { max-width: 78px; font-size: .72rem; }
 }
+
+
+/* Status Studio: compact icon-first creation tools and contextual sub-panels */
+.status-create-page .status-studio-tool-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:12px 0 16px}
+.status-create-page .status-studio-tool-grid button,.status-create-page .status-studio-tool-grid label{position:relative;display:flex;min-width:0;min-height:78px;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px 5px;border:1px solid rgba(207,171,91,.25);border-radius:13px;background:rgba(255,255,255,.035);color:var(--text,#f4f1e9);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.status-create-page .status-studio-tool-grid button svg,.status-create-page .status-studio-tool-grid label svg{color:#d9b76e}
+.status-create-page .status-studio-tool-grid button span,.status-create-page .status-studio-tool-grid label span{font-size:.72rem;font-weight:750;text-align:center;line-height:1.15}
+.status-create-page .status-studio-tool-grid button.active,.status-create-page .status-studio-tool-grid label.active{border-color:#c9a75c;background:rgba(201,167,92,.13);box-shadow:inset 0 0 0 1px rgba(201,167,92,.16)}
+.status-create-page .status-studio-tool-grid input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.status-create-page .status-create-stickers{margin:10px 0 14px;padding:13px;border:1px solid rgba(207,171,91,.2);border-radius:14px;background:rgba(255,255,255,.025)}
+.status-create-page .status-create-stickers>strong{display:block;margin-bottom:10px;color:var(--text,#f4f1e9);font-size:.86rem}
+.status-create-page .status-create-stickers>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.status-create-page .status-create-stickers button{display:grid;place-items:center;aspect-ratio:1;min-width:0;padding:5px;border:1px solid rgba(207,171,91,.18);border-radius:12px;background:rgba(255,255,255,.035);overflow:hidden}
+.status-create-page .status-create-stickers button.selected{border:2px solid #c9a75c;background:rgba(201,167,91,.13)}
+.status-create-page .status-create-stickers img{width:100%;height:100%;object-fit:contain}
+.status-create-page .status-tool-empty{padding:12px;border:1px dashed rgba(207,171,91,.3);border-radius:12px;color:var(--muted,#9d927c);font-size:.82rem}
+.status-create-page .status-ai-assist{display:grid;gap:11px;margin:0 0 16px;padding:15px;border:1px solid rgba(207,171,91,.32);border-radius:15px;background:linear-gradient(145deg,rgba(207,171,91,.11),rgba(255,255,255,.025))}
+.status-create-page .status-ai-assist-heading{display:flex;align-items:center;gap:10px}
+.status-create-page .status-ai-assist-heading>span{display:grid;place-items:center;width:38px;height:38px;flex:none;border:1px solid rgba(207,171,91,.35);border-radius:12px;color:#d9b76e;background:rgba(207,171,91,.1)}
+.status-create-page .status-ai-assist-heading strong,.status-create-page .status-ai-assist-heading small{display:block}
+.status-create-page .status-ai-assist-heading strong{font-size:.88rem;color:var(--text,#f4f1e9)}
+.status-create-page .status-ai-assist-heading small{margin-top:4px;font-size:.74rem;line-height:1.45;color:var(--muted,#9d927c)}
+.status-create-page .status-ai-assist textarea{width:100%;min-height:100px;box-sizing:border-box;padding:12px;border:1px solid rgba(207,171,91,.28);border-radius:11px;background:rgba(0,0,0,.18);color:var(--text,#f4f1e9);font:inherit;resize:vertical}
+.status-create-page .status-ai-assist>button,.status-create-page .status-ai-result button{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:11px 13px;border:1px solid rgba(207,171,91,.42);border-radius:11px;background:linear-gradient(135deg,#e5cb89,#b98a3c);color:#17130b;font-weight:800;cursor:pointer}
+.status-create-page .status-ai-assist>button:disabled{opacity:.55;cursor:wait}
+.status-create-page .status-ai-result{padding:12px;border:1px solid rgba(207,171,91,.2);border-radius:11px;background:rgba(0,0,0,.16)}
+.status-create-page .status-ai-result p{margin:0 0 11px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text,#f4f1e9);font-size:.84rem;line-height:1.65}
+.status-create-page .status-ai-result button{background:transparent;color:#e5cb89}
+.status-create-page .status-publish-panel .status-music-picker{margin-top:12px}
+@media(max-width:560px){.status-create-page .status-studio-tool-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.status-create-page .status-studio-tool-grid button,.status-create-page .status-studio-tool-grid label{min-height:72px}.status-create-page .status-create-stickers>div{grid-template-columns:repeat(4,minmax(0,1fr))}}
