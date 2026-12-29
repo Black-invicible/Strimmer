@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
-import { Bot, Sparkles, Send, Plus, Settings2, MessageSquare, ShieldCheck, LoaderCircle, Save, WandSparkles, AlarmClock, Menu, PanelLeftClose, Search, Mic, MicOff, Paperclip, X, ChevronDown, BookOpen, Target, CalendarClock } from "lucide-react";
+import { Bot, Sparkles, Send, Plus, Settings2, MessageSquare, ShieldCheck, LoaderCircle, Save, WandSparkles, AlarmClock, Menu, PanelLeftClose, Search, Mic, MicOff, ChevronDown, BookOpen, Target, CalendarClock } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import "./StrimmerAIPage.css";
 import { AnalyzerAlarmPanel } from "./AnalyzerAlarmPanel";
@@ -201,13 +201,15 @@ export function StrimmerAIPage({ user }: { user: User }) {
       <div className="strimmer-ai-privacy-note"><ShieldCheck size={18}/><span>Your AI only receives the profile details and instructions you save here. Never add passwords, payment details or private information you do not want shared.</span></div>
       <button className="strimmer-ai-save" type="button" disabled={saving} onClick={() => void saveProfile()}>{saving ? <LoaderCircle className="spin" size={17}/> : <Save size={17}/>} {saving ? "Saving…" : "Save my AI settings"}</button>
     </section> : <div className={sidebarOpen ? "strimmer-ai-workspace" : "strimmer-ai-workspace analyzer-workspace-wide"}>
-      <aside className="strimmer-ai-history">
-        <button className="strimmer-ai-new" type="button" onClick={startNew}><Plus size={17}/> New chat</button>
-        <p className="strimmer-ai-history-label">RECENT CONVERSATIONS</p>
-        {conversations.filter((item) => item.assistant_type === mode).map((item) => <button key={item.id} type="button" className={activeId === item.id ? "strimmer-ai-history-item selected" : "strimmer-ai-history-item"} onClick={() => openConversation(item)}><MessageSquare size={15}/><span>{item.title}</span></button>)}
-        {!conversations.some((item) => item.assistant_type === mode) && <p className="strimmer-ai-empty-history">Your conversations will appear here.</p>}
+      {sidebarOpen && <aside className="strimmer-ai-history analyzer-sidebar">
+        <button className="strimmer-ai-new" type="button" onClick={startNew}><Plus size={17}/> New chat <kbd>Ctrl ⇧ O</kbd></button>
+        <label className="analyzer-history-search"><Search size={16}/><input value={historyQuery} onChange={(event) => setHistoryQuery(event.target.value)} placeholder="Search chats"/></label>
+        <p className="strimmer-ai-history-label">YOUR CHATS</p>
+        {conversations.filter((item) => item.assistant_type === mode && item.title.toLowerCase().includes(historyQuery.toLowerCase())).map((item) => <button key={item.id} type="button" className={activeId === item.id ? "strimmer-ai-history-item selected" : "strimmer-ai-history-item"} onClick={() => openConversation(item)}><MessageSquare size={15}/><span>{item.title}</span></button>)}
+        {!conversations.some((item) => item.assistant_type === mode && item.title.toLowerCase().includes(historyQuery.toLowerCase())) && <p className="strimmer-ai-empty-history">{historyQuery ? "No matching conversations." : "Your conversations will appear here."}</p>}
         {mode === "personal" && <button className="strimmer-ai-config-link" type="button" onClick={() => setView("studio")}><Settings2 size={15}/> Configure My AI</button>}
-      </aside>
+        <div className="analyzer-sidebar-bottom"><span>STRIMMER ANALYZER</span><small>Private workspace · Your chats are saved</small></div>
+      </aside>}
       <section className="strimmer-ai-chat">
         <div className="strimmer-ai-chat-top"><div className="strimmer-ai-avatar small">{mode === "official" ? <Sparkles size={20}/> : <Bot size={20}/>}</div><div><strong>{mode === "official" ? "Analyzer" : profile.ai_name}</strong><small>{mode === "official" ? "Your Strimmer assistant" : "Your personal AI assistant"} · <span>AI</span></small></div><button className="analyzer-chat-menu" type="button" onClick={() => setShowTools((open) => !open)} aria-expanded={showTools}><Settings2 size={17}/><span>Tools</span><ChevronDown size={14}/></button></div>
         {showTools && <div className="analyzer-tools-menu">
