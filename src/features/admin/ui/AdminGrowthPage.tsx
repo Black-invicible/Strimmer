@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, BarChart3, CalendarDays, Check, Copy, ExternalLink, Link2, MousePointerClick, RefreshCw, Share2, Smartphone, Globe2, Eye, Megaphone, Users } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
+import { Link } from "react-router-dom";
 import "./admin-tools.css";
 
 type Traffic = {
@@ -24,7 +25,7 @@ export function AdminGrowthPage({initialTab="analytics"}:{initialTab?:"analytics
   const [saving,setSaving]=useState(false);
   const [copied,setCopied]=useState("");
   const [title,setTitle]=useState("Strimmer Launch Campaign");
-  const [code,setCode]=useState("strimmer-launch-2026");
+  const [code,setCode]=useState("strimmer-launch-social-2026");
   const [destination,setDestination]=useState("/");
   const [source,setSource]=useState("whatsapp");
   const [medium,setMedium]=useState("social");
@@ -48,6 +49,7 @@ export function AdminGrowthPage({initialTab="analytics"}:{initialTab?:"analytics
     catch(cause){setError(cause instanceof Error?cause.message:"Campaigns could not load.");}
     finally{setBusy(false);}
   },[invoke]);
+  useEffect(()=>{void loadCampaigns();},[loadCampaigns]);
   useEffect(()=>{if(tab==="analytics")void loadTraffic();else void loadCampaigns();},[tab,loadTraffic,loadCampaigns]);
   const campaignUrl=(campaign:Campaign)=>{
     const url=new URL(campaign.destination_path,window.location.origin);
@@ -75,9 +77,9 @@ export function AdminGrowthPage({initialTab="analytics"}:{initialTab?:"analytics
   };
   const maxDaily=Math.max(1,...(traffic?.daily||[]).map(x=>x.views));
   const totalCampaigns=useMemo(()=>campaigns.length,[campaigns]);
-  return <main className="admin-centre gb-surface admin-tools-page admin-growth-page">
+  return <section className="admin-centre gb-surface admin-tools-page admin-growth-page">
     <header className="adm-page-head">
-      <a href="/admin" className="adm-back">← Admin Control Centre</a>
+      <Link to="/admin" className="adm-back">← Admin Control Centre</Link>
       <div><p className="eyebrow">GROWTH & ACQUISITION</p><h1>Visitor analytics & campaigns</h1><p>Understand where visits come from, what people view most, and which launch campaigns bring visitors to Strimmer.</p></div>
     </header>
     <nav className="admin-growth-tabs" aria-label="Growth tools">
@@ -120,5 +122,5 @@ export function AdminGrowthPage({initialTab="analytics"}:{initialTab?:"analytics
         {busy&&campaigns.length===0?<p className="identity-muted">Loading campaigns…</p>:campaigns.length===0?<p className="identity-muted">No campaigns yet. Create the Strimmer launch campaign above.</p>:campaigns.map(item=><article className="admin-campaign-row" key={item.id}><div className="admin-campaign-row-top"><div><strong>{item.title}</strong><small>{item.campaign_code} · {item.source} / {item.medium}</small></div><span className={item.active?"is-live":"is-paused"}>{item.active?"Active":"Paused"}</span></div><div className="admin-campaign-url"><code>{campaignUrl(item)}</code><button type="button" onClick={()=>void copyLink(item)} aria-label="Copy campaign link">{copied===item.id?<Check size={17}/>:<Copy size={17}/>}</button><a href={campaignUrl(item)} target="_blank" rel="noreferrer" aria-label="Open campaign link"><ExternalLink size={17}/></a></div><p>{item.description}</p><div className="admin-campaign-row-actions"><button type="button" className="button button-outline" onClick={()=>void toggleCampaign(item)}>{item.active?"Pause campaign":"Activate campaign"}</button><small>Created {new Date(item.created_at).toLocaleDateString("en-NG")}</small></div></article>)}
       </section>
     </>}
-  </main>;
+  </section>;
 }
