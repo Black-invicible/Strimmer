@@ -1,0 +1,187 @@
+/* Stories row in the standard social layout: a sideways strip of circles with a gold ring
+   for members who have new updates, the "Your story" tile first with an add badge. */
+.strimmer-status-rail {
+  padding: 12px 0 10px;
+  border: 0;
+  border-bottom: 8px solid var(--line);
+  border-radius: 0;
+  background: var(--panel);
+}
+
+.strimmer-status-rail .status-rail-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 12px 8px;
+}
+
+.strimmer-status-rail .status-rail-heading .eyebrow {
+  display: none;
+}
+
+.strimmer-status-rail .status-rail-heading h2 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+}
+
+.strimmer-status-rail .status-rail-heading > span {
+  color: var(--muted, #7a6a4a);
+  font-size: 0.74rem;
+  text-align: right;
+}
+
+.strimmer-status-rail .status-holiday-note {
+  margin: 0 12px 10px;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.strimmer-status-rail .status-holiday-note img {
+  display: block;
+  width: 100%;
+  max-height: 130px;
+  object-fit: cover;
+}
+
+.strimmer-status-rail .status-rail-items {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 4px 12px 6px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.strimmer-status-rail .status-rail-items::-webkit-scrollbar {
+  display: none;
+}
+
+/* Each person: a ring, then the name underneath */
+.strimmer-status-rail .status-person-card,
+.strimmer-status-rail .status-add-card {
+  flex: 0 0 74px;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  scroll-snap-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.strimmer-status-rail .status-person-ring {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  padding: 3px;
+  border-radius: 50%;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, var(--gb-gold-1, #f6e39a), var(--gb-gold-2, #b98a2b) 55%, var(--gb-gold-3, #8a6418));
+  color: var(--gb-gold-2, #b98a2b);
+  font-weight: 800;
+  font-size: 1.2rem;
+  overflow: hidden;
+}
+
+.strimmer-status-rail .status-person-ring img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 2px solid var(--panel);
+  object-fit: cover;
+  box-sizing: border-box;
+}
+
+.strimmer-status-rail .status-person-card strong,
+.strimmer-status-rail .status-person-card small {
+  max-width: 74px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.strimmer-status-rail .status-person-card strong {
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.strimmer-status-rail .status-person-card small {
+  display: none;
+}
+
+/* Your story: avatar with a plus badge */
+.strimmer-status-rail .status-own-card {
+  flex: 0 0 74px;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+}
+
+.strimmer-status-rail .status-own-avatar-wrap {
+  position: relative;
+  width: 68px;
+  height: 68px;
+}
+
+.strimmer-status-rail .status-add-avatar {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--gb-gold-2, #b98a2b);
+  font-weight: 800;
+  font-size: 1.2rem;
+}
+
+.strimmer-status-rail .status-add-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.strimmer-status-rail .status-own-add {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--panel);
+  background: linear-gradient(180deg, var(--gb-gold-1, #f6e39a), var(--gb-gold-2, #b98a2b));
+  color: #120d05;
+  cursor: pointer;
+}
+
+.strimmer-status-rail .status-own-add input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.strimmer-status-rail .status-empty,
+.strimmer-status-rail .status-hint {
+  margin: 0 12px;
+  color: var(--muted, #7a6a4a);
+  font-size: 0.86rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strimmer-status-rail .status-rail-items {
+    scroll-snap-type: none;
+  }
+}
