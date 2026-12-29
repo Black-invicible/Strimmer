@@ -703,7 +703,7 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
   const [keyboardTheme, setKeyboardTheme] = useState<"gold" | "pearl" | "obsidian">("gold");
   const [keyboardLanguage, setKeyboardLanguage] = useState(0);
   const [keyboardClipboard, setKeyboardClipboard] = useState<string[]>([]);
-  const [communityKeyboardAssets, setCommunityKeyboardAssets] = useState<Array<{id:string;title:string;asset_type:string;preview_url:string}>>([]);
+  const [communityKeyboardAssets, setCommunityKeyboardAssets] = useState<Array<{id:string;title:string;asset_type:string;mime_type:string;preview_url:string}>>([]);
   const [keyboardNotice, setKeyboardNotice] = useState("");
   const [keyboardSettingsOpen, setKeyboardSettingsOpen] = useState(false);
   const [panelPosition, setPanelPosition] = useState<{ x: number; y: number }>(() => {
@@ -739,13 +739,13 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
   useEffect(() => {
     let active = true;
     const db = supabase as any;
-    void db.from("strimmer_community_assets").select("id,asset_type,title,storage_path").in("asset_type", ["sticker", "emoji", "gif"]).eq("is_published", true).order("created_at", { ascending: false }).limit(120).then(async ({data,error}: any) => {
+    void db.from("strimmer_community_assets").select("id,asset_type,title,storage_path,mime_type").in("asset_type", ["sticker", "emoji"]).eq("is_published", true).order("created_at", { ascending: false }).limit(120).then(async ({data,error}: any) => {
       if (!active || error) return;
       const rows = await Promise.all((data ?? []).map(async (asset: any) => {
         const {data:signed} = await db.storage.from("strimmer-community-assets").createSignedUrl(asset.storage_path, 3600);
-        return signed?.signedUrl ? {id:asset.id,title:asset.title,asset_type:asset.asset_type,preview_url:signed.signedUrl} : null;
+        return signed?.signedUrl ? {id:asset.id,title:asset.title,asset_type:asset.asset_type,mime_type:asset.mime_type || "",preview_url:signed.signedUrl} : null;
       }));
-      if (active) setCommunityKeyboardAssets(rows.filter(Boolean) as Array<{id:string;title:string;asset_type:string;preview_url:string}>);
+      if (active) setCommunityKeyboardAssets(rows.filter(Boolean) as Array<{id:string;title:string;asset_type:string;mime_type:string;preview_url:string}>);
     }).catch(() => undefined);
     return () => { active = false; };
   }, []);
@@ -821,9 +821,9 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
     insert(value === "space" ? " " : shift ? value.toUpperCase() : value);
     if (shift && value.length === 1) setShift(false);
   };
-  const rows = layout === "letters" ? ["qwertyuiop","asdfghjkl","⇧zxcvbnm⌫"] : ["1234567890","@#$%&-*+()","=/:;!?⌫"];
+  const rows = layout === "letters" ? (keyboardLanguage === 1 ? ["azertyuiop","qsdfghjkl","⇧wxcvbnm⌫"] : ["qwertyuiop","asdfghjkl","⇧zxcvbnm⌫"]) : ["1234567890","@#$%&-*+()","=/:;!?⌫"];
   const keyStyle: React.CSSProperties = { minWidth: 0, height: 48, border: "1px solid rgba(218,180,98,.3)", borderRadius: 9, background: "linear-gradient(180deg,#fff,#eee9df)", color: "#17140e", fontSize: 18, fontWeight: 700, boxShadow: "0 2px 0 rgba(0,0,0,.2)", touchAction: "manipulation" };
-  const activeAssets = communityKeyboardAssets.filter(asset => keyboardTab === "stickers" ? asset.asset_type === "sticker" || asset.asset_type === "emoji" : asset.asset_type === "gif");
+  const activeAssets = communityKeyboardAssets.filter(asset => keyboardTab === "stickers" ? (asset.asset_type === "sticker" || asset.asset_type === "emoji") && asset.mime_type !== "image/gif" : asset.mime_type === "image/gif");
   const panelBackground = keyboardTheme === "pearl" ? "linear-gradient(160deg,#fffdf7,#e9e0ce)" : keyboardTheme === "obsidian" ? "linear-gradient(160deg,#08090d,#17130b)" : "linear-gradient(160deg,#262116,#090a0d)";
   const panelText = keyboardTheme === "pearl" ? "#332818" : "#f8edcf";
   return <section className={"strimmer-keyboard-panel" + (oneHanded ? " is-one-handed" : "")} role="dialog" aria-label="Strimmer Keyboard" style={{ position: "fixed", zIndex: 4100, left: keyboardFloating ? panelPosition.x : 0, top: keyboardFloating ? panelPosition.y : "auto", bottom: keyboardFloating ? "auto" : 0, width: oneHanded ? "min(78vw, 560px)" : "min(760px, calc(100vw - 20px))", transform: oneHanded ? "translateX(0)" : undefined, maxHeight: "calc(100dvh - 16px)", overflowY: "auto", boxSizing: "border-box", padding: "10px max(10px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left))", background: panelBackground, border: "1px solid #c9a65a", borderRadius: keyboardFloating ? 18 : "18px 18px 0 0", boxShadow: "0 14px 50px rgba(0,0,0,.42)", color: panelText, zoom: keyboardScale }}>
@@ -882,7 +882,7 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
           ["Undo",()=>editTarget("undo")],["Select all",()=>editTarget("select")],["Copy",()=>editTarget("copy")],["Cut",()=>editTarget("cut")],["Paste",()=>editTarget("paste")],
           ["One handed",()=>setOneHanded(v=>!v)],["Resize −",()=>setKeyboardScale(v=>Math.max(.75,Number((v-.1).toFixed(2))))],["Resize +",()=>setKeyboardScale(v=>Math.min(1.25,Number((v+.1).toFixed(2))))],
           ["Floating",()=>setKeyboardFloating(true)],["Dock bottom",()=>setKeyboardFloating(false)],["Next language",()=>setKeyboardLanguage(v=>(v+1)%3)],["Settings",()=>setKeyboardSettingsOpen(v=>!v)],
-          ["Share Gboard",()=>{const el=target();const textValue=el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.value : ""; if(navigator.share) void navigator.share({text:textValue||"Using Strimmer Keyboard"}).catch(()=>undefined); else setKeyboardNotice("Sharing is not supported on this device.");}]
+          ["Share text",()=>{const el=target();const textValue=el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.value : ""; if(navigator.share) void navigator.share({text:textValue||"Using Strimmer Keyboard"}).catch(()=>undefined); else setKeyboardNotice("Sharing is not supported on this device.");}]
         ].map(([label,action])=><button key={label as string} type="button" onPointerDown={e=>e.preventDefault()} onClick={action as ()=>void} style={{...keyStyle,height:42,fontSize:11,background:"rgba(255,255,255,.1)",color:panelText}}>{label as string}</button>)}
       </div> : <div style={{ display: "grid", gap: 6 }}>
         {rows.map((row,i)=><div key={row} style={{ display: "grid", gridTemplateColumns: i===2 ? "1.35fr repeat(7,minmax(0,1fr)) 1.35fr" : "repeat("+row.length+",minmax(0,1fr))", gap: 5 }}>
@@ -896,7 +896,7 @@ function StrimmerKeyboard({ mode, onClose, onEmojiPicker }: { mode: "keyboard" |
           <button type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>key("↵")} style={{ ...keyStyle, height: 44, fontSize: 15 }}>↵</button>
         </div>
       </div>}
-      {keyboardSettingsOpen && <div style={{display:"flex",gap:8,alignItems:"center",marginTop:8,flexWrap:"wrap"}}><label style={{fontSize:11}}>Theme <select value={keyboardTheme} onChange={e=>setKeyboardTheme(e.target.value as "gold"|"pearl"|"obsidian")}><option value="gold">Gold</option><option value="pearl">Pearl</option><option value="obsidian">Obsidian</option></select></label><span style={{fontSize:11}}>Language: {["English","French","Yoruba"][keyboardLanguage]}</span><button type="button" onClick={()=>setKeyboardClipboard([])} style={{...keyStyle,height:30,fontSize:10}}>Clear clipboard</button></div>}
+      {keyboardSettingsOpen && <div style={{display:"flex",gap:8,alignItems:"center",marginTop:8,flexWrap:"wrap"}}><label style={{fontSize:11}}>Theme <select value={keyboardTheme} onChange={e=>setKeyboardTheme(e.target.value as "gold"|"pearl"|"obsidian")}><option value="gold">Gold</option><option value="pearl">Pearl</option><option value="obsidian">Obsidian</option></select></label><span style={{fontSize:11}}>Language: {["English (QWERTY)","French (AZERTY)","Yoruba (QWERTY)"][keyboardLanguage]}</span><button type="button" onClick={()=>setKeyboardClipboard([])} style={{...keyStyle,height:30,fontSize:10}}>Clear clipboard</button></div>}
       {keyboardNotice && <p role="status" style={{margin:"8px 0 0",fontSize:11,color:panelText}}>{keyboardNotice}</p>}
       <p style={{ margin: "8px 0 0", textAlign: "center", color: "rgba(255,255,255,.45)", fontSize: 10 }}>Strimmer Keyboard · White and gold edition · Clipboard {keyboardClipboard.length}/12</p>
     </div>
