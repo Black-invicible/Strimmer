@@ -2871,3 +2871,11 @@ button,a{accent-color:#b78a2b}
   .status-create-tools { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
   .status-create-tools > * { width: 100%; }
 }
+
+.status-create-stickers { display: grid; gap: 10px; margin: 0 0 16px; padding: 12px; border: 1px solid rgba(217,182,109,.22); border-radius: 12px; background: rgba(217,182,109,.04); }
+.status-create-stickers > strong { color: #f0dfbd; font-size: .82rem; }
+.status-create-stickers > div { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 8px; }
+.status-create-stickers button { aspect-ratio: 1; min-width: 0; padding: 4px; overflow: hidden; border: 1px solid rgba(217,182,109,.2); border-radius: 9px; background: #0c0c11; }
+.status-create-stickers button.selected { border-color: var(--gold, #d9b66d); box-shadow: 0 0 0 2px rgba(217,182,109,.18); }
+.status-create-stickers img { display: block; width: 100%; height: 100%; object-fit: contain; }
+@media (max-width: 600px) { .status-create-stickers > div { grid-template-columns: repeat(4, minmax(0,1fr)); } }
