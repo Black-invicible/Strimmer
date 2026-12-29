@@ -298,3 +298,19 @@ body {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
+
+
+/* Group creation: compact, icon-led white-and-gold controls. */
+.group-create-card{max-width:460px}
+.group-create-intro{margin:-6px 0 20px;color:var(--text-secondary,#8b867c);line-height:1.6;font-size:.9rem}
+.group-create-field{display:grid;gap:9px;margin:16px 0}
+.group-field-label{display:flex;align-items:center;gap:9px;font-size:.82rem;font-weight:800;color:var(--text-primary,#f4f0e8)}
+.group-field-icon{display:grid;place-items:center;width:27px;height:27px;border:1px solid rgba(210,174,95,.34);border-radius:9px;color:#c9a75c;background:rgba(210,174,95,.09)}
+.group-create-field input,.group-create-field textarea{width:100%;box-sizing:border-box}
+.group-create-limit{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:16px 0;border:1px solid rgba(210,174,95,.24);border-radius:13px;background:rgba(210,174,95,.07);color:#c9a75c}
+.group-create-limit>span:first-child{font-size:23px}
+.group-create-limit strong,.group-create-limit small{display:block}
+.group-create-limit strong{font-size:.82rem;color:var(--text-primary,#f4f0e8)}
+.group-create-limit small{margin-top:3px;font-size:.72rem;color:var(--text-secondary,#a7a39b)}
+.group-create-count{display:inline-flex;margin-left:7px;padding:3px 7px;border-radius:99px;border:1px solid rgba(210,174,95,.3);font-size:.7rem}
+#group-create-open:disabled{opacity:.55;cursor:not-allowed}
