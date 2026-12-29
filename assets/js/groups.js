@@ -190,7 +190,8 @@ $("groups-list")?.addEventListener("click",async e=>{
   }else await openGroup(g.id);
  }catch(err){toast(err.message||"Could not join this group.");}
 });
-$("group-create-open")?.addEventListener("click",()=>{if(!needLogin())$("group-create-modal").showModal();});
+async function refreshGroupCreationLimit(){const button=$("group-create-open");if(!button||!uid()||!database())return;try{const {count,error}=await database().from("strimmer_groups").select("id",{count:"exact",head:true}).eq("created_by",uid());if(error)throw error;const total=Number(count||0);button.innerHTML='<span aria-hidden="true">＋</span> Create group <small class="group-create-count">'+total+'/50</small>';button.disabled=total>=50;button.title=total>=50?"You have reached your 50-group limit":(50-total)+" groups remaining";}catch(error){button.disabled=false;button.title="Create a group";}}
+$("group-create-open")?.addEventListener("click",async()=>{if(needLogin())return;await refreshGroupCreationLimit();const {count,error}=await database().from("strimmer_groups").select("id",{count:"exact",head:true}).eq("created_by",uid());if(error){toast(error.message||"Could not check your group limit.");return;}if(Number(count||0)>=50){toast("You have reached your limit of 50 groups.");return;}$("group-create-modal").showModal();});
 $("group-create-form")?.addEventListener("submit",async e=>{
  e.preventDefault();if(needLogin())return;
  const btn=e.currentTarget.querySelector('button[type="submit"]');if(!btn){toast("Create-group form is incomplete. Refresh Strimmer and try again.");return;}btn.disabled=true;
@@ -198,11 +199,14 @@ $("group-create-form")?.addEventListener("submit",async e=>{
   const db=database();if(!db)throw Error("Strimmer is still connecting to the group service. Refresh and try again.");
   const name=$("group-name")?.value.trim(),description=$("group-description")?.value.trim()||"";
   if(!name)throw Error("Enter a group name.");
+  const {count:ownedCount,error:countError}=await db.from("strimmer_groups").select("id",{count:"exact",head:true}).eq("created_by",uid());
+  if(countError)throw countError;
+  if(Number(ownedCount||0)>=50)throw Error("You have reached your limit of 50 groups.");
   const {data:g,error}=await db.from("strimmer_groups").insert({name,description,created_by:uid(),is_public:true,group_type:"community"}).select("id,name,description,created_by,created_at,is_public,group_type").single();
   if(error)throw error;
   if(!g?.id)throw Error("The group was not returned after creation. Refresh Groups and check whether it was created.");
   const {error:me}=await db.from("strimmer_group_members").insert({group_id:g.id,user_id:uid(),role:"owner"});if(me)throw me;
-  $("group-create-modal").close();e.currentTarget.reset();toast("Your group has been created.");await loadGroups();await openGroup(g.id);
+  $("group-create-modal").close();e.currentTarget.reset();toast("Your group has been created.");await refreshGroupCreationLimit();await loadGroups();await openGroup(g.id);
  }catch(err){toast(err.message||"Could not create the group.");}
  finally{btn.disabled=false;}
 });
