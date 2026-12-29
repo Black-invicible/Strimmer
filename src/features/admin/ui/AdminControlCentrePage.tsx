@@ -1,6 +1,6 @@
 import { MessagesSquare, Flag, Receipt, HandCoins, ScrollText, Clapperboard, ShoppingBag, Settings, Crown, Wallet, ArrowLeft } from "lucide-react";
 import type { ComponentType, ReactElement } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import "../../../shared/ui/gold-black.css";
 import "./admin-tools.css";
 import { useCallback, useEffect, useState } from "react";
@@ -44,14 +44,9 @@ const adminTools: AdminTool[] = [
   { id: "settings", label: "Settings", icon: Settings, description: "Platform rules and visibility controls. Coming soon, with audited changes.", soon: true },
 ];
 
-export function AdminControlCentrePage() {
+export function AdminControlCentrePage({ tool }: { tool?: string } = {}) {
   const navigate = useNavigate();
-  const [activeTool, setActiveTool] = useState<string | null>(null);
-  const [infoTool, setInfoTool] = useState<AdminTool | null>(null);
-  const openTool = (tool: AdminTool) => {
-    if (tool.path) { navigate(tool.path); return; }
-    if (tool.section) { setActiveTool(tool.id); setInfoTool(null); window.scrollTo({ top: 0, behavior: "smooth" }); }
-  };
+  const openTool = (item: AdminTool) => navigate(item.path ?? "/admin/" + item.id);
 
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [busy, setBusy] = useState(true);
@@ -366,30 +361,32 @@ export function AdminControlCentrePage() {
   </>);
   const panelFor: Record<string, ReactElement> = { payouts: panel_payouts, withdrawals: panel_withdrawals, receipts: panel_receipts, security: panel_security, reports: panel_reports, live: panel_live, community: panel_community };
 
+  if (tool) {
+    const selected = adminTools.find((item) => item.id === tool);
+    const panel = selected?.section ? panelFor[selected.section] : null;
+    return <main className="admin-centre gb-surface admin-tools-page">
+      <header className="adm-page-head">
+        <Link to="/admin" className="adm-back"><ArrowLeft size={18} aria-hidden={true} /> Admin</Link>
+        <div>
+          <p className="eyebrow">ADMIN TOOL</p>
+          <h1>{selected?.label ?? "Not found"}</h1>
+          <p>{selected?.description ?? "This admin tool does not exist."}</p>
+        </div>
+      </header>
+      {error && <p className="global-error" role="alert">{error}</p>}
+      {panel ?? <section className="adm-empty"><strong>{selected?.soon ? "Coming soon" : "Nothing to show"}</strong><p>{selected?.soon ? "This tool is being built." : "Choose a tool from the admin page."}</p></section>}
+    </main>;
+  }
+
   return <main className="admin-centre gb-surface admin-tools-page">
     <header className="admin-centre-heading"><div><p className="eyebrow">BLACK ORGANIZATION · PLATFORM OPERATIONS</p><h1>Admin Control Centre</h1><p>Monitor Strimmer and oversee the community from one secure workspace.</p></div><button type="button" className="button button-outline" onClick={() => void load()} disabled={busy}>{busy ? "Refreshing…" : "Refresh data"}</button></header>
     {error && <p className="global-error" role="alert">{error}</p>}
     <section className="admin-centre-banner"><span className="admin-centre-shield"><Crown size={22} aria-hidden="true" /></span><div><strong>Administrator access verified</strong><p>Administrative data is loaded through a server-side permission check. Only approved administrator accounts can retrieve it.</p></div></section>
     <section className="adm-tools" aria-label="Admin tools">
-      {adminTools.map((tool) => { const Icon = tool.icon; return <button key={tool.id} type="button" className={"adm-tool" + (activeTool === tool.id ? " is-active" : "") + (tool.soon ? " is-soon" : "")} onClick={() => setInfoTool(tool)} aria-label={tool.label}>
+      {adminTools.map((tool) => { const Icon = tool.icon; return <button key={tool.id} type="button" className={"adm-tool" + "" + (tool.soon ? " is-soon" : "")} onClick={() => openTool(tool)} aria-label={tool.label}>
         <span className="adm-tool-icon"><Icon size={24} aria-hidden={true} /></span><span className="adm-tool-label">{tool.label}</span>
       </button>; })}
     </section>
-    {infoTool && <div className="adm-sheet-backdrop" onClick={() => setInfoTool(null)}>
-      <div className="adm-sheet" role="dialog" aria-modal="true" aria-label={infoTool.label} onClick={(event) => event.stopPropagation()}>
-        <span className="adm-sheet-icon"><infoTool.icon size={26} aria-hidden={true} /></span>
-        <h3>{infoTool.label}</h3>
-        <p>{infoTool.description}</p>
-        <div className="adm-sheet-actions">
-          {infoTool.soon ? <span className="adm-soon-pill">Coming soon</span> : <button type="button" className="adm-primary" onClick={() => openTool(infoTool)}>{infoTool.path ? "Open" : "Open panel"}</button>}
-          <button type="button" className="adm-secondary" onClick={() => setInfoTool(null)}>Close</button>
-        </div>
-      </div>
-    </div>}
-    {activeTool && panelFor[activeTool] && <section className="adm-panel-wrap">
-      <button type="button" className="adm-back" onClick={() => setActiveTool(null)}><ArrowLeft size={18} aria-hidden={true} /> All tools</button>
-      {panelFor[activeTool]}
-    </section>}
 
 
     <div className="admin-centre-section-heading"><div><p className="eyebrow">LIVE OVERVIEW</p><h2>Platform at a glance</h2></div><span>{busy ? "Updating…" : "Connected to Strimmer database"}</span></div>

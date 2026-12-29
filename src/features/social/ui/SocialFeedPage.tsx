@@ -65,6 +65,13 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [body, setBody] = useState("");
   const [mediaFile, setMediaFile] = useState<File | null>(null);
+  const [mediaPreview, setMediaPreview] = useState<string | null>(null);
+  useEffect(() => {
+    if (!mediaFile) { setMediaPreview(null); return; }
+    const url = URL.createObjectURL(mediaFile);
+    setMediaPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [mediaFile]);
   const [loading, setLoading] = useState(true);
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState("");
@@ -481,7 +488,7 @@ export function SocialFeedPage({ user, profile, onSignIn }: SocialFeedPageProps)
             <div className="social-composer-media-tools">
               <label className="social-media-picker icon-action" htmlFor="social-post-media" title="Add photo or video" aria-label="Add photo or video"><ImagePlus size={18} /><span>Add media</span></label>
               <input id="social-post-media" type="file" accept="image/*,video/*" disabled={!user || publishing} onChange={(event) => setMediaFile(event.target.files?.[0] ?? null)} />
-              {mediaFile && <span className="social-media-selected">{mediaFile.name} · {(mediaFile.size / (1024 * 1024)).toFixed(1)} MB <button type="button" className="icon-action" aria-label="Remove selected media" title="Remove selected media" onClick={() => { setMediaFile(null); const picker = document.getElementById("social-post-media") as HTMLInputElement | null; if (picker) picker.value = ""; }}><X size={15} /></button></span>}
+              {mediaFile && <figure className="social-media-preview">{mediaPreview && (mediaFile.type.startsWith("video/") ? <video src={mediaPreview} muted playsInline controls /> : <img src={mediaPreview} alt="Selected photo, ready to post" />)}<figcaption><span>{mediaFile.name}</span><small>{(mediaFile.size / (1024 * 1024)).toFixed(1)} MB</small></figcaption><button type="button" className="icon-action" aria-label="Remove selected media" title="Remove selected media" onClick={() => { setMediaFile(null); const picker = document.getElementById("social-post-media") as HTMLInputElement | null; if (picker) picker.value = ""; }}><X size={15} /></button></figure>}
             </div>
             <div className="social-composer-footer">
               <span>{body.length.toLocaleString()} / 5,000</span>

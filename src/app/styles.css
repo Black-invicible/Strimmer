@@ -2770,3 +2770,61 @@ button,a{accent-color:#b78a2b}
   .social-post-card { border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-bottom: 14px; }
   .social-post-media { width: 100%; margin: 12px 0 0; border-radius: 12px; }
 }
+
+/* Feed composer: a real preview of the file you chose */
+.social-media-preview {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+.social-media-preview img,
+.social-media-preview video {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #000;
+}
+
+.social-media-preview figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  font-size: 0.86rem;
+}
+
+.social-media-preview figcaption span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.social-media-preview figcaption small {
+  flex: 0 0 auto;
+  color: var(--muted, #7a6a4a);
+}
+
+.social-media-preview .icon-action {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  cursor: pointer;
+}

@@ -173,3 +173,38 @@
 @media (prefers-reduced-motion: reduce) {
   .adm-sheet { animation: none; }
 }
+
+/* Dedicated admin tool page */
+.adm-page-head {
+  display: grid;
+  gap: 12px;
+  padding: 6px 0 4px;
+}
+
+.adm-page-head h1 {
+  margin: 4px 0 2px;
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: var(--gb-gold-2);
+}
+
+.adm-page-head p {
+  margin: 0;
+  color: var(--gb-muted);
+  line-height: 1.5;
+}
+
+.adm-empty {
+  display: grid;
+  gap: 6px;
+  padding: 36px 18px;
+  text-align: center;
+  border: 1px dashed var(--gb-line);
+  border-radius: 20px;
+  color: var(--gb-muted);
+}
+
+.adm-empty strong {
+  color: var(--gb-text);
+  font-size: 1.05rem;
+}
