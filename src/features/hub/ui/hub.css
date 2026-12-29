@@ -1,0 +1,173 @@
+@import "../../../shared/ui/gold-black.css";
+
+/* All features hub: a gold icon grid following the active theme. */
+.fh-page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(28px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+}
+
+.fh-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.fh-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 800;
+  font-size: 1.02rem;
+}
+
+.fh-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  color: #120d05;
+  background: linear-gradient(180deg, var(--gb-gold-1), var(--gb-gold-2) 55%, var(--gb-gold-3));
+  font-weight: 900;
+}
+
+.fh-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--gb-line);
+  border-radius: 50%;
+  background: var(--gb-glass);
+  color: var(--gb-gold-2);
+  cursor: pointer;
+}
+
+.fh-title h1 {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: var(--gb-gold-2);
+}
+
+.fh-title p {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  color: var(--gb-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.fh-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 16px;
+  border: 1px solid var(--gb-line);
+  border-radius: 999px;
+  background: var(--gb-glass);
+}
+
+.fh-search svg {
+  color: var(--gb-gold-2);
+  flex: 0 0 auto;
+}
+
+.fh-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--gb-text);
+  font: inherit;
+}
+
+.fh-empty {
+  margin: 0;
+  color: var(--gb-muted);
+  text-align: center;
+}
+
+/* Four columns on phones, like the mockup */
+.fh-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.fh-tile {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 10px;
+  aspect-ratio: 1 / 1;
+  padding: 10px 6px;
+  border: 1.5px solid var(--gb-gold-2);
+  border-radius: 20px;
+  background: var(--gb-glass);
+  color: var(--gb-text);
+  text-decoration: none;
+  font: inherit;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 18px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  transition: transform 120ms ease;
+  box-sizing: border-box;
+}
+
+.fh-tile:active {
+  transform: scale(0.95);
+}
+
+.fh-tile:focus-visible {
+  outline: 2px solid var(--gb-gold-1);
+  outline-offset: 3px;
+}
+
+.fh-tile-icon {
+  display: grid;
+  place-items: center;
+  color: var(--gb-gold-2);
+}
+
+.fh-tile-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.fh-tile.is-soon {
+  opacity: 0.55;
+  cursor: default;
+  border-style: dashed;
+}
+
+.fh-soon {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--gb-gold-2);
+  color: #120d05;
+  font-size: 0.6rem;
+  font-weight: 900;
+}
+
+@media (min-width: 720px) {
+  .fh-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
