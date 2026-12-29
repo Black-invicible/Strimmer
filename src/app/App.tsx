@@ -940,6 +940,8 @@ function StrimmerWorkspaceApp() {
     return { x: Math.max(8, window.innerWidth - 124), y: Math.max(8, window.innerHeight - 174) };
   });
   const keyboardShortcutDrag = useRef<{ pointerX: number; pointerY: number; startX: number; startY: number; moved: boolean } | null>(null);
+  const analyticsSessionId = useRef("");
+  const analyticsLastRoute = useRef("");
   useEffect(() => {
     const rememberTypingTarget = (event: FocusEvent) => {
       const el = event.target;
@@ -1248,6 +1250,46 @@ function StrimmerWorkspaceApp() {
     return () => { active = false; };
   }, [user?.id]);
   const location = useLocation();
+  useEffect(() => {
+    const routeKey = location.pathname + location.search;
+    if (analyticsLastRoute.current === routeKey) return;
+    analyticsLastRoute.current = routeKey;
+    try {
+      if (!analyticsSessionId.current) {
+        analyticsSessionId.current = window.sessionStorage.getItem("strimmer-analytics-session") || (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : "session-" + Math.random().toString(36).slice(2));
+        window.sessionStorage.setItem("strimmer-analytics-session", analyticsSessionId.current);
+      }
+    } catch {
+      if (!analyticsSessionId.current) analyticsSessionId.current = "session-" + Math.random().toString(36).slice(2);
+    }
+    const params = new URLSearchParams(location.search);
+    let referrerHost = "";
+    try {
+      if (document.referrer) {
+        const referrer = new URL(document.referrer);
+        if (referrer.hostname !== window.location.hostname) referrerHost = referrer.hostname.slice(0, 120);
+      }
+    } catch { /* Ignore malformed referrer values. */ }
+    const agent = navigator.userAgent || "";
+    const deviceType = /tablet|ipad/i.test(agent) ? "Tablet" : /mobile|android|iphone/i.test(agent) ? "Mobile" : "Desktop";
+    const metadata = {
+      session_id: analyticsSessionId.current,
+      referrer_host: referrerHost,
+      utm_source: (params.get("utm_source") || "").slice(0, 80),
+      utm_medium: (params.get("utm_medium") || "").slice(0, 80),
+      utm_campaign: (params.get("utm_campaign") || "").slice(0, 120),
+      utm_content: (params.get("utm_content") || "").slice(0, 120),
+      device_type: deviceType
+    };
+    void supabase.from("strimmer_analytics_events").insert({
+      user_id: user?.id || null,
+      event_name: "page_view",
+      page_path: location.pathname.slice(0, 300),
+      metadata
+    }).then(({ error }) => {
+      if (error) console.debug("Strimmer page analytics skipped:", error.message);
+    });
+  }, [location.pathname, location.search, user?.id]);
   function openAuth(mode: "login" | "join") { setAuthMode(mode); setAuthOpen(true); }
   async function handleAccountAction() {
     if (!user) { openAuth("login"); return; }
