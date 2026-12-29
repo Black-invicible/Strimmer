@@ -1,24 +1,29 @@
 import { useState } from "react";
 import { ImagePlus } from "lucide-react";
-import { uploadProfileCover } from "../data/profile-service";
+import { useAuth } from "../application/AuthProvider";
 
-/** Lets a member choose a cover photo for their profile banner. */
-export function CoverPhotoControl({ userId, currentUrl }: { userId: string; currentUrl: string | null }) {
+export function CoverPhotoControl() {
+  const { user, profile, updateCurrentCover } = useAuth();
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const currentUrl = (profile as (typeof profile & { cover_url?: string | null }))?.cover_url ?? null;
 
   async function onChoose(file: File | undefined) {
-    if (!file) return;
+    if (!file || !user) return;
     setMessage("");
-    setPreview(URL.createObjectURL(file));
+    const localPreview = URL.createObjectURL(file);
+    setPreview(localPreview);
     setBusy(true);
     try {
-      await uploadProfileCover(userId, file);
+      const savedUrl = await updateCurrentCover(file);
+      setPreview(savedUrl);
       setMessage("Cover photo saved.");
     } catch (cause) {
+      setPreview(null);
       setMessage(cause instanceof Error ? cause.message : "Your cover photo could not be saved.");
     } finally {
+      URL.revokeObjectURL(localPreview);
       setBusy(false);
     }
   }
@@ -31,7 +36,7 @@ export function CoverPhotoControl({ userId, currentUrl }: { userId: string; curr
     <label className="cover-control-button">
       <ImagePlus size={18} aria-hidden="true" />
       <span>{busy ? "Saving cover…" : shown ? "Change cover photo" : "Add cover photo"}</span>
-      <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden disabled={busy} onChange={(event) => void onChoose(event.target.files?.[0])} />
+      <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden disabled={busy} onChange={(event) => { void onChoose(event.target.files?.[0]); event.currentTarget.value = ""; }} />
     </label>
     {message && <p className="cover-control-message" role="status">{message}</p>}
   </section>;
