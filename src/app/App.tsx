@@ -1253,6 +1253,7 @@ function StrimmerWorkspaceApp() {
   useEffect(() => {
     const routeKey = location.pathname + location.search;
     if (analyticsLastRoute.current === routeKey) return;
+    const firstPageView = !analyticsLastRoute.current;
     analyticsLastRoute.current = routeKey;
     try {
       if (!analyticsSessionId.current) {
@@ -1263,22 +1264,36 @@ function StrimmerWorkspaceApp() {
       if (!analyticsSessionId.current) analyticsSessionId.current = "session-" + Math.random().toString(36).slice(2);
     }
     const params = new URLSearchParams(location.search);
-    let referrerHost = "";
+    let attribution: Record<string, string> = {};
     try {
-      if (document.referrer) {
-        const referrer = new URL(document.referrer);
-        if (referrer.hostname !== window.location.hostname) referrerHost = referrer.hostname.slice(0, 120);
+      attribution = JSON.parse(window.sessionStorage.getItem("strimmer-analytics-attribution") || "{}");
+      if (firstPageView) {
+        let referrerHost = "";
+        try {
+          if (document.referrer) {
+            const referrer = new URL(document.referrer);
+            if (referrer.hostname !== window.location.hostname) referrerHost = referrer.hostname.slice(0, 120);
+          }
+        } catch { /* Ignore malformed referrer values. */ }
+        attribution = {
+          referrer_host: referrerHost,
+          utm_source: (params.get("utm_source") || "").slice(0, 80),
+          utm_medium: (params.get("utm_medium") || "").slice(0, 80),
+          utm_campaign: (params.get("utm_campaign") || "").slice(0, 120),
+          utm_content: (params.get("utm_content") || "").slice(0, 120)
+        };
+        window.sessionStorage.setItem("strimmer-analytics-attribution", JSON.stringify(attribution));
       }
-    } catch { /* Ignore malformed referrer values. */ }
+    } catch { /* Session storage can be disabled by browser privacy settings. */ }
     const agent = navigator.userAgent || "";
     const deviceType = /tablet|ipad/i.test(agent) ? "Tablet" : /mobile|android|iphone/i.test(agent) ? "Mobile" : "Desktop";
     const metadata = {
       session_id: analyticsSessionId.current,
-      referrer_host: referrerHost,
-      utm_source: (params.get("utm_source") || "").slice(0, 80),
-      utm_medium: (params.get("utm_medium") || "").slice(0, 80),
-      utm_campaign: (params.get("utm_campaign") || "").slice(0, 120),
-      utm_content: (params.get("utm_content") || "").slice(0, 120),
+      referrer_host: String(attribution.referrer_host || ""),
+      utm_source: String(attribution.utm_source || ""),
+      utm_medium: String(attribution.utm_medium || ""),
+      utm_campaign: String(attribution.utm_campaign || ""),
+      utm_content: String(attribution.utm_content || ""),
       device_type: deviceType
     };
     void supabase.from("strimmer_analytics_events").insert({
