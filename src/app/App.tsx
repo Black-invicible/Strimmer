@@ -3,6 +3,7 @@ import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, usePa
 import type { User } from "@supabase/supabase-js";
 import { AuthDialog, useAuth } from "../features/identity";
 import { MemberQrCard } from "../features/identity/ui/MemberQrCard";
+import { AnalyzerAlarmRuntime } from "../features/ai/ui/AnalyzerAlarmRuntime";
 
 
 
@@ -39,7 +40,6 @@ const MarketplacePage = lazy(() => import("../features/marketplace/ui/Marketplac
 const STMStorePage = lazy(() => import("../features/stm-store/ui/STMStorePage").then((module) => ({ default: module.STMStorePage })));
 const MessagesPage = lazy(() => import("../features/messaging/ui/MessagesPage").then((module) => ({ default: module.MessagesPage })));
 const GroupsPage = lazy(() => import("../features/groups/ui/GroupsPage").then((module) => ({ default: module.GroupsPage })));
-import { AnalyzerAlarmRuntime } from "../features/ai/ui/AnalyzerAlarmRuntime";
 const StrimmerBiblePage = lazy(() => import("../features/bible/ui/StrimmerBiblePage").then((module) => ({ default: module.StrimmerBiblePage })));
 const GamesPage = lazy(() => import("../features/games/ui/GamesPage").then((module) => ({ default: module.GamesPage })));
 const StrimmerAIPage = lazy(() => import("../features/ai/ui/StrimmerAIPage").then((module) => ({ default: module.StrimmerAIPage })));
