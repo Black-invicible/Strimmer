@@ -8,11 +8,12 @@ import "../../../shared/ui/gold-black.css";
 import "./my-profile.css";
 
 type PublicData = Awaited<ReturnType<typeof getPublicProfile>>;
-type Tab = "posts" | "videos" | "music" | "ebooks" | "gifts";
+type Tab = "posts" | "shorts" | "videos" | "music" | "ebooks" | "gifts";
 type MemberShort = { id: string; caption: string; video_path: string; created_at: string };
 
 const TABS: { id: Tab; label: string; icon: typeof Video }[] = [
   { id: "posts", label: "Posts", icon: Grid3X3 },
+  { id: "shorts", label: "Shorts", icon: Film },
   { id: "videos", label: "Videos", icon: Video },
   { id: "music", label: "Music", icon: Music },
   { id: "ebooks", label: "Ebooks", icon: BookOpen },
@@ -54,7 +55,7 @@ export function MyProfilePage() {
 
   const name = profile.display_name || profile.username || "Strimmer member";
   const verified = (data?.badges.length ?? 0) > 0;
-  const postCount = (data?.posts.length ?? 0) + creations.length + shorts.length;
+  const postCount = (data?.posts.length ?? 0) + creations.length;
   const coverUrl = (profile as any).cover_url as string | null | undefined;
   const shortUrl = (path: string) => supabase.storage.from("strimmer-post-media").getPublicUrl(path).data.publicUrl;
 
@@ -116,13 +117,9 @@ export function MyProfilePage() {
       ))}
     </nav>
 
-    {tab === "posts" && (items.posts.length + shorts.length === 0
-      ? <p className="my-profile-empty">Your posts and shorts will appear here.</p>
+    {tab === "posts" && (items.posts.length === 0
+      ? <p className="my-profile-empty">Your posts will appear here.</p>
       : <section className="my-profile-grid">
-          {shorts.map((short) => <button key={"short-" + short.id} type="button" className="my-profile-tile is-media" onClick={() => navigate("/shorts?short=" + short.id)} aria-label={"Open short: " + (short.caption || "video")}>
-            <video src={shortUrl(short.video_path)} muted playsInline preload="metadata" />
-            <span className="my-profile-tile-badge"><Film size={12} aria-hidden="true" /> Short</span>
-          </button>)}
           {items.posts.map((post) => <button key={post.id} type="button" className={"my-profile-tile" + (post.media_url ? " is-media" : " is-text")} onClick={() => navigate("/#post-" + post.id)} aria-label="Open post">
             {post.media_url && post.media_type === "image" && <img src={post.media_url} alt="" loading="lazy" />}
             {post.media_url && post.media_type === "video" && <video src={post.media_url} muted playsInline preload="metadata" />}
@@ -131,14 +128,19 @@ export function MyProfilePage() {
           </button>)}
         </section>)}
 
+    {tab === "shorts" && (shorts.length === 0
+      ? <p className="my-profile-empty">Your Shorts will appear here.</p>
+      : <section className="my-profile-grid">
+          {shorts.map((short) => <button key={"short-" + short.id} type="button" className="my-profile-tile is-media" onClick={() => navigate("/shorts?short=" + short.id)} aria-label={"Open short: " + (short.caption || "video")}>
+            <video src={shortUrl(short.video_path)} muted playsInline preload="metadata" />
+            <span className="my-profile-tile-badge"><Film size={12} aria-hidden="true" /> Short</span>
+          </button>)}
+        </section>)}
+
     {(tab === "videos" || tab === "music" || tab === "ebooks") && (tab === "videos"
-      ? (shorts.length + items.videos.length === 0
+      ? (items.videos.length === 0
           ? <p className="my-profile-empty">Nothing here yet.</p>
           : <section className="my-profile-grid">
-              {shorts.map((short) => <button key={"short-" + short.id} type="button" className="my-profile-tile is-media" onClick={() => navigate("/shorts?short=" + short.id)} aria-label={"Open short: " + (short.caption || "video")}>
-                <video src={shortUrl(short.video_path)} muted playsInline preload="metadata" />
-                <span className="my-profile-tile-badge"><Film size={12} aria-hidden="true" /> Short</span>
-              </button>)}
               {items.videos.map((item) => <button key={item.id} type="button" className="my-profile-tile" onClick={() => navigate("/marketplace?item=" + item.id)} aria-label={"Open " + item.title}>
                 <span className="my-profile-tile-icon"><Play size={22} aria-hidden="true" /></span>
                 <span className="my-profile-tile-title">{item.title}</span>
