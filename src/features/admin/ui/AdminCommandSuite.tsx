@@ -68,7 +68,7 @@ export function AdminCommandSuite({module}:{module:ModuleKey}){
  const refresh=()=>module==="members"?void loadUsers():module==="platform"?void loadSettings():module==="finance"?void loadFinance():void loadAi();
  const money=(value:unknown)=>"₦"+Number(value||0).toLocaleString("en-NG",{maximumFractionDigits:2});
  return <section className="admin-command-suite">
-  <header className="adm-page-head"><a className="adm-back" href="/admin">← Admin Control Centre</a><div><p className="eyebrow">PLATFORM OPERATIONS</p><h1>{heading}</h1><p>{descriptions[module]}</p></div></header>
+  <header className="adm-page-head"><a className="adm-back" href="/admin">← Admin Control Centre</a><div><p className="eyebrow">PLATFORM OPERATIONS</p><h1>{heading}</h1><p>{descriptions}</p></div></header>
   <div className="admin-suite-toolbar"><span><ShieldCheck size={15}/> Administrator tools</span><button type="button" onClick={refresh} disabled={busy}><RefreshCw size={15}/> Refresh</button></div>
   {error&&<p className="global-error" role="alert">{error}</p>}{notice&&<p className="admin-suite-notice" role="status"><Check size={15}/>{notice}</p>}
   {module==="members"&&<>
