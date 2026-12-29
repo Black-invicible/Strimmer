@@ -11,7 +11,6 @@ export function GroupsPage({ user }: { user: User }) {
   const [groups, setGroups] = useState<Group[]>([]);
   const [active, setActive] = useState<Group | null>(null);
   const [messages, setMessages] = useState<GroupMessage[]>([]);
-  const [memberships, setMemberships] = useState<string[]>([]);
   const [groupCount, setGroupCount] = useState(0);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -40,11 +39,11 @@ export function GroupsPage({ user }: { user: User }) {
         creatorIds.length ? db.from("profiles").select("id,display_name,username").in("id", creatorIds) : Promise.resolve({ data: [] }),
         ids.length ? db.from("strimmer_group_members").select("group_id").in("group_id", ids) : Promise.resolve({ data: [] })
       ]);
-      const profileMap = new Map((profiles || []).map((p: any) => [p.id, p.display_name || p.username || "Strimmer member"]));
+      const profileMap = new Map<string, string>((profiles || []).map((p: any): [string, string] => [String(p.id), String(p.display_name || p.username || "Strimmer member")]));
       const counts = new Map<string, number>();
       (roster || []).forEach((row: any) => counts.set(row.group_id, (counts.get(row.group_id) || 0) + 1));
-      const joined = new Set((mine || []).map((item: any) => item.group_id));
-      setMemberships([...joined]); setGroupCount(Number(count || 0));
+      const joined = new Set<string>((mine || []).map((item: any) => String(item.group_id)));
+      setGroupCount(Number(count || 0));
       setGroups(list.map((item) => ({ ...item, creator_name: profileMap.get(item.created_by) || "Strimmer member", members: counts.get(item.id) || 0, joined: joined.has(item.id) })));
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not load groups."); }
     finally { setLoading(false); }
@@ -57,7 +56,7 @@ export function GroupsPage({ user }: { user: User }) {
     const rows = (data || []) as GroupMessage[];
     const senders = [...new Set(rows.map((row) => row.sender_id))];
     const { data: profiles } = senders.length ? await db.from("profiles").select("id,display_name,username").in("id", senders) : { data: [] };
-    const map = new Map((profiles || []).map((p: any) => [p.id, p.display_name || p.username || "Member"]));
+    const map = new Map<string, string>((profiles || []).map((p: any): [string, string] => [String(p.id), String(p.display_name || p.username || "Member")]));
     setMessages(rows.map((row) => ({ ...row, sender_name: map.get(row.sender_id) || "Member" })));
   }, []);
 
