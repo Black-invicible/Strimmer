@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Activity, Bot, CalendarDays, Check, ChevronLeft, ChevronRight, CircleDollarSign, LockKeyhole, RefreshCw, Search, Settings2, ShieldCheck, ToggleLeft, ToggleRight, Users, Wrench, Sparkles, Wallet, Eye, Radio, Film, BookOpen, ShoppingBag, MessageCircle, Clapperboard, HeartHandshake } from "lucide-react";
+import { Activity, Bot, CalendarDays, Check, ChevronLeft, ChevronRight, CircleDollarSign, LockKeyhole, RefreshCw, Search, Settings2, ShieldCheck, ToggleLeft, ToggleRight, Users, Wrench, Sparkles, Wallet, Eye, Radio, Film, BookOpen, ShoppingBag, MessageCircle, Clapperboard, HeartHandshake, ScrollText } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import "./admin-tools.css";
 
@@ -99,6 +99,14 @@ export function AdminCommandSuite({module}:{module:ModuleKey}){
   {module==="ai"&&<>
    <div className="admin-suite-stats"><article><MessageCircle/><strong>{Number(ai?.conversations||0).toLocaleString()}</strong><small>AI conversations stored</small></article><article><Bot/><strong>{Number(ai?.personal_ai_profiles||0).toLocaleString()}</strong><small>Personal AI profiles</small></article><article><Sparkles/><strong>{Number(ai?.enabled_personal_ais||0).toLocaleString()}</strong><small>Enabled personal AIs</small></article><article><Activity/><strong>{Number(ai?.auto_reply_enabled||0).toLocaleString()}</strong><small>Auto-reply enabled</small></article></div>
    <article className="admin-suite-card"><div className="admin-suite-card-heading"><span className="admin-suite-icon"><Bot/></span><div><strong>Strimmer AI service overview</strong><small>Aggregate usage and adoption indicators.</small></div><span className="admin-suite-state-ok">Connected data</span></div><p>{ai?.privacy||"AI reporting is loading."}</p><p className="admin-suite-footnote">This dashboard does not read or learn from private user messages. AI learning must use explicit permissions, privacy controls and approved public or opted-in data sources.</p></article>
+  </>}
+
+  {module==="system"&&<>
+   <div className="admin-suite-stats"><article><ShieldCheck/><strong>{system?.database_connected?"Healthy":"Check"}</strong><small>Core database queries</small></article><article><Activity/><strong>{Number(system?.events_24h||0).toLocaleString()}</strong><small>Analytics events · 24 hours</small></article><article><Users/><strong>{Number(system?.open_reports||0).toLocaleString()}</strong><small>Open community reports</small></article><article><ScrollText/><strong>{Number(system?.admin_actions_7d||0).toLocaleString()}</strong><small>Admin actions · 7 days</small></article></div>
+   <article className="admin-suite-card"><div className="admin-suite-card-heading"><span className="admin-suite-icon"><Activity/></span><div><strong>Core service checks</strong><small>Live database query checks from the protected admin service.</small></div><span className={system?.database_connected?"admin-suite-state-ok":"admin-suite-state-warning"}>{system?.database_connected?"Connected":"Needs attention"}</span></div>
+    <div className="admin-suite-health-list">{(system?.services||[]).map((item:any)=><div className="admin-suite-health-row" key={item.key}><span className="admin-suite-health-dot" data-healthy={item.healthy?"true":"false"}/><div><strong>{String(item.key).replaceAll("_"," ")}</strong><small>{item.detail}</small></div><b>{item.healthy?"Online":"Error"}</b></div>)}</div>
+   </article>
+   <p className="admin-suite-footnote">{system?.note||"System checks are loading. This page does not expose secrets or private message content."}</p>
   </>}
  </section>;
 }
