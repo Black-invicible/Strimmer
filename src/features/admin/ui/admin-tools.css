@@ -1,0 +1,175 @@
+@import "../../../shared/ui/gold-black.css";
+
+/* Admin: a neat tool grid. Each tool is an icon with its name under it. */
+.admin-tools-page {
+  padding-bottom: 48px;
+}
+
+.adm-tools {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 10px;
+  margin: 18px 0 8px;
+}
+
+@media (min-width: 900px) {
+  .adm-tools {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.adm-tool {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 6px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--gb-text);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.adm-tool-icon {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 20px;
+  border: 1.5px solid var(--gb-gold-2);
+  background: var(--gb-glass);
+  color: var(--gb-gold-2);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+  transition: transform 120ms ease;
+}
+
+.adm-tool:active .adm-tool-icon {
+  transform: scale(0.93);
+}
+
+.adm-tool.is-active .adm-tool-icon {
+  background: linear-gradient(180deg, var(--gb-gold-1), var(--gb-gold-2) 55%, var(--gb-gold-3));
+  color: #120d05;
+}
+
+.adm-tool.is-soon .adm-tool-icon {
+  border-style: dashed;
+  opacity: 0.7;
+}
+
+.adm-tool-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.adm-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.adm-sheet {
+  width: min(520px, 100%);
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 22px 20px calc(22px + env(safe-area-inset-bottom, 0px));
+  border-radius: 24px 24px 0 0;
+  border: 1px solid var(--gb-line);
+  border-bottom: 0;
+  background: var(--gb-surface-bg, #fff);
+  color: var(--gb-text);
+  box-sizing: border-box;
+  animation: adm-rise 180ms ease-out;
+}
+
+.adm-sheet-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  color: var(--gb-gold-2);
+  border: 1.5px solid var(--gb-gold-2);
+}
+
+.adm-sheet h3 {
+  margin: 4px 0 0;
+  font-size: 1.2rem;
+  font-weight: 900;
+}
+
+.adm-sheet p {
+  margin: 0;
+  color: var(--gb-muted);
+  line-height: 1.5;
+}
+
+.adm-sheet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.adm-primary,
+.adm-secondary,
+.adm-back,
+.adm-soon-pill {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.adm-primary {
+  border: 0;
+  color: #120d05;
+  background: linear-gradient(180deg, var(--gb-gold-1), var(--gb-gold-2) 55%, var(--gb-gold-3));
+}
+
+.adm-secondary,
+.adm-back {
+  border: 1px solid var(--gb-line);
+  background: var(--gb-glass);
+  color: var(--gb-text);
+}
+
+.adm-soon-pill {
+  display: inline-flex;
+  align-items: center;
+  border: 1px dashed var(--gb-line);
+  color: var(--gb-muted);
+}
+
+.adm-panel-wrap {
+  display: grid;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.adm-back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@keyframes adm-rise {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-sheet { animation: none; }
+}
