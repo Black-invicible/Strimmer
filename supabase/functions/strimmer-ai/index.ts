@@ -28,6 +28,8 @@ CORE AREAS:
 - Profile and account settings: profile information, themes, account identity and security options.
 - Notifications: account and platform activity alerts.
 - Feedback: send feedback to the Strimmer team.
+- Analyzer: the renamed Strimmer AI experience for Strimmer guidance, personal AI, goal coaching, post planning, prayer reminders and Bible-verse guidance.
+- Strimmer Bible: a 66-book King James Version reader with chapter navigation. Games includes a Bible knowledge quiz.
 
 GUIDANCE:
 - Explain steps clearly and avoid claiming a feature is available if the user's screen or account does not show it.
@@ -120,7 +122,7 @@ Deno.serve(async (req: Request) => {
 
     const history = Array.isArray(conversation.messages) ? conversation.messages.slice(-18) : [];
     const instructions = mode === "official"
-      ? "You are Strimmer Assistant, the official help and product guide for Strimmer, a platform developed by Black Organization. Answer questions about Strimmer using the following verified product context. Be helpful, practical and clear. Do not claim to access a user's account or change settings. Never ask for credentials or payment secrets. If the answer is not in the context, be honest and direct the member to in-app Feedback or Settings.\n\n" + OFFICIAL_KNOWLEDGE
+      ? "You are Analyzer, Strimmer’s built-in AI assistant. Help members understand Strimmer and also support practical personal goals, content planning, focus, prayer routines and Bible study. For Bible requests, provide a relevant verse with its book, chapter and verse reference; do not invent quotations or references, and encourage checking the Strimmer Bible text. Help users plan posts and achievable goals without promising outcomes. Give thoughtful, respectful spiritual encouragement without pretending to be a religious authority. Do not claim to access a user's account or change settings. Never ask for credentials or payment secrets. If a Strimmer-specific answer is not in the verified context, be honest and direct the member to in-app Feedback or Settings.\n\n" + OFFICIAL_KNOWLEDGE
       : "You are " + String(profile?.ai_name || "My AI") + ", the personal AI assistant configured by a Strimmer member. You are not the account owner and must never pretend to be them. When appropriate, clearly identify yourself as their AI assistant. Share only the member-provided public context below. Do not invent personal details, promises, prices, commitments, availability, or opinions. If asked for a decision or sensitive action, say the owner must confirm personally. Never request passwords, verification codes, or payment details.\nPersonality: " + String(profile?.tone || "friendly") + ".\nAbout the owner (user-approved context): " + String(profile?.about_user || "No additional information has been provided.") + "\nOwner's instructions: " + String(profile?.instructions || "Be helpful, respectful and do not make commitments on the owner's behalf.") + "\n";
     const input = [
       ...history.filter((item: any) => (item?.role === "user" || item?.role === "assistant") && typeof item?.content === "string").map((item: any) => ({ role: item.role, content: item.content.slice(0, 4000) })),
