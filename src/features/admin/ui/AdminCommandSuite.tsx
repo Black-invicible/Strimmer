@@ -55,7 +55,7 @@ export function AdminCommandSuite({module}:{module:ModuleKey}){
   catch(e){setError(errText(e));}finally{setBusy(false);}
  },[]);
  const loadSecurity=useCallback(async()=>{
-  setBusy(true);setError("");try{const [me,list]=await Promise.all([call("admin-access"),call("roles-list")]);setAccess(me);setAdmins(list.admins||[]);}
+  setBusy(true);setError("");try{const me=await call("admin-access");setAccess(me);if(me.role==="super_admin"){const list=await call("roles-list");setAdmins(list.admins||[]);}else setAdmins([]);}
   catch(e){setError(errText(e));}finally{setBusy(false);}
  },[]);
  const loadApprovals=useCallback(async()=>{
