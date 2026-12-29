@@ -22,7 +22,14 @@ const DEFAULT_PROFILE: AIProfile = {
 export function StrimmerAIPage({ user }: { user: User }) {
   const [mode, setMode] = useState<AssistantMode>("official");
   const [view, setView] = useState<"chat" | "studio">("chat");
-  const [showAlarms, setShowAlarms] = useState(false);\n  const [sidebarOpen, setSidebarOpen] = useState(true);\n  const [historyQuery, setHistoryQuery] = useState("");\n  const [showTools, setShowTools] = useState(false);\n  const [listening, setListening] = useState(false);\n  const [voiceError, setVoiceError] = useState("");\n  const recognitionRef = useRef<any>(null);\n  const voiceBaseRef = useRef("");
+  const [showAlarms, setShowAlarms] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [historyQuery, setHistoryQuery] = useState("");
+  const [showTools, setShowTools] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [voiceError, setVoiceError] = useState("");
+  const recognitionRef = useRef<any>(null);
+  const voiceBaseRef = useRef("");
   const [profile, setProfile] = useState<AIProfile>(DEFAULT_PROFILE);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -83,7 +90,8 @@ export function StrimmerAIPage({ user }: { user: User }) {
       return;
     }
     const recognition = new SpeechRecognition();
-    recognition.lang = navigator.language || "en-NG";\n    voiceBaseRef.current = draft.trim() ? draft.trim() + " " : "";
+    recognition.lang = navigator.language || "en-NG";
+    voiceBaseRef.current = draft.trim() ? draft.trim() + " " : "";
     recognition.interimResults = true;
     recognition.continuous = true;
     recognition.onresult = (event: any) => {
