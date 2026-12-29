@@ -185,3 +185,68 @@
     scroll-snap-type: none;
   }
 }
+
+/* "Create story" card: a tall card with the photo, a gold plus and the label underneath */
+.strimmer-status-rail .status-own-card {
+  position: relative;
+  flex: 0 0 112px;
+  height: 196px;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+}
+
+.strimmer-status-rail .status-own-avatar-wrap {
+  width: 100%;
+  height: 100%;
+}
+
+.strimmer-status-rail .status-own-card .status-add-avatar {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  border: 0;
+}
+
+.strimmer-status-rail .status-own-card .status-add-avatar img {
+  object-fit: cover;
+}
+
+.strimmer-status-rail .status-own-card .status-own-add {
+  left: 50%;
+  right: auto;
+  bottom: 52px;
+  width: 36px;
+  height: 36px;
+  transform: translateX(-50%);
+  border-width: 3px;
+}
+
+.strimmer-status-rail .status-own-card > strong {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 26px;
+  padding: 0 6px;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--text, inherit);
+  background: var(--panel);
+}
+
+.strimmer-status-rail .status-own-card > small,
+.strimmer-status-rail .status-own-card > .status-own-actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6px;
+  text-align: center;
+  font-size: 0.7rem;
+  color: var(--muted, #7a6a4a);
+  background: var(--panel);
+}
