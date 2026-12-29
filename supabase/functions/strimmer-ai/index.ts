@@ -82,6 +82,20 @@ Deno.serve(async (req: Request) => {
     const conversationId = typeof body?.conversation_id === "string" ? body.conversation_id : null;
     if (!message || message.length > 4000) return json(400, { error: "Enter a message between 1 and 4,000 characters." });
 
+    if (body?.task === "status_assist") {
+      const instructions = "You are Strimmer AI, the writing and creativity assistant inside Strimmer Status Studio. Help members turn their own ideas into clear, expressive, engaging status updates. Preserve the author's intent, do not invent facts, avoid manipulative engagement bait, and keep the ready-to-post version under 500 characters. Return clearly labelled sections: IMPROVED VERSION, WHY IT WORKS, OPTIONAL ALTERNATIVE. Be supportive and practical.";
+      const aiResponse = await fetch("https://api.groq.com/openai/v1/responses", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + groqKey, "Content-Type": "application/json" },
+        body: JSON.stringify({ model: "openai/gpt-oss-20b", instructions, input: [{ role: "user", content: message }], max_output_tokens: 700 })
+      });
+      const aiPayload = await aiResponse.json().catch(() => ({}));
+      if (!aiResponse.ok) return json(502, { error: aiPayload?.error?.message || "Strimmer AI could not analyse this status." });
+      const reply = extractOutputText(aiPayload);
+      if (!reply) return json(502, { error: "Strimmer AI returned an empty analysis. Please try again." });
+      return json(200, { reply, task: "status_assist" });
+    }
+
     let profile: any = null;
     if (mode === "personal") {
       const { data, error } = await admin.from("strimmer_ai_profiles").select("*").eq("user_id", userId).maybeSingle();
