@@ -149,7 +149,7 @@ const groups={
     "Operational diagnostics"
   ]
 } as const;
-const liveTools=new Set(["Platform overview","Visitor analytics","Most viewed pages","Referrer sources","Device breakdown","Daily traffic trends","Campaign attribution","Campaign manager","Strimmer launch campaign","Campaign link generator","Campaign source tags","Campaign pause and resume","Member directory","Account suspension","Account restoration","Community reports","Post hiding","Post restoration","Content removal","Manual payment receipts","Creator wallet withdrawals","Marketplace payouts","Marketplace orders","Live event monitor","Scheduled live events","Live event cancellation","Notification announcements","Admin activity log","Story catalogue","Movies catalogue","Community sticker library","Creator submissions"]);
+const liveTools=new Set(["Platform overview","Visitor analytics","Most viewed pages","Referrer sources","Device breakdown","Daily traffic trends","Campaign attribution","Campaign manager","Campaign link generator","Campaign source tags","Campaign pause and resume","Community reports","Post hiding","Post restoration","Content removal","Manual payment receipts","Creator wallet withdrawals","Marketplace payouts","Live event monitor","Scheduled live events","Live event cancellation","Notification announcements","Admin activity log","Movies catalogue","Community sticker library"]);
 const routes:Record<string,string>={
   "Visitor analytics": "/admin/analytics",
   "Campaign manager": "/admin/campaigns",
