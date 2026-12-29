@@ -105,3 +105,30 @@ export async function uploadProfileAvatar(userId: string, file: File): Promise<S
   }
   return data;
 }
+
+const COVER_MAX_BYTES = 5 * 1024 * 1024;
+
+/** Uploads a profile cover photo and saves its link on the member's profile. */
+export async function uploadProfileCover(userId: string, file: File): Promise<void> {
+  if (!AVATAR_TYPES.includes(file.type as (typeof AVATAR_TYPES)[number])) {
+    throw new Error("Choose a JPG, PNG, WEBP or GIF image for your cover.");
+  }
+  if (file.size > COVER_MAX_BYTES) {
+    throw new Error("Your cover photo must be 5 MB or smaller.");
+  }
+  const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
+  const path = `${userId}/cover-${crypto.randomUUID()}.${extension}`;
+  const { error: uploadError } = await supabase.storage
+    .from(AVATAR_BUCKET)
+    .upload(path, file, { contentType: file.type, cacheControl: "3600", upsert: false });
+  if (uploadError) throw uploadError;
+
+  const { data: publicUrl } = supabase.storage.from(AVATAR_BUCKET).getPublicUrl(path);
+  const { error } = await (supabase.from("profiles") as any)
+    .update({ cover_url: publicUrl.publicUrl, updated_at: new Date().toISOString() })
+    .eq("id", userId);
+  if (error) {
+    await supabase.storage.from(AVATAR_BUCKET).remove([path]);
+    throw new Error("Your cover photo could not be saved. Please try again.");
+  }
+}
