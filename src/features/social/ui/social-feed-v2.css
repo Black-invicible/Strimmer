@@ -339,3 +339,104 @@
 .social-feed-page .social-post-actions .social-save-action.is-saved {
   color: var(--gb-gold-2, #b98a2b);
 }
+
+/* Home top: tagline and pill tabs, as in the mockup */
+.social-feed-page .feed-top {
+  display: grid;
+  gap: 12px;
+  padding: 14px 12px 6px;
+}
+
+.social-feed-page .feed-tagline {
+  margin: 0;
+  text-align: center;
+  font-family: "Brush Script MT", "Segoe Script", cursive;
+  font-size: 1.7rem;
+  line-height: 1.1;
+  color: var(--text, inherit);
+}
+
+.social-feed-page .feed-tagline em {
+  font-style: italic;
+  color: var(--gb-gold-2, #b98a2b);
+}
+
+.social-feed-page .feed-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.social-feed-page .feed-tab {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--gb-glass, var(--panel));
+  color: var(--text, inherit);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.social-feed-page .feed-tab.is-on {
+  background: linear-gradient(180deg, var(--gb-gold-1, #f6e39a), var(--gb-gold-2, #b98a2b) 55%, var(--gb-gold-3, #8a6418));
+  border-color: transparent;
+  color: #120d05;
+}
+
+.social-feed-page .feed-tab.is-soon {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Composer card: avatar, the prompt, Photo/Video/Music tools and a gold Post button */
+.social-feed-page .social-composer {
+  margin: 10px 12px 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--gb-glass, var(--panel));
+}
+
+.social-feed-page .social-composer-footer {
+  justify-content: flex-end;
+}
+
+.social-feed-page .social-composer-footer > span {
+  margin-right: auto;
+}
+
+.social-feed-page .social-composer-footer .button-gold {
+  min-height: 40px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 0;
+  background: linear-gradient(180deg, var(--gb-gold-1, #f6e39a), var(--gb-gold-2, #b98a2b) 55%, var(--gb-gold-3, #8a6418));
+  color: #120d05;
+  font-weight: 800;
+}
+
+.social-feed-page .social-composer-media-tools {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Post cards: rounded, dark gold in the dark theme */
+.social-feed-page .social-post-card {
+  margin: 10px 12px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--gb-glass, var(--panel));
+}
+
+@media (max-width: 640px) {
+  .social-feed-page .social-composer,
+  .social-feed-page .social-post-card {
+    margin-left: 0;
+    margin-right: 0;
+    border-radius: 0;
+  }
+}
