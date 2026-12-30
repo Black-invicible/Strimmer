@@ -370,3 +370,28 @@
   color: #3a2a06;
   cursor: pointer;
 }
+
+/* Initial behind each photo: visible if a photo is missing or fails to load */
+.dm-pin-face,
+.dm-card-face {
+  position: relative;
+}
+
+.dm-pin-letter,
+.dm-initial {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #f7cf57;
+  font-weight: 900;
+}
+
+.dm-pin-face img,
+.dm-card-face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

@@ -36,9 +36,9 @@ export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
   const [showPeople, setShowPeople] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const isDark = ["dark-gold", "midnight"].includes(document.documentElement.dataset.strimmerTheme ?? "");
-  const pinned: MapMember[] = nearbyEnabled
-    ? nearby.filter((item) => item.approximate_latitude && item.approximate_longitude).map((item) => ({ id: item.member_id, name: item.display_name || item.username || "Member", avatarUrl: item.avatar_url, latitude: item.approximate_latitude, longitude: item.approximate_longitude }))
-    : [];
+  const pinned: MapMember[] = nearby
+    .filter((item) => item.approximate_latitude && item.approximate_longitude)
+    .map((item) => ({ id: item.member_id, name: item.display_name || item.username || "Member", avatarUrl: item.avatar_url, latitude: item.approximate_latitude, longitude: item.approximate_longitude }));
 
   const loadMembers = useCallback(async () => {
     setLoading(true);
@@ -71,7 +71,7 @@ export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
       else if (address.data) setMapLocation({latitude:Number(address.data.latitude),longitude:Number(address.data.longitude)});
       const enabled = Boolean(prefs.data?.nearby_discovery_enabled);
       setNearbyEnabled(enabled);
-      if (enabled && loc.data) {
+      if (loc.data) {
         const {data} = await (supabase as any).rpc("strimmer_nearby_members",{p_radius_km:50,p_limit:40});
         if (active) setNearby((data || []) as typeof nearby);
       }
@@ -94,7 +94,7 @@ export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
       if (saveError) setError(saveError.message);
       else {
         setMapLocation(point);
-        if (nearbyEnabled) {
+        {
           const {data,error:nearbyError} = await (supabase as any).rpc("strimmer_nearby_members",{p_radius_km:50,p_limit:40});
           if (nearbyError) setError(nearbyError.message); else setNearby((data || []) as typeof nearby);
         }
@@ -243,12 +243,12 @@ export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
           </div>}
 
           {showPeople && <section className="dm-sheet" aria-label="Nearby people">
-            <header className="dm-sheet-head"><strong>{nearbyEnabled ? "Nearby friends" : "People"}</strong>{nearbyEnabled && <small>{nearby.length} active nearby</small>}</header>
+            <header className="dm-sheet-head"><strong>{nearby.length ? "Nearby friends" : "People"}</strong>{nearby.length > 0 && <small>{nearby.length} active nearby</small>}</header>
             <div className="dm-cards">
-              {(nearbyEnabled ? nearby.map((item) => ({ id: item.member_id, name: item.display_name || item.username || "Member", avatarUrl: item.avatar_url, distance: item.approximate_distance_km })) : members.map((member) => ({ id: member.id, name: member.display_name || member.username || "Member", avatarUrl: member.avatar_url, distance: null as number | null }))).map((item) => (
+              {(nearby.length ? nearby.map((item) => ({ id: item.member_id, name: item.display_name || item.username || "Member", avatarUrl: item.avatar_url, distance: item.approximate_distance_km })) : members.map((member) => ({ id: member.id, name: member.display_name || member.username || "Member", avatarUrl: member.avatar_url, distance: null as number | null }))).map((item) => (
                 <article key={item.id} className="dm-card">
                   <button type="button" className="dm-card-face" onClick={() => void openProfile(item.id)} aria-label={"Open " + item.name}>
-                    {item.avatarUrl ? <img src={item.avatarUrl} alt=""/> : item.name.slice(0, 1).toUpperCase()}
+                    <span className="dm-initial">{item.name.slice(0, 1).toUpperCase()}</span>{item.avatarUrl && <img src={item.avatarUrl} alt="" onError={(event) => event.currentTarget.remove()}/>}
                   </button>
                   <strong>{item.name}</strong>
                   {item.distance != null && <small>{item.distance.toFixed(1)} km away</small>}
