@@ -51,6 +51,7 @@ const LiveViewerPage = lazy(() => import("../features/live/ui/LiveViewerPage").t
 const MoviesPage = lazy(() => import("../features/movies/ui/MoviesPage").then((module) => ({ default: module.MoviesPage })));
 const FeaturesHubPage = lazy(() => import("../features/hub/ui/FeaturesHubPage").then((module) => ({ default: module.FeaturesHubPage })));
 const PagesPage = lazy(() => import("../features/pages/ui/PagesPage").then((module) => ({ default: module.PagesPage })));
+const AuctionHousePage = lazy(() => import("../features/auctions/ui/AuctionHousePage").then((module) => ({ default: module.AuctionHousePage })));
 const RulesPage = lazy(() => import("../features/policy/ui/RulesPage").then((module) => ({ default: module.RulesPage })));
 const AdminMoviesPage = lazy(() => import("../features/movies/ui/AdminMoviesPage").then((module) => ({ default: module.AdminMoviesPage })));
 const MovieDetailPage = lazy(() => import("../features/movies/ui/MovieDetailPage").then((module) => ({ default: module.MovieDetailPage })));
@@ -81,65 +82,6 @@ function PlannedFeaturePage({ title, description }: { title: string; description
   return <main className="feature-placeholder container"><section className="feature-placeholder-panel"><p className="eyebrow">STRIMMER WORKSPACE</p><h1>{title}</h1><p>{description}</p><div className="feature-status"><span /> This feature space is still being developed and is not live yet.</div><Link className="button button-gold" to="/feed">Visit Community</Link></section></main>;
 }
 
-function AuctionEmbeddedView() {
-  return <main style={{ minHeight: "100vh", padding: "clamp(24px, 5vw, 64px)", color: "#f5f1e8", background: "radial-gradient(circle at 85% 8%, rgba(218,180,98,.2), transparent 32%), linear-gradient(145deg, #171510, #08090c 72%)", fontFamily: "inherit" }}>
-    <div style={{ maxWidth: 980, margin: "0 auto" }}>
-      <p style={{ color: "#d9b66d", letterSpacing: ".2em", fontSize: ".76rem", fontWeight: 700 }}>STRIMMER · BLACK ORGANIZATION</p>
-      <h1 style={{ fontSize: "clamp(2.2rem, 6vw, 4.5rem)", lineHeight: 1.02, margin: "22px 0 16px" }}>The auction room.</h1>
-      <p style={{ maxWidth: 680, color: "rgba(255,255,255,.72)", lineHeight: 1.8, fontSize: "1.05rem" }}>A dedicated space for discovering creative work, following bids and owning pieces that mean something.</p>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 14, marginTop: 36 }}>
-        {[
-          ["✦", "Discover artwork", "Explore original pieces from the creative community."],
-          ["⌁", "Follow the bidding", "Keep track of auction activity and competing offers."],
-          ["◇", "Complete the sale", "Review payment and sale-agreement details in one journey."]
-        ].map(([icon, title, detail]) => <article key={title} style={{ padding: 22, borderRadius: 18, background: "rgba(255,255,255,.045)", border: "1px solid rgba(218,180,98,.16)" }}><span style={{ color: "#d9b66d", fontSize: 24 }}>{icon}</span><h2 style={{ fontSize: "1.02rem", margin: "12px 0 7px" }}>{title}</h2><p style={{ color: "rgba(255,255,255,.62)", fontSize: ".9rem", lineHeight: 1.65, margin: 0 }}>{detail}</p></article>)}
-      </div>
-      <div style={{ marginTop: 34, padding: 20, borderRadius: 16, border: "1px solid rgba(218,180,98,.2)", background: "rgba(218,180,98,.07)" }}>
-        <strong style={{ color: "#e5c77f" }}>Auction workspace connection</strong>
-        <p style={{ color: "rgba(255,255,255,.68)", lineHeight: 1.65, margin: "8px 0 0" }}>This embedded view is now running inside Strimmer. The auction listings, bidding and seller tools still need to be connected to this screen before transactions can be made here.</p>
-      </div>
-    </div>
-  </main>;
-}
-
-function AuctionsWorkspacePage() {
-  const [showAuction, setShowAuction] = useState(false);
-  const [auctionZoom, setAuctionZoom] = useState(1);
-  const zoomIn = () => setAuctionZoom(value => Math.min(1.8, Math.round((value + 0.1) * 10) / 10));
-  const zoomOut = () => setAuctionZoom(value => Math.max(0.6, Math.round((value - 0.1) * 10) / 10));
-  return <main className="feature-placeholder container">
-    <section className="feature-placeholder-panel" style={{ maxWidth: 920, margin: "0 auto", padding: "clamp(28px, 6vw, 64px)", borderRadius: 28, background: "radial-gradient(circle at 85% 10%, rgba(218,180,98,.18), transparent 34%), linear-gradient(145deg, #171510, #090a0d 72%)", border: "1px solid rgba(218,180,98,.24)", boxShadow: "0 24px 80px rgba(0,0,0,.28)" }}>
-      <p className="eyebrow" style={{ letterSpacing: ".22em", color: "#d9b66d" }}>THE STRIMMER AUCTION HOUSE</p>
-      <h1 style={{ fontSize: "clamp(2.2rem, 6vw, 4.4rem)", lineHeight: 1.04, maxWidth: 720, margin: "18px 0" }}>Discover. Bid. Own something extraordinary.</h1>
-      <p style={{ maxWidth: 650, fontSize: "1.08rem", lineHeight: 1.8, color: "rgba(255,255,255,.72)" }}>Explore creative works, discover standout pieces and take part in auctions from the Black Organization creative community — without leaving your Strimmer workspace.</p>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 30 }}>
-        <button className="button button-gold" type="button" onClick={() => setShowAuction(value => !value)} style={{ display: "inline-flex", alignItems: "center", gap: 10, padding: "14px 24px" }}>{showAuction ? "Close Auction" : "Open Auction"} <span aria-hidden="true">{showAuction ? <ChevronUp size={16} aria-hidden="true" /> : <ArrowUpRight size={16} aria-hidden="true" />}</span></button>
-        <Link className="button" to="/" style={{ display: "inline-flex", alignItems: "center", textDecoration: "none", padding: "14px 22px", border: "1px solid rgba(255,255,255,.18)", borderRadius: 999 }}>Back to Strimmer</Link>
-      </div>
-      {!showAuction && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, marginTop: 42 }}>
-        <article style={{ padding: 18, borderRadius: 18, background: "rgba(255,255,255,.045)", border: "1px solid rgba(255,255,255,.08)" }}><span style={{ color: "#d9b66d", fontSize: 22 }}><Sparkles size={22} /></span><h2 style={{ fontSize: "1rem", margin: "10px 0 6px" }}>Original creative work</h2><p style={{ margin: 0, color: "rgba(255,255,255,.62)", lineHeight: 1.6, fontSize: ".9rem" }}>Explore distinctive pieces from creators and artists.</p></article>
-        <article style={{ padding: 18, borderRadius: 18, background: "rgba(255,255,255,.045)", border: "1px solid rgba(255,255,255,.08)" }}><span style={{ color: "#d9b66d", fontSize: 22 }}><Zap size={22} /></span><h2 style={{ fontSize: "1rem", margin: "10px 0 6px" }}>Live bidding</h2><p style={{ margin: 0, color: "rgba(255,255,255,.62)", lineHeight: 1.6, fontSize: ".9rem" }}>Follow the competition for pieces you love.</p></article>
-        <article style={{ padding: 18, borderRadius: 18, background: "rgba(255,255,255,.045)", border: "1px solid rgba(255,255,255,.08)" }}><span style={{ color: "#d9b66d", fontSize: 22 }}><Gem size={22} /></span><h2 style={{ fontSize: "1rem", margin: "10px 0 6px" }}>A clearer sale journey</h2><p style={{ margin: 0, color: "rgba(255,255,255,.62)", lineHeight: 1.6, fontSize: ".9rem" }}>Auction details, checkout and sale information in one place.</p></article>
-      </div>}
-    </section>
-    {showAuction && <section style={{ margin: "22px auto 0", maxWidth: 1200, borderRadius: 20, overflow: "hidden", border: "1px solid rgba(218,180,98,.24)", background: "#08090c", boxShadow: "0 18px 60px rgba(0,0,0,.28)" }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12, padding: "12px 16px", background: "#15130f", borderBottom: "1px solid rgba(218,180,98,.2)" }}>
-        <div><strong style={{ color: "#e5c77f", fontSize: ".94rem" }}>Auction workspace</strong><p style={{ margin: "3px 0 0", color: "rgba(255,255,255,.6)", fontSize: ".78rem" }}>Best experienced on a desktop or laptop. On touch screens, use these zoom controls or your device's pinch gesture.</p></div>
-        <div role="group" aria-label="Auction screen zoom controls" style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <button type="button" aria-label="Zoom out" title="Zoom out" onClick={zoomOut} disabled={auctionZoom <= 0.6} style={{ width: 38, height: 36, borderRadius: 10, border: "1px solid rgba(218,180,98,.35)", color: "#f5e4b7", background: "#242016", fontSize: 21, cursor: "pointer" }}><Minus size={18} /></button>
-          <button type="button" aria-label="Reset zoom" title="Reset zoom" onClick={() => setAuctionZoom(1)} style={{ minWidth: 62, height: 36, borderRadius: 10, border: "1px solid rgba(218,180,98,.25)", color: "#f5e4b7", background: "#242016", fontSize: 12, cursor: "pointer" }}>{Math.round(auctionZoom * 100)}%</button>
-          <button type="button" aria-label="Zoom in" title="Zoom in" onClick={zoomIn} disabled={auctionZoom >= 1.8} style={{ width: 38, height: 36, borderRadius: 10, border: "1px solid rgba(218,180,98,.35)", color: "#f5e4b7", background: "#242016", fontSize: 21, cursor: "pointer" }}><Plus size={18} /></button>
-        </div>
-      </div>
-      <div style={{ height: "min(78vh, 920px)", minHeight: 560, overflow: "auto", WebkitOverflowScrolling: "touch", touchAction: "pan-x pan-y pinch-zoom", background: "#08090c" }}>
-        <div style={{ width: `${auctionZoom * 100}%`, height: `${auctionZoom * 100}%`, minHeight: 560 }}>
-          <iframe title="Strimmer Auction workspace" src="https://auction.blackorganization.org/?strimmer_embed=1" style={{ display: "block", width: `${100 / auctionZoom}%`, height: `${100 / auctionZoom}%`, minHeight: 560, border: 0, background: "#08090c" }} allow="payment *; clipboard-read; clipboard-write" />
-        </div>
-      </div>
-      <p style={{ margin: 0, padding: "10px 16px", color: "rgba(255,255,255,.55)", background: "#11100d", fontSize: ".75rem" }}>Tip: tap + or − to resize the auction view. Reset returns it to 100%.</p>
-    </section>}
-  </main>;
-}
 function AuthRequired({ onSignIn }: { onSignIn: () => void }) {
   return <main className="feature-placeholder container"><section className="feature-placeholder-panel"><p className="eyebrow">YOUR STRIMMER ACCOUNT</p><h1>Sign in to continue.</h1><p>This area is available to signed-in members.</p><button className="button button-gold" type="button" onClick={onSignIn}>Log in</button></section></main>;
 }
@@ -456,7 +398,7 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="/live/:sessionId" element={<LiveViewerRoute user={user} onBack={() => navigate("/")} onSignIn={() => openAuth("login")} />} />
     <Route path="/watch" element={<WatchPage />} />
     <Route path="/study" element={<StudyPage user={user} onSignIn={() => openAuth("login")} />} />
-    <Route path="/auctions" element={<AuctionsWorkspacePage />} />
+    <Route path="/auctions" element={<AuctionHousePage user={user} />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes></Suspense></>;
 }
@@ -1432,8 +1374,6 @@ function StrimmerWorkspaceApp() {
 }
 
 export function App() {
-  const isEmbeddedAuction = window.location.hostname === "auction.blackorganization.org"
-    && new URLSearchParams(window.location.search).get("strimmer_embed") === "1";
-  return isEmbeddedAuction ? <AuctionEmbeddedView /> : <StrimmerWorkspaceApp />;
+  return <StrimmerWorkspaceApp />;
 }
 
