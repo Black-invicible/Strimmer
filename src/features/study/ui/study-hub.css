@@ -1,0 +1,13 @@
+/* Study hub: age cards and continue learning, permanent dark gold. */
+.study-age-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0; }
+.study-age-card { display: grid; justify-items: start; gap: 4px; padding: 16px; border-radius: 20px; border: 1px solid rgba(247, 207, 87, 0.35); background: rgba(18, 14, 6, 0.82); color: #fff5d1; text-align: left; font: inherit; cursor: pointer; box-shadow: 0 0 22px rgba(247, 207, 87, 0.12); }
+.study-age-icon { font-size: 1.8rem; line-height: 1; margin-bottom: 6px; }
+.study-age-card strong { font-size: 1rem; font-weight: 900; }
+.study-age-card small { color: #f7cf57; font-size: 0.78rem; font-weight: 700; }
+.study-age-card p { margin: 4px 0 0; color: rgba(255, 245, 209, 0.7); font-size: 0.78rem; line-height: 1.35; }
+.study-continue { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 14px; margin: 0 0 14px; border-radius: 20px; border: 1px solid rgba(247, 207, 87, 0.45); background: rgba(18, 14, 6, 0.82); color: #fff5d1; box-shadow: 0 0 26px rgba(247, 207, 87, 0.18); }
+.study-continue-icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: linear-gradient(180deg, #fff1a8, #f7cf57 55%, #d69a1c); color: #120d05; font-size: 1.2rem; }
+.study-continue small { display: block; color: rgba(255, 245, 209, 0.65); font-size: 0.75rem; }
+.study-continue strong { display: block; font-size: 0.98rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.study-continue span { color: #f7cf57; font-size: 0.78rem; font-weight: 700; }
+@media (max-width: 480px) { .study-continue { grid-template-columns: auto 1fr; } .study-continue .button { grid-column: 1 / -1; } }

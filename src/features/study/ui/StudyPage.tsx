@@ -7,6 +7,8 @@ import { filterStudyResources, getStudySummary, type StudyFilter, type StudyProg
 import { StudyCourses } from "./StudyCourses";
 import { StudyTopics } from "./StudyTopics";
 import "./study-topics.css";
+import "./study-hub.css";
+import "../../../shared/ui/gold-black.css";
 
 interface StudyPageProps {
   user: User | null;
@@ -14,6 +16,13 @@ interface StudyPageProps {
 }
 
 const FILTERS: StudyFilter[] = ["All", "Ebooks", "Stories", "In progress", "Completed"];
+
+const AGE_GROUPS = [
+  { name: "Strimmer Kids", ages: "Age 5–12", subjects: "Reading · Science · Art", keyword: "kids", color: "#f7cf57", emoji: "✎" },
+  { name: "Strimmer Teen", ages: "Age 13–18", subjects: "STEM · History · Coding", keyword: "teen", color: "#5fd6c4", emoji: "▲" },
+  { name: "Strimmer Youth", ages: "Age 19–21", subjects: "Business · Design · Media", keyword: "youth", color: "#8f8cff", emoji: "◆" },
+  { name: "Strimmer Adult", ages: "Age 22+", subjects: "Career · Leadership · Finance", keyword: "adult", color: "#f7cf57", emoji: "■" },
+];
 
 function fileType(name: string | null) {
   return name?.split(".").pop()?.toUpperCase() || "RESOURCE";
@@ -56,6 +65,10 @@ export function StudyPage({ user, onSignIn }: StudyPageProps) {
   );
   const summary = useMemo(() => getStudySummary(progress), [progress]);
   const progressByCreation = useMemo(() => new Map(progress.map((item) => [item.creation_id, item])), [progress]);
+  const continueItem = useMemo(() => {
+    const started = progress.find((item) => item.status !== "completed");
+    return started ? resources.find((resource) => resource.id === started.creation_id) ?? null : null;
+  }, [progress, resources]);
 
   async function openResource(resource: MarketplaceCreation) {
     if (Number(resource.price) > 0) {
@@ -103,7 +116,7 @@ export function StudyPage({ user, onSignIn }: StudyPageProps) {
     }
   }
 
-  return <main className="study-page container-fluid">
+  return <main className="study-page container-fluid gb-dark">
     <section className="study-hero">
       <div className="study-hero-copy">
         <p className="eyebrow">STRIMMER STUDY · LEARN AT YOUR PACE</p>
@@ -114,6 +127,19 @@ export function StudyPage({ user, onSignIn }: StudyPageProps) {
       <div className="study-hero-symbol" aria-hidden="true"><span>✧</span><i>STUDY</i><b>01</b></div>
     </section>
 
+    <section className="study-age-grid" aria-label="Browse by age">
+      {AGE_GROUPS.map((group) => <button key={group.name} type="button" className="study-age-card gb-shine" onClick={() => { setQuery(group.keyword); document.getElementById("study-library")?.scrollIntoView({ behavior: "smooth" }); }}>
+        <span className="study-age-icon" style={{ color: group.color }} aria-hidden="true">{group.emoji}</span>
+        <strong style={{ color: group.color }}>{group.name}</strong>
+        <small>{group.ages}</small>
+        <p>{group.subjects}</p>
+      </button>)}
+    </section>
+    {continueItem && <section className="study-continue" aria-label="Continue learning">
+      <span className="study-continue-icon" aria-hidden="true">▤</span>
+      <div><small>Continue learning</small><strong>{continueItem.title}</strong><span>In progress</span></div>
+      <button type="button" className="button button-gold gb-shine" onClick={() => void openResource(continueItem)} disabled={busyId === continueItem.id}>Resume</button>
+    </section>}
     <StudyTopics user={user} onSignIn={onSignIn} />
 
     <section className="study-stats" aria-label="Your learning progress">

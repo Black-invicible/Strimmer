@@ -30,7 +30,7 @@ const TILES: Tile[] = [
   { id: "about", label: "About", icon: Info, path: "/whats-new" },
   { id: "help", label: "Help Centre", icon: Headset, path: "/feedback" },
   { id: "settings", label: "Settings", icon: Settings, path: "/settings" },
-  { id: "pages", label: "Pages", icon: FileText },
+  { id: "pages", label: "Pages", icon: FileText, path: "/pages" },
   { id: "marketplace", label: "Marketplace", icon: ShoppingBag, path: "/marketplace" },
 ];
 
