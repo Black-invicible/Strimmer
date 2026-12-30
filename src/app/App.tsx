@@ -50,6 +50,7 @@ const LiveDiscoveryPage = lazy(() => import("../features/live/ui/LiveDiscoveryPa
 const LiveViewerPage = lazy(() => import("../features/live/ui/LiveViewerPage").then((module) => ({ default: module.LiveViewerPage })));
 const MoviesPage = lazy(() => import("../features/movies/ui/MoviesPage").then((module) => ({ default: module.MoviesPage })));
 const FeaturesHubPage = lazy(() => import("../features/hub/ui/FeaturesHubPage").then((module) => ({ default: module.FeaturesHubPage })));
+const PagesPage = lazy(() => import("../features/pages/ui/PagesPage").then((module) => ({ default: module.PagesPage })));
 const RulesPage = lazy(() => import("../features/policy/ui/RulesPage").then((module) => ({ default: module.RulesPage })));
 const AdminMoviesPage = lazy(() => import("../features/movies/ui/AdminMoviesPage").then((module) => ({ default: module.AdminMoviesPage })));
 const MovieDetailPage = lazy(() => import("../features/movies/ui/MovieDetailPage").then((module) => ({ default: module.MovieDetailPage })));
@@ -439,6 +440,7 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="/account" element={user ? <AccountCategoriesPage onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/settings" element={<SettingsPage user={user} />} />
     <Route path="/rules" element={<RulesPage />} />
+    <Route path="/pages" element={<PagesPage user={user} />} />
     <Route path="/feedback" element={user ? <FeedbackPage user={user} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/invite" element={user ? <InvitePage user={user} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/admin" element={user ? <AdminControlCentrePage /> : <AuthRequired onSignIn={() => openAuth("login")} />} />

@@ -1,0 +1,48 @@
+import { supabase } from "../../../core/lib/supabase";
+
+const db = supabase as any;
+
+export type StrimmerPage = {
+  id: string;
+  owner_id: string;
+  name: string;
+  category: string;
+  description: string;
+  avatar_url: string | null;
+  cover_url: string | null;
+  created_at: string;
+  followers: number;
+  following: boolean;
+};
+
+export async function listPages(userId: string | null): Promise<StrimmerPage[]> {
+  const [pagesResult, followersResult] = await Promise.all([
+    db.from("strimmer_pages").select("*").order("created_at", { ascending: false }).limit(200),
+    db.from("strimmer_page_followers").select("page_id,user_id").limit(5000),
+  ]);
+  if (pagesResult.error) throw new Error("Pages could not be loaded. Please try again.");
+  const counts = new Map<string, number>();
+  const mine = new Set<string>();
+  for (const row of (followersResult.data ?? []) as { page_id: string; user_id: string }[]) {
+    counts.set(row.page_id, (counts.get(row.page_id) ?? 0) + 1);
+    if (userId && row.user_id === userId) mine.add(row.page_id);
+  }
+  return ((pagesResult.data ?? []) as Omit<StrimmerPage, "followers" | "following">[]).map((page) => ({
+    ...page,
+    followers: counts.get(page.id) ?? 0,
+    following: mine.has(page.id),
+  }));
+}
+
+export async function createPage(ownerId: string, values: { name: string; category: string; description: string }): Promise<void> {
+  const { error } = await db.from("strimmer_pages").insert({ owner_id: ownerId, ...values });
+  if (error) throw new Error("The page could not be created. Check the name and try again.");
+}
+
+export async function setPageFollow(pageId: string, userId: string, follow: boolean): Promise<void> {
+  const request = follow
+    ? db.from("strimmer_page_followers").insert({ page_id: pageId, user_id: userId })
+    : db.from("strimmer_page_followers").delete().eq("page_id", pageId).eq("user_id", userId);
+  const { error } = await request;
+  if (error) throw new Error("Could not update following. Please try again.");
+}

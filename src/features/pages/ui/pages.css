@@ -1,0 +1,30 @@
+/* Strimmer Pages: permanent dark gold with a shine on the main actions. */
+.pg-page { min-height: 100dvh; display: flex; flex-direction: column; gap: 14px; padding: calc(12px + env(safe-area-inset-top, 0px)) 14px calc(28px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; max-width: 880px; margin: 0 auto; }
+.pg-top { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; }
+.pg-top h1 { margin: 0; text-align: center; font-size: 1.4rem; font-weight: 900; color: var(--gb-gold-2); }
+.pg-round { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--gb-gold-2); background: var(--gb-glass); color: var(--gb-gold-2); text-decoration: none; cursor: pointer; }
+.pg-create, .pg-submit { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; border: 0; border-radius: 999px; color: #120d05; font: inherit; font-size: 1.05rem; font-weight: 900; cursor: pointer; background: linear-gradient(180deg, #fff1a8, #f7cf57 55%, #d69a1c); box-shadow: 0 12px 28px rgba(247, 207, 87, 0.4); }
+.pg-form { display: grid; gap: 12px; padding: 16px; border-radius: 20px; border: 1px solid var(--gb-line); background: var(--gb-glass); }
+.pg-form label { display: grid; gap: 6px; font-size: 0.85rem; font-weight: 700; color: var(--gb-muted); }
+.pg-form input, .pg-form select, .pg-form textarea, .pg-search input { padding: 12px 14px; border-radius: 14px; border: 1px solid var(--gb-line); background: var(--gb-field); color: var(--gb-text); font: inherit; color-scheme: dark; }
+.pg-search { display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--gb-line); background: var(--gb-glass); color: var(--gb-gold-2); }
+.pg-search input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 12px 0; }
+.pg-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pg-tabs button { min-height: 42px; border-radius: 999px; border: 1px solid var(--gb-line); background: var(--gb-glass); color: var(--gb-muted); font: inherit; font-weight: 800; cursor: pointer; }
+.pg-tabs button.is-on { background: linear-gradient(180deg, #fff1a8, #f7cf57 55%, #d69a1c); color: #120d05; border-color: transparent; }
+.pg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 720px) { .pg-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pg-group { display: grid; gap: 10px; }
+.pg-group h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.05rem; font-weight: 900; color: var(--gb-gold-2); }
+.pg-card { position: relative; display: grid; justify-items: center; gap: 4px; padding: 0 10px 12px; border-radius: 18px; border: 1px solid var(--gb-line); background: var(--gb-glass); text-align: center; overflow: hidden; }
+.pg-card-cover { width: calc(100% + 20px); height: 64px; margin: 0 -10px; background: linear-gradient(135deg, #3a2a06, #050505) center / cover; }
+.pg-card-face { display: grid; place-items: center; width: 64px; height: 64px; margin-top: -32px; border-radius: 50%; overflow: hidden; border: 2.5px solid var(--gb-gold-2); background: #15110a; color: var(--gb-gold-2); font-size: 1.4rem; font-weight: 900; }
+.pg-card-face img { width: 100%; height: 100%; object-fit: cover; }
+.pg-card strong { font-size: 0.95rem; }
+.pg-card small { color: var(--gb-muted); font-size: 0.75rem; }
+.pg-follow { margin-top: 6px; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--gb-gold-2); background: transparent; color: var(--gb-gold-2); font: inherit; font-weight: 800; font-size: 0.8rem; cursor: pointer; }
+.pg-follow.is-on { background: var(--gb-gold-2); color: #120d05; }
+.pg-follow:disabled { opacity: 0.6; }
+.pg-empty { display: grid; justify-items: center; gap: 6px; padding: 36px 16px; border-radius: 20px; border: 1px dashed var(--gb-line); color: var(--gb-muted); text-align: center; }
+.pg-empty strong { color: var(--gb-text); font-size: 1.05rem; }
+.pg-notice { margin: 0; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--gb-line); background: var(--gb-glass); }
