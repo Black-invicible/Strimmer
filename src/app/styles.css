@@ -2910,3 +2910,11 @@ button,a{accent-color:#b78a2b}
 .settings-page.gb-dark .settings-row-arrow {
   color: #f7cf57;
 }
+
+/* Bottom bar on phones: one compact line of five buttons */
+@media (max-width: 760px) {
+  .app-mobile-dock { padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px)); gap: 2px; }
+  .app-dock-link { min-height: 40px; gap: 1px; }
+  .app-dock-link span { font-size: 1rem; }
+  .app-dock-link small { font-size: .56rem; white-space: nowrap; }
+}

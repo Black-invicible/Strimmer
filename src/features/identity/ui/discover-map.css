@@ -408,7 +408,7 @@
 .members-directory-actions{display:flex;align-items:center;gap:6px}.members-directory-actions button{display:grid;place-items:center;min-height:36px;padding:0 10px;border:1px solid rgba(198,160,78,.38);border-radius:12px;background:transparent;color:#c6a04e;font:inherit;font-size:.78rem;font-weight:700}.members-directory-actions button+button{width:38px;padding:0}
 
 /* Discover Map is deliberately edge-to-edge; no dock/menu strip overlays the map. */
-.discover-map-screen{inset:0!important;z-index:1200!important}
+.discover-map-screen{inset:0 0 calc(64px + env(safe-area-inset-bottom,0px)) 0!important;z-index:1200!important}
 .discover-map-screen .dm-sheet{max-height:34vh;overflow:hidden}
 @media(max-width:560px){.members-directory-page{padding:14px}.members-directory-card{gap:9px;padding:11px}.members-directory-avatar{flex-basis:50px;width:50px;height:50px}.members-directory-actions button{padding:0 8px}.discover-map-screen .dm-sheet{max-height:38vh}}
 /* Permanent top bar: back on the left, search and menu on the right, always visible over the map */
@@ -421,3 +421,9 @@
 .dm-menu { position: static; width: 46px; height: 46px; }
 .dm-search { position: absolute; top: calc(72px + env(safe-area-inset-top, 0px)); left: 12px; right: 12px; z-index: 61; }
 .dm-tools { top: calc(72px + env(safe-area-inset-top, 0px)); }
+
+/* Above the map tiles and Leaflet controls, so the top bar, search and menu are always reachable */
+.dm-topbar { z-index: 1100 !important; }
+.dm-search { z-index: 1100 !important; }
+.dm-tools { z-index: 1101 !important; }
+.dm-sheet { z-index: 1050 !important; }
