@@ -26,7 +26,7 @@ const TILES: Tile[] = [
   { id: "moviebox", label: "Moviebox", icon: Clapperboard, path: "/movies" },
   { id: "personal-card", label: "Personal Card", icon: IdCard, path: "/personal-cards" },
   { id: "live-class", label: "Live Class", icon: GraduationCap },
-  { id: "rules", label: "Rules", icon: ListChecks },
+  { id: "rules", label: "Rules", icon: ListChecks, path: "/rules" },
   { id: "about", label: "About", icon: Info, path: "/whats-new" },
   { id: "help", label: "Help Centre", icon: Headset, path: "/feedback" },
   { id: "settings", label: "Settings", icon: Settings, path: "/settings" },

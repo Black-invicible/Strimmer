@@ -50,6 +50,7 @@ const LiveDiscoveryPage = lazy(() => import("../features/live/ui/LiveDiscoveryPa
 const LiveViewerPage = lazy(() => import("../features/live/ui/LiveViewerPage").then((module) => ({ default: module.LiveViewerPage })));
 const MoviesPage = lazy(() => import("../features/movies/ui/MoviesPage").then((module) => ({ default: module.MoviesPage })));
 const FeaturesHubPage = lazy(() => import("../features/hub/ui/FeaturesHubPage").then((module) => ({ default: module.FeaturesHubPage })));
+const RulesPage = lazy(() => import("../features/policy/ui/RulesPage").then((module) => ({ default: module.RulesPage })));
 const AdminMoviesPage = lazy(() => import("../features/movies/ui/AdminMoviesPage").then((module) => ({ default: module.AdminMoviesPage })));
 const MovieDetailPage = lazy(() => import("../features/movies/ui/MovieDetailPage").then((module) => ({ default: module.MovieDetailPage })));
 const CallsPage = lazy(() => import("../features/calls/ui/CallsPage").then((module) => ({ default: module.CallsPage })));
@@ -272,7 +273,7 @@ function SettingsPage({ user }: { user: User | null }) {
     { path: "/feedback", icon: MessageCircle, title: "Send feedback", description: "Share an idea, report a bug or tell us what needs improving." },
     { path: "/invite", icon: UserRound, title: "Invite friends", description: "Share your personal Strimmer referral link." },
   ];
-  return <main className="settings-page">
+  return <main className="settings-page gb-dark">
     <div className="settings-heading"><p className="eyebrow">PREFERENCES & CONTROL</p><h1>Settings</h1><p>Make Strimmer feel like your own space.</p></div>
     <section className="settings-account-card"><div className="settings-account-avatar">{(user?.email?.[0] || "S").toUpperCase()}</div><div><strong>{user?.user_metadata?.display_name || user?.email || "Guest account"}</strong><p>{user ? "Strimmer member account" : "You are browsing as a guest"}</p></div></section>
     <section className="settings-security-panel">
@@ -437,6 +438,7 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="/profile/edit" element={user ? <ProfilePage onBack={() => navigate("/profile")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/account" element={user ? <AccountCategoriesPage onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/settings" element={<SettingsPage user={user} />} />
+    <Route path="/rules" element={<RulesPage />} />
     <Route path="/feedback" element={user ? <FeedbackPage user={user} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/invite" element={user ? <InvitePage user={user} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/admin" element={user ? <AdminControlCentrePage /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
