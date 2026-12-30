@@ -251,10 +251,6 @@
   text-decoration: none;
 }
 
-/* Dark mode: invert the light street tiles to dark streets */
-.dm-map.is-dark .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.95);
-}
 
 /* Bottom sheet with member cards, like the Nearby friends panel */
 .dm-sheet {

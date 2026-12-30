@@ -6,13 +6,18 @@ import "./discover-map.css";
 export type MapMember = { id: string; name: string; avatarUrl: string | null; latitude: number; longitude: number };
 type Coordinates = { latitude: number; longitude: number };
 
-/** Set VITE_MAP_TILE_URL to a styled raster tile URL (for example a MapTiler key) to change the look. */
-const STYLED_TILES = import.meta.env.VITE_MAP_TILE_URL as string | undefined;
-const TILES = STYLED_TILES || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-const ATTRIBUTION = STYLED_TILES
-  ? '&copy; <a href="https://www.maptiler.com/copyright/">MapTiler</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-  : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-const DARK_TILES = "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
+/** MapTiler key, restricted to strimmer.blackorganization.org. Rotate it in MapTiler if it is ever exposed. */
+const MAPTILER_KEY = "lrrSCoge6WfcHImVnjaL";
+const MAPTILER_ATTRIBUTION = '&copy; <a href="https://www.maptiler.com/copyright/">MapTiler</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+/** VITE_MAP_TILE_URL overrides the styled map if set at build time. */
+const OVERRIDE_TILES = import.meta.env.VITE_MAP_TILE_URL as string | undefined;
+
+function tileSource(dark: boolean): { url: string; attribution: string } {
+  if (OVERRIDE_TILES) return { url: OVERRIDE_TILES, attribution: MAPTILER_ATTRIBUTION };
+  const style = dark ? "streets-v2-dark" : "streets-v2-light";
+  return { url: `https://api.maptiler.com/maps/${style}/256/{z}/{x}/{y}.png?key=${MAPTILER_KEY}`, attribution: MAPTILER_ATTRIBUTION };
+}
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as Record<string, string>)[char]);
@@ -45,7 +50,8 @@ export function DiscoverMap({ center, members, dark, onSelect }: { center: Coord
   useEffect(() => {
     if (!map.current) return;
     tiles.current?.remove();
-    tiles.current = L.tileLayer(TILES, { maxZoom: 19, attribution: ATTRIBUTION }).addTo(map.current);
+    const source = tileSource(dark);
+    tiles.current = L.tileLayer(source.url, { maxZoom: 19, attribution: source.attribution }).addTo(map.current);
   }, [dark]);
 
   useEffect(() => {
