@@ -33,7 +33,11 @@ export function DiscoverMap({ center, members, dark, onSelect }: { center: Coord
     map.current = L.map(container.current, { zoomControl: false, attributionControl: true }).setView([start.latitude, start.longitude], 14);
     map.current.attributionControl?.setPrefix(false);
     pins.current = L.layerGroup().addTo(map.current);
-    return () => { map.current?.remove(); map.current = null; };
+    const resize = () => map.current?.invalidateSize();
+    const timers = [0, 200, 800].map((ms) => window.setTimeout(resize, ms));
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
+    observer?.observe(container.current);
+    return () => { timers.forEach(window.clearTimeout); observer?.disconnect(); map.current?.remove(); map.current = null; };
     // The map is created once; later changes are applied by the effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -56,9 +60,7 @@ export function DiscoverMap({ center, members, dark, onSelect }: { center: Coord
       L.circleMarker([center.latitude, center.longitude], { radius: 8, color: "#ffffff", weight: 3, fillColor: "#f7cf57", fillOpacity: 1 }).addTo(pins.current);
     }
     members.forEach((member) => {
-      const face = member.avatarUrl
-        ? `<img src="${escapeHtml(member.avatarUrl)}" alt="">`
-        : `<span>${escapeHtml(member.name.slice(0, 1).toUpperCase())}</span>`;
+      const face = `<span class="dm-pin-letter">${escapeHtml(member.name.slice(0, 1).toUpperCase())}</span>${member.avatarUrl ? `<img src="${escapeHtml(member.avatarUrl)}" alt="" onerror="this.remove()">` : ""}`;
       const icon = L.divIcon({ className: "dm-pin", html: `<span class="dm-pin-face">${face}</span>`, iconSize: [52, 60], iconAnchor: [26, 56] });
       L.marker([member.latitude, member.longitude], { icon, title: member.name, keyboard: true })
         .on("click", () => onSelectRef.current(member.id))
