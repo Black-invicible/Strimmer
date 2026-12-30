@@ -28,3 +28,20 @@
 .pg-empty { display: grid; justify-items: center; gap: 6px; padding: 36px 16px; border-radius: 20px; border: 1px dashed var(--gb-line); color: var(--gb-muted); text-align: center; }
 .pg-empty strong { color: var(--gb-text); font-size: 1.05rem; }
 .pg-notice { margin: 0; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--gb-line); background: var(--gb-glass); }
+
+/* Page posts feed */
+.pg-feed { display: grid; gap: 12px; }
+.pg-composer { display: grid; gap: 10px; padding: 14px; border-radius: 20px; border: 1px solid var(--gb-line); background: var(--gb-glass); }
+.pg-composer select, .pg-composer textarea { padding: 12px 14px; border-radius: 14px; border: 1px solid var(--gb-line); background: var(--gb-field); color: var(--gb-text); font: inherit; color-scheme: dark; }
+.pg-composer .pg-submit { justify-self: end; min-height: 44px; padding: 0 22px; font-size: 0.95rem; box-shadow: none; }
+.pg-composer .pg-submit:disabled { opacity: 0.5; }
+.pg-post { display: grid; gap: 10px; padding: 14px; border-radius: 20px; border: 1px solid var(--gb-line); background: var(--gb-glass); }
+.pg-post header { display: flex; align-items: center; gap: 10px; }
+.pg-post header > div { flex: 1; min-width: 0; display: grid; }
+.pg-post strong { display: flex; align-items: center; gap: 6px; font-size: 0.98rem; }
+.pg-post strong svg { color: var(--gb-gold-2); }
+.pg-post small { color: var(--gb-muted); font-size: 0.75rem; }
+.pg-post p { margin: 0; color: var(--gb-text); line-height: 1.5; white-space: pre-wrap; }
+.pg-post-face { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; border: 2px solid var(--gb-gold-2); background: #15110a; color: var(--gb-gold-2); font-weight: 900; }
+.pg-post-face img { width: 100%; height: 100%; object-fit: cover; }
+.pg-post-delete { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--gb-line); background: transparent; color: var(--gb-muted); cursor: pointer; }
