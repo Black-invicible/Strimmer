@@ -23,7 +23,7 @@
 .pg-form input, .pg-form select, .pg-form textarea, .pg-search input { padding: 12px 14px; border-radius: 14px; border: 1px solid var(--gb-line); background: var(--gb-field); color: var(--gb-text); font: inherit; color-scheme: dark; }
 .pg-search { display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--gb-line); background: var(--gb-glass); color: var(--gb-gold-2); }
 .pg-search input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 12px 0; }
-.pg-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pg-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .pg-tabs button { min-height: 42px; border-radius: 999px; border: 1px solid var(--gb-line); background: var(--gb-glass); color: var(--gb-muted); font: inherit; font-weight: 800; cursor: pointer; }
 .pg-tabs button.is-on { background: linear-gradient(180deg, #fff1a8, #f7cf57 55%, #d69a1c); color: #120d05; border-color: transparent; }
 .pg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
