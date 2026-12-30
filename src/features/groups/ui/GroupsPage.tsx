@@ -5,7 +5,7 @@ import { Users, Plus, Search, MessageCircle, Send, Crown, X, Hash, UserRound, Re
 import { supabase } from "../../../core/lib/supabase";
 import "./GroupsPage.css";
 
-type Group = { id: string; name: string; description: string; created_by: string; created_at: string; is_public: boolean; group_type: string; members?: number; joined?: boolean; creator_name?: string };
+type Group = { id: string; name: string; description: string; created_by: string; created_at: string; is_public: boolean; group_type: string; category: string; members?: number; joined?: boolean; creator_name?: string };
 type GroupMessage = { id: string; group_id: string; sender_id: string; body: string; created_at: string; sender_name?: string; message_type?: string; pinned_at?: string | null; reactions?: { user_id: string; reaction: string }[] };
 type GroupMember = { user_id: string; role: string; display_name: string; username: string; posting_restricted_until: string | null };
 type GroupEvent = { id: string; title: string; details: string; starts_at: string; location: string; created_by: string };
@@ -48,6 +48,9 @@ export function GroupsPage({ user }: { user: User }) {
   const [redeemingInvite, setRedeemingInvite] = useState(false);
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [sortOrder, setSortOrder] = useState<"popular" | "newest">("popular");
+  const [createCategory, setCreateCategory] = useState("General");
   const [showCreate, setShowCreate] = useState(false);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
@@ -59,7 +62,7 @@ export function GroupsPage({ user }: { user: User }) {
     try {
       const db = supabase as any;
       const [{ data: rows, error: groupError }, { data: mine, error: memberError }, { count, error: countError }] = await Promise.all([
-        db.from("strimmer_groups").select("id,name,description,created_by,created_at,is_public,group_type").eq("is_public", true).order("created_at", { ascending: false }).limit(100),
+        db.from("strimmer_groups").select("id,name,description,created_by,created_at,is_public,group_type,category").eq("is_public", true).order("created_at", { ascending: false }).limit(100),
         db.from("strimmer_group_members").select("group_id,role").eq("user_id", user.id),
         db.from("strimmer_groups").select("id", { count: "exact", head: true }).eq("created_by", user.id)
       ]);
@@ -166,10 +169,16 @@ export function GroupsPage({ user }: { user: User }) {
     return () => { void (supabase as any).removeChannel(channel); };
   }, [active?.id, loadMessages]);
 
+  const categories = useMemo(() => ["All", ...Array.from(new Set(groups.map((item) => item.category || "General"))).sort((a, b) => a.localeCompare(b))], [groups]);
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return needle ? groups.filter((item) => (item.name + " " + item.description).toLowerCase().includes(needle)) : groups;
-  }, [groups, query]);
+    const filtered = groups.filter((item) => {
+      const matchesCategory = selectedCategory === "All" || (item.category || "General") === selectedCategory;
+      const searchable = [item.name, item.description, item.category, item.creator_name].join(" ").toLowerCase();
+      return matchesCategory && (!needle || searchable.includes(needle));
+    });
+    return filtered.sort((a, b) => sortOrder === "popular" ? (b.members || 0) - (a.members || 0) || Date.parse(b.created_at) - Date.parse(a.created_at) : Date.parse(b.created_at) - Date.parse(a.created_at));
+  }, [groups, query, selectedCategory, sortOrder]);
 
   async function createGroup(event: FormEvent) {
     event.preventDefault();
@@ -178,11 +187,11 @@ export function GroupsPage({ user }: { user: User }) {
     setSending(true); setError("");
     try {
       const db = supabase as any;
-      const { data, error: createError } = await db.from("strimmer_groups").insert({ name: name.trim(), description: description.trim(), created_by: user.id, is_public: true, group_type: "community" }).select("id,name,description,created_by,created_at,is_public,group_type").single();
+      const { data, error: createError } = await db.from("strimmer_groups").insert({ name: name.trim(), description: description.trim(), created_by: user.id, is_public: true, group_type: "community", category: createCategory }).select("id,name,description,created_by,created_at,is_public,group_type,category").single();
       if (createError) throw createError;
       const { error: ownerError } = await db.from("strimmer_group_members").insert({ group_id: data.id, user_id: user.id, role: "owner" });
       if (ownerError) throw ownerError;
-      setName(""); setDescription(""); setShowCreate(false);
+      setName(""); setDescription(""); setCreateCategory("General"); setShowCreate(false);
       await refresh();
       navigate(`/groups/${data.id}/messages`);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not create your group."); }
@@ -322,7 +331,7 @@ export function GroupsPage({ user }: { user: User }) {
     event.preventDefault();
     if (!active || !["owner", "admin"].includes(myRole) || settingsName.trim().length < 3) return;
     setSavingGroupSettings(true); setError("");
-    const { data, error: saveError } = await (supabase as any).from("strimmer_groups").update({ name: settingsName.trim(), description: settingsDescription.trim() }).eq("id", active.id).select("id,name,description,created_by,created_at,is_public,group_type").single();
+    const { data, error: saveError } = await (supabase as any).from("strimmer_groups").update({ name: settingsName.trim(), description: settingsDescription.trim() }).eq("id", active.id).select("id,name,description,created_by,created_at,is_public,group_type,category").single();
     setSavingGroupSettings(false);
     if (saveError) { setError(saveError.message); return; }
     setActive((current) => current ? { ...current, ...data } : current);
@@ -370,9 +379,10 @@ export function GroupsPage({ user }: { user: User }) {
     <div className="groups-page-layout">
       <section className="groups-directory-panel">
         <div className="groups-directory-top"><div><h2><Hash size={18}/> Discover groups</h2><small>{groups.length} communities · {50 - groupCount} creation slots left</small></div><button className="groups-refresh" type="button" onClick={() => void refresh()} aria-label="Refresh groups"><RefreshCw size={17}/></button></div>
-        <label className="groups-search"><Search size={17}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search groups"/></label>
+        <label className="groups-search"><Search size={17}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by group, topic or creator"/></label>
+        <div className="groups-discovery-controls"><div className="groups-category-filters" aria-label="Filter groups by category">{categories.map((category) => <button type="button" key={category} className={selectedCategory === category ? "active" : ""} onClick={() => setSelectedCategory(category)}>{category}</button>)}</div><label className="groups-sort-control"><span>Sort</span><select value={sortOrder} onChange={(e) => setSortOrder(e.target.value === "newest" ? "newest" : "popular")}><option value="popular">Most popular</option><option value="newest">Newest</option></select></label></div>
         {loading ? <p className="groups-empty">Loading communities…</p> : visible.length ? <div className="groups-cards">{visible.map((group) => <article className={"groups-card" + (active?.id === group.id ? " selected" : "")} key={group.id}>
-          <div className="groups-card-icon"><Users size={21}/></div><div className="groups-card-copy"><strong>{group.name}</strong><p>{group.description || "A Strimmer community group."}</p><small><UserRound size={12}/> {group.members || 0} members · {group.creator_name}</small></div>
+          <div className="groups-card-icon"><Users size={21}/></div><div className="groups-card-copy"><div className="groups-card-meta"><span className="groups-category-tag">{group.category || "General"}</span><small>{new Date(group.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</small></div><strong>{group.name}</strong><p>{group.description || "A Strimmer community group."}</p><small className="groups-card-footer"><span><UserRound size={12}/> {group.members || 0} members</span><span>Created by {group.creator_name}</span></small></div>
           {group.joined ? <button type="button" className="groups-action secondary" onClick={() => navigate(`/groups/${group.id}/messages`)}><MessageCircle size={15}/> Open</button> : <button type="button" className="groups-action" onClick={() => void joinGroup(group)}><Plus size={15}/> Join</button>}
         </article>)}</div> : <p className="groups-empty">No groups found. Start the first community.</p>}
       </section>
@@ -398,7 +408,8 @@ export function GroupsPage({ user }: { user: User }) {
       <button className="groups-modal-close" type="button" onClick={() => setShowCreate(false)} aria-label="Close"><X size={19}/></button>
       <span className="groups-eyebrow">✦ YOUR COMMUNITY</span><h2>Create a group</h2><p>Every member can create up to 50 groups.</p>
       <label><span><Users size={16}/> Group name</span><input value={name} onChange={(e) => setName(e.target.value)} minLength={3} maxLength={60} required placeholder="e.g. African Storytellers"/></label>
-      <label><span><MessageCircle size={16}/> Description</span><textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={500} placeholder="What will members share here?"/></label>
+      <label><span><Hash size={16}/> Category</span><select value={createCategory} onChange={(e) => setCreateCategory(e.target.value)}><option>General</option><option>Technology</option><option>Education</option><option>Business</option><option>Music</option><option>Art & Design</option><option>Fashion</option><option>Entertainment</option><option>Sports</option><option>Gaming</option><option>Faith & Inspiration</option><option>Health & Lifestyle</option><option>Travel</option><option>Community</option></select></label>
+       <label><span><MessageCircle size={16}/> Description</span><textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={500} placeholder="What will members share here?"/></label>
       <div className="groups-limit-note"><Crown size={17}/><span><strong>{50 - groupCount} of 50 slots available</strong><small>No admin approval required.</small></span></div>
       <button className="groups-create-submit" type="submit" disabled={sending || groupCount >= 50}>{sending ? "Creating…" : "Create group"}</button>
     </form></div>}
