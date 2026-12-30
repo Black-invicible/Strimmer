@@ -18,3 +18,25 @@
 .groups-page.is-chat .groups-composer{background:#fffaf0;border-color:rgba(126,91,34,.28)}
 .groups-page.is-chat .groups-composer input{color:#382b17}
 .groups-page.is-chat .groups-composer input::placeholder{color:#9a896c}
+
+
+/* Group workspace tools: roles, announcements and pinned messages */
+.groups-workspace-tabs{display:flex;gap:7px;padding:10px 13px;border-bottom:1px solid rgba(126,91,34,.16);background:rgba(248,239,218,.72)}
+.groups-workspace-tabs button{display:flex;align-items:center;gap:7px;padding:9px 13px;border:1px solid transparent;border-radius:10px;background:transparent;color:#79684d;font:inherit;font-size:.78rem;font-weight:800;cursor:pointer}
+.groups-workspace-tabs button.active{border-color:rgba(157,112,35,.32);background:#fffaf0;color:#8d6829;box-shadow:0 3px 10px rgba(87,62,23,.06)}
+.groups-member-roster{display:grid;align-content:start;gap:8px;padding:14px;overflow-y:auto}
+.groups-member-roster article{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid rgba(126,91,34,.17);border-radius:13px;background:#fffaf0;color:#382b17}
+.groups-member-avatar{display:grid;place-items:center;width:38px;height:38px;flex:none;border:1px solid rgba(157,112,35,.28);border-radius:50%;background:#f0dfb9;color:#8d6829}
+.groups-member-copy{flex:1;min-width:0}
+.groups-member-copy strong,.groups-member-copy small{display:block;overflow-wrap:anywhere}
+.groups-member-copy strong{font-size:.82rem}
+.groups-member-copy small{margin-top:3px;color:#87775b;font-size:.7rem}
+.groups-member-roster select{max-width:100px;padding:7px;border:1px solid rgba(157,112,35,.3);border-radius:9px;background:#fffaf0;color:#382b17}
+.groups-remove-member,.groups-pin-message,.groups-announcement-toggle{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid rgba(157,112,35,.25);border-radius:9px;background:transparent;color:#8d6829;cursor:pointer}
+.groups-remove-member{width:34px;height:34px}
+.groups-chat-messages article.announcement{border-color:rgba(157,112,35,.5);background:linear-gradient(135deg,#fff5d9,#f1dfb8)}
+.groups-chat-messages article.announcement strong{display:flex;align-items:center;gap:4px;color:#805b1d}
+.groups-pin-message{margin-top:7px;padding:5px 8px;font-size:.66rem}
+.groups-announcement-toggle{width:36px;height:36px;flex:none}
+.groups-announcement-toggle.active{background:#f0dfb9;border-color:#a77b2d}
+@media(max-width:480px){.groups-workspace-tabs{padding:8px;gap:4px}.groups-workspace-tabs button{flex:1;justify-content:center;padding:8px 5px;font-size:.7rem}.groups-member-roster{padding:9px}.groups-member-roster article{gap:7px;padding:9px}}
