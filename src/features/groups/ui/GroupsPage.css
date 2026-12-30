@@ -114,3 +114,15 @@
 .groups-message-reactions button.selected{border-color:#b68c3d;background:#f0dfb9;box-shadow:inset 0 0 0 1px rgba(182,140,61,.18)}
 .groups-message-reactions button small{font-size:.65rem;font-weight:800;color:#765522}
 .groups-message-reactions button:focus-visible{outline:2px solid #b68c3d;outline-offset:2px}
+
+
+.groups-invite-box{display:grid;gap:10px;max-width:560px;padding:14px;border:1px solid rgba(126,91,34,.2);border-radius:13px;background:#fffaf0;color:#382b17}
+.groups-invite-box>div:first-child strong{display:flex;align-items:center;gap:7px;color:#805b1d;font-size:.82rem}
+.groups-invite-box>div:first-child small{display:block;margin-top:5px;color:#87775b;font-size:.7rem;line-height:1.45}
+.groups-invite-actions,.groups-invite-result{display:flex;align-items:center;gap:8px}
+.groups-invite-actions select,.groups-invite-result input{min-width:0;padding:10px;border:1px solid rgba(157,112,35,.27);border-radius:9px;background:#fffdf7;color:#382b17;font:inherit;font-size:.76rem}
+.groups-invite-actions select{flex:1}
+.groups-invite-actions button,.groups-invite-result button{display:flex;align-items:center;justify-content:center;gap:6px;flex:none;padding:10px 12px;border:0;border-radius:9px;background:linear-gradient(135deg,#e3c47c,#b68c3d);color:#241a0b;font:inherit;font-size:.74rem;font-weight:850;cursor:pointer}
+.groups-invite-actions button:disabled{opacity:.55;cursor:wait}
+.groups-invite-result input{flex:1}
+@media(max-width:480px){.groups-invite-box{padding:11px}.groups-invite-actions,.groups-invite-result{align-items:stretch;flex-wrap:wrap}.groups-invite-actions button,.groups-invite-result button{flex:1}.groups-invite-result input{flex-basis:100%}}
