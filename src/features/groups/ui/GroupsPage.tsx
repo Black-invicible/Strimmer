@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { useNavigate, useParams } from "react-router-dom";
-import { Users, Plus, Search, MessageCircle, Send, Crown, X, Hash, UserRound, RefreshCw, Pin, Megaphone, ShieldCheck, UserMinus, ArrowLeft } from "lucide-react";
+import { Users, Plus, Search, MessageCircle, Send, Crown, X, Hash, UserRound, RefreshCw, Pin, Megaphone, ShieldCheck, UserMinus, ArrowLeft, CalendarDays, Vote, MapPin, Clock } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import "./GroupsPage.css";
 
 type Group = { id: string; name: string; description: string; created_by: string; created_at: string; is_public: boolean; group_type: string; members?: number; joined?: boolean; creator_name?: string };
 type GroupMessage = { id: string; group_id: string; sender_id: string; body: string; created_at: string; sender_name?: string; message_type?: string; pinned_at?: string | null };
 type GroupMember = { user_id: string; role: string; display_name: string; username: string };
+type GroupEvent = { id: string; title: string; details: string; starts_at: string; location: string; created_by: string };
+type GroupPoll = { id: string; question: string; options: string[]; closes_at: string | null; created_by: string; votes?: { option_index: number; user_id: string }[] };
 
 export function GroupsPage({ user }: { user: User }) {
   const navigate = useNavigate();
@@ -17,7 +19,16 @@ export function GroupsPage({ user }: { user: User }) {
   const [active, setActive] = useState<Group | null>(null);
   const [messages, setMessages] = useState<GroupMessage[]>([]);
   const [members, setMembers] = useState<GroupMember[]>([]);
-  const [activeTab, setActiveTab] = useState<"chat" | "pinned" | "members">("chat");
+  const [activeTab, setActiveTab] = useState<"chat" | "pinned" | "members" | "events" | "polls">("chat");
+  const [events, setEvents] = useState<GroupEvent[]>([]);
+  const [polls, setPolls] = useState<GroupPoll[]>([]);
+  const [eventTitle, setEventTitle] = useState("");
+  const [eventDetails, setEventDetails] = useState("");
+  const [eventWhen, setEventWhen] = useState("");
+  const [eventLocation, setEventLocation] = useState("");
+  const [pollQuestion, setPollQuestion] = useState("");
+  const [pollOptions, setPollOptions] = useState("");
+  const [creatingWorkspaceItem, setCreatingWorkspaceItem] = useState(false);
   const [announcementMode, setAnnouncementMode] = useState(false);
   const [myRole, setMyRole] = useState("member");
   const [groupCount, setGroupCount] = useState(0);
@@ -76,8 +87,10 @@ export function GroupsPage({ user }: { user: User }) {
     if (!target) { setError("This group is unavailable or you are not a member."); navigate("/groups", { replace: true }); return; }
     if (!target.joined) { setError("Join this group before opening its messages."); navigate("/groups", { replace: true }); return; }
     setActive(target);
-    const own = (await (supabase as any).from("strimmer_group_members").select("role").eq("group_id", target.id).eq("user_id", user.id).maybeSingle()).data;
-    setMyRole(own?.role || "member");
+    void (async () => {
+      const { data: own } = await (supabase as any).from("strimmer_group_members").select("role").eq("group_id", target.id).eq("user_id", user.id).maybeSingle();
+      setMyRole(own?.role || "member");
+    })();
   }, [groupId, groups, navigate, user.id]);
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
   const loadMembers = useCallback(async (id: string) => {
@@ -90,6 +103,22 @@ export function GroupsPage({ user }: { user: User }) {
     setMembers((data || []).map((row: any) => ({ user_id: row.user_id, role: row.role, display_name: byId.get(row.user_id)?.display_name || "Strimmer member", username: byId.get(row.user_id)?.username || "" })));
   }, []);
   useEffect(() => { if (active && activeTab === "members") void loadMembers(active.id); }, [active?.id, activeTab, loadMembers]);
+  const loadEvents = useCallback(async (id: string) => {
+    const { data, error: loadError } = await (supabase as any).from("strimmer_group_events").select("id,title,details,starts_at,location,created_by").eq("group_id", id).order("starts_at", { ascending: true });
+    if (loadError) { setError(loadError.message); return; }
+    setEvents((data || []) as GroupEvent[]);
+  }, []);
+  const loadPolls = useCallback(async (id: string) => {
+    const db = supabase as any;
+    const { data, error: loadError } = await db.from("strimmer_group_polls").select("id,question,options,closes_at,created_by").eq("group_id", id).order("created_at", { ascending: false });
+    if (loadError) { setError(loadError.message); return; }
+    const rows = (data || []) as GroupPoll[];
+    if (!rows.length) { setPolls([]); return; }
+    const { data: votes, error: voteError } = await db.from("strimmer_group_poll_votes").select("poll_id,user_id,option_index").in("poll_id", rows.map((row) => row.id));
+    if (voteError) { setError(voteError.message); return; }
+    setPolls(rows.map((row) => ({ ...row, votes: (votes || []).filter((vote: any) => vote.poll_id === row.id) })));
+  }, []);
+  useEffect(() => { if (!active) return; if (activeTab === "events") void loadEvents(active.id); if (activeTab === "polls") void loadPolls(active.id); }, [active?.id, activeTab, loadEvents, loadPolls]);
   useEffect(() => {
     if (!active) return;
     const channel = (supabase as any).channel("groups-page-" + active.id)
@@ -151,6 +180,37 @@ export function GroupsPage({ user }: { user: User }) {
     await loadMessages(active.id);
   }
 
+  async function createEvent(event: FormEvent) {
+    event.preventDefault();
+    if (!active || !["owner", "admin"].includes(myRole) || !eventTitle.trim() || !eventWhen) return;
+    setCreatingWorkspaceItem(true); setError("");
+    const { error: createError } = await (supabase as any).from("strimmer_group_events").insert({ group_id: active.id, created_by: user.id, title: eventTitle.trim(), details: eventDetails.trim(), starts_at: new Date(eventWhen).toISOString(), location: eventLocation.trim() });
+    setCreatingWorkspaceItem(false);
+    if (createError) { setError(createError.message); return; }
+    setEventTitle(""); setEventDetails(""); setEventWhen(""); setEventLocation("");
+    await loadEvents(active.id);
+  }
+
+  async function createPoll(event: FormEvent) {
+    event.preventDefault();
+    if (!active || !["owner", "admin"].includes(myRole) || !pollQuestion.trim()) return;
+    const options = [...new Set(pollOptions.split("\\n").map((value) => value.trim()).filter(Boolean))];
+    if (options.length < 2 || options.length > 8) { setError("A poll needs between 2 and 8 different options."); return; }
+    setCreatingWorkspaceItem(true); setError("");
+    const { error: createError } = await (supabase as any).from("strimmer_group_polls").insert({ group_id: active.id, created_by: user.id, question: pollQuestion.trim(), options });
+    setCreatingWorkspaceItem(false);
+    if (createError) { setError(createError.message); return; }
+    setPollQuestion(""); setPollOptions("");
+    await loadPolls(active.id);
+  }
+
+  async function votePoll(poll: GroupPoll, optionIndex: number) {
+    if (!active || poll.votes?.some((vote) => vote.user_id === user.id) || (poll.closes_at && new Date(poll.closes_at).getTime() <= Date.now())) return;
+    const { error: voteError } = await (supabase as any).from("strimmer_group_poll_votes").insert({ poll_id: poll.id, user_id: user.id, option_index: optionIndex });
+    if (voteError) { setError(voteError.code === "23505" ? "You have already voted in this poll." : voteError.message); return; }
+    await loadPolls(active.id);
+  }
+
   async function changeMemberRole(member: GroupMember, role: "admin" | "member") {
     if (!active || myRole !== "owner" || member.user_id === user.id) return;
     const { error: roleError } = await (supabase as any).from("strimmer_group_members").update({ role }).eq("group_id", active.id).eq("user_id", member.user_id);
@@ -184,8 +244,8 @@ export function GroupsPage({ user }: { user: User }) {
       <section className="groups-chat-panel">
         {!active ? <div className="groups-chat-empty"><div><MessageCircle size={34}/></div><h2>Your group space</h2><p>Join a community or create your own to start a conversation.</p></div> : <>
           <div className="groups-chat-head"><button type="button" onClick={() => navigate("/groups")} aria-label="Back to groups"><ArrowLeft size={18}/></button><div className="groups-card-icon"><Users size={19}/></div><div><strong>{active.name}</strong><small>{active.members || 1} members · {myRole}</small></div><button type="button" onClick={() => setActiveTab("members")} aria-label="Group members"><Users size={18}/></button></div>
-          <nav className="groups-workspace-tabs" aria-label="Group workspace"><button className={activeTab === "chat" ? "active" : ""} onClick={() => setActiveTab("chat")} type="button"><MessageCircle size={15}/> Chat</button><button className={activeTab === "pinned" ? "active" : ""} onClick={() => setActiveTab("pinned")} type="button"><Pin size={15}/> Pinned</button><button className={activeTab === "members" ? "active" : ""} onClick={() => setActiveTab("members")} type="button"><Users size={15}/> Members</button></nav>
-          {activeTab === "members" ? <section className="groups-member-roster">{members.map((member) => <article key={member.user_id}><div className="groups-member-avatar"><UserRound size={17}/></div><div className="groups-member-copy"><strong>{member.display_name}</strong><small>{member.username ? "@"+member.username+" · " : ""}{member.role}</small></div>{member.role === "owner" ? <Crown size={17}/> : myRole === "owner" && member.user_id !== user.id ? <select aria-label={"Role for "+member.display_name} value={member.role} onChange={(e) => void changeMemberRole(member, e.target.value === "admin" ? "admin" : "member")}><option value="member">Member</option><option value="admin">Admin</option></select> : null}{["owner","admin"].includes(myRole) && member.user_id !== user.id && member.role !== "owner" ? <button type="button" className="groups-remove-member" onClick={() => void removeMember(member)} aria-label={"Remove "+member.display_name}><UserMinus size={16}/></button> : null}</article>)}</section> : <><div className="groups-chat-messages">{(activeTab === "pinned" ? messages.filter((m) => m.pinned_at) : messages).map((message) => <article key={message.id} className={(message.sender_id === user.id ? "mine " : "") + (message.message_type === "announcement" ? "announcement" : "")}><strong>{message.message_type === "announcement" ? <><Megaphone size={13}/> Announcement · </> : null}{message.sender_id === user.id ? "You" : message.sender_name}</strong><p>{message.body}</p><time>{new Date(message.created_at).toLocaleString()}</time>{["owner","admin"].includes(myRole) ? <button className="groups-pin-message" type="button" onClick={() => void togglePin(message)}><Pin size={13}/>{message.pinned_at ? "Unpin" : "Pin"}</button> : null}</article>)}{activeTab === "chat" && !messages.length && <p className="groups-empty">Say hello to your group.</p>}{activeTab === "pinned" && !messages.some((m) => m.pinned_at) && <p className="groups-empty">Pinned messages and announcements will appear here.</p>}<div ref={bottomRef}/></div>
+          <nav className="groups-workspace-tabs" aria-label="Group workspace"><button className={activeTab === "chat" ? "active" : ""} onClick={() => setActiveTab("chat")} type="button"><MessageCircle size={15}/> Chat</button><button className={activeTab === "pinned" ? "active" : ""} onClick={() => setActiveTab("pinned")} type="button"><Pin size={15}/> Pinned</button><button className={activeTab === "members" ? "active" : ""} onClick={() => setActiveTab("members")} type="button"><Users size={15}/> Members</button><button className={activeTab === "events" ? "active" : ""} onClick={() => setActiveTab("events")} type="button"><CalendarDays size={15}/> Events</button><button className={activeTab === "polls" ? "active" : ""} onClick={() => setActiveTab("polls")} type="button"><Vote size={15}/> Polls</button></nav>
+          {activeTab === "events" ? <section className="groups-events-panel">{["owner","admin"].includes(myRole) ? <form className="groups-tool-form" onSubmit={createEvent}><h3><CalendarDays size={17}/> Plan a group event</h3><input value={eventTitle} onChange={(e) => setEventTitle(e.target.value)} placeholder="Event title" maxLength={120} required/><input type="datetime-local" value={eventWhen} onChange={(e) => setEventWhen(e.target.value)} required/><input value={eventLocation} onChange={(e) => setEventLocation(e.target.value)} placeholder="Location or meeting link (optional)" maxLength={240}/><textarea value={eventDetails} onChange={(e) => setEventDetails(e.target.value)} placeholder="Event details…" rows={2} maxLength={2000}/><button type="submit" disabled={creatingWorkspaceItem}><Plus size={15}/> Create event</button></form> : null}{events.map((item) => <article className="groups-event-card" key={item.id}><div className="groups-event-date"><strong>{new Date(item.starts_at).toLocaleDateString(undefined,{day:"2-digit"})}</strong><small>{new Date(item.starts_at).toLocaleDateString(undefined,{month:"short"})}</small></div><div><strong>{item.title}</strong><p>{item.details || "Group event"}</p><small><Clock size={13}/> {new Date(item.starts_at).toLocaleString()}</small>{item.location ? <small><MapPin size={13}/> {item.location}</small> : null}</div></article>)}{!events.length ? <p className="groups-empty">No events scheduled yet.</p> : null}</section> : activeTab === "polls" ? <section className="groups-polls-panel">{["owner","admin"].includes(myRole) ? <form className="groups-tool-form" onSubmit={createPoll}><h3><Vote size={17}/> Create a group poll</h3><input value={pollQuestion} onChange={(e) => setPollQuestion(e.target.value)} placeholder="Ask your group a question" maxLength={240} required/><textarea value={pollOptions} onChange={(e) => setPollOptions(e.target.value)} placeholder={"One option per line\\nOption 1\\nOption 2"} rows={4} required/><small>Choose between 2 and 8 options. Each member can vote once.</small><button type="submit" disabled={creatingWorkspaceItem}><Plus size={15}/> Publish poll</button></form> : null}{polls.map((poll) => { const mine = poll.votes?.find((vote) => vote.user_id === user.id); const total = poll.votes?.length || 0; return <article className="groups-poll-card" key={poll.id}><h3>{poll.question}</h3><small>{total} vote{total === 1 ? "" : "s"} · {poll.closes_at && new Date(poll.closes_at) < new Date() ? "Closed" : "Open"}</small>{poll.options.map((option,index) => { const count = poll.votes?.filter((vote) => vote.option_index === index).length || 0; return <button type="button" className={"groups-poll-option"+(mine?.option_index === index ? " chosen" : "")} disabled={Boolean(mine) || Boolean(poll.closes_at && new Date(poll.closes_at).getTime() <= Date.now())} onClick={() => void votePoll(poll,index)} key={index}><span>{option}</span><strong>{total ? Math.round(count/total*100) : 0}%</strong><i style={{width:(total ? count/total*100 : 0)+"%"}}/></button>; })}{mine ? <small>You voted. Results update as members vote.</small> : null}</article>; })}{!polls.length ? <p className="groups-empty">No polls yet. Create the first group poll.</p> : null}</section> : activeTab === "members" ? <section className="groups-member-roster">{members.map((member) => <article key={member.user_id}><div className="groups-member-avatar"><UserRound size={17}/></div><div className="groups-member-copy"><strong>{member.display_name}</strong><small>{member.username ? "@"+member.username+" · " : ""}{member.role}</small></div>{member.role === "owner" ? <Crown size={17}/> : myRole === "owner" && member.user_id !== user.id ? <select aria-label={"Role for "+member.display_name} value={member.role} onChange={(e) => void changeMemberRole(member, e.target.value === "admin" ? "admin" : "member")}><option value="member">Member</option><option value="admin">Admin</option></select> : null}{["owner","admin"].includes(myRole) && member.user_id !== user.id && member.role !== "owner" ? <button type="button" className="groups-remove-member" onClick={() => void removeMember(member)} aria-label={"Remove "+member.display_name}><UserMinus size={16}/></button> : null}</article>)}</section> : <><div className="groups-chat-messages">{(activeTab === "pinned" ? messages.filter((m) => m.pinned_at) : messages).map((message) => <article key={message.id} className={(message.sender_id === user.id ? "mine " : "") + (message.message_type === "announcement" ? "announcement" : "")}><strong>{message.message_type === "announcement" ? <><Megaphone size={13}/> Announcement · </> : null}{message.sender_id === user.id ? "You" : message.sender_name}</strong><p>{message.body}</p><time>{new Date(message.created_at).toLocaleString()}</time>{["owner","admin"].includes(myRole) ? <button className="groups-pin-message" type="button" onClick={() => void togglePin(message)}><Pin size={13}/>{message.pinned_at ? "Unpin" : "Pin"}</button> : null}</article>)}{activeTab === "chat" && !messages.length && <p className="groups-empty">Say hello to your group.</p>}{activeTab === "pinned" && !messages.some((m) => m.pinned_at) && <p className="groups-empty">Pinned messages and announcements will appear here.</p>}<div ref={bottomRef}/></div>
           {activeTab === "chat" ? <form className="groups-composer" onSubmit={sendMessage}>{["owner","admin"].includes(myRole) ? <button className={"groups-announcement-toggle"+(announcementMode?" active":"")} type="button" onClick={() => setAnnouncementMode((v) => !v)} title="Send as announcement"><Megaphone size={17}/></button> : null}<input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={4000} placeholder={announcementMode ? "Write a group announcement…" : "Message " + active.name + "…"} aria-label="Group message"/><button type="submit" disabled={!draft.trim() || sending} aria-label="Send message"><Send size={18}/></button></form> : null}</>}
         </>}
       </section>
