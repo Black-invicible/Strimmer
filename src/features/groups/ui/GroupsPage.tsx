@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
+import { useNavigate, useParams } from "react-router-dom";
 import { Users, Plus, Search, MessageCircle, Send, LockKeyhole, Crown, X, Hash, UserRound, RefreshCw } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import "./GroupsPage.css";
@@ -8,6 +9,9 @@ type Group = { id: string; name: string; description: string; created_by: string
 type GroupMessage = { id: string; group_id: string; sender_id: string; body: string; created_at: string; sender_name?: string };
 
 export function GroupsPage({ user }: { user: User }) {
+  const navigate = useNavigate();
+  const { groupId } = useParams();
+  const chatMode = Boolean(groupId);
   const [groups, setGroups] = useState<Group[]>([]);
   const [active, setActive] = useState<Group | null>(null);
   const [messages, setMessages] = useState<GroupMessage[]>([]);
@@ -61,6 +65,13 @@ export function GroupsPage({ user }: { user: User }) {
   }, []);
 
   useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    if (!groupId || !groups.length) { if (!groupId) setActive(null); return; }
+    const target = groups.find((group) => group.id === groupId);
+    if (!target) { setError("This group is unavailable or you are not a member."); navigate("/groups", { replace: true }); return; }
+    if (!target.joined) { setError("Join this group before opening its messages."); navigate("/groups", { replace: true }); return; }
+    setActive(target);
+  }, [groupId, groups, navigate]);
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
   useEffect(() => {
     if (!active) return;
@@ -89,7 +100,7 @@ export function GroupsPage({ user }: { user: User }) {
       if (ownerError) throw ownerError;
       setName(""); setDescription(""); setShowCreate(false);
       await refresh();
-      setActive({ ...data, joined: true, members: 1 });
+      navigate(`/groups/${data.id}/messages`);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not create your group."); }
     finally { setSending(false); }
   }
@@ -99,7 +110,7 @@ export function GroupsPage({ user }: { user: User }) {
     const { error: joinError } = await (supabase as any).from("strimmer_group_members").insert({ group_id: group.id, user_id: user.id, role: "member" });
     if (joinError && joinError.code !== "23505") { setError(joinError.message); return; }
     await refresh();
-    setActive({ ...group, joined: true });
+    navigate(`/groups/${group.id}/messages`);
   }
 
   async function sendMessage(event: FormEvent) {
@@ -116,7 +127,7 @@ export function GroupsPage({ user }: { user: User }) {
     finally { setSending(false); }
   }
 
-  return <main className="groups-page">
+  return <main className={"groups-page" + (chatMode ? " is-chat" : "")}>
     <header className="groups-page-head">
       <div className="groups-page-mark"><Users size={25}/></div>
       <div><span className="groups-eyebrow">BUILD YOUR CIRCLE</span><h1>Strimmer Groups</h1><p>Find your people. Share ideas. Build something together.</p></div>
@@ -128,12 +139,12 @@ export function GroupsPage({ user }: { user: User }) {
         <label className="groups-search"><Search size={17}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search groups"/></label>
         {loading ? <p className="groups-empty">Loading communities…</p> : visible.length ? <div className="groups-cards">{visible.map((group) => <article className={"groups-card" + (active?.id === group.id ? " selected" : "")} key={group.id}>
           <div className="groups-card-icon"><Users size={21}/></div><div className="groups-card-copy"><strong>{group.name}</strong><p>{group.description || "A Strimmer community group."}</p><small><UserRound size={12}/> {group.members || 0} members · {group.creator_name}</small></div>
-          {group.joined ? <button type="button" className="groups-action secondary" onClick={() => setActive(group)}><MessageCircle size={15}/> Open</button> : <button type="button" className="groups-action" onClick={() => void joinGroup(group)}><Plus size={15}/> Join</button>}
+          {group.joined ? <button type="button" className="groups-action secondary" onClick={() => navigate(`/groups/${group.id}/messages`)}><MessageCircle size={15}/> Open</button> : <button type="button" className="groups-action" onClick={() => void joinGroup(group)}><Plus size={15}/> Join</button>}
         </article>)}</div> : <p className="groups-empty">No groups found. Start the first community.</p>}
       </section>
       <section className="groups-chat-panel">
         {!active ? <div className="groups-chat-empty"><div><MessageCircle size={34}/></div><h2>Your group space</h2><p>Join a community or create your own to start a conversation.</p></div> : <>
-          <div className="groups-chat-head"><div className="groups-card-icon"><Users size={19}/></div><div><strong>{active.name}</strong><small>{active.members || 1} members · community chat</small></div><button type="button" onClick={() => setActive(null)} aria-label="Close group chat"><X size={18}/></button></div>
+          <div className="groups-chat-head"><div className="groups-card-icon"><Users size={19}/></div><div><strong>{active.name}</strong><small>{active.members || 1} members · community chat</small></div><button type="button" onClick={() => navigate("/groups")} aria-label="Back to groups"><X size={18}/></button></div>
           <div className="groups-chat-messages">{messages.map((message) => <article key={message.id} className={message.sender_id === user.id ? "mine" : ""}><strong>{message.sender_id === user.id ? "You" : message.sender_name}</strong><p>{message.body}</p><time>{new Date(message.created_at).toLocaleString()}</time></article>)}{!messages.length && <p className="groups-empty">Say hello to your group.</p>}<div ref={bottomRef}/></div>
           <form className="groups-composer" onSubmit={sendMessage}><input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={4000} placeholder={"Message " + active.name + "…"} aria-label="Group message"/><button type="submit" disabled={!draft.trim() || sending} aria-label="Send message"><Send size={18}/></button></form>
         </>}
