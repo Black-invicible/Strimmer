@@ -411,3 +411,13 @@
 .discover-map-screen{inset:0!important;z-index:1200!important}
 .discover-map-screen .dm-sheet{max-height:34vh;overflow:hidden}
 @media(max-width:560px){.members-directory-page{padding:14px}.members-directory-card{gap:9px;padding:11px}.members-directory-avatar{flex-basis:50px;width:50px;height:50px}.members-directory-actions button{padding:0 8px}.discover-map-screen .dm-sheet{max-height:38vh}}
+/* Permanent top bar: back on the left, search and menu on the right, always visible over the map */
+.dm-topbar { position: absolute; top: 0; left: 0; right: 0; z-index: 62; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 14px; background: linear-gradient(180deg, rgba(8, 6, 2, 0.82), rgba(8, 6, 2, 0)); pointer-events: none; }
+.dm-topbar > * { pointer-events: auto; }
+.dm-top-title { color: #f7cf57; font-weight: 900; font-size: 1.05rem; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); }
+.dm-top-actions { display: flex; align-items: center; gap: 10px; }
+.dm-top-btn { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid #f7cf57; background: rgba(15, 12, 6, 0.9); color: #f7cf57; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
+.dm-top-btn.is-on { background: #f7cf57; color: #120d05; }
+.dm-menu { position: static; width: 46px; height: 46px; }
+.dm-search { position: absolute; top: calc(72px + env(safe-area-inset-top, 0px)); left: 12px; right: 12px; z-index: 61; }
+.dm-tools { top: calc(72px + env(safe-area-inset-top, 0px)); }

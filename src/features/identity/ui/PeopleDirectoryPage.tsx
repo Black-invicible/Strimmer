@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Share2, Search, Crosshair, MoreVertical, Radar, Users, X, MessageCircle } from "lucide-react";
+import { ArrowLeft, Share2, Search, Crosshair, MoreVertical, Radar, Users, X, MessageCircle } from "lucide-react";
 import { DiscoverMap, type MapMember } from "./DiscoverMap";
 import { supabase } from "../../../core/lib/supabase";
 import { useSearchParams } from "react-router-dom";
@@ -36,9 +36,12 @@ export function PeopleDirectoryPage({ onBack, mode = "map" }: PeopleDirectoryPag
   const [mapBusy, setMapBusy] = useState(false);
   const [showPeople, setShowPeople] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const isDark = ["dark-gold", "midnight"].includes(document.documentElement.dataset.strimmerTheme ?? "");
+  const mapNeedle = search.trim().toLowerCase();
   const pinned: MapMember[] = nearby
     .filter((item) => item.approximate_latitude && item.approximate_longitude)
+    .filter((item) => !mapNeedle || (item.display_name || item.username || "").toLowerCase().includes(mapNeedle))
     .map((item) => ({ id: item.member_id, name: item.display_name || item.username || "Member", avatarUrl: item.avatar_url, latitude: item.approximate_latitude, longitude: item.approximate_longitude }));
 
   const loadMembers = useCallback(async () => {
