@@ -2886,3 +2886,27 @@ button,a{accent-color:#b78a2b}
 @media(max-width:520px){.discover-map-top{top:max(12px,env(safe-area-inset-top));left:10px;right:10px;gap:7px}.discover-map-search{height:54px;padding:0 12px;gap:9px;border-radius:18px}.discover-map-search>button{width:37px;height:37px}.discover-map-round{width:48px;height:48px}.discover-map-tools{top:83px;right:12px}.discover-map-tools button{width:44px;height:44px}.discover-map-add{bottom:calc(42vh + 22px)}.discover-people-sheet{max-height:39vh}.discover-person-avatar{width:61px;height:61px}}
 
 .profile-address-title{display:flex;align-items:flex-start;gap:12px;color:#b38d3e}.profile-address-title>div{flex:1}.profile-address-title h2{margin:0 0 5px;color:inherit}.profile-address-verify-row{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:12px 0}.profile-address-verify-row .button{display:inline-flex;align-items:center;gap:8px}.profile-address-verified{display:inline-flex;align-items:center;gap:6px;color:#98752e;font-size:.86rem;font-weight:700}.profile-address-status{margin:8px 0;color:var(--text-muted,#777);font-size:.84rem}
+
+/* Settings in permanent dark gold, with the shine on the profile card and the switches */
+.settings-page.gb-dark .settings-account-card,
+.settings-page.gb-dark .settings-row,
+.settings-page.gb-dark .settings-list,
+.settings-page.gb-dark .settings-security-panel {
+  background: rgba(18, 14, 6, 0.82);
+  border-color: rgba(247, 207, 87, 0.3);
+  color: #fff5d1;
+}
+
+.settings-page.gb-dark .settings-heading,
+.settings-page.gb-dark .settings-security-heading {
+  color: #f7cf57;
+}
+
+.settings-page.gb-dark .settings-account-card {
+  box-shadow: 0 0 0 1px rgba(247, 207, 87, 0.35), 0 0 26px rgba(247, 207, 87, 0.22);
+}
+
+.settings-page.gb-dark .settings-row-icon,
+.settings-page.gb-dark .settings-row-arrow {
+  color: #f7cf57;
+}
