@@ -11,6 +11,7 @@ import { MemberQrCard } from "./MemberQrCard";
 
 interface PeopleDirectoryPageProps {
   onBack(): void;
+  mode?: "map" | "members";
 }
 
 interface DirectoryMember extends PublicProfileSummary {
@@ -18,7 +19,7 @@ interface DirectoryMember extends PublicProfileSummary {
   badges: string[];
 }
 
-export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
+export function PeopleDirectoryPage({ onBack, mode = "map" }: PeopleDirectoryPageProps) {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState("");
@@ -160,7 +161,7 @@ export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
   return (
     <main className="people-page">
       <button className="text-button" type="button" onClick={selectedId ? () => { setSelectedId(null); setSelected(null); setError(""); setSearchParams({}, { replace: true }); } : onBack}>
-        ← {selectedId ? "Back to members" : "Back to Strimmer"}
+        ← {selectedId ? (mode === "members" ? "Back to Members" : "Back to Discover Map") : "Back to Strimmer"}
       </button>
 
       {selectedId ? (
@@ -226,6 +227,20 @@ export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
               </section>
             </>
           )}
+        </section>
+      ) : mode === "members" ? (
+        <section className="members-directory-page">
+          <header className="members-directory-heading"><div><p className="eyebrow">STRIMMER COMMUNITY</p><h1>Members</h1><p>Find people, creators and communities across Strimmer.</p></div><span className="members-total"><Users size={17}/>{members.length}</span></header>
+          <label className="members-directory-search"><Search size={19}/><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search members by name or username" aria-label="Search Strimmer members" maxLength={60}/></label>
+          {error && <p className="discover-map-error" role="alert">{error}</p>}
+          {loading ? <p className="identity-muted">Loading members…</p> : members.length ? <div className="members-directory-grid">{members.map(member => {
+            const name = member.display_name || member.username || "Member";
+            return <article className="members-directory-card" key={member.id}>
+              <button type="button" className="members-directory-avatar" onClick={()=>void openProfile(member.id)} aria-label={"Open " + name}><span>{name.slice(0,1).toUpperCase()}</span>{member.avatar_url && <img src={member.avatar_url} alt="" onError={event=>event.currentTarget.remove()}/>}</button>
+              <div className="members-directory-info"><strong>{name}</strong><small>@{member.username || "member"}</small><div className="public-profile-badges">{member.badges.map(badge=><AccountCategoryBadge key={badge} label={badge} compact/>)}</div></div>
+              <div className="members-directory-actions"><button type="button" onClick={()=>void openProfile(member.id)}>View profile</button>{user && user.id!==member.id && <button type="button" aria-label={"Message " + name} onClick={()=>window.location.assign("/messages?to="+member.id)}><MessageCircle size={18}/></button>}</div>
+            </article>;
+          })}</div> : <p className="identity-muted">No members match your search.</p>}
         </section>
       ) : (
         <section className="discover-map-screen">
