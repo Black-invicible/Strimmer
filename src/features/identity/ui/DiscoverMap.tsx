@@ -7,6 +7,7 @@ export type MapMember = { id: string; name: string; avatarUrl: string | null; la
 type Coordinates = { latitude: number; longitude: number };
 
 const LIGHT_TILES = "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
+const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
 const DARK_TILES = "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
 
 function escapeHtml(value: string): string {
@@ -25,7 +26,8 @@ export function DiscoverMap({ center, members, dark, onSelect }: { center: Coord
   useEffect(() => {
     if (!container.current || map.current) return;
     const start = center ?? { latitude: 6.5244, longitude: 3.3792 };
-    map.current = L.map(container.current, { zoomControl: false, attributionControl: false }).setView([start.latitude, start.longitude], 14);
+    map.current = L.map(container.current, { zoomControl: false, attributionControl: true }).setView([start.latitude, start.longitude], 14);
+    map.current.attributionControl?.setPrefix(false);
     pins.current = L.layerGroup().addTo(map.current);
     return () => { map.current?.remove(); map.current = null; };
     // The map is created once; later changes are applied by the effects below.
@@ -35,7 +37,7 @@ export function DiscoverMap({ center, members, dark, onSelect }: { center: Coord
   useEffect(() => {
     if (!map.current) return;
     tiles.current?.remove();
-    tiles.current = L.tileLayer(dark ? DARK_TILES : LIGHT_TILES, { subdomains: "abcd", maxZoom: 19 }).addTo(map.current);
+    tiles.current = L.tileLayer(dark ? DARK_TILES : LIGHT_TILES, { subdomains: "abcd", maxZoom: 19, attribution: ATTRIBUTION }).addTo(map.current);
   }, [dark]);
 
   useEffect(() => {
