@@ -9,7 +9,8 @@ type Group = { id: string; name: string; description: string; created_by: string
 type GroupMessage = { id: string; group_id: string; sender_id: string; body: string; created_at: string; sender_name?: string; message_type?: string; pinned_at?: string | null };
 type GroupMember = { user_id: string; role: string; display_name: string; username: string };
 type GroupEvent = { id: string; title: string; details: string; starts_at: string; location: string; created_by: string };
-type GroupPoll = { id: string; question: string; options: string[]; closes_at: string | null; created_by: string; votes?: { option_index: number; user_id: string }[] };\ntype GroupFile = { id: string; group_id: string; uploaded_by: string; file_name: string; mime_type: string; file_size: number; storage_path: string; created_at: string };
+type GroupPoll = { id: string; question: string; options: string[]; closes_at: string | null; created_by: string; votes?: { option_index: number; user_id: string }[] };
+type GroupFile = { id: string; group_id: string; uploaded_by: string; file_name: string; mime_type: string; file_size: number; storage_path: string; created_at: string };
 
 export function GroupsPage({ user }: { user: User }) {
   const navigate = useNavigate();
@@ -21,7 +22,10 @@ export function GroupsPage({ user }: { user: User }) {
   const [members, setMembers] = useState<GroupMember[]>([]);
   const [activeTab, setActiveTab] = useState<"chat" | "pinned" | "members" | "events" | "polls" | "files">("chat");
   const [events, setEvents] = useState<GroupEvent[]>([]);
-  const [polls, setPolls] = useState<GroupPoll[]>([]);\n  const [groupFiles, setGroupFiles] = useState<GroupFile[]>([]);\n  const [uploadingFile, setUploadingFile] = useState(false);\n  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [polls, setPolls] = useState<GroupPoll[]>([]);
+  const [groupFiles, setGroupFiles] = useState<GroupFile[]>([]);
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [eventTitle, setEventTitle] = useState("");
   const [eventDetails, setEventDetails] = useState("");
   const [eventWhen, setEventWhen] = useState("");
@@ -102,7 +106,10 @@ export function GroupsPage({ user }: { user: User }) {
     const byId = new Map<string, any>((profiles || []).map((p: any) => [String(p.id), p]));
     setMembers((data || []).map((row: any) => ({ user_id: row.user_id, role: row.role, display_name: byId.get(row.user_id)?.display_name || "Strimmer member", username: byId.get(row.user_id)?.username || "" })));
   }, []);
-  useEffect(() => { if (active && activeTab === "members") void loadMembers(active.id); }, [active?.id, activeTab, loadMembers]);\n  const loadGroupFiles = useCallback(async (id: string) => {\n    const { data, error: loadError } = await (supabase as any).from("strimmer_group_files").select("id,group_id,uploaded_by,file_name,mime_type,file_size,storage_path,created_at").eq("group_id", id).order("created_at", { ascending: false });\n    if (loadError) { setError(loadError.message); return; }\n    setGroupFiles((data || []) as GroupFile[]);\n  }, []);
+  useEffect(() => { if (active && activeTab === "members") void loadMembers(active.id); }, [active?.id, activeTab, loadMembers]);
+  const loadGroupFiles = useCallback(async (id: string) => {\n    const { data, error: loadError } = await (supabase as any).from("strimmer_group_files").select("id,group_id,uploaded_by,file_name,mime_type,file_size,storage_path,created_at").eq("group_id", id).order("created_at", { ascending: false });
+    if (loadError) { setError(loadError.message); return; }\n    setGroupFiles((data || []) as GroupFile[]);
+  }, []);
   const loadEvents = useCallback(async (id: string) => {
     const { data, error: loadError } = await (supabase as any).from("strimmer_group_events").select("id,title,details,starts_at,location,created_by").eq("group_id", id).order("starts_at", { ascending: true });
     if (loadError) { setError(loadError.message); return; }
