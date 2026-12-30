@@ -72,7 +72,7 @@ function RouteLoadingFallback() {
 const DARK_THEME_IDS = ["dark-gold", "midnight"];
 
 const navGroups = [
-  { title: "Workspace", items: [{ path: "/", label: "Home", icon: House }, { path: "/features", label: "All features", icon: LayoutGrid }, { path: "/members", label: "Members", icon: Users }, { path: "/discover", label: "Discover Map", icon: Search }, { path: "/members", label: "Members", icon: Users }, { path: "/browser", label: "Browser", icon: Globe }, { path: "/downloads", label: "App downloads", icon: Download }, { path: "/location", label: "Location", icon: MapPin }] },
+  { title: "Workspace", items: [{ path: "/", label: "Home", icon: House }, { path: "/features", label: "All features", icon: LayoutGrid }, { path: "/discover", label: "Discover Map", icon: Search }, { path: "/members", label: "Members", icon: Users }, { path: "/pages", label: "Pages", icon: FileText }, { path: "/browser", label: "Browser", icon: Globe }, { path: "/downloads", label: "App downloads", icon: Download }, { path: "/location", label: "Location", icon: MapPin }] },
   { title: "Create & explore", items: [{ path: "/shorts", label: "Strimmer Shorts", icon: Film }, { path: "/movies", label: "Strimmer Movies", icon: Clapperboard }, { path: "/watch", label: "Listen & Watch", icon: Play }, { path: "/study", label: "Study", icon: BookOpen }, { path: "/bible", label: "Strimmer Bible", icon: BookOpenText }, { path: "/games", label: "Games", icon: Gamepad2 }, { path: "/stm-store", label: "STM Store", icon: ShoppingBag }, { path: "/marketplace", label: "Marketplace", icon: ShoppingBag }, { path: "/auctions", label: "Auctions", icon: Gavel }, { path: "/creator-studio", label: "Creator Studio", icon: Sparkles }, { path: "/wallet", label: "Wallet", icon: Wallet }, { path: "/personal-cards", label: "Personal Card", icon: CreditCard }, { path: "/live", label: "Go Live", icon: Radio }] },
   { title: "Connect", items: [{ path: "/messages", label: "Messages", icon: MessageCircle }, { path: "/groups", label: "Groups", icon: Users }, { path: "/analyzer", label: "Analyzer", icon: Sparkles }, { path: "/notifications", label: "Notifications", icon: Bell }] },
 ];
@@ -429,6 +429,7 @@ function AppRoutes({ user, profile, openAuth }: { user: User | null; profile: Re
     <Route path="/personal-cards" element={user ? <PersonalCardsPage user={user} onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/notifications" element={user ? <NotificationCenterPage user={user} onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/messages" element={user ? <MessagesPage user={user} onBack={() => navigate("/")} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
+    <Route path="/groups/:groupId/messages" element={user ? <GroupsPage user={user} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/groups" element={user ? <GroupsPage user={user} /> : <AuthRequired onSignIn={() => openAuth("login")} />} />
     <Route path="/bible" element={<StrimmerBiblePage />} />
     <Route path="/games" element={<GamesPage />} />
