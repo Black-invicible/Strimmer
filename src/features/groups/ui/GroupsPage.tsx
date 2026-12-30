@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Users, Plus, Search, MessageCircle, Send, Crown, X, Hash, UserRound, RefreshCw, Pin, Megaphone, ShieldCheck, UserMinus, ArrowLeft, CalendarDays, Vote, MapPin, Clock, Paperclip, Download, Trash2, FileText, Image as ImageIcon, Film, Settings, LogOut } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import "./GroupsPage.css";
@@ -15,6 +15,7 @@ type GroupFile = { id: string; group_id: string; uploaded_by: string; file_name:
 export function GroupsPage({ user }: { user: User }) {
   const navigate = useNavigate();
   const { groupId } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const chatMode = Boolean(groupId);
   const [groups, setGroups] = useState<Group[]>([]);
   const [active, setActive] = useState<Group | null>(null);
@@ -41,6 +42,10 @@ export function GroupsPage({ user }: { user: User }) {
   const [settingsName, setSettingsName] = useState("");
   const [settingsDescription, setSettingsDescription] = useState("");
   const [savingGroupSettings, setSavingGroupSettings] = useState(false);
+  const [inviteExpiry, setInviteExpiry] = useState("7");
+  const [inviteLink, setInviteLink] = useState("");
+  const [creatingInvite, setCreatingInvite] = useState(false);
+  const [redeemingInvite, setRedeemingInvite] = useState(false);
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
   const [showCreate, setShowCreate] = useState(false);
@@ -90,6 +95,21 @@ export function GroupsPage({ user }: { user: User }) {
     const map = new Map<string, string>((profiles || []).map((p: any): [string, string] => [String(p.id), String(p.display_name || p.username || "Member")]));
     setMessages(rows.map((row) => ({ ...row, sender_name: map.get(row.sender_id) || "Member", reactions: (reactions || []).filter((reaction: any) => reaction.message_id === row.id) })));
   }, []);
+
+  useEffect(() => {
+    const token = searchParams.get("invite");
+    if (!token || redeemingInvite) return;
+    setRedeemingInvite(true); setError("");
+    void (async () => {
+      const { data, error: inviteError } = await (supabase as any).rpc("strimmer_redeem_group_invite", { invite_token: token });
+      if (inviteError) { setError(inviteError.message || "This group invitation is invalid or expired."); setRedeemingInvite(false); return; }
+      const targetId = typeof data === "string" ? data : data?.group_id;
+      if (!targetId) { setError("This group invitation could not be used."); setRedeemingInvite(false); return; }
+      setSearchParams((current) => { const next = new URLSearchParams(current); next.delete("invite"); return next; }, { replace: true });
+      setRedeemingInvite(false);
+      navigate("/groups/" + targetId + "/messages", { replace: true });
+    })();
+  }, [searchParams, setSearchParams, redeemingInvite, navigate]);
 
   useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => {
@@ -279,6 +299,25 @@ export function GroupsPage({ user }: { user: User }) {
     await loadGroupFiles(active.id);
   }
 
+  async function createGroupInvite() {
+    if (!active || !["owner", "admin"].includes(myRole) || creatingInvite) return;
+    setCreatingInvite(true); setError("");
+    const days = Math.max(1, Math.min(30, Number(inviteExpiry) || 7));
+    const token = crypto.randomUUID();
+    const expiresAt = new Date(Date.now() + days * 86400000).toISOString();
+    const { error: createError } = await (supabase as any).from("strimmer_group_invites").insert({ group_id: active.id, created_by: user.id, token, expires_at: expiresAt, max_uses: 100 });
+    setCreatingInvite(false);
+    if (createError) { setError(createError.message); return; }
+    const link = window.location.origin + "/groups?invite=" + encodeURIComponent(token);
+    setInviteLink(link);
+    try { await navigator.clipboard.writeText(link); } catch { /* link remains available to copy manually */ }
+  }
+
+  async function copyGroupInvite() {
+    if (!inviteLink) return;
+    try { await navigator.clipboard.writeText(inviteLink); } catch { setError("Copy was blocked. Select and copy the invitation link."); }
+  }
+
   async function saveGroupSettings(event: FormEvent) {
     event.preventDefault();
     if (!active || !["owner", "admin"].includes(myRole) || settingsName.trim().length < 3) return;
@@ -335,6 +374,7 @@ export function GroupsPage({ user }: { user: User }) {
           <nav className="groups-workspace-tabs" aria-label="Group workspace"><button className={activeTab === "chat" ? "active" : ""} onClick={() => setActiveTab("chat")} type="button"><MessageCircle size={15}/> Chat</button><button className={activeTab === "pinned" ? "active" : ""} onClick={() => setActiveTab("pinned")} type="button"><Pin size={15}/> Pinned</button><button className={activeTab === "members" ? "active" : ""} onClick={() => setActiveTab("members")} type="button"><Users size={15}/> Members</button><button className={activeTab === "events" ? "active" : ""} onClick={() => setActiveTab("events")} type="button"><CalendarDays size={15}/> Events</button><button className={activeTab === "polls" ? "active" : ""} onClick={() => setActiveTab("polls")} type="button"><Vote size={15}/> Polls</button><button className={activeTab === "files" ? "active" : ""} onClick={() => setActiveTab("files")} type="button"><Paperclip size={15}/> Files</button><button className={activeTab === "settings" ? "active" : ""} onClick={() => setActiveTab("settings")} type="button"><Settings size={15}/> Settings</button></nav>
           {activeTab === "settings" ? <section className="groups-settings-panel">
             <div className="groups-settings-heading"><Settings size={21}/><div><h3>Group settings</h3><p>Manage your community details and membership.</p></div></div>
+            {["owner","admin"].includes(myRole) ? <div className="groups-invite-box"><div><strong><Users size={16}/> Invite people</strong><small>Create a private invitation link. It expires automatically after your selected period.</small></div><div className="groups-invite-actions"><select aria-label="Invitation link expiry" value={inviteExpiry} onChange={(e) => setInviteExpiry(e.target.value)}><option value="1">1 day</option><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option></select><button type="button" disabled={creatingInvite} onClick={() => void createGroupInvite()}><Plus size={15}/>{creatingInvite ? "Creating…" : "Create invite link"}</button></div>{inviteLink ? <div className="groups-invite-result"><input readOnly value={inviteLink} aria-label="Group invitation link"/><button type="button" onClick={() => void copyGroupInvite()}>Copy link</button></div> : null}</div> : null}
             {["owner","admin"].includes(myRole) ? <form className="groups-tool-form groups-settings-form" onSubmit={saveGroupSettings}><label>Group name<input value={settingsName} onChange={(e) => setSettingsName(e.target.value)} minLength={3} maxLength={60} required/></label><label>Description<textarea value={settingsDescription} onChange={(e) => setSettingsDescription(e.target.value)} rows={4} maxLength={500}/></label><button type="submit" disabled={savingGroupSettings}>{savingGroupSettings ? "Saving…" : "Save changes"}</button></form> : <p className="groups-settings-readonly">Only group owners and admins can edit group details.</p>}
             <div className="groups-settings-membership"><div><strong>Membership</strong><small>{myRole === "owner" ? "You are the group owner. Transfer ownership before leaving." : "Leave this community at any time."}</small></div>{myRole !== "owner" ? <button type="button" onClick={() => void leaveGroup()}><LogOut size={16}/> Leave group</button> : <span><Crown size={16}/> Owner</span>}</div>
           </section> : {activeTab === "files" ? <section className="groups-files-panel">
