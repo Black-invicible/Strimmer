@@ -1,5 +1,5 @@
 import { CoverPhotoControl } from "./CoverPhotoControl";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, MapPin, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { profileToForm } from "../data/profile-service";
 import type { ProfileFormValues } from "../domain/profile";
@@ -23,11 +23,26 @@ export function ProfilePage({ onBack }: ProfilePageProps) {
   const [avatarPreview, setAvatarPreview] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [addressVerified, setAddressVerified] = useState(false);
+  const [addressBusy, setAddressBusy] = useState(false);
+  const [addressStatus, setAddressStatus] = useState("");
   const avatarInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (profile) setForm(profileToForm(profile));
   }, [profile]);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    void (supabase as any).from("strimmer_member_addresses").select("address_text,verification_status").eq("user_id",user.id).maybeSingle().then(({data}: any) => {
+      if (!active || !data) return;
+      setForm(current => current ? {...current,address:data.address_text || ""} : current);
+      setAddressVerified(data.verification_status === "verified");
+      setAddressStatus(data.verification_status === "verified" ? "Address location verified" : "");
+    });
+    return () => { active = false; };
+  }, [user?.id]);
 
   useEffect(() => {
     if (!selectedAvatar) {
