@@ -19,4 +19,5 @@ export interface ProfileFormValues {
   businessDescription: string;
   businessPhone: string;
   businessWebsite: string;
+  address: string;
 }
