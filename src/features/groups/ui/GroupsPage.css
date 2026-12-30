@@ -141,3 +141,16 @@
 .groups-card-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .groups-card-footer span{display:inline-flex;align-items:center;gap:4px}
 @media(max-width:480px){.groups-discovery-controls{padding:0 9px 10px;align-items:flex-start}.groups-category-filters{width:100%;order:1}.groups-sort-control{margin-left:auto;order:0}.groups-card-footer{font-size:.64rem}}
+
+/* Group message safety and moderator review */
+.groups-reports-panel{display:grid;align-content:start;gap:12px;padding:15px;overflow-y:auto;background:rgba(255,252,243,.35)}
+.groups-report-card{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:14px;border:1px solid rgba(126,91,34,.2);border-radius:13px;background:#fffaf0;color:#382b17}
+.groups-report-card>div:first-child{display:grid;gap:6px;min-width:0}
+.groups-report-card strong{color:#805b1d;font-size:.84rem}
+.groups-report-card small{color:#87775b;font-size:.69rem;overflow-wrap:anywhere}
+.groups-report-card p{margin:0;color:#594a31;font-size:.78rem;white-space:pre-wrap}
+.groups-report-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;flex:none}
+.groups-report-actions button{padding:7px 9px;border:1px solid rgba(157,112,35,.28);border-radius:8px;background:#fffdf7;color:#805b1d;font:inherit;font-size:.68rem;font-weight:750;cursor:pointer}
+.groups-report-status{padding:5px 8px;border-radius:999px;background:#f0dfb9;color:#805b1d;font-size:.66rem;font-weight:800;text-transform:capitalize}
+.groups-report-status.dismissed{background:#eee9df;color:#776f62}
+@media(max-width:560px){.groups-reports-panel{padding:9px}.groups-report-card{flex-direction:column}.groups-report-actions{justify-content:flex-start}}
