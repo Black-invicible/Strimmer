@@ -20,7 +20,7 @@ export function AuctionHousePage({user}:{user:User|null}){
    const list=(rows||[]) as Auction[],ids=[...new Set(list.map(a=>a.creation_id))];
    const {data:creations,error:creationError}=ids.length?await db.from("creations").select("id,title,description,creator_id").in("id",ids):{data:[],error:null};
    if(creationError)throw creationError;
-   const map=new Map<string,Artwork>((creations||[]).map((x:Artwork)=>[x.id,x]));
+   const map=new Map<string,Artwork>((creations||[]).map((x:Artwork):[string,Artwork]=>[x.id,x]));
    setAuctions(list.map(a=>({...a,artwork:map.get(a.creation_id)})));
    if(user){const {data:own,error:ownError}=await db.from("creations").select("id,title,description,creator_id").eq("creator_id",user.id).order("created_at",{ascending:false}).limit(100);if(ownError)throw ownError;setArtworks((own||[]) as Artwork[])}else setArtworks([]);
   }catch(e){setError(e instanceof Error?e.message:"Auction house could not be loaded.")}finally{setLoading(false)}
