@@ -193,12 +193,19 @@ export function GroupsPage({ user }: { user: User }) {
 
   async function toggleMessageReaction(message: GroupMessage, reaction: string) {
     if (!active) return;
-    const existing = message.reactions?.some((item) => item.user_id === user.id && item.reaction === reaction);
+    const current = message.reactions?.find((item) => item.user_id === user.id);
     const db = supabase as any;
-    const result = existing
-      ? await db.from("strimmer_group_message_reactions").delete().eq("message_id", message.id).eq("user_id", user.id).eq("reaction", reaction)
-      : await db.from("strimmer_group_message_reactions").insert({ message_id: message.id, user_id: user.id, reaction });
-    if (result.error) { setError(result.error.message); return; }
+    if (current?.reaction === reaction) {
+      const { error: removeError } = await db.from("strimmer_group_message_reactions").delete().eq("message_id", message.id).eq("user_id", user.id);
+      if (removeError) { setError(removeError.message); return; }
+    } else {
+      if (current) {
+        const { error: clearError } = await db.from("strimmer_group_message_reactions").delete().eq("message_id", message.id).eq("user_id", user.id);
+        if (clearError) { setError(clearError.message); return; }
+      }
+      const { error: addError } = await db.from("strimmer_group_message_reactions").insert({ message_id: message.id, user_id: user.id, reaction });
+      if (addError) { setError(addError.message); return; }
+    }
     await loadMessages(active.id);
   }
 
