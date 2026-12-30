@@ -31,7 +31,7 @@
 .groups-member-copy strong,.groups-member-copy small{display:block;overflow-wrap:anywhere}
 .groups-member-copy strong{font-size:.82rem}
 .groups-member-copy small{margin-top:3px;color:#87775b;font-size:.7rem}
-.groups-member-roster select{max-width:100px;padding:7px;border:1px solid rgba(157,112,35,.3);border-radius:9px;background:#fffaf0;color:#382b17}
+.groups-member-roster select{max-width:124px;min-width:104px;padding:7px;border:1px solid rgba(157,112,35,.3);border-radius:9px;background:#fffaf0;color:#382b17;font-size:.68rem}
 .groups-remove-member,.groups-pin-message,.groups-announcement-toggle{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid rgba(157,112,35,.25);border-radius:9px;background:transparent;color:#8d6829;cursor:pointer}
 .groups-remove-member{width:34px;height:34px}
 .groups-chat-messages article.announcement{border-color:rgba(157,112,35,.5);background:linear-gradient(135deg,#fff5d9,#f1dfb8)}
