@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Share2, Search, SlidersHorizontal, Crosshair, Layers3, MapPin, MessageCircle, LocateFixed, Users } from "lucide-react";
+import { Share2, Search, Crosshair, MoreVertical, Radar, Users, X } from "lucide-react";
+import { DiscoverMap, type MapMember } from "./DiscoverMap";
 import { supabase } from "../../../core/lib/supabase";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../application/AuthProvider";
@@ -33,7 +34,11 @@ export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
   const [nearbyEnabled, setNearbyEnabled] = useState(false);
   const [mapBusy, setMapBusy] = useState(false);
   const [showPeople, setShowPeople] = useState(true);
-  const [mapLayer, setMapLayer] = useState<"mapnik"|"cyclemap">("mapnik");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const isDark = ["dark-gold", "midnight"].includes(document.documentElement.dataset.strimmerTheme ?? "");
+  const pinned: MapMember[] = nearbyEnabled
+    ? nearby.filter((item) => item.approximate_latitude && item.approximate_longitude).map((item) => ({ id: item.member_id, name: item.display_name || item.username || "Member", avatarUrl: item.avatar_url, latitude: item.approximate_latitude, longitude: item.approximate_longitude }))
+    : [];
 
   const loadMembers = useCallback(async () => {
     setLoading(true);
@@ -224,26 +229,29 @@ export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
         </section>
       ) : (
         <section className="discover-map-screen">
-          <iframe className="discover-map-tiles" title="Discover map" src={"https://www.openstreetmap.org/export/embed.html?bbox="+encodeURIComponent(((mapLocation?.longitude||0)-.12)+","+((mapLocation?.latitude||0)-.12)+","+((mapLocation?.longitude||0)+.12)+","+((mapLocation?.latitude||0)+.12))+"&layer="+mapLayer} loading="lazy"/>
-          <div className="discover-map-wash"/>
-          <header className="discover-map-top">
-            <label className="discover-map-search"><Search size={22}/><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search people or places" maxLength={60}/><button type="button" onClick={()=>setShowPeople(value=>!value)} aria-label="Show people list"><Users size={20}/></button></label>
-            <button className="discover-map-round" type="button" onClick={()=>void toggleNearby()} title={nearbyEnabled?"Turn off Nearby":"Turn on Nearby"}><SlidersHorizontal size={21}/></button>
-          </header>
-          <div className="discover-map-tools">
-            <button type="button" onClick={()=>void locateOnMap()} disabled={mapBusy} aria-label="Locate me" title="Locate me">{mapBusy?<span className="discover-map-spinner"/>:<Crosshair size={21}/>}</button>
-            <button type="button" onClick={()=>setMapLayer(value=>value==="mapnik"?"cyclemap":"mapnik")} aria-label="Change map layer" title="Change map layer"><Layers3 size={21}/></button>
-          </div>
-          {nearbyEnabled && nearby.map(member=><button key={member.member_id} className="discover-map-pin" style={{left:(50+(member.approximate_longitude-(mapLocation?.longitude||0))*350)+"%",top:(50-(member.approximate_latitude-(mapLocation?.latitude||0))*350)+"%"}} onClick={()=>void openProfile(member.member_id)} type="button" aria-label={"Open "+(member.display_name||member.username||"member")}><span>{member.avatar_url?<img src={member.avatar_url} alt=""/>:(member.display_name||member.username||"S").slice(0,1).toUpperCase()}</span></button>)}
-          {mapLocation&&<div className="discover-map-me"><LocateFixed size={19}/></div>}
-          <button className="discover-map-add" type="button" onClick={()=>void locateOnMap()} aria-label="Update my location"><MapPin size={21}/></button>
-          <section className={"discover-people-sheet"+(showPeople?"":" is-collapsed")}>
-            <div className="discover-sheet-handle" onClick={()=>setShowPeople(value=>!value)}><span/></div>
-            <div className="discover-sheet-heading"><div><strong>Discover people</strong><small><i/> {nearbyEnabled?nearby.length+" active nearby":"Explore Strimmer members"}</small></div><button type="button" onClick={()=>setShowPeople(value=>!value)}>{showPeople?"Hide":"See all"} <span>›</span></button></div>
-            {error&&<p className="discover-map-error" role="alert">{error}</p>}
-            {showPeople&&<div className="discover-people-strip">{loading?<p>Finding people…</p>:members.length?members.map(member=><article key={member.id} className="discover-person-card"><button className="discover-person-avatar" type="button" onClick={()=>void openProfile(member.id)}>{member.avatar_url?<img src={member.avatar_url} alt=""/>:(member.display_name||member.username||"S").slice(0,1).toUpperCase()}</button><strong>{member.display_name||member.username||"Member"}</strong><small>@{member.username||"member"}</small><button className="discover-person-message" type="button" onClick={()=>user?window.location.assign("/messages?to="+member.id):setError("Sign in to message members.")}><MessageCircle size={14}/> Message</button></article>):<p className="discover-map-empty">No members found. Try another search.</p>}</div>}
-            <div className="discover-map-privacy">{nearbyEnabled?"Nearby is opt-in. Map pins show approximate positions only.":"Turn on Nearby to see opted-in members on the map."}</div>
-          </section>
+          <DiscoverMap center={mapLocation} members={pinned} dark={isDark} onSelect={(id) => void openProfile(id)} />
+
+          <label className="discover-map-search dm-search"><Search size={20} aria-hidden="true"/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search" aria-label="Search people" maxLength={60}/></label>
+
+          <button className="dm-menu" type="button" onClick={() => setMenuOpen((value) => !value)} aria-expanded={menuOpen} aria-label="Map tools"><MoreVertical size={26} aria-hidden="true"/></button>
+
+          {menuOpen && <div className="dm-tools" role="menu" aria-label="Map tools">
+            <button type="button" role="menuitem" className={nearbyEnabled ? "is-on" : ""} onClick={() => { setMenuOpen(false); void toggleNearby(); }}><Radar size={20} aria-hidden="true"/>{nearbyEnabled ? "Nearby on" : "Nearby off"}</button>
+            <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); void locateOnMap(); }} disabled={mapBusy}><Crosshair size={20} aria-hidden="true"/>Locate me</button>
+            <button type="button" role="menuitem" className={showPeople ? "is-on" : ""} onClick={() => setShowPeople((value) => !value)}><Users size={20} aria-hidden="true"/>People</button>
+            <button type="button" role="menuitem" onClick={() => setMenuOpen(false)}><X size={20} aria-hidden="true"/>Close</button>
+          </div>}
+
+          {showPeople && <div className="dm-strip" aria-label="People">
+            {(nearbyEnabled ? nearby.map((item) => ({ id: item.member_id, name: item.display_name || item.username || "Member", avatarUrl: item.avatar_url, distance: item.approximate_distance_km })) : members.map((member) => ({ id: member.id, name: member.display_name || member.username || "Member", avatarUrl: member.avatar_url, distance: null as number | null }))).map((item) => (
+              <button key={item.id} type="button" onClick={() => void openProfile(item.id)} aria-label={"Open " + item.name}>
+                <span className="dm-strip-face">{item.avatarUrl ? <img src={item.avatarUrl} alt=""/> : item.name.slice(0, 1).toUpperCase()}</span>
+                <small>{item.name}</small>
+                {item.distance != null && <small className="dm-dist">{item.distance.toFixed(1)} km</small>}
+              </button>
+            ))}
+          </div>}
+          {error && <p className="discover-map-error" role="alert">{error}</p>}
         </section>
       )}
     </main>
