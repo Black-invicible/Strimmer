@@ -154,3 +154,9 @@
 .groups-report-status{padding:5px 8px;border-radius:999px;background:#f0dfb9;color:#805b1d;font-size:.66rem;font-weight:800;text-transform:capitalize}
 .groups-report-status.dismissed{background:#eee9df;color:#776f62}
 @media(max-width:560px){.groups-reports-panel{padding:9px}.groups-report-card{flex-direction:column}.groups-report-actions{justify-content:flex-start}}
+
+/* Private groups and join approval */
+.groups-private-tag{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border:1px solid rgba(157,112,35,.28);border-radius:999px;background:#fff8e8;color:#87621f;font-size:.64rem;font-weight:800}
+.groups-success{margin:8px 14px;padding:10px 13px;border:1px solid rgba(157,112,35,.25);border-radius:10px;background:#fff8e8;color:#76551f;font-size:.78rem;line-height:1.45}
+.groups-report-actions button:hover{background:#f6e9ca}
+.groups-report-actions button:focus-visible{outline:2px solid #b68c3d;outline-offset:2px}
