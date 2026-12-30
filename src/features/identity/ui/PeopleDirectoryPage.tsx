@@ -244,7 +244,7 @@ export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
             {showPeople&&<div className="discover-people-strip">{loading?<p>Finding people…</p>:members.length?members.map(member=><article key={member.id} className="discover-person-card"><button className="discover-person-avatar" type="button" onClick={()=>void openProfile(member.id)}>{member.avatar_url?<img src={member.avatar_url} alt=""/>:(member.display_name||member.username||"S").slice(0,1).toUpperCase()}</button><strong>{member.display_name||member.username||"Member"}</strong><small>@{member.username||"member"}</small><button className="discover-person-message" type="button" onClick={()=>user?window.location.assign("/messages?to="+member.id):setError("Sign in to message members.")}><MessageCircle size={14}/> Message</button></article>):<p className="discover-map-empty">No members found. Try another search.</p>}</div>}
             <div className="discover-map-privacy">{nearbyEnabled?"Nearby is opt-in. Map pins show approximate positions only.":"Turn on Nearby to see opted-in members on the map."}</div>
           </section>
-        </section>>
+        </section>
       )}
     </main>
   );
