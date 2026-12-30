@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Share2, Search, Crosshair, MoreVertical, Radar, Users, X } from "lucide-react";
+import { Share2, Search, Crosshair, MoreVertical, Radar, Users, X, MessageCircle } from "lucide-react";
 import { DiscoverMap, type MapMember } from "./DiscoverMap";
 import { supabase } from "../../../core/lib/supabase";
 import { useSearchParams } from "react-router-dom";
@@ -242,15 +242,21 @@ export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
             <button type="button" role="menuitem" onClick={() => setMenuOpen(false)}><X size={20} aria-hidden="true"/>Close</button>
           </div>}
 
-          {showPeople && <div className="dm-strip" aria-label="People">
-            {(nearbyEnabled ? nearby.map((item) => ({ id: item.member_id, name: item.display_name || item.username || "Member", avatarUrl: item.avatar_url, distance: item.approximate_distance_km })) : members.map((member) => ({ id: member.id, name: member.display_name || member.username || "Member", avatarUrl: member.avatar_url, distance: null as number | null }))).map((item) => (
-              <button key={item.id} type="button" onClick={() => void openProfile(item.id)} aria-label={"Open " + item.name}>
-                <span className="dm-strip-face">{item.avatarUrl ? <img src={item.avatarUrl} alt=""/> : item.name.slice(0, 1).toUpperCase()}</span>
-                <small>{item.name}</small>
-                {item.distance != null && <small className="dm-dist">{item.distance.toFixed(1)} km</small>}
-              </button>
-            ))}
-          </div>}
+          {showPeople && <section className="dm-sheet" aria-label="Nearby people">
+            <header className="dm-sheet-head"><strong>{nearbyEnabled ? "Nearby friends" : "People"}</strong>{nearbyEnabled && <small>{nearby.length} active nearby</small>}</header>
+            <div className="dm-cards">
+              {(nearbyEnabled ? nearby.map((item) => ({ id: item.member_id, name: item.display_name || item.username || "Member", avatarUrl: item.avatar_url, distance: item.approximate_distance_km })) : members.map((member) => ({ id: member.id, name: member.display_name || member.username || "Member", avatarUrl: member.avatar_url, distance: null as number | null }))).map((item) => (
+                <article key={item.id} className="dm-card">
+                  <button type="button" className="dm-card-face" onClick={() => void openProfile(item.id)} aria-label={"Open " + item.name}>
+                    {item.avatarUrl ? <img src={item.avatarUrl} alt=""/> : item.name.slice(0, 1).toUpperCase()}
+                  </button>
+                  <strong>{item.name}</strong>
+                  {item.distance != null && <small>{item.distance.toFixed(1)} km away</small>}
+                  <button type="button" className="dm-msg" aria-label={"Message " + item.name} onClick={() => user ? window.location.assign("/messages?to=" + item.id) : setError("Sign in to message members.")}><MessageCircle size={18} aria-hidden="true"/></button>
+                </article>
+              ))}
+            </div>
+          </section>}
           {error && <p className="discover-map-error" role="alert">{error}</p>}
         </section>
       )}

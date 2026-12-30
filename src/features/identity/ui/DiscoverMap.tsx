@@ -6,8 +6,12 @@ import "./discover-map.css";
 export type MapMember = { id: string; name: string; avatarUrl: string | null; latitude: number; longitude: number };
 type Coordinates = { latitude: number; longitude: number };
 
-const LIGHT_TILES = "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
-const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+/** Set VITE_MAP_TILE_URL to a styled raster tile URL (for example a MapTiler key) to change the look. */
+const STYLED_TILES = import.meta.env.VITE_MAP_TILE_URL as string | undefined;
+const TILES = STYLED_TILES || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const ATTRIBUTION = STYLED_TILES
+  ? '&copy; <a href="https://www.maptiler.com/copyright/">MapTiler</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const DARK_TILES = "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
 
 function escapeHtml(value: string): string {
@@ -37,7 +41,7 @@ export function DiscoverMap({ center, members, dark, onSelect }: { center: Coord
   useEffect(() => {
     if (!map.current) return;
     tiles.current?.remove();
-    tiles.current = L.tileLayer(dark ? DARK_TILES : LIGHT_TILES, { subdomains: "abcd", maxZoom: 19, attribution: ATTRIBUTION }).addTo(map.current);
+    tiles.current = L.tileLayer(TILES, { maxZoom: 19, attribution: ATTRIBUTION }).addTo(map.current);
   }, [dark]);
 
   useEffect(() => {
@@ -62,5 +66,5 @@ export function DiscoverMap({ center, members, dark, onSelect }: { center: Coord
     });
   }, [members, center?.latitude, center?.longitude]);
 
-  return <div ref={container} className="dm-map" role="application" aria-label="Map of nearby members" />;
+  return <div ref={container} className={"dm-map" + (dark ? " is-dark" : "")} role="application" aria-label="Map of nearby members" />;
 }
