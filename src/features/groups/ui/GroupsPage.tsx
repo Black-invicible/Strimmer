@@ -20,7 +20,7 @@ export function GroupsPage({ user }: { user: User }) {
   const [active, setActive] = useState<Group | null>(null);
   const [messages, setMessages] = useState<GroupMessage[]>([]);
   const [members, setMembers] = useState<GroupMember[]>([]);
-  const [activeTab, setActiveTab] = useState<"chat" | "pinned" | "members" | "events" | "polls" | "files">("chat");
+  const [activeTab, setActiveTab] = useState<"chat" | "pinned" | "members" | "events" | "polls" | "files" | "settings">("chat");
   const [events, setEvents] = useState<GroupEvent[]>([]);
   const [polls, setPolls] = useState<GroupPoll[]>([]);
   const [groupFiles, setGroupFiles] = useState<GroupFile[]>([]);
