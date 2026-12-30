@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Share2 } from "lucide-react";
+import { Share2, Search, SlidersHorizontal, Crosshair, Layers3, MapPin, MessageCircle, LocateFixed, Users } from "lucide-react";
+import { supabase } from "../../../core/lib/supabase";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../application/AuthProvider";
 import { getPublicProfile, searchPublicProfiles, setProfileFollow } from "../data/public-profile-service";
@@ -27,6 +28,12 @@ export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
   const [busyFollow, setBusyFollow] = useState(false);
   const [error, setError] = useState("");
   const [shareNotice, setShareNotice] = useState("");
+  const [mapLocation, setMapLocation] = useState<{latitude:number;longitude:number}|null>(null);
+  const [nearby, setNearby] = useState<Array<{member_id:string;display_name:string|null;username:string|null;avatar_url:string|null;approximate_distance_km:number;approximate_latitude:number;approximate_longitude:number}>>([]);
+  const [nearbyEnabled, setNearbyEnabled] = useState(false);
+  const [mapBusy, setMapBusy] = useState(false);
+  const [showPeople, setShowPeople] = useState(true);
+  const [mapLayer, setMapLayer] = useState<"mapnik"|"cyclemap">("mapnik");
 
   const loadMembers = useCallback(async () => {
     setLoading(true);
@@ -46,9 +53,61 @@ export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
   }, [search]);
 
   useEffect(() => {
+    if (!user) return;
+    let active = true;
+    void (async () => {
+      const [loc,prefs] = await Promise.all([
+        (supabase as any).from("strimmer_user_locations").select("latitude,longitude").eq("user_id",user.id).maybeSingle(),
+        (supabase as any).from("strimmer_location_settings").select("nearby_discovery_enabled").eq("user_id",user.id).maybeSingle()
+      ]);
+      if (!active) return;
+      if (loc.data) setMapLocation({latitude:Number(loc.data.latitude),longitude:Number(loc.data.longitude)});
+      const enabled = Boolean(prefs.data?.nearby_discovery_enabled);
+      setNearbyEnabled(enabled);
+      if (enabled && loc.data) {
+        const {data} = await (supabase as any).rpc("strimmer_nearby_members",{p_radius_km:50,p_limit:40});
+        if (active) setNearby((data || []) as typeof nearby);
+      }
+    })();
+    return () => { active = false; };
+  }, [user?.id]);
+
+  useEffect(() => {
     const timer = window.setTimeout(() => { void loadMembers(); }, search.trim().length > 0 ? 250 : 0);
     return () => window.clearTimeout(timer);
   }, [loadMembers, search]);
+
+  async function locateOnMap() {
+    if (!user) { setError("Sign in to use nearby discovery."); return; }
+    if (!navigator.geolocation) { setError("Location is not supported on this device."); return; }
+    setMapBusy(true); setError("");
+    navigator.geolocation.getCurrentPosition(async position => {
+      const point = {latitude:position.coords.latitude,longitude:position.coords.longitude};
+      const {error:saveError} = await (supabase as any).from("strimmer_user_locations").upsert({user_id:user.id,...point,accuracy_m:position.coords.accuracy,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+      if (saveError) setError(saveError.message);
+      else {
+        setMapLocation(point);
+        if (nearbyEnabled) {
+          const {data,error:nearbyError} = await (supabase as any).rpc("strimmer_nearby_members",{p_radius_km:50,p_limit:40});
+          if (nearbyError) setError(nearbyError.message); else setNearby((data || []) as typeof nearby);
+        }
+      }
+      setMapBusy(false);
+    }, cause => { setError(cause.message || "Could not access your location."); setMapBusy(false); }, {enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+  }
+
+  async function toggleNearby() {
+    if (!user) { setError("Sign in to enable Nearby."); return; }
+    const next = !nearbyEnabled;
+    const {error:saveError} = await (supabase as any).from("strimmer_location_settings").upsert({user_id:user.id,nearby_discovery_enabled:next,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+    if (saveError) { setError(saveError.message); return; }
+    setNearbyEnabled(next);
+    if (!next) setNearby([]);
+    else if (mapLocation) {
+      const {data,error:nearbyError} = await (supabase as any).rpc("strimmer_nearby_members",{p_radius_km:50,p_limit:40});
+      if (nearbyError) setError(nearbyError.message); else setNearby((data || []) as typeof nearby);
+    }
+  }
 
   async function openProfile(memberId: string) {
     setSearchParams({ profile: memberId });
@@ -162,32 +221,28 @@ export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
           )}
         </section>
       ) : (
-        <>
-          <header className="people-page-heading">
-            <p className="eyebrow">Find your people</p>
-            <h1>Discover members.</h1>
-            <p>Meet creators, artists, businesses, learners and communities across Strimmer.</p>
+        <section className="discover-map-screen">
+          <iframe className="discover-map-tiles" title="Discover map" src={"https://www.openstreetmap.org/export/embed.html?bbox="+encodeURIComponent(((mapLocation?.longitude||0)-.12)+","+((mapLocation?.latitude||0)-.12)+","+((mapLocation?.longitude||0)+.12)+","+((mapLocation?.latitude||0)+.12))+"&layer="+mapLayer} loading="lazy"/>
+          <div className="discover-map-wash"/>
+          <header className="discover-map-top">
+            <label className="discover-map-search"><Search size={22}/><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search people or places" maxLength={60}/><button type="button" onClick={()=>setShowPeople(value=>!value)} aria-label="Show people list"><Users size={20}/></button></label>
+            <button className="discover-map-round" type="button" onClick={()=>void toggleNearby()} title={nearbyEnabled?"Turn off Nearby":"Turn on Nearby"}><SlidersHorizontal size={21}/></button>
           </header>
-          <label className="people-search-field">
-            <span>Search by name or username</span>
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search Strimmer members…" maxLength={60} />
-          </label>
-          {error && <p className="auth-feedback error" role="alert">{error}</p>}
-          {loading ? <p className="identity-muted">Finding members…</p> : members.length ? (
-            <div className="people-directory-grid">{members.map((member) => (
-              <article className="people-directory-card" key={member.id}>
-                <button className="people-member-main" type="button" onClick={() => void openProfile(member.id)}>
-                  <span className="people-member-avatar">{member.avatar_url ? <img src={member.avatar_url} alt="" /> : (member.display_name || member.username || "S").slice(0, 1).toUpperCase()}</span>
-                  <span className="people-member-copy"><strong>{member.display_name || member.username || "Strimmer member"}</strong><small>@{member.username || "member"}</small></span>
-                </button>
-                <p>{member.bio || "A member of the Strimmer community."}</p>
-                <div className="people-member-badges">{member.badges.slice(0, 3).map((badge) => <AccountCategoryBadge key={badge} label={badge} compact />)}</div>
-                <button className="button button-outline people-view-button" type="button" onClick={() => void openProfile(member.id)}>View profile</button>
-              </article>
-            ))}</div>
-          ) : <p className="identity-muted">{search.trim().length > 0 && search.trim().length < 2 ? "Enter at least two characters to search." : "No members found."}</p>}
-          {error && <button className="button button-outline" type="button" onClick={() => void loadMembers()}>Try again</button>}
-        </>
+          <div className="discover-map-tools">
+            <button type="button" onClick={()=>void locateOnMap()} disabled={mapBusy} aria-label="Locate me" title="Locate me">{mapBusy?<span className="discover-map-spinner"/>:<Crosshair size={21}/>}</button>
+            <button type="button" onClick={()=>setMapLayer(value=>value==="mapnik"?"cyclemap":"mapnik")} aria-label="Change map layer" title="Change map layer"><Layers3 size={21}/></button>
+          </div>
+          {nearbyEnabled && nearby.map(member=><button key={member.member_id} className="discover-map-pin" style={{left:(50+(member.approximate_longitude-(mapLocation?.longitude||0))*350)+"%",top:(50-(member.approximate_latitude-(mapLocation?.latitude||0))*350)+"%"}} onClick={()=>void openProfile(member.member_id)} type="button" aria-label={"Open "+(member.display_name||member.username||"member")}><span>{member.avatar_url?<img src={member.avatar_url} alt=""/>:(member.display_name||member.username||"S").slice(0,1).toUpperCase()}</span></button>)}
+          {mapLocation&&<div className="discover-map-me"><LocateFixed size={19}/></div>}
+          <button className="discover-map-add" type="button" onClick={()=>void locateOnMap()} aria-label="Update my location"><MapPin size={21}/></button>
+          <section className={"discover-people-sheet"+(showPeople?"":" is-collapsed")}>
+            <div className="discover-sheet-handle" onClick={()=>setShowPeople(value=>!value)}><span/></div>
+            <div className="discover-sheet-heading"><div><strong>Discover people</strong><small><i/> {nearbyEnabled?nearby.length+" active nearby":"Explore Strimmer members"}</small></div><button type="button" onClick={()=>setShowPeople(value=>!value)}>{showPeople?"Hide":"See all"} <span>›</span></button></div>
+            {error&&<p className="discover-map-error" role="alert">{error}</p>}
+            {showPeople&&<div className="discover-people-strip">{loading?<p>Finding people…</p>:members.length?members.map(member=><article key={member.id} className="discover-person-card"><button className="discover-person-avatar" type="button" onClick={()=>void openProfile(member.id)}>{member.avatar_url?<img src={member.avatar_url} alt=""/>:(member.display_name||member.username||"S").slice(0,1).toUpperCase()}</button><strong>{member.display_name||member.username||"Member"}</strong><small>@{member.username||"member"}</small><button className="discover-person-message" type="button" onClick={()=>user?window.location.assign("/messages?to="+member.id):setError("Sign in to message members.")}><MessageCircle size={14}/> Message</button></article>):<p className="discover-map-empty">No members found. Try another search.</p>}</div>}
+            <div className="discover-map-privacy">{nearbyEnabled?"Nearby is opt-in. Map pins show approximate positions only.":"Turn on Nearby to see opted-in members on the map."}</div>
+          </section>
+        </section>>
       )}
     </main>
   );
