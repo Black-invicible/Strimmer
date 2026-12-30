@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { useNavigate, useParams } from "react-router-dom";
-import { Users, Plus, Search, MessageCircle, Send, LockKeyhole, Crown, X, Hash, UserRound, RefreshCw } from "lucide-react";
+import { Users, Plus, Search, MessageCircle, Send, Crown, X, Hash, UserRound, RefreshCw, Pin, Megaphone, ShieldCheck, UserMinus, ArrowLeft } from "lucide-react";
 import { supabase } from "../../../core/lib/supabase";
 import "./GroupsPage.css";
 
 type Group = { id: string; name: string; description: string; created_by: string; created_at: string; is_public: boolean; group_type: string; members?: number; joined?: boolean; creator_name?: string };
-type GroupMessage = { id: string; group_id: string; sender_id: string; body: string; created_at: string; sender_name?: string };
+type GroupMessage = { id: string; group_id: string; sender_id: string; body: string; created_at: string; sender_name?: string; message_type?: string; pinned_at?: string | null };
+type GroupMember = { user_id: string; role: string; display_name: string; username: string };
 
 export function GroupsPage({ user }: { user: User }) {
   const navigate = useNavigate();
@@ -15,6 +16,10 @@ export function GroupsPage({ user }: { user: User }) {
   const [groups, setGroups] = useState<Group[]>([]);
   const [active, setActive] = useState<Group | null>(null);
   const [messages, setMessages] = useState<GroupMessage[]>([]);
+  const [members, setMembers] = useState<GroupMember[]>([]);
+  const [activeTab, setActiveTab] = useState<"chat" | "pinned" | "members">("chat");
+  const [announcementMode, setAnnouncementMode] = useState(false);
+  const [myRole, setMyRole] = useState("member");
   const [groupCount, setGroupCount] = useState(0);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -32,7 +37,7 @@ export function GroupsPage({ user }: { user: User }) {
       const db = supabase as any;
       const [{ data: rows, error: groupError }, { data: mine, error: memberError }, { count, error: countError }] = await Promise.all([
         db.from("strimmer_groups").select("id,name,description,created_by,created_at,is_public,group_type").eq("is_public", true).order("created_at", { ascending: false }).limit(100),
-        db.from("strimmer_group_members").select("group_id").eq("user_id", user.id),
+        db.from("strimmer_group_members").select("group_id,role").eq("user_id", user.id),
         db.from("strimmer_groups").select("id", { count: "exact", head: true }).eq("created_by", user.id)
       ]);
       if (groupError) throw groupError; if (memberError) throw memberError; if (countError) throw countError;
@@ -55,7 +60,7 @@ export function GroupsPage({ user }: { user: User }) {
 
   const loadMessages = useCallback(async (groupId: string) => {
     const db = supabase as any;
-    const { data, error: messageError } = await db.from("strimmer_group_messages").select("id,group_id,sender_id,body,created_at").eq("group_id", groupId).order("created_at", { ascending: true }).limit(100);
+    const { data, error: messageError } = await db.from("strimmer_group_messages").select("id,group_id,sender_id,body,created_at,message_type,pinned_at").eq("group_id", groupId).order("created_at", { ascending: true }).limit(100);
     if (messageError) { setError(messageError.message); return; }
     const rows = (data || []) as GroupMessage[];
     const senders = [...new Set(rows.map((row) => row.sender_id))];
@@ -71,8 +76,20 @@ export function GroupsPage({ user }: { user: User }) {
     if (!target) { setError("This group is unavailable or you are not a member."); navigate("/groups", { replace: true }); return; }
     if (!target.joined) { setError("Join this group before opening its messages."); navigate("/groups", { replace: true }); return; }
     setActive(target);
-  }, [groupId, groups, navigate]);
+    const own = (await (supabase as any).from("strimmer_group_members").select("role").eq("group_id", target.id).eq("user_id", user.id).maybeSingle()).data;
+    setMyRole(own?.role || "member");
+  }, [groupId, groups, navigate, user.id]);
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+  const loadMembers = useCallback(async (id: string) => {
+    const db = supabase as any;
+    const { data, error: rosterError } = await db.from("strimmer_group_members").select("user_id,role").eq("group_id", id).order("joined_at", { ascending: true });
+    if (rosterError) { setError(rosterError.message); return; }
+    const ids = (data || []).map((row: any) => row.user_id);
+    const { data: profiles } = ids.length ? await db.from("profiles").select("id,display_name,username").in("id", ids) : { data: [] };
+    const byId = new Map<string, any>((profiles || []).map((p: any) => [String(p.id), p]));
+    setMembers((data || []).map((row: any) => ({ user_id: row.user_id, role: row.role, display_name: byId.get(row.user_id)?.display_name || "Strimmer member", username: byId.get(row.user_id)?.username || "" })));
+  }, []);
+  useEffect(() => { if (active && activeTab === "members") void loadMembers(active.id); }, [active?.id, activeTab, loadMembers]);
   useEffect(() => {
     if (!active) return;
     const channel = (supabase as any).channel("groups-page-" + active.id)
@@ -119,12 +136,34 @@ export function GroupsPage({ user }: { user: User }) {
     if (!active || !body || sending) return;
     setSending(true); setError("");
     try {
-      const { error: sendError } = await (supabase as any).from("strimmer_group_messages").insert({ group_id: active.id, sender_id: user.id, body, message_type: "text" });
+      const { error: sendError } = await (supabase as any).from("strimmer_group_messages").insert({ group_id: active.id, sender_id: user.id, body, message_type: announcementMode && ["owner", "admin"].includes(myRole) ? "announcement" : "text" });
       if (sendError) throw sendError;
-      setDraft("");
+      setDraft(""); setAnnouncementMode(false);
       await loadMessages(active.id);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Message could not be sent."); }
     finally { setSending(false); }
+  }
+
+  async function togglePin(message: GroupMessage) {
+    if (!active || !["owner", "admin"].includes(myRole)) return;
+    const { error: pinError } = await (supabase as any).from("strimmer_group_messages").update({ pinned_at: message.pinned_at ? null : new Date().toISOString() }).eq("id", message.id).eq("group_id", active.id);
+    if (pinError) { setError(pinError.message); return; }
+    await loadMessages(active.id);
+  }
+
+  async function changeMemberRole(member: GroupMember, role: "admin" | "member") {
+    if (!active || myRole !== "owner" || member.user_id === user.id) return;
+    const { error: roleError } = await (supabase as any).from("strimmer_group_members").update({ role }).eq("group_id", active.id).eq("user_id", member.user_id);
+    if (roleError) { setError(roleError.message); return; }
+    await loadMembers(active.id);
+  }
+
+  async function removeMember(member: GroupMember) {
+    if (!active || !["owner", "admin"].includes(myRole) || member.user_id === user.id) return;
+    if (!window.confirm(`Remove ${member.display_name} from ${active.name}?`)) return;
+    const { error: removeError } = await (supabase as any).from("strimmer_group_members").delete().eq("group_id", active.id).eq("user_id", member.user_id);
+    if (removeError) { setError(removeError.message); return; }
+    await loadMembers(active.id); await refresh();
   }
 
   return <main className={"groups-page" + (chatMode ? " is-chat" : "")}>
@@ -144,9 +183,10 @@ export function GroupsPage({ user }: { user: User }) {
       </section>
       <section className="groups-chat-panel">
         {!active ? <div className="groups-chat-empty"><div><MessageCircle size={34}/></div><h2>Your group space</h2><p>Join a community or create your own to start a conversation.</p></div> : <>
-          <div className="groups-chat-head"><div className="groups-card-icon"><Users size={19}/></div><div><strong>{active.name}</strong><small>{active.members || 1} members · community chat</small></div><button type="button" onClick={() => navigate("/groups")} aria-label="Back to groups"><X size={18}/></button></div>
-          <div className="groups-chat-messages">{messages.map((message) => <article key={message.id} className={message.sender_id === user.id ? "mine" : ""}><strong>{message.sender_id === user.id ? "You" : message.sender_name}</strong><p>{message.body}</p><time>{new Date(message.created_at).toLocaleString()}</time></article>)}{!messages.length && <p className="groups-empty">Say hello to your group.</p>}<div ref={bottomRef}/></div>
-          <form className="groups-composer" onSubmit={sendMessage}><input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={4000} placeholder={"Message " + active.name + "…"} aria-label="Group message"/><button type="submit" disabled={!draft.trim() || sending} aria-label="Send message"><Send size={18}/></button></form>
+          <div className="groups-chat-head"><button type="button" onClick={() => navigate("/groups")} aria-label="Back to groups"><ArrowLeft size={18}/></button><div className="groups-card-icon"><Users size={19}/></div><div><strong>{active.name}</strong><small>{active.members || 1} members · {myRole}</small></div><button type="button" onClick={() => setActiveTab("members")} aria-label="Group members"><Users size={18}/></button></div>
+          <nav className="groups-workspace-tabs" aria-label="Group workspace"><button className={activeTab === "chat" ? "active" : ""} onClick={() => setActiveTab("chat")} type="button"><MessageCircle size={15}/> Chat</button><button className={activeTab === "pinned" ? "active" : ""} onClick={() => setActiveTab("pinned")} type="button"><Pin size={15}/> Pinned</button><button className={activeTab === "members" ? "active" : ""} onClick={() => setActiveTab("members")} type="button"><Users size={15}/> Members</button></nav>
+          {activeTab === "members" ? <section className="groups-member-roster">{members.map((member) => <article key={member.user_id}><div className="groups-member-avatar"><UserRound size={17}/></div><div className="groups-member-copy"><strong>{member.display_name}</strong><small>{member.username ? "@"+member.username+" · " : ""}{member.role}</small></div>{member.role === "owner" ? <Crown size={17}/> : myRole === "owner" && member.user_id !== user.id ? <select aria-label={"Role for "+member.display_name} value={member.role} onChange={(e) => void changeMemberRole(member, e.target.value === "admin" ? "admin" : "member")}><option value="member">Member</option><option value="admin">Admin</option></select> : null}{["owner","admin"].includes(myRole) && member.user_id !== user.id && member.role !== "owner" ? <button type="button" className="groups-remove-member" onClick={() => void removeMember(member)} aria-label={"Remove "+member.display_name}><UserMinus size={16}/></button> : null}</article>)}</section> : <><div className="groups-chat-messages">{(activeTab === "pinned" ? messages.filter((m) => m.pinned_at) : messages).map((message) => <article key={message.id} className={(message.sender_id === user.id ? "mine " : "") + (message.message_type === "announcement" ? "announcement" : "")}><strong>{message.message_type === "announcement" ? <><Megaphone size={13}/> Announcement · </> : null}{message.sender_id === user.id ? "You" : message.sender_name}</strong><p>{message.body}</p><time>{new Date(message.created_at).toLocaleString()}</time>{["owner","admin"].includes(myRole) ? <button className="groups-pin-message" type="button" onClick={() => void togglePin(message)}><Pin size={13}/>{message.pinned_at ? "Unpin" : "Pin"}</button> : null}</article>)}{activeTab === "chat" && !messages.length && <p className="groups-empty">Say hello to your group.</p>}{activeTab === "pinned" && !messages.some((m) => m.pinned_at) && <p className="groups-empty">Pinned messages and announcements will appear here.</p>}<div ref={bottomRef}/></div>
+          {activeTab === "chat" ? <form className="groups-composer" onSubmit={sendMessage}>{["owner","admin"].includes(myRole) ? <button className={"groups-announcement-toggle"+(announcementMode?" active":"")} type="button" onClick={() => setAnnouncementMode((v) => !v)} title="Send as announcement"><Megaphone size={17}/></button> : null}<input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={4000} placeholder={announcementMode ? "Write a group announcement…" : "Message " + active.name + "…"} aria-label="Group message"/><button type="submit" disabled={!draft.trim() || sending} aria-label="Send message"><Send size={18}/></button></form> : null}</>}
         </>}
       </section>
     </div>
