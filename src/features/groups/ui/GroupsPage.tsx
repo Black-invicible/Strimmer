@@ -72,7 +72,7 @@ export function GroupsPage({ user }: { user: User }) {
       const [{ data: rows, error: groupError }, { data: mine, error: memberError }, { data: myRequests, error: requestError }, { count, error: countError }] = await Promise.all([
         db.from("strimmer_groups").select("id,name,description,created_by,created_at,is_public,group_type,category").order("created_at", { ascending: false }).limit(100),
         db.from("strimmer_group_members").select("group_id,role").eq("user_id", user.id),
-        db.from("strimmer_group_join_requests").select("group_id,status").eq("user_id", user.id),
+        db.from("strimmer_group_join_requests").select("group_id,status").eq("user_id", user.id).order("created_at", { ascending: true }),
         db.from("strimmer_groups").select("id", { count: "exact", head: true }).eq("created_by", user.id)
       ]);
       if (groupError) throw groupError; if (memberError) throw memberError; if (requestError) throw requestError; if (countError) throw countError;
