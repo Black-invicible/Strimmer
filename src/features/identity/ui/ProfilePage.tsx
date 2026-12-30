@@ -67,6 +67,27 @@ export function ProfilePage({ onBack }: ProfilePageProps) {
     setForm((current) => current ? { ...current, [key]: value } : current);
     setMessage("");
     setError("");
+    if (key === "address") { setAddressVerified(false); setAddressStatus(""); }
+  }
+
+  async function verifyAddress() {
+    const address = form?.address.trim() || "";
+    if (address.length < 8) { setError("Enter a complete street address, city and country."); return; }
+    setAddressBusy(true); setError(""); setAddressStatus("");
+    try {
+      const response = await fetch("https://photon.komoot.io/api/?q=" + encodeURIComponent(address) + "&limit=5");
+      if (!response.ok) throw new Error("Address verification is temporarily unavailable. Please try again.");
+      const result = await response.json() as {features?: Array<{geometry?:{coordinates?:number[]};properties?:Record<string,unknown>}>};
+      const match = (result.features || []).find(item => item.geometry?.coordinates?.length === 2 && item.properties && (item.properties.country || item.properties.city || item.properties.street || item.properties.name));
+      if (!match?.geometry?.coordinates) throw new Error("Address could not be matched to a mapped location. Check spelling and include city and country.");
+      const p = match.properties || {};
+      const formattedAddress = [p.name,p.street,p.housenumber,p.district,p.city || p.locality,p.state,p.country].filter(Boolean).join(", ");
+      const [longitude,latitude] = match.geometry.coordinates;
+      const {error:saveError} = await (supabase as any).from("strimmer_member_addresses").upsert({user_id:user!.id,address_text:address,formatted_address:formattedAddress || address,latitude,longitude,verification_status:"verified",verified_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:"user_id"});
+      if (saveError) throw saveError;
+      setAddressVerified(true); setAddressStatus("Mapped location matched: " + (formattedAddress || address));
+    } catch (cause) { setAddressVerified(false); setError(cause instanceof Error ? cause.message : "Could not verify this address."); }
+    finally { setAddressBusy(false); }
   }
 
   function handleAvatarSelection(file: File | undefined) {
