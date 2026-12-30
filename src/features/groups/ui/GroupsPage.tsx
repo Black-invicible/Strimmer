@@ -261,12 +261,11 @@ export function GroupsPage({ user }: { user: User }) {
 
   async function reviewJoinRequest(request: GroupJoinRequest, decision: "approved" | "rejected") {
     if (!active || !["owner","admin"].includes(myRole)) return;
-    if (decision === "approved") {
-      const { error: memberError } = await (supabase as any).from("strimmer_group_members").insert({ group_id: active.id, user_id: request.user_id, role: "member" });
-      if (memberError && memberError.code !== "23505") { setError(memberError.message); return; }
-    }
-    const { error: updateError } = await (supabase as any).from("strimmer_group_join_requests").update({ status: decision, reviewed_by: user.id, reviewed_at: new Date().toISOString() }).eq("id", request.id).eq("status", "pending");
-    if (updateError) { setError(updateError.message); return; }
+    const { error: reviewError } = await (supabase as any).rpc("strimmer_review_group_join_request", {
+      request_id: request.id,
+      review_decision: decision
+    });
+    if (reviewError) { setError(reviewError.message); return; }
     await logGroupActivity(active.id, decision === "approved" ? "join_request_approved" : "join_request_rejected", request.user_id, {});
     await loadJoinRequests(active.id);
     await refresh();
