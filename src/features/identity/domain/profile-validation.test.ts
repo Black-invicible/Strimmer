@@ -12,6 +12,7 @@ const validProfile: ProfileFormValues = {
   businessDescription: "",
   businessPhone: "",
   businessWebsite: "",
+  address: "",
 };
 
 describe("validateProfile", () => {
