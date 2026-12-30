@@ -36,7 +36,11 @@ export async function listPages(userId: string | null): Promise<StrimmerPage[]> 
 
 export async function createPage(ownerId: string, values: { name: string; category: string; description: string }): Promise<void> {
   const { error } = await db.from("strimmer_pages").insert({ owner_id: ownerId, ...values });
-  if (error) throw new Error("The page could not be created. Check the name and try again.");
+  if (error) {
+    console.error("Strimmer page creation failed:", error);
+    const detail = typeof error.message === "string" ? error.message : "Database rejected the request.";
+    throw new Error(`The page could not be created: ${detail}`);
+  }
 }
 
 export async function setPageFollow(pageId: string, userId: string, follow: boolean): Promise<void> {
