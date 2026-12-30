@@ -153,7 +153,7 @@ export function ProfilePage({ onBack }: ProfilePageProps) {
     try {
       if (form.address.trim() && !addressVerified) throw new Error("Verify your address before saving it.");
       await updateCurrentProfile(form);
-      if (!form.address.trim()) { const {error:removeError} = await (supabase as any).from("strimmer_member_addresses").delete().eq("user_id",user.id); if (removeError) throw removeError; setAddressVerified(false); setAddressStatus(""); }
+      if (!form.address.trim() && user) { const {error:removeError} = await (supabase as any).from("strimmer_member_addresses").delete().eq("user_id",user.id); if (removeError) throw removeError; setAddressVerified(false); setAddressStatus(""); }
       setMessage("Your Strimmer profile has been updated.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "We could not save your profile.");
