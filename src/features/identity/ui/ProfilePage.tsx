@@ -241,6 +241,20 @@ export function ProfilePage({ onBack }: ProfilePageProps) {
         </section>
 
 
+        <section className="profile-panel profile-address-panel">
+          <div className="profile-address-title"><MapPin size={21}/><div><h2>Address & location</h2><p className="profile-help">Add your address so Strimmer can place you correctly on the map. Your full address is private and is never shown on your public profile.</p></div></div>
+          <label className="profile-field">
+            <span>Street address, city and country</span>
+            <input value={form.address} onChange={event=>change("address",event.target.value)} maxLength={240} autoComplete="street-address" placeholder="Street, area, city, state, country"/>
+          </label>
+          <div className="profile-address-verify-row">
+            <button className="button button-outline" type="button" onClick={()=>void verifyAddress()} disabled={addressBusy || !form.address.trim()}><ShieldCheck size={17}/>{addressBusy?"Checking address…":"Verify address"}</button>
+            {addressVerified&&<span className="profile-address-verified"><CheckCircle2 size={16}/> Verified location</span>}
+          </div>
+          {addressStatus&&<p className="profile-address-status" role="status">{addressStatus}</p>}
+          <p className="profile-help">Verification checks whether the address matches a mapped place. It does not prove residency or track live movements. Nearby sharing remains a separate opt-in setting.</p>
+        </section>
+
         <section className="profile-panel">
           <h2>Fingerprint and passkey sign-in</h2>
           <p className="profile-help">Register a passkey on this device using its biometrics, screen lock or password manager. Your account email must be confirmed.</p>
