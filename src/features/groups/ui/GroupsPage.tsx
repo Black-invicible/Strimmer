@@ -12,6 +12,7 @@ type GroupEvent = { id: string; title: string; details: string; starts_at: strin
 type GroupPoll = { id: string; question: string; options: string[]; closes_at: string | null; created_by: string; votes?: { option_index: number; user_id: string }[] };
 type GroupFile = { id: string; group_id: string; uploaded_by: string; file_name: string; mime_type: string; file_size: number; storage_path: string; created_at: string };
 type GroupReport = { id: string; message_id: string; reported_user_id: string; reporter_id: string; reason: string; details: string | null; status: string; created_at: string; reporter_name?: string; reported_name?: string };
+type GroupActivity = { id: string; actor_id: string; action: string; target_user_id: string | null; details: Record<string, any>; created_at: string; actor_name?: string; target_name?: string };
 
 export function GroupsPage({ user }: { user: User }) {
   const navigate = useNavigate();
@@ -22,8 +23,9 @@ export function GroupsPage({ user }: { user: User }) {
   const [active, setActive] = useState<Group | null>(null);
   const [messages, setMessages] = useState<GroupMessage[]>([]);
   const [members, setMembers] = useState<GroupMember[]>([]);
-  const [activeTab, setActiveTab] = useState<"chat" | "pinned" | "members" | "events" | "polls" | "files" | "settings" | "reports">("chat");
+  const [activeTab, setActiveTab] = useState<"chat" | "pinned" | "members" | "events" | "polls" | "files" | "settings" | "reports" | "activity">("chat");
   const [reports, setReports] = useState<GroupReport[]>([]);
+  const [groupActivity, setGroupActivity] = useState<GroupActivity[]>([]);
   const [events, setEvents] = useState<GroupEvent[]>([]);
   const [polls, setPolls] = useState<GroupPoll[]>([]);
   const [groupFiles, setGroupFiles] = useState<GroupFile[]>([]);
@@ -141,6 +143,21 @@ export function GroupsPage({ user }: { user: User }) {
     setMembers((data || []).map((row: any) => ({ user_id: row.user_id, role: row.role, display_name: byId.get(row.user_id)?.display_name || "Strimmer member", username: byId.get(row.user_id)?.username || "", posting_restricted_until: row.posting_restricted_until || null })));
   }, []);
   useEffect(() => { if (active && activeTab === "members") void loadMembers(active.id); }, [active?.id, activeTab, loadMembers]);
+  const loadActivity = useCallback(async (id: string) => {
+    const db = supabase as any;
+    const { data, error: activityError } = await db.from("strimmer_group_activity").select("id,actor_id,action,target_user_id,details,created_at").eq("group_id", id).order("created_at", { ascending: false }).limit(100);
+    if (activityError) { setError(activityError.message); return; }
+    const ids = [...new Set((data || []).flatMap((row: any) => [row.actor_id, row.target_user_id].filter(Boolean)))];
+    const { data: profiles } = ids.length ? await db.from("profiles").select("id,display_name,username").in("id", ids) : { data: [] };
+    const names = new Map<string,string>((profiles || []).map((p:any):[string,string] => [String(p.id),String(p.display_name || p.username || "Member")]));
+    setGroupActivity((data || []).map((row:any) => ({ ...row, actor_name:names.get(row.actor_id) || "Member", target_name:row.target_user_id ? names.get(row.target_user_id) || "Member" : undefined })));
+  }, []);
+  const logGroupActivity = async (groupId: string, action: string, targetUserId: string | null, details: Record<string, any> = {}) => {
+    const { error: logError } = await (supabase as any).from("strimmer_group_activity").insert({ group_id: groupId, actor_id: user.id, action, target_user_id: targetUserId, details });
+    if (logError) console.warn("Group activity log failed:", logError.message);
+  };
+  useEffect(() => { if (active && activeTab === "activity" && ["owner","admin"].includes(myRole)) void loadActivity(active.id); }, [active?.id, activeTab, myRole, loadActivity]);
+
   const loadReports = useCallback(async (id: string) => {
     const db = supabase as any;
     const { data, error: reportError } = await db.from("strimmer_group_message_reports").select("id,message_id,reported_user_id,reporter_id,reason,details,status,created_at").eq("group_id", id).order("created_at", { ascending: false }).limit(100);
@@ -346,6 +363,7 @@ export function GroupsPage({ user }: { user: User }) {
     const { data, error: saveError } = await (supabase as any).from("strimmer_groups").update({ name: settingsName.trim(), description: settingsDescription.trim() }).eq("id", active.id).select("id,name,description,created_by,created_at,is_public,group_type,category").single();
     setSavingGroupSettings(false);
     if (saveError) { setError(saveError.message); return; }
+    await logGroupActivity(active.id, "group_settings_updated", null, { group_name: data.name });
     setActive((current) => current ? { ...current, ...data } : current);
     await refresh();
   }
@@ -363,6 +381,7 @@ export function GroupsPage({ user }: { user: User }) {
     if (!active || myRole !== "owner" || member.user_id === user.id) return;
     const { error: roleError } = await (supabase as any).from("strimmer_group_members").update({ role }).eq("group_id", active.id).eq("user_id", member.user_id);
     if (roleError) { setError(roleError.message); return; }
+    await logGroupActivity(active.id, role === "admin" ? "member_promoted_to_admin" : "member_role_changed", member.user_id, { role });
     await loadMembers(active.id);
   }
 
@@ -371,6 +390,7 @@ export function GroupsPage({ user }: { user: User }) {
     const restrictedUntil = hours === null ? null : new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
     const { error: restrictionError } = await (supabase as any).from("strimmer_group_members").update({ posting_restricted_until: restrictedUntil, posting_restriction_reason: restrictedUntil ? "Group moderation" : null }).eq("group_id", active.id).eq("user_id", member.user_id);
     if (restrictionError) { setError(restrictionError.message); return; }
+    await logGroupActivity(active.id, restrictedUntil ? "member_posting_restricted" : "member_posting_restored", member.user_id, { restricted_until: restrictedUntil });
     await loadMembers(active.id);
   }
 
@@ -388,6 +408,7 @@ export function GroupsPage({ user }: { user: User }) {
     if (!active || !["owner","admin"].includes(myRole)) return;
     const { error: updateError } = await (supabase as any).from("strimmer_group_message_reports").update({ status, reviewed_by: user.id, reviewed_at: new Date().toISOString() }).eq("id", report.id).eq("group_id", active.id);
     if (updateError) { setError(updateError.message); return; }
+    await logGroupActivity(active.id, status === "reviewed" ? "message_report_reviewed" : "message_report_dismissed", report.reported_user_id, { report_id: report.id, reason: report.reason });
     await loadReports(active.id);
   }
 
@@ -396,6 +417,7 @@ export function GroupsPage({ user }: { user: User }) {
     if (!window.confirm(`Remove ${member.display_name} from ${active.name}?`)) return;
     const { error: removeError } = await (supabase as any).from("strimmer_group_members").delete().eq("group_id", active.id).eq("user_id", member.user_id);
     if (removeError) { setError(removeError.message); return; }
+    await logGroupActivity(active.id, "member_removed", member.user_id, { display_name: member.display_name });
     await loadMembers(active.id); await refresh();
   }
 
@@ -418,8 +440,8 @@ export function GroupsPage({ user }: { user: User }) {
       <section className="groups-chat-panel">
         {!active ? <div className="groups-chat-empty"><div><MessageCircle size={34}/></div><h2>Your group space</h2><p>Join a community or create your own to start a conversation.</p></div> : <>
           <div className="groups-chat-head"><button type="button" onClick={() => navigate("/groups")} aria-label="Back to groups"><ArrowLeft size={18}/></button><div className="groups-card-icon"><Users size={19}/></div><div><strong>{active.name}</strong><small>{active.members || 1} members · {myRole}</small></div><button type="button" onClick={() => setActiveTab("members")} aria-label="Group members"><Users size={18}/></button><button type="button" onClick={() => setActiveTab("settings")} aria-label="Group settings"><Settings size={18}/></button></div>
-          <nav className="groups-workspace-tabs" aria-label="Group workspace"><button className={activeTab === "chat" ? "active" : ""} onClick={() => setActiveTab("chat")} type="button"><MessageCircle size={15}/> Chat</button><button className={activeTab === "pinned" ? "active" : ""} onClick={() => setActiveTab("pinned")} type="button"><Pin size={15}/> Pinned</button><button className={activeTab === "members" ? "active" : ""} onClick={() => setActiveTab("members")} type="button"><Users size={15}/> Members</button><button className={activeTab === "events" ? "active" : ""} onClick={() => setActiveTab("events")} type="button"><CalendarDays size={15}/> Events</button><button className={activeTab === "polls" ? "active" : ""} onClick={() => setActiveTab("polls")} type="button"><Vote size={15}/> Polls</button><button className={activeTab === "files" ? "active" : ""} onClick={() => setActiveTab("files")} type="button"><Paperclip size={15}/> Files</button>{["owner","admin"].includes(myRole) ? <button className={activeTab === "reports" ? "active" : ""} onClick={() => setActiveTab("reports")} type="button"><Flag size={15}/> Reports</button> : null}<button className={activeTab === "settings" ? "active" : ""} onClick={() => setActiveTab("settings")} type="button"><Settings size={15}/> Settings</button></nav>
-          {activeTab === "reports" && ["owner","admin"].includes(myRole) ? <section className="groups-reports-panel"><div className="groups-settings-heading"><Flag size={21}/><div><h3>Message reports</h3><p>Review reports submitted by group members.</p></div></div>{reports.map((report) => <article className="groups-report-card" key={report.id}><div><strong>{report.reason}</strong><small>Reported by {report.reporter_name} · About {report.reported_name} · {new Date(report.created_at).toLocaleString()}</small>{report.details ? <p>{report.details}</p> : null}<small>Message ID: {report.message_id}</small></div><div className="groups-report-actions"><span className={"groups-report-status "+report.status}>{report.status}</span>{report.status === "open" ? <><button type="button" onClick={() => void updateReportStatus(report,"reviewed")}>Mark reviewed</button><button type="button" onClick={() => void updateReportStatus(report,"dismissed")}>Dismiss</button></> : null}</div></article>)}{!reports.length ? <p className="groups-empty">No reports have been submitted.</p> : null}</section> : activeTab === "settings" ? <section className="groups-settings-panel">
+          <nav className="groups-workspace-tabs" aria-label="Group workspace"><button className={activeTab === "chat" ? "active" : ""} onClick={() => setActiveTab("chat")} type="button"><MessageCircle size={15}/> Chat</button><button className={activeTab === "pinned" ? "active" : ""} onClick={() => setActiveTab("pinned")} type="button"><Pin size={15}/> Pinned</button><button className={activeTab === "members" ? "active" : ""} onClick={() => setActiveTab("members")} type="button"><Users size={15}/> Members</button><button className={activeTab === "events" ? "active" : ""} onClick={() => setActiveTab("events")} type="button"><CalendarDays size={15}/> Events</button><button className={activeTab === "polls" ? "active" : ""} onClick={() => setActiveTab("polls")} type="button"><Vote size={15}/> Polls</button><button className={activeTab === "files" ? "active" : ""} onClick={() => setActiveTab("files")} type="button"><Paperclip size={15}/> Files</button>{["owner","admin"].includes(myRole) ? <><button className={activeTab === "reports" ? "active" : ""} onClick={() => setActiveTab("reports")} type="button"><Flag size={15}/> Reports</button><button className={activeTab === "activity" ? "active" : ""} onClick={() => setActiveTab("activity")} type="button"><Clock size={15}/> Activity</button></> : null}<button className={activeTab === "settings" ? "active" : ""} onClick={() => setActiveTab("settings")} type="button"><Settings size={15}/> Settings</button></nav>
+          {activeTab === "activity" && ["owner","admin"].includes(myRole) ? <section className="groups-reports-panel"><div className="groups-settings-heading"><Clock size={21}/><div><h3>Group activity</h3><p>Recent administrative and moderation actions in this group.</p></div></div>{groupActivity.map((item) => <article className="groups-report-card" key={item.id}><div><strong>{item.action.replaceAll("_"," ")}</strong><small>{item.actor_name}{item.target_name ? " · Target: " + item.target_name : ""} · {new Date(item.created_at).toLocaleString()}</small>{item.details?.group_name ? <p>Group renamed to {item.details.group_name}</p> : null}{item.details?.restricted_until ? <p>Restriction ends {new Date(item.details.restricted_until).toLocaleString()}</p> : null}{item.details?.reason ? <p>Reason: {item.details.reason}</p> : null}</div></article>)}{!groupActivity.length ? <p className="groups-empty">No administrative activity recorded yet.</p> : null}</section> : activeTab === "reports" && ["owner","admin"].includes(myRole) ? <section className="groups-reports-panel"><div className="groups-settings-heading"><Flag size={21}/><div><h3>Message reports</h3><p>Review reports submitted by group members.</p></div></div>{reports.map((report) => <article className="groups-report-card" key={report.id}><div><strong>{report.reason}</strong><small>Reported by {report.reporter_name} · About {report.reported_name} · {new Date(report.created_at).toLocaleString()}</small>{report.details ? <p>{report.details}</p> : null}<small>Message ID: {report.message_id}</small></div><div className="groups-report-actions"><span className={"groups-report-status "+report.status}>{report.status}</span>{report.status === "open" ? <><button type="button" onClick={() => void updateReportStatus(report,"reviewed")}>Mark reviewed</button><button type="button" onClick={() => void updateReportStatus(report,"dismissed")}>Dismiss</button></> : null}</div></article>)}{!reports.length ? <p className="groups-empty">No reports have been submitted.</p> : null}</section> : activeTab === "settings" ? <section className="groups-settings-panel">
             <div className="groups-settings-heading"><Settings size={21}/><div><h3>Group settings</h3><p>Manage your community details and membership.</p></div></div>
             {["owner","admin"].includes(myRole) ? <div className="groups-invite-box"><div><strong><Users size={16}/> Invite people</strong><small>Create a private invitation link. It expires automatically after your selected period.</small></div><div className="groups-invite-actions"><select aria-label="Invitation link expiry" value={inviteExpiry} onChange={(e) => setInviteExpiry(e.target.value)}><option value="1">1 day</option><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option></select><button type="button" disabled={creatingInvite} onClick={() => void createGroupInvite()}><Plus size={15}/>{creatingInvite ? "Creating…" : "Create invite link"}</button></div>{inviteLink ? <div className="groups-invite-result"><input readOnly value={inviteLink} aria-label="Group invitation link"/><button type="button" onClick={() => void copyGroupInvite()}>Copy link</button></div> : null}</div> : null}
             {["owner","admin"].includes(myRole) ? <form className="groups-tool-form groups-settings-form" onSubmit={saveGroupSettings}><label>Group name<input value={settingsName} onChange={(e) => setSettingsName(e.target.value)} minLength={3} maxLength={60} required/></label><label>Description<textarea value={settingsDescription} onChange={(e) => setSettingsDescription(e.target.value)} rows={4} maxLength={500}/></label><button type="submit" disabled={savingGroupSettings}>{savingGroupSettings ? "Saving…" : "Save changes"}</button></form> : <p className="groups-settings-readonly">Only group owners and admins can edit group details.</p>}
