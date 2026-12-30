@@ -67,6 +67,7 @@ export function profileToForm(profile: StrimmerProfile): ProfileFormValues {
     businessDescription: profile.business_description ?? "",
     businessPhone: profile.business_phone ?? "",
     businessWebsite: profile.business_website ?? "",
+    address: "",
   };
 }
 
