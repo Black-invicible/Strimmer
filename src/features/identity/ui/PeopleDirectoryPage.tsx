@@ -56,12 +56,14 @@ export function PeopleDirectoryPage({ onBack }: PeopleDirectoryPageProps) {
     if (!user) return;
     let active = true;
     void (async () => {
-      const [loc,prefs] = await Promise.all([
+      const [loc,prefs,address] = await Promise.all([
         (supabase as any).from("strimmer_user_locations").select("latitude,longitude").eq("user_id",user.id).maybeSingle(),
-        (supabase as any).from("strimmer_location_settings").select("nearby_discovery_enabled").eq("user_id",user.id).maybeSingle()
+        (supabase as any).from("strimmer_location_settings").select("nearby_discovery_enabled").eq("user_id",user.id).maybeSingle(),
+        (supabase as any).from("strimmer_member_addresses").select("latitude,longitude").eq("user_id",user.id).maybeSingle()
       ]);
       if (!active) return;
       if (loc.data) setMapLocation({latitude:Number(loc.data.latitude),longitude:Number(loc.data.longitude)});
+      else if (address.data) setMapLocation({latitude:Number(address.data.latitude),longitude:Number(address.data.longitude)});
       const enabled = Boolean(prefs.data?.nearby_discovery_enabled);
       setNearbyEnabled(enabled);
       if (enabled && loc.data) {
