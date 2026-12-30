@@ -1,0 +1,236 @@
+/* Discover map: full screen, gold accents, photo pins. */
+.dm-map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #e9e7e1;
+}
+
+.dm-pin {
+  background: transparent;
+  border: 0;
+}
+
+.dm-pin-face {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid #f7cf57;
+  background: #15110a;
+  color: #f7cf57;
+  font-weight: 900;
+  font-size: 1.1rem;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35), 0 0 14px rgba(247, 207, 87, 0.55);
+  box-sizing: border-box;
+}
+
+.dm-pin-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.leaflet-container {
+  font-family: inherit;
+}
+
+/* Gold three-dot menu with a shining sweep */
+.dm-menu {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: 12px;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2px solid #fff1a8;
+  background: linear-gradient(135deg, #fff6c4 0%, #f7cf57 40%, #d69a1c 75%, #fff1a8 100%);
+  color: #3a2a06;
+  box-shadow: 0 0 0 4px rgba(247, 207, 87, 0.25), 0 8px 22px rgba(247, 207, 87, 0.55);
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.dm-menu::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  left: -60%;
+  width: 40%;
+  height: 140%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.85), transparent);
+  transform: rotate(18deg);
+  animation: dm-shine 2.8s ease-in-out infinite;
+  z-index: -1;
+}
+
+.dm-menu svg {
+  stroke-width: 3px;
+}
+
+@keyframes dm-shine {
+  0% { left: -60%; }
+  55%, 100% { left: 130%; }
+}
+
+/* Tool sheet opened from the menu */
+.dm-tools {
+  position: absolute;
+  top: calc(72px + env(safe-area-inset-top, 0px));
+  right: 12px;
+  z-index: 61;
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 22px;
+  border: 1px solid rgba(247, 207, 87, 0.5);
+  background: rgba(15, 12, 6, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  min-width: 170px;
+}
+
+.dm-tools button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: #fff5d1;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dm-tools button:hover,
+.dm-tools button.is-on {
+  background: rgba(247, 207, 87, 0.16);
+}
+
+.dm-tools button svg {
+  color: #f7cf57;
+  flex: 0 0 auto;
+}
+
+.dm-strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  z-index: 50;
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 12px 14px 14px;
+  scrollbar-width: none;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.55));
+}
+
+.dm-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.dm-strip button {
+  flex: 0 0 auto;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  color: #fff5d1;
+  font: inherit;
+  cursor: pointer;
+}
+
+.dm-strip-face {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2.5px solid #f7cf57;
+  background: #15110a;
+  color: #f7cf57;
+  font-weight: 900;
+  box-sizing: border-box;
+}
+
+.dm-strip-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dm-strip small {
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.dm-strip small.dm-dist {
+  color: #f7cf57;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-menu::after {
+    animation: none;
+  }
+}
+
+/* The map fills the screen, above the page and below the bottom bar */
+.discover-map-screen {
+  position: fixed;
+  inset: 0 0 calc(64px + env(safe-area-inset-bottom, 0px)) 0;
+  z-index: 40;
+  overflow: hidden;
+  height: auto;
+}
+
+/* Search pill, top left, next to the gold menu */
+.dm-search {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 12px;
+  right: 76px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(247, 207, 87, 0.45);
+  background: rgba(15, 12, 6, 0.88);
+  color: #f7cf57;
+  box-sizing: border-box;
+}
+
+.dm-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #fff5d1;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.dm-search input::placeholder {
+  color: rgba(255, 245, 209, 0.55);
+}
