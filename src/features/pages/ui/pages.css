@@ -1,4 +1,18 @@
-/* Strimmer Pages: permanent dark gold with a shine on the main actions. */
+/* Strimmer Pages: warm archival paper, ink and restrained Strimmer gold. */
+.pg-page{background:radial-gradient(ellipse at 12% 4%,rgba(194,151,69,.13),transparent 34%),repeating-linear-gradient(0deg,rgba(113,83,36,.025) 0,rgba(113,83,36,.025) 1px,transparent 1px,transparent 5px),linear-gradient(135deg,#f8f1e2,#eee2c8 52%,#f9f4e9);color:#392d1c;border:1px solid rgba(132,97,43,.16);border-radius:22px;box-shadow:0 18px 50px rgba(87,62,23,.09)}
+.pg-page .pg-top h1,.pg-page .pg-group h2{color:#8a6427}
+.pg-page .pg-round{color:#8a6427;border-color:rgba(138,100,39,.5);background:rgba(255,251,239,.7)}
+.pg-page .pg-form,.pg-page .pg-card,.pg-page .pg-empty,.pg-page .pg-post,.pg-page .pg-composer{background:rgba(255,251,241,.78);border-color:rgba(138,100,39,.22);color:#392d1c}
+.pg-page .pg-form label,.pg-page .pg-card small,.pg-page .pg-empty,.pg-page .pg-post small{color:#78694f}
+.pg-page .pg-form input,.pg-page .pg-form select,.pg-page .pg-form textarea,.pg-page .pg-search input,.pg-page .pg-composer select,.pg-page .pg-composer textarea{background:#fffaf0;color:#392d1c;border-color:rgba(138,100,39,.24);color-scheme:light}
+.pg-page .pg-search{background:rgba(255,251,241,.8);border-color:rgba(138,100,39,.3);color:#8a6427}
+.pg-page .pg-tabs button{background:rgba(255,251,241,.72);border-color:rgba(138,100,39,.25);color:#6f5a37}
+.pg-page .pg-tabs button.is-on{background:linear-gradient(180deg,#f8e4ae,#d9b467);color:#30220d}
+.pg-page .pg-card strong,.pg-page .pg-post strong,.pg-page .pg-post p,.pg-page .pg-empty strong{color:#392d1c}
+.pg-page .pg-card-face,.pg-page .pg-post-face{background:#f0dfbb;color:#8a6427;border-color:#b88c42}
+.pg-page .pg-follow{color:#8a6427;border-color:#b88c42}
+.pg-page .pg-follow.is-on{background:#d9b467;color:#30220d}
+.pg-page .pg-post-delete{color:#8a6427;border-color:rgba(138,100,39,.3)}
 .pg-page { min-height: 100dvh; display: flex; flex-direction: column; gap: 14px; padding: calc(12px + env(safe-area-inset-top, 0px)) 14px calc(28px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; max-width: 880px; margin: 0 auto; }
 .pg-top { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; }
 .pg-top h1 { margin: 0; text-align: center; font-size: 1.4rem; font-weight: 900; color: var(--gb-gold-2); }
